@@ -33,7 +33,12 @@ export interface Settings {
   lastSong: string | null;
   lastInstrument: string;
   lastDifficulty: string;
+  /** Wersja domyślnych przypisań pada (zmiana układu resetuje zapisany układ pada). */
+  padLayout: number;
 }
+
+/** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). */
+const PAD_LAYOUT = 2;
 
 const KEY = 'ultrahero.settings';
 function defaults(): Settings {
@@ -51,6 +56,7 @@ function defaults(): Settings {
     lastSong: null,
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',
+    padLayout: PAD_LAYOUT,
   };
 }
 
@@ -67,6 +73,10 @@ export function loadSettings(): Settings {
       const s = { ...defaults(), ...saved, bindings: normalizeBindings(saved.bindings) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
+      if ((saved.padLayout ?? 1) < PAD_LAYOUT) {
+        s.bindings.gamepad = normalizeBindings(undefined).gamepad;
+        s.padLayout = PAD_LAYOUT;
+      }
       return s;
     }
   } catch {

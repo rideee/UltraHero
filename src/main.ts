@@ -10,7 +10,7 @@ import { Hud } from './ui/hud';
 import { AudioEngine } from './audio/audioEngine';
 import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
-import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
+import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
 import { rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
@@ -25,7 +25,7 @@ import { SongSelect } from './ui/songSelect';
 import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type Nav, type Screen } from './ui/screens';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
-import { setLanguage, t } from './i18n';
+import { currentDevice, setDevice, setLanguage, t, type Device } from './i18n';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -244,9 +244,11 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
       if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
-        const b = settings.bindings.keyboard;
-        const keys = FRET_ACTIONS.map((a) => b[a as GameAction].map(keyLabel)[0] ?? '?').join(' ');
-        const strum = [...b.strumUp, ...b.strumDown].map(keyLabel).join(' / ');
+        const pad = currentDevice() === 'gamepad';
+        const label = (a: GameAction) =>
+          pad ? settings.bindings.gamepad[a].map(padLabel) : settings.bindings.keyboard[a].map(keyLabel);
+        const keys = FRET_ACTIONS.map((a) => label(a as GameAction)[0] ?? '?').join(' ');
+        const strum = [...label('strumUp'), ...label('strumDown')].join(' / ');
         hud.setHint(settings.gamepadMode ? t('hint.gamepad', { keys }) : t('hint.strum', { keys, strum }));
       }
     }
@@ -466,8 +468,20 @@ function enterCalibration(): void {
 }
 
 function strumKeys(): string {
+  if (currentDevice() === 'gamepad') {
+    const g = settings.bindings.gamepad;
+    return [...g.strumUp, ...g.strumDown].map(padLabel).join(' / ');
+  }
   const b = settings.bindings.keyboard;
   return [...b.strumUp, ...b.strumDown].map(keyLabel).join(' / ');
+}
+
+/** Gracz przełączył się między klawiaturą a padem: podpowiedzi przycisków na ekranie się zmieniają. */
+function useDevice(d: Device): void {
+  if (currentDevice() === d) return;
+  setDevice(d);
+  top()?.render();
+  if (mode === 'calibrate') drawCalibration();
 }
 
 function drawCalibration(): void {
@@ -527,12 +541,32 @@ function songTimeOf(e: InputEvent): number {
 
 const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del']);
 
+/**
+ * Czas wciśnięcia przycisku pada, który już coś zrobił w grze. Ten sam przycisk daje też akcję menu
+ * (np. Start = pauza i „zatwierdź”); bez tego pauza otwierałaby się i od razu zamykała.
+ */
+let padPressUsed = -1;
+
 function onAction(e: InputEvent): void {
+  if (e.pressed && e.source === 'gamepad') useDevice('gamepad');
   // Menu: pad nawiguje stałymi przyciskami (klawiaturę obsługuje osobny nasłuch niżej).
   const sc = top();
   if (sc) {
-    if (e.pressed && e.source === 'gamepad' && NAV_ACTIONS.has(e.action)) sc.nav(e.action as NavAction);
+    if (!e.pressed || e.source !== 'gamepad') return;
+    // Start w pauzie wznawia grę (jak Esc na klawiaturze).
+    if (e.action === 'pause' && sc === pauseMenu) {
+      padPressUsed = e.time;
+      sfx('confirm');
+      return enterPlay();
+    }
+    if (NAV_ACTIONS.has(e.action) && e.time !== padPressUsed) sc.nav(e.action as NavAction);
     return;
+  }
+  if (e.source === 'gamepad' && e.pressed && !NAV_ACTIONS.has(e.action)) padPressUsed = e.time;
+  if (mode === 'calibrate' && e.pressed && e.source === 'gamepad' && e.time !== padPressUsed) {
+    if (e.action === 'back') return leaveCalibration(false);
+    if (calibrationResult !== null && e.action === 'confirm') return leaveCalibration(true);
+    if (calibrationResult !== null && e.action === 'alt') return enterCalibration();
   }
   if (NAV_ACTIONS.has(e.action)) return;
   const strum = e.pressed && (e.action === 'strumUp' || e.action === 'strumDown');
@@ -561,10 +595,7 @@ function onAction(e: InputEvent): void {
     }
     case 'calibrate':
       if (e.pressed && e.action === 'pause') return leaveCalibration(false);
-      if (calibrationResult !== null) {
-        if (e.pressed && (e.action === 'strumDown' || e.action === 'fret0')) leaveCalibration(true);
-        return;
-      }
+      if (calibrationResult !== null) return;
       if (strum) {
         const t = songTimeOf(e);
         if (t < 0) return;
@@ -589,6 +620,7 @@ const KEY_NAV: Record<string, Nav> = {
   Enter: 'confirm',
   NumpadEnter: 'confirm',
   Escape: 'back',
+  Backspace: 'back',
   Tab: 'alt',
   Delete: 'del',
   PageUp: 'pageUp',
@@ -606,13 +638,20 @@ window.addEventListener(
       return;
     }
     if (input.capturing) return;
+    useDevice('keyboard');
     if (mode === 'start') {
       if (e.repeat) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       return wake();
     }
-    if (mode === 'calibrate' && calibrationResult !== null && e.code === 'KeyR' && !e.repeat) return enterCalibration();
+    // Kalibracja: Enter zapisuje, Tab powtarza, Backspace / Esc anuluje (strum i pauza idą do gry).
+    if (mode === 'calibrate' && !e.repeat) {
+      const stop = () => (e.preventDefault(), e.stopImmediatePropagation());
+      if (e.code === 'Backspace' || (e.code === 'Escape' && calibrationResult !== null)) return stop(), leaveCalibration(false);
+      if (calibrationResult !== null && (e.code === 'Enter' || e.code === 'NumpadEnter')) return stop(), leaveCalibration(true);
+      if (calibrationResult !== null && (e.code === 'Tab' || e.code === 'KeyR')) return stop(), enterCalibration();
+    }
     const sc = top();
     if (!sc) return;
     e.stopImmediatePropagation();

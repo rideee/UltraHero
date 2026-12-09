@@ -48,16 +48,17 @@ export function defaultBindings(): Bindings {
       whammy: ['ShiftRight'],
       pause: ['Escape'],
     },
+    // Pad: palce wskazujące i środkowe na spustach i bumperach (LT LB RB RT), kciuk na A, krzyżak strumuje.
     gamepad: {
-      fret0: [0], // A / ✕
-      fret1: [1], // B / ○
-      fret2: [3], // Y / △
-      fret3: [2], // X / □
-      fret4: [4], // LB / L1
+      fret0: [6], // LT / L2
+      fret1: [4], // LB / L1
+      fret2: [5], // RB / R1
+      fret3: [7], // RT / R2
+      fret4: [0], // A / ✕
       strumUp: [12],
       strumDown: [13],
-      ultra: [5, 8], // RB / R1, Back / Share
-      whammy: [7], // RT / R2 (analogowy)
+      ultra: [3, 8], // Y / △, Back / Share
+      whammy: [], // domyślnie prawa gałka (oś); można przypisać przycisk
       pause: [9], // Start / Options
     },
   };
@@ -222,7 +223,9 @@ export class InputManager {
         if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held });
       });
       this.padButtons.set(gp.index, now);
-      this.padWhammy = Math.max(0, ...this.whammyButtons.map((b) => gp.buttons[b]?.value ?? 0));
+      // Whammy: przypisane przyciski (analogowe spusty dają wartość 0–1) albo wychylenie prawej gałki.
+      const stick = Math.hypot(gp.axes[2] ?? 0, gp.axes[3] ?? 0);
+      this.padWhammy = Math.max(stick > 0.25 ? Math.min(1, (stick - 0.25) / 0.65) : 0, ...this.whammyButtons.map((b) => gp.buttons[b]?.value ?? 0));
     }
   }
 

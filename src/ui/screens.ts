@@ -1,5 +1,5 @@
 import type { NavAction } from '../input/input';
-import { t } from '../i18n';
+import { btn, t } from '../i18n';
 import type { ScoreRecord, ScoreTable } from '../game/highScores';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 
@@ -94,7 +94,7 @@ export class ListMenu extends Screen {
     this.el.innerHTML = this.frame(
       `<div class="menu-box"><div class="menu-title">${esc(this.title())}</div>` +
         this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
-        '</div>',
+        `</div><div class="screen-hint">${esc(t('menu.hint'))}</div>`,
     );
   }
 
@@ -185,7 +185,7 @@ export class ResultsScreen extends Screen {
       row(t('res.ultra'), d.phrases, 'c-ultra') +
       '</div>' +
       `<div class="res-top"><div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
-      `<div class="screen-hint"><button data-act="continue">Ⓐ ${esc(t('res.continue'))}</button> <button data-act="replay">Ⓧ ${esc(t('res.replay'))}</button></div>`;
+      `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button></div>`;
   }
 
   nav(n: Nav): void {
@@ -249,7 +249,7 @@ export class CreditsScreen extends Screen {
   render(): void {
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('cr.title'))}</div><div class="screen-panel credits-body">${t('cr.body')}</div>` +
-      `<div class="screen-hint"><button>${esc(t('nav.back'))} (Esc / B)</button></div>`;
+      `<div class="screen-hint"><button>${esc(t('cr.hint'))}</button></div>`;
   }
 
   nav(n: Nav): void {

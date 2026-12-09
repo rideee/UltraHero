@@ -39,7 +39,7 @@ describe('najlepsze wyniki', () => {
 describe('teksty i sterowanie', () => {
   it('angielski ma wszystkie teksty interfejsu poza oczywistymi', () => {
     // Te klucze mogą zostać takie same jak po polsku (nazwy, liczby).
-    const same = new Set(['ss.none', 'origin.metronome', 'origin.linked', 'ctl.none', 'res.perfect', 'res.good', 'res.ok', 'res.miss', 'hud.mode.gamepad', 'toast.nowPlaying', 'calib.progress']);
+    const same = new Set(['cr.hint', 'ss.none', 'origin.metronome', 'origin.linked', 'ctl.none', 'res.perfect', 'res.good', 'res.ok', 'res.miss', 'hud.mode.gamepad', 'toast.nowPlaying', 'calib.progress']);
     expect(missingKeys('en').filter((k) => !same.has(k))).toEqual([]);
   });
 
@@ -49,13 +49,13 @@ describe('teksty i sterowanie', () => {
     expect(b.keyboard.ultra).toEqual(['KeyA']);
     expect(b.keyboard.fret0).toEqual([]);
     rebind(b, 'gamepad', 'pause', 0);
-    expect(b.gamepad.fret0).toEqual([]);
+    expect(b.gamepad.fret4).toEqual([]);
   });
 
   it('zapisane przypisania uzupełnia domyślnymi', () => {
     const b = normalizeBindings({ keyboard: { fret0: ['KeyQ'] } as never });
     expect(b.keyboard.fret0).toEqual(['KeyQ']);
     expect(b.keyboard.fret1).toEqual(['KeyS']);
-    expect(b.gamepad.whammy).toEqual([7]);
+    expect(b.gamepad.fret0).toEqual([6]);
   });
 });

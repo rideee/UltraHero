@@ -17,7 +17,7 @@ const pl = {
   'menu.highScores': 'NAJLEPSZE WYNIKI',
   'menu.credits': 'AUTORZY',
   'menu.footer': 'Ultra Hero · gra open source (GPL-3.0)',
-  'menu.hint': '↑ ↓ wybór · Enter / A zatwierdź',
+  'menu.hint': '{nav} wybór · {confirm} zatwierdź',
 
   'nav.back': 'Wróć',
 
@@ -39,7 +39,8 @@ const pl = {
   'ss.none': '—',
   'ss.empty': 'Brak utworów. Połącz folder albo dodaj pliki.',
   'ss.noMatch': 'Nic nie pasuje do szukania.',
-  'ss.hint': '←/→ poziom · Tab / X instrument · Enter / A graj · Esc / B wróć · Del / Y usuń zapisany · pisz, żeby szukać',
+  'ss.hint': '{nav} wybór · {adjust} poziom · {alt} instrument · {confirm} graj · {back} wróć · {del} usuń zapisany',
+  'ss.hintType': 'pisz, żeby szukać',
   'ss.preview': '♪ podgląd',
   'ss.unsupported': 'Ta przeglądarka nie odtwarza: {files}',
   'ss.charter': 'chart: {name}',
@@ -97,7 +98,7 @@ const pl = {
   'set.colorblind': 'TRYB DLA DALTONISTÓW',
   'set.on': 'WŁ.',
   'set.off': 'WYŁ.',
-  'set.hint': '↑ ↓ wybór · ← → zmiana · Enter / A otwórz · Del / Y domyślne · Esc / B zapisz i wyjdź',
+  'set.hint': '{nav} wybór · {adjust} zmiana · {confirm} otwórz · {del} domyślne · {back} zapisz i wyjdź',
   'set.desc.calibration': 'Przesunięcie ocen względem dźwięku. ← → zmienia o 5 ms, Enter uruchamia automatyczną kalibrację (uderzasz w rytm klików).',
   'set.desc.music': 'Głośność utworów i podglądu w wyborze utworu.',
   'set.desc.sfx': 'Głośność dźwięków menu.',
@@ -113,7 +114,7 @@ const pl = {
   'ctl.gamepad': 'PAD',
   'ctl.press': 'Naciśnij klawisz albo przycisk pada dla: {action} (Esc anuluje)',
   'ctl.reset': 'PRZYWRÓĆ DOMYŚLNE',
-  'ctl.hint': '↑ ↓ wybór · Enter / A zmień · Del / Y domyślne · Esc / B wróć',
+  'ctl.hint': '{nav} wybór · {confirm} zmień · {del} domyślne · {back} wróć',
   'ctl.none': '—',
   'act.fret0': 'Próg zielony',
   'act.fret1': 'Próg czerwony',
@@ -141,7 +142,7 @@ const pl = {
   'res.notSaved': 'Autoplay: wynik niezapisany.',
   'res.continue': 'DALEJ',
   'res.replay': 'JESZCZE RAZ',
-  'res.hint': 'Enter / A dalej · Tab / X jeszcze raz',
+  'res.hint': '{confirm} dalej · {alt} jeszcze raz',
 
   'pause.title': 'PAUZA',
   'pause.resume': 'WZNÓW',
@@ -152,7 +153,8 @@ const pl = {
 
   'hs.title': 'NAJLEPSZE WYNIKI',
   'hs.empty': 'Nie ma jeszcze wyników. Zapisują się po każdym ukończonym utworze.',
-  'hs.hint': '↑ ↓ przewijanie · Esc / B wróć',
+  'hs.hint': '{nav} przewijanie · {back} wróć',
+  'cr.hint': '{back} wróć',
 
   'cr.title': 'AUTORZY',
   'cr.body':
@@ -174,9 +176,9 @@ const pl = {
   'calib.title': 'KALIBRACJA',
   'calib.instructions': 'Nie patrz na ekran. Uderzaj strum ({strum}) w rytm klików.',
   'calib.progress': '{n} / {total}',
-  'calib.cancel': 'Esc anuluj',
+  'calib.cancel': '{back} anuluj',
   'calib.result': 'Wynik: <b>{ms} ms</b> (obecnie {current} ms)',
-  'calib.resultHint': 'Enter zapisz · R powtórz · Esc anuluj',
+  'calib.resultHint': '{confirm} zapisz · {alt} powtórz · {back} anuluj',
 };
 
 type Key = keyof typeof pl;
@@ -192,7 +194,7 @@ const en: Partial<Record<Key, string>> = {
   'menu.highScores': 'HIGH SCORES',
   'menu.credits': 'CREDITS',
   'menu.footer': 'Ultra Hero · open source game (GPL-3.0)',
-  'menu.hint': '↑ ↓ select · Enter / A confirm',
+  'menu.hint': '{nav} select · {confirm} confirm',
 
   'nav.back': 'Back',
 
@@ -213,7 +215,8 @@ const en: Partial<Record<Key, string>> = {
   'ss.length': 'LENGTH',
   'ss.empty': 'No songs. Link a folder or add files.',
   'ss.noMatch': 'Nothing matches the search.',
-  'ss.hint': '←/→ difficulty · Tab / X instrument · Enter / A play · Esc / B back · Del / Y delete saved · type to search',
+  'ss.hint': '{nav} select · {adjust} difficulty · {alt} instrument · {confirm} play · {back} back · {del} delete saved',
+  'ss.hintType': 'type to search',
   'ss.preview': '♪ preview',
   'ss.unsupported': 'This browser cannot play: {files}',
   'ss.charter': 'chart: {name}',
@@ -269,7 +272,7 @@ const en: Partial<Record<Key, string>> = {
   'set.colorblind': 'COLORBLIND MODE',
   'set.on': 'ON',
   'set.off': 'OFF',
-  'set.hint': '↑ ↓ navigate · ← → adjust · Enter / A open · Del / Y default · Esc / B save & exit',
+  'set.hint': '{nav} navigate · {adjust} adjust · {confirm} open · {del} default · {back} save & exit',
   'set.desc.calibration': 'Offset of judging against the audio. ← → changes by 5 ms, Enter runs automatic calibration (tap along with the clicks).',
   'set.desc.music': 'Volume of songs and of the song select preview.',
   'set.desc.sfx': 'Volume of menu sounds.',
@@ -285,7 +288,7 @@ const en: Partial<Record<Key, string>> = {
   'ctl.gamepad': 'PAD',
   'ctl.press': 'Press a key or pad button for: {action} (Esc cancels)',
   'ctl.reset': 'RESTORE DEFAULTS',
-  'ctl.hint': '↑ ↓ select · Enter / A change · Del / Y default · Esc / B back',
+  'ctl.hint': '{nav} select · {confirm} change · {del} default · {back} back',
   'act.fret0': 'Green fret',
   'act.fret1': 'Red fret',
   'act.fret2': 'Yellow fret',
@@ -308,7 +311,7 @@ const en: Partial<Record<Key, string>> = {
   'res.notSaved': 'Autoplay: score not saved.',
   'res.continue': 'CONTINUE',
   'res.replay': 'REPLAY',
-  'res.hint': 'Enter / A continue · Tab / X replay',
+  'res.hint': '{confirm} continue · {alt} replay',
 
   'pause.title': 'PAUSED',
   'pause.resume': 'RESUME',
@@ -319,7 +322,8 @@ const en: Partial<Record<Key, string>> = {
 
   'hs.title': 'HIGH SCORES',
   'hs.empty': 'Nothing played yet. Scores are saved after every finished song.',
-  'hs.hint': '↑ ↓ scroll · Esc / B back',
+  'hs.hint': '{nav} scroll · {back} back',
+  'cr.hint': '{back} back',
 
   'cr.title': 'CREDITS',
   'cr.body':
@@ -338,9 +342,9 @@ const en: Partial<Record<Key, string>> = {
 
   'calib.title': 'CALIBRATION',
   'calib.instructions': "Don't look at the screen. Strum ({strum}) along with the clicks.",
-  'calib.cancel': 'Esc cancel',
+  'calib.cancel': '{back} cancel',
   'calib.result': 'Result: <b>{ms} ms</b> (currently {current} ms)',
-  'calib.resultHint': 'Enter save · R repeat · Esc cancel',
+  'calib.resultHint': '{confirm} save · {alt} repeat · {back} cancel',
 };
 
 const DICT: Record<Language, Partial<Record<Key, string>>> = { pl, en };
@@ -362,9 +366,31 @@ export function language(): Language {
 
 export type TKey = Key;
 
+/** Czym gracz ostatnio sterował: od tego zależą podpowiedzi przycisków w menu. */
+export type Device = 'keyboard' | 'gamepad';
+let device: Device = 'keyboard';
+export function setDevice(d: Device): void {
+  device = d;
+}
+export function currentDevice(): Device {
+  return device;
+}
+
+/** Nazwy przycisków menu podstawiane w tekstach jako {nav}, {adjust}, {confirm}, {back}, {alt}, {del}. */
+const BUTTONS: Record<Device, Record<string, string>> = {
+  keyboard: { nav: '↑ ↓', adjust: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del' },
+  gamepad: { nav: '✚ ↑ ↓', adjust: '✚ ← →', confirm: 'Ⓐ', back: 'Ⓑ', alt: 'Ⓧ', del: 'Ⓨ' },
+};
+
+/** Nazwa przycisku menu dla bieżącego urządzenia. */
+export function btn(name: string): string {
+  return BUTTONS[device][name] ?? name;
+}
+
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
   const raw = DICT[current][key] ?? pl[key] ?? key;
-  return raw.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+  const all: Record<string, string | number> = { ...BUTTONS[device], ...vars };
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => (name in all ? String(all[name]) : m));
 }
 
 /** Klucze obecne tylko w jednym języku (do testu kompletności). */

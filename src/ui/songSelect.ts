@@ -3,7 +3,7 @@ import { audioUnsupported, difficultyLabel, instrumentLabel, type LibraryEntry, 
 import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
-import { t, type TKey } from '../i18n';
+import { currentDevice, t, type TKey } from '../i18n';
 import { esc, formatScore, formatTime, Screen, type Nav } from './screens';
 
 /**
@@ -158,7 +158,8 @@ export class SongSelect extends Screen {
 
   key(e: KeyboardEvent): boolean {
     // Pisanie trafia do pola szukania (litery, cyfry, Backspace); nawigację mapuje wywołujący.
-    if (e.code === 'Backspace' || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+    // Backspace przy pustym szukaniu to „wróć”.
+    if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
       return true;
     }
@@ -430,7 +431,7 @@ export class SongSelect extends Screen {
     this.footer.innerHTML =
       `<div>${folder}</div>` +
       `<div><button data-act="add-files">${esc(t('lib.addFiles'))}</button> <button data-act="add-dir">${esc(t('lib.addDir'))}</button> ${busy} ${errors} <span class="ss-storage"></span></div>` +
-      `<div class="screen-hint-inline">${esc(t('ss.hint'))}</div>`;
+      `<div class="screen-hint-inline">${esc(t('ss.hint'))}${currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : ''}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');
       if (el && est) el.textContent = t('lib.storage', { used: mb(est.usage), quota: mb(est.quota) });

@@ -445,6 +445,9 @@ body {
   text-shadow: 1px 1px 0 #2a0a50;
   animation: blink 1.2s steps(2, start) infinite;
 }
+.mainmenu .screen-hint {
+  bottom: 18px;
+}
 .menu-footer {
   position: absolute;
   left: 0;
