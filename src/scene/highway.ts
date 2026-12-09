@@ -118,6 +118,11 @@ export class Highway {
   }
 
   /** Iskry przy krążkach (efekt trafienia); stały rozmiar w pikselach. */
+  /** Tor rysuje się w buforze `k` razy gęstszym niż piksele sztuki: iskry zachowują rozmiar w pikselach sztuki. */
+  setPixelScale(k: number): void {
+    (this.sparks.points.material as THREE.PointsMaterial).size = 2 * k;
+  }
+
   private sparks = new Particles({ capacity: 600, size: 2, additive: true, gravity: -9, drag: 1.5, fade: true });
   private sparkColor = new THREE.Color();
 

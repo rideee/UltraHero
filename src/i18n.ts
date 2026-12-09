@@ -17,7 +17,7 @@ const pl = {
   'menu.options': 'USTAWIENIA',
   'menu.highScores': 'NAJLEPSZE WYNIKI',
   'menu.credits': 'AUTORZY',
-  'menu.footer': 'Ultra Hero · gra open source (GPL-3.0)',
+  'menu.footer': 'Ultra Hero · gra open source (GPL-3.0) · github.com/rideee/UltraHero',
   'menu.hint': '{nav} wybór · {confirm} zatwierdź',
   'pause.hint': '{nav} wybór · {adjust} głośność · {confirm} zatwierdź · {back} wznów',
 
@@ -180,6 +180,7 @@ const pl = {
   'solo.great': 'ŚWIETNIE!',
   'solo.good': 'DOBRZE',
   'solo.ok': 'NIEŹLE',
+  'solo.bonus': 'BONUS +{bonus}',
   'hint.gamepad': 'Wciśnij próg ({keys}), gdy nuta dojedzie do krążka. Fioletowy pasek przez cały tor (nuta open) grasz strumem ({strum}).',
   'hint.strum': 'Trzymaj próg ({keys}) i uderz strum ({strum}), gdy nuta dojedzie do krążka. Wolisz same progi? Zmień tryb gry w ustawieniach.',
   'toast.loading': 'Wczytuję „{title}”…',
@@ -207,7 +208,7 @@ const en: Partial<Record<Key, string>> = {
   'menu.options': 'OPTIONS',
   'menu.highScores': 'HIGH SCORES',
   'menu.credits': 'CREDITS',
-  'menu.footer': 'Ultra Hero · open source game (GPL-3.0)',
+  'menu.footer': 'Ultra Hero · open source game (GPL-3.0) · github.com/rideee/UltraHero',
   'menu.hint': '{nav} select · {confirm} confirm',
   'pause.hint': '{nav} select · {adjust} volume · {confirm} confirm · {back} resume',
 
@@ -361,6 +362,7 @@ const en: Partial<Record<Key, string>> = {
   'solo.great': 'GREAT!',
   'solo.good': 'GOOD',
   'solo.ok': 'NOT BAD',
+  'solo.bonus': 'BONUS +{bonus}',
   'hint.gamepad': 'Press a fret ({keys}) when the note reaches the ring. The purple bar across the highway (open note) is played with strum ({strum}).',
   'hint.strum': 'Hold a fret ({keys}) and strum ({strum}) when the note reaches the ring. Prefer frets only? Change the play mode in options.',
   'toast.loading': 'Loading “{title}”…',

@@ -185,3 +185,19 @@ describe('oceny końcowe', () => {
     expect(j.baseScore()).toBe(250);
   });
 });
+
+describe('bonus za solówkę', () => {
+  it('po końcu solówki dolicza 100 pkt za każdą trafioną nutę', () => {
+    const notes = [0, 0.5, 1, 1.5].map((time) => ({ time, lane: 0 }));
+    const j = new Judge(notes, { solos: [{ time: 0.4, end: 1.6 }] });
+    j.frame(0.5, 0, 0, true);
+    j.frame(1.0, 0, 0, true);
+    const before = j.stats.score;
+    // 1.5 nie trafiona: pudło po oknie
+    const ev = j.frame(2.0, 0, 0, false);
+    const solo = ev.find((e) => e.kind === 'solo');
+    expect(solo).toEqual({ kind: 'solo', hit: 2, total: 3, bonus: 200 });
+    expect(j.stats.score).toBe(before + 200);
+    expect(j.stats.soloBonus).toBe(200);
+  });
+});

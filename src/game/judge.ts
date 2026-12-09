@@ -1,5 +1,5 @@
 import { OPEN_LANE, type BeatLine, type ChartNote, type NoteKind, type TimeSpan } from './chart';
-import {
+import { SOLO_BONUS_PER_NOTE,
   BeatClock,
   baseMultiplier,
   NOTE_POINTS,
@@ -64,6 +64,7 @@ export type JudgeEvent =
   | { kind: 'overstrum'; time: number }
   | { kind: 'sustainDrop'; group: NoteGroup }
   | { kind: 'phrase'; group: NoteGroup }
+  | { kind: 'solo'; hit: number; total: number; bonus: number }
   | { kind: 'ultraOn' }
   | { kind: 'ultraOff' };
 
@@ -78,6 +79,8 @@ export interface JudgeStats {
   score: number;
   /** Ukończone frazy Ultra. */
   phrasesHit: number;
+  /** Suma bonusów za solówki (zawiera się w `score`). */
+  soloBonus: number;
 }
 
 /** Tolerancja przy grupowaniu nut w akord (s). */
@@ -147,6 +150,8 @@ interface ActiveSustain {
 export interface JudgeOptions {
   ultra?: TimeSpan[];
   beats?: BeatLine[];
+  /** Solówki: po końcu każdej bonus za trafione w niej nuty. */
+  solos?: TimeSpan[];
 }
 
 export class Judge {
@@ -185,10 +190,29 @@ export class Judge {
     this.clock = new BeatClock(opts.beats ?? []);
     for (const g of this.groups) if (g.phrase >= 0) this.phraseLast.set(g.phrase, g);
     this.phraseCount = this.phraseLast.size;
+    this.solos = (opts.solos ?? [])
+      .map((s) => ({ end: s.end, notes: notes.flatMap((n, i) => (n.time >= s.time - CHORD_EPSILON && n.time < s.end ? [i] : [])) }))
+      .filter((s) => s.notes.length > 0);
+  }
+
+  /** Solówki z indeksami nut; `next` = pierwsza jeszcze nierozliczona. */
+  private readonly solos: { end: number; notes: number[] }[];
+  private nextSolo = 0;
+
+  /** Rozlicza solówki, których koniec (z oknem na ostatnią nutę) już minął. */
+  private settleSolos(t: number, events: JudgeEvent[]): void {
+    while (this.nextSolo < this.solos.length && t > this.solos[this.nextSolo].end + WINDOWS.ok) {
+      const s = this.solos[this.nextSolo++];
+      const hit = s.notes.filter((i) => this.noteState[i] === NoteState.Hit).length;
+      const bonus = hit * SOLO_BONUS_PER_NOTE;
+      this.stats.score += bonus;
+      this.stats.soloBonus += bonus;
+      events.push({ kind: 'solo', hit, total: s.notes.length, bonus });
+    }
   }
 
   static emptyStats(): JudgeStats {
-    return { perfect: 0, good: 0, ok: 0, miss: 0, overstrum: 0, combo: 0, maxCombo: 0, score: 0, phrasesHit: 0 };
+    return { perfect: 0, good: 0, ok: 0, miss: 0, overstrum: 0, combo: 0, maxCombo: 0, score: 0, phrasesHit: 0, soloBonus: 0 };
   }
 
   /** Bieżący mnożnik (z Ultra). */
@@ -224,6 +248,7 @@ export class Judge {
     this.tailState.fill(TailState.None);
     this.stats = Judge.emptyStats();
     this.next = 0;
+    this.nextSolo = 0;
     this.pendingStrum = null;
     this.lastFretHit = null;
     this.sustains = [];
@@ -302,6 +327,7 @@ export class Judge {
    */
   frame(t: number, held: number, whammy = 0, auto = false): JudgeEvent[] {
     const events = auto ? this.autoplay(t) : this.advance(t);
+    this.settleSolos(t, events);
     const prev = this.lastFrame ?? t;
     this.lastFrame = t;
 

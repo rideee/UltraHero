@@ -24,7 +24,7 @@ body {
     z-index: 10;
     padding: 12px;
     text-align: center;
-    font: 700 16px/1.4 ui-monospace, Consolas, monospace;
+    font: 700 16px/1.4 'Pixelify Sans', ui-monospace, Consolas, monospace;
     color: #ffe36a;
     background: rgba(10, 6, 24, 0.92);
     border: 2px solid #7a8cff;
@@ -69,7 +69,7 @@ body {
 .hud {
   position: absolute;
   inset: 0;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Pixelify Sans', ui-monospace, Consolas, monospace;
   pointer-events: none;
 }
 
@@ -81,7 +81,7 @@ body {
   bottom: 4px;
   text-align: center;
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 1px;
   opacity: 0;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
@@ -106,7 +106,7 @@ body {
   left: 70px;
   top: 270px;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffb84a;
   text-shadow: 1px 1px 0 #000;
 }
@@ -141,7 +141,7 @@ body {
 }
 .banner-title {
   font-size: 14px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffe36a;
   margin-bottom: 4px;
 }
@@ -187,7 +187,7 @@ body {
   top: 120px;
   text-align: center;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #eae6ff;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
@@ -204,7 +204,7 @@ body {
   transform: translateX(-50%);
   padding: 2px 8px;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #bff4ff;
   background: rgba(10, 30, 60, 0.85);
@@ -225,7 +225,7 @@ body {
   top: 56px;
   text-align: center;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #c8c2ee;
   text-shadow: 1px 1px 0 #000;
@@ -246,7 +246,7 @@ body {
   top: 70px;
   text-align: center;
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffb347;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #4a1a00;
 }
@@ -268,7 +268,7 @@ body {
   gap: 5px;
   padding: 3px 8px;
   font-size: 8px;
-  font-weight: 900;
+  font-weight: 700;
   color: #eae6ff;
   background: rgba(10, 6, 24, 0.92);
   border: 2px solid #7a8cff;
@@ -295,7 +295,7 @@ body {
   display: inline-block;
   padding: 1px 5px;
   font-size: 16px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #fff;
   background: rgba(10, 6, 24, 0.75);
@@ -304,7 +304,7 @@ body {
 .hud-mult {
   margin-top: 2px;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffb84a;
   text-shadow: 1px 1px 0 #000;
 }
@@ -354,7 +354,7 @@ body {
   top: -2px;
   margin-right: 4px;
   font-size: 6px;
-  font-weight: 900;
+  font-weight: 700;
   color: #6e8aa8;
 }
 .hud-ultra.ready {
@@ -393,7 +393,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: auto;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: 'Pixelify Sans', ui-monospace, Consolas, monospace;
   color: #eae6ff;
   background: radial-gradient(ellipse at 50% 40%, rgba(30, 14, 60, 0.55), rgba(6, 3, 16, 0.88));
   user-select: none;
@@ -425,7 +425,7 @@ body {
   padding: 3px 0 4px;
   text-align: center;
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #ffe36a;
   text-shadow: 1px 1px 0 #ff3bd4, 2px 2px 0 #2a0a50;
@@ -463,7 +463,7 @@ body {
   right: 0;
   top: 22px;
   text-align: center;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 0.95;
   font-size: 54px;
   letter-spacing: 3px;
@@ -516,7 +516,7 @@ body {
 }
 .menu-title {
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffb347;
   border-bottom: 1px solid #4a4a90;
   padding-bottom: 3px;
@@ -547,7 +547,7 @@ body {
   top: 200px;
   text-align: center;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffe36a;
   text-shadow: 1px 1px 0 #2a0a50;
   animation: blink 1.2s steps(2, start) infinite;
@@ -581,7 +581,7 @@ body {
 }
 .ss-title {
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffe36a;
   text-shadow: 1px 1px 0 #ff3bd4;
   white-space: nowrap;
@@ -699,7 +699,7 @@ body {
   color: rgba(120, 120, 170, 0.5);
 }
 .ss-rank {
-  font-weight: 900;
+  font-weight: 700;
   font-size: 9px;
 }
 .ss-empty {
@@ -717,7 +717,7 @@ body {
 }
 .ss-d-title {
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 700;
   text-align: center;
   overflow: hidden;
   white-space: nowrap;
@@ -795,7 +795,7 @@ body {
   width: 100%;
   margin: 2px 0 4px;
   font-size: 8px;
-  font-weight: 900;
+  font-weight: 700;
   padding: 2px 0;
 }
 .ss-details .ss-play.on {
@@ -907,7 +907,7 @@ body {
 }
 .set-desc-title {
   font-size: 9px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffe36a;
   margin-bottom: 4px;
 }
@@ -967,7 +967,7 @@ body {
   padding: 3px 4px 4px;
   text-align: center;
   font-size: 15px;
-  font-weight: 900;
+  font-weight: 700;
   color: #7ef0ff;
   white-space: nowrap;
   overflow: hidden;
@@ -985,7 +985,7 @@ body {
   width: 170px;
   text-align: center;
   font-size: 130px;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
   text-shadow: 3px 3px 0 #7a4a00, 6px 6px 0 #2a0a50, 0 0 24px currentColor;
   animation: rank-in 0.5s ease-out;
@@ -1009,7 +1009,7 @@ body {
   display: flex;
   justify-content: space-between;
   font-size: 13px;
-  font-weight: 900;
+  font-weight: 700;
   color: #ffd23f;
 }
 .res-best {

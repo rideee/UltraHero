@@ -7,6 +7,8 @@ import type { BeatLine } from './chart';
  */
 
 export const NOTE_POINTS = 50;
+/** Bonus za solówkę: tyle punktów za każdą trafioną nutę solówki (bez mnożnika, jak w Clone Hero). */
+export const SOLO_BONUS_PER_NOTE = 100;
 export const SUSTAIN_POINTS_PER_BEAT = 25;
 export const MAX_MULTIPLIER = 4;
 export const COMBO_PER_STEP = 10;

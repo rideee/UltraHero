@@ -16,6 +16,18 @@ export class PixelRenderer {
   private blitMaterial: THREE.ShaderMaterial;
   private canvasW = 1;
   private canvasH = 1;
+  /**
+   * Bufor „gładkiej” warstwy (tor gry): rozdzielczość sztuki × `hiScale` (do 3), z wygładzaniem
+   * krawędzi (MSAA), nakładany na pikselową scenę. Łączy styl pikselowy z czystymi liniami jak ramki menu.
+   */
+  private hiTarget: THREE.WebGLRenderTarget;
+  private hiScale = 1;
+  /** Ile pikseli gładkiej warstwy przypada na piksel sztuki. */
+  get smoothScale(): number {
+    return this.hiScale;
+  }
+  private hiScene = new THREE.Scene();
+  private hiMaterial: THREE.ShaderMaterial;
 
   constructor(private canvas: HTMLCanvasElement) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -60,6 +72,43 @@ export class PixelRenderer {
       depthWrite: false,
     });
     this.blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blitMaterial));
+
+    this.hiTarget = new THREE.WebGLRenderTarget(1, 1, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: true,
+      generateMipmaps: false,
+      samples: 4,
+    });
+    this.hiMaterial = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: this.hiTarget.texture } },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
+      // Bufor ma kolor przemnożony przez alfę (rysowany na przezroczystym czarnym tle).
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tSrc;
+        varying vec2 vUv;
+        void main() {
+          vec4 s = texture2D(tSrc, vUv);
+          vec3 c = s.a > 0.0 ? s.rgb / s.a : vec3(0.0);
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb * s.a, s.a);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.hiScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.hiMaterial));
     this.resize();
   }
 
@@ -78,11 +127,16 @@ export class PixelRenderer {
     this.target.setSize(renderW, renderH);
     this.blitMaterial.uniforms.texSize.value.set(renderW, renderH);
     this.blitMaterial.uniforms.scale.value = scale;
+    this.hiScale = Math.max(1, Math.min(3, scale));
+    this.hiTarget.setSize(Math.round(renderW * this.hiScale), Math.round(renderH * this.hiScale));
     return true;
   }
 
-  /** Rysuje jedną klatkę: `draw` renderuje sceny w pikselach sztuki, potem powiększenie na ekran. */
-  render(draw: (gl: THREE.WebGLRenderer) => void): void {
+  /**
+   * Rysuje jedną klatkę: `draw` renderuje sceny w pikselach sztuki, potem powiększenie na ekran;
+   * `drawSmooth` (opcjonalnie) rysuje warstwę gładką w wyższej rozdzielczości na wierzchu.
+   */
+  render(draw: (gl: THREE.WebGLRenderer) => void, drawSmooth?: (gl: THREE.WebGLRenderer) => void): void {
     const gl = this.gl;
     gl.setRenderTarget(this.target);
     gl.setClearColor(0x000000, 1);
@@ -96,5 +150,14 @@ export class PixelRenderer {
     const { offsetX, offsetY, displayW, displayH } = this.viewport;
     gl.setViewport(offsetX, this.canvasH - offsetY - displayH, displayW, displayH);
     gl.render(this.blitScene, this.blitCamera);
+
+    if (!drawSmooth) return;
+    gl.setRenderTarget(this.hiTarget);
+    gl.setClearColor(0x000000, 0);
+    gl.clear();
+    drawSmooth(gl);
+    gl.setRenderTarget(null);
+    gl.setViewport(offsetX, this.canvasH - offsetY - displayH, displayW, displayH);
+    gl.render(this.hiScene, this.blitCamera);
   }
 }

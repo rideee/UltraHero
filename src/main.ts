@@ -1,3 +1,7 @@
+import '@fontsource/pixelify-sans/latin-400.css';
+import '@fontsource/pixelify-sans/latin-ext-400.css';
+import '@fontsource/pixelify-sans/latin-700.css';
+import '@fontsource/pixelify-sans/latin-ext-700.css';
 import './style.css';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
@@ -12,7 +16,7 @@ import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
-import { BeatClock, rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
+import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
@@ -75,7 +79,7 @@ let resultAt: number | null = null;
 let autoplayUsed = false;
 
 function newJudge(c: Chart): Judge {
-  return new Judge(c.notes, { ultra: c.ultra, beats: c.beats });
+  return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos });
 }
 let loading: Promise<void> = Promise.resolve();
 highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
@@ -108,6 +112,7 @@ function applyViewport(): void {
   const v = pixels.viewport;
   stage.setAspect(v.renderW, v.renderH);
   highway.setAspect(v.renderW, v.renderH);
+  highway.setPixelScale(pixels.smoothScale);
   overlay.setViewport(v);
   ui.setViewport(v);
   debug.setViewport(v);
@@ -185,7 +190,7 @@ function updateSections(): void {
   if (now < solo.end) return hud.setSolo(now >= solo.time ? t('solo.live', { hit, total }) : t('solo.live', { hit: 0, total }));
   const pct = Math.round((hit / total) * 100);
   const word = pct === 100 ? 'solo.perfect' : pct >= 90 ? 'solo.great' : pct >= 75 ? 'solo.good' : 'solo.ok';
-  hud.setSolo(`${t('solo.done', { pct })}<small>${t(word)}</small>`);
+  hud.setSolo(`${t('solo.done', { pct })}<small>${t(word)} · ${t('solo.bonus', { bonus: (hit * SOLO_BONUS_PER_NOTE).toLocaleString() })}</small>`);
 }
 
 /** Odliczanie, gdy do następnych nut zostało dużo czasu (przerwa w partii gitary). */
@@ -847,9 +852,8 @@ function frame(now: number): void {
     if (settings.background === 'dark') gl.render(darkScene, stage.camera);
     else gl.render(stage.scene, stage.camera);
     gl.clearDepth();
-    if (inGame) gl.render(highway.scene, highway.camera);
     overlay.render(gl);
-  });
+  }, inGame ? (gl) => gl.render(highway.scene, highway.camera) : undefined);
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
 }

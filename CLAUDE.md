@@ -12,7 +12,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 6 (import i biblioteka): gotowy (powiązany folder sprawdza autor w swoim Chrome/Edge).
 - Etap 7 (ekrany z makiet): gotowy (poprawki autora: Start na padzie, układ pada, podpowiedzi zależne od urządzenia, ikony, pasek przewijania).
 - Etap 8 (scena i grafika zastępcza): gotowy, czeka na wybór grafik z `docs/grafiki.md`.
-- Etap 9 (szlif 0.1): **w toku** (wydajność i rozdzielczości sprawdzone, sekcje i solówki, SHA-1 w JS); czeka na testy autora w Firefoksie / Edge i jego poprawki.
+- Etap 9 (szlif 0.1): **w toku** (wydajność i rozdzielczości sprawdzone, sekcje i solówki, SHA-1 w JS); skupiamy się na Chrome/Chromium; testy w Firefoksie i Edge na samym końcu, przed wydaniem 0.1.
 - Następnie: etap 10 (serwer i Docker; wymóg HTTPS).
 
 ## Uruchamianie
@@ -24,7 +24,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Mapa kodu
 
 - `src/render/viewport.ts`: czysta matematyka ekranu (skala, rozmiar renderu 640×360…1280×360 / 640×480, pozycja obszaru 16:9, pionowe FOV). Testy obok.
-- `src/render/pixelRenderer.ts`: render do bufora w pikselach sztuki i powiększenie shaderem „sharp pixel” (sharp bilinear).
+- `src/render/pixelRenderer.ts`: render do bufora w pikselach sztuki i powiększenie shaderem „sharp pixel” (sharp bilinear). Tor gry to osobna **gładka warstwa** (decyzja autora: łączymy style, scena pikselowa, tor czysty jak ramki menu): bufor ×`smoothScale` (do 3) z MSAA 4×, kolor przemnożony przez alfę, nakładany na scenę (`render(draw, drawSmooth)`). Iskry trafień są w tej warstwie, rozmiar ×`smoothScale` (`highway.setPixelScale`).
 - `src/render/safeAreaOverlay.ts`: debugowa ramka obszaru 16:9 i przyciemnienie pasów dekoracyjnych.
 - `src/scene/stage.ts`: zastępcza scena szeroka na 32:9 (kratownice, głośniki, reflektory, zespół po bokach toru, publiczność z rękami, dym, konfetti). `update(t, dt, {beat, energy, ultra})` co klatkę; `ultraBurst`, `cheer`, `celebrate`.
 - `src/scene/particles.ts`: cząstki na `THREE.Points` ze stałą pulą (konfetti, iskry w pikselach renderu; dym miękki).
@@ -38,6 +38,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/game/chart.ts`: model nut w sekundach (`ChartNote` z `kind` strum/hopo/tap, tor 5 = open, `BeatLine`, Ultra, solówki, sekcje), `lowerBound`.
 - `src/formats/`: Clone Hero. `model.ts` (wspólny model w tickach), `tempoMap.ts` (tick → sekundy, linie taktu), `songIni.ts`, `chartFile.ts` (.chart), `midiFile.ts` + `midiChart.ts` (.mid), `sng.ts` (kontener .sng), `playable.ts` (partia → `Chart`: reguły HOPO/force/tap/open, sustain), `songPackage.ts` (folder/ZIP/.sng → `SongPackage`: metadane, chart, stemy audio, okładka). Testy obok, charty i .sng budowane w testach.
 - `src/library/`: biblioteka. `entry.ts` (wpis utworu: dane do listy + leniwe `load()`, `prepareEntry` dekoduje audio, `releaseEntry` zwalnia pamięć, formaty audio przeglądarki), `scan.ts` (`ScanFile`, `FileIndex`, skan folderów / .sng / ZIP bez czytania audio, pamięć skanu po `mtime`, `loadSongFiles`/`loadPackage`), `db.ts` (IndexedDB: `songs`, `songFiles`, `scanCache`, `kv`), `fsAccess.ts` (własne typy File System Access API, `walkFolder`), `library.ts` (klasa `Library`: wbudowane, zapisane, powiązany folder, import z duplikatami po SHA-1, usuwanie), `drop.ts` (przeciąganie, pliki wbudowane z `assets/songs` przez `import.meta.glob`). Testy: `scan.test.ts`, `fsAccess.test.ts`.
+- Czcionka interfejsu: Pixelify Sans (OFL, `@fontsource/pixelify-sans`, import w `main.ts`, grubości 400 i 700; `font-weight: 900` nie używamy). Stopka menu ma adres repo `github.com/rideee/UltraHero`.
 - `src/i18n.ts`: teksty PL/EN, `t('klucz', {zmienne})`, `setLanguage`; test kompletności w `highScores.test.ts`.
 - `src/ui/screens.ts`: baza `Screen` (`render`, `nav`, `key`), `ListMenu`, `MainMenu` (z „naciśnij dowolny klawisz” przed gestem), `ResultsScreen`, `HighScoresScreen`, `CreditsScreen`.
 - `src/ui/songSelect.ts`: wybór utworu w dwóch krokach (decyzja autora): lista (przewijanie bez dźwięku, słychać tylko podgląd) → Enter przenosi zaznaczenie na panel partii (instrument, poziom, GRAJ; ↑ ↓ wiersz, ← → zmiana) → Enter gra, Wróć wraca do listy. Do tego szukanie, okładka, najlepszy wynik, długość, podgląd audio po 450 ms (fragment 30 s z wyciszeniem na końcu, potem od nowa), folder, dodawanie, usuwanie Del/Y.
@@ -82,7 +83,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
 - Scena w grze chodzi w bitach utworu (`BeatClock` z linii taktu), zapał publiczności `energy` liczy `main.ts` (trafienia +, pudła −, powolny powrót do 0,45). Grafiki zastępcze do podmiany: `docs/grafiki.md`.
-- Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik solówki i procent po niej (`updateSections` w `main.ts`); bonusu punktowego za solówkę nie ma (do decyzji autora).
+- Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik solówki i procent po niej (`updateSections` w `main.ts`); bonus za solówkę 100 pkt za trafioną nutę bez mnożnika (`SOLO_BONUS_PER_NOTE`, rozliczany w `Judge.frame` po końcu solówki, zdarzenie `solo`, `stats.soloBonus`; nie liczy się do gwiazdek).
 - Nakładka debugowa (F3) pokazuje czas JS klatki i najdłuższą przerwę między klatkami; `ultraHero.debug.stats` do pomiarów z konsoli.
 - Strona po http w sieci lokalnej nie ma `crypto.subtle`, File System Access ani (w części przeglądarek) pada: etap 10 musi dać HTTPS. ID utworów liczy `src/library/sha1.ts` (subtle albo JS, ten sam wynik).
 - W trybie dev panel debugowania zasłania wynik w lewym górnym rogu (F3 chowa).
