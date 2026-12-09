@@ -1,0 +1,258 @@
+import type { NavAction } from '../input/input';
+import { t } from '../i18n';
+import type { ScoreRecord, ScoreTable } from '../game/highScores';
+import { difficultyLabel, instrumentLabel } from '../library/entry';
+
+/**
+ * Ekrany menu (HTML w warstwie 640×360). Każdy ekran dostaje nawigację z jednego miejsca
+ * (klawiatura: strzałki, Enter, Esc, Tab, Del; pad: krzyżak, A, B, X, Y) i obsługuje myszkę sam.
+ */
+
+export type Nav = NavAction | 'pageUp' | 'pageDown';
+
+export function esc(s: string): string {
+  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
+}
+
+export function formatScore(n: number): string {
+  return Math.floor(n).toLocaleString('en-US');
+}
+
+export function formatTime(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function starsText(n: number): string {
+  return '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+}
+
+export abstract class Screen {
+  readonly el: HTMLDivElement;
+  isOpen = false;
+
+  constructor(parent: HTMLElement, className: string) {
+    this.el = document.createElement('div');
+    this.el.className = `screen ${className}`;
+    this.el.style.display = 'none';
+    parent.appendChild(this.el);
+  }
+
+  show(): void {
+    this.isOpen = true;
+    this.el.style.display = '';
+    this.render();
+  }
+
+  hide(): void {
+    this.isOpen = false;
+    this.el.style.display = 'none';
+  }
+
+  abstract render(): void;
+  abstract nav(n: Nav): void;
+  /** Surowy klawisz przed mapowaniem na nawigację; `true` = obsłużony (np. pisanie w polu szukania). */
+  key(_e: KeyboardEvent): boolean {
+    return false;
+  }
+}
+
+export interface MenuItem {
+  label: () => string;
+  run: () => void;
+}
+
+/** Prosta lista pozycji (menu główne, pauza). */
+export class ListMenu extends Screen {
+  selected = 0;
+
+  constructor(
+    parent: HTMLElement,
+    className: string,
+    private title: () => string,
+    private items: MenuItem[],
+    private onBack: (() => void) | null,
+    private onMove: () => void,
+  ) {
+    super(parent, className);
+    this.el.addEventListener('click', (e) => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+      if (!row) return;
+      this.selected = Number(row.dataset.i);
+      this.items[this.selected].run();
+    });
+    this.el.addEventListener('mousemove', (e) => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+      if (row && Number(row.dataset.i) !== this.selected) {
+        this.selected = Number(row.dataset.i);
+        this.render();
+      }
+    });
+  }
+
+  render(): void {
+    this.el.innerHTML = this.frame(
+      `<div class="menu-box"><div class="menu-title">${esc(this.title())}</div>` +
+        this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
+        '</div>',
+    );
+  }
+
+  /** Otoczka (do nadpisania: menu główne dokłada logo i stopkę). */
+  protected frame(box: string): string {
+    return box;
+  }
+
+  nav(n: Nav): void {
+    if (n === 'up' || n === 'down') {
+      this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.items.length) % this.items.length;
+      this.onMove();
+      this.render();
+    } else if (n === 'confirm') this.items[this.selected].run();
+    else if (n === 'back' && this.onBack) this.onBack();
+  }
+}
+
+/** Menu główne: logo, „naciśnij dowolny klawisz” przed pierwszym gestem, potem lista. */
+export class MainMenu extends ListMenu {
+  /** Przed pierwszym gestem gracza (przeglądarka nie pozwala jeszcze grać dźwięku). */
+  waiting = true;
+
+  protected frame(box: string): string {
+    const logo = '<div class="logo"><span class="logo-1">ULTRA</span><span class="logo-2">HERO</span></div>';
+    const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
+    return `${logo}${body}<div class="menu-footer">${esc(t('menu.footer'))}</div>`;
+  }
+}
+
+export interface ResultData {
+  title: string;
+  partText: string;
+  score: number;
+  newBest: boolean;
+  maxCombo: number;
+  accuracy: number;
+  counts: { perfect: number; good: number; ok: number; miss: number };
+  stars: number;
+  rank: string;
+  phrases: string;
+  /** Twoje najlepsze na tej partii (z bieżącym, jeśli wszedł). */
+  top: ScoreRecord[];
+  /** Indeks bieżącego wyniku w `top` albo -1. */
+  place: number;
+  /** Wynik nie trafił do tabeli, bo grał autoplay. */
+  autoplay: boolean;
+}
+
+/** Ekran wyników po utworze. */
+export class ResultsScreen extends Screen {
+  data: ResultData | null = null;
+
+  constructor(
+    parent: HTMLElement,
+    private onContinue: () => void,
+    private onReplay: () => void,
+  ) {
+    super(parent, 'results');
+    this.el.addEventListener('click', (e) => {
+      const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
+      if (act === 'continue') this.onContinue();
+      if (act === 'replay') this.onReplay();
+    });
+  }
+
+  render(): void {
+    const d = this.data;
+    if (!d) return;
+    const row = (label: string, value: string, cls = '') => `<div class="res-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
+    const top = d.top
+      .slice(0, 3)
+      .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) · ${starsText(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
+      .join('');
+    this.el.innerHTML =
+      `<div class="res-title"><span>${esc(t('res.title', { title: '' }))}</span>${esc(d.title)}</div>` +
+      `<div class="res-rank rank-${d.rank}">${d.rank}</div>` +
+      '<div class="res-panel">' +
+      `<div class="res-total"><span>${esc(t('res.total'))}</span><span>${formatScore(d.score)}</span></div>` +
+      (d.newBest ? `<div class="res-best">${esc(t('res.newBest'))}</div>` : '<div class="res-best"></div>') +
+      row(t('res.maxCombo'), String(d.maxCombo)) +
+      row(t('res.accuracy'), `${(d.accuracy * 100).toFixed(1)}%`) +
+      row(t('res.perfect'), String(d.counts.perfect), 'c-perfect') +
+      row(t('res.good'), String(d.counts.good), 'c-good') +
+      row(t('res.ok'), String(d.counts.ok), 'c-ok') +
+      row(t('res.miss'), String(d.counts.miss), 'c-miss') +
+      row(t('res.stars'), `<span class="res-stars">${starsText(d.stars)}</span>`) +
+      row(t('res.ultra'), d.phrases, 'c-ultra') +
+      '</div>' +
+      `<div class="res-top"><div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
+      `<div class="screen-hint"><button data-act="continue">Ⓐ ${esc(t('res.continue'))}</button> <button data-act="replay">Ⓧ ${esc(t('res.replay'))}</button></div>`;
+  }
+
+  nav(n: Nav): void {
+    if (n === 'confirm' || n === 'back') this.onContinue();
+    else if (n === 'alt') this.onReplay();
+  }
+}
+
+/** Lista najlepszych wyników ze wszystkich utworów. */
+export class HighScoresScreen extends Screen {
+  table: ScoreTable = {};
+
+  constructor(
+    parent: HTMLElement,
+    private onBack: () => void,
+  ) {
+    super(parent, 'highscores');
+    this.el.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-act="back"]')) this.onBack();
+    });
+  }
+
+  render(): void {
+    const rows = Object.values(this.table)
+      .filter((s) => s.scores.length)
+      .sort((a, b) => a.title.localeCompare(b.title) || a.instrument.localeCompare(b.instrument))
+      .map((s) => {
+        const b = s.scores[0];
+        return (
+          `<div class="hs-row"><span class="hs-song">${esc(s.title)}<small>${esc(s.artist)}</small></span>` +
+          `<span class="hs-part">${esc(instrumentLabel(s.instrument))} ${esc(difficultyLabel(s.difficulty))}</span>` +
+          `<span class="hs-score">${formatScore(b.score)}</span><span class="hs-rank rank-${b.rank}">${b.rank}</span>` +
+          `<span class="hs-stars">${starsText(b.stars)}</span></div>`
+        );
+      })
+      .join('');
+    this.el.innerHTML =
+      `<div class="screen-title">${esc(t('hs.title'))}</div>` +
+      `<div class="screen-panel hs-list">${rows || `<div class="hs-empty">${esc(t('hs.empty'))}</div>`}</div>` +
+      `<div class="screen-hint"><button data-act="back">${esc(t('hs.hint'))}</button></div>`;
+  }
+
+  nav(n: Nav): void {
+    const list = this.el.querySelector('.hs-list');
+    if (n === 'up' || n === 'pageUp') list?.scrollBy(0, n === 'up' ? -24 : -120);
+    else if (n === 'down' || n === 'pageDown') list?.scrollBy(0, n === 'down' ? 24 : 120);
+    else if (n === 'back' || n === 'confirm') this.onBack();
+  }
+}
+
+/** Autorzy i licencje. */
+export class CreditsScreen extends Screen {
+  constructor(
+    parent: HTMLElement,
+    private onBack: () => void,
+  ) {
+    super(parent, 'credits');
+    this.el.addEventListener('click', () => this.onBack());
+  }
+
+  render(): void {
+    this.el.innerHTML =
+      `<div class="screen-title">${esc(t('cr.title'))}</div><div class="screen-panel credits-body">${t('cr.body')}</div>` +
+      `<div class="screen-hint"><button>${esc(t('nav.back'))} (Esc / B)</button></div>`;
+  }
+
+  nav(n: Nav): void {
+    if (n === 'back' || n === 'confirm') this.onBack();
+  }
+}

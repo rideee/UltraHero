@@ -1,4 +1,5 @@
 import type { Grade, JudgeStats } from '../game/judge';
+import { t } from '../i18n';
 
 const LABELS: Record<Grade | 'overstrum', string> = {
   perfect: 'PERFECT!',
@@ -34,7 +35,7 @@ export class Hud {
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
-      <label class="hud-volume">MUZYKA <input type="range" min="0" max="100" step="5"><span></span></label>`;
+      <label class="hud-volume"><b></b> <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
     this.judgement = root.querySelector('.hud-judgement')!;
     this.combo = root.querySelector('.hud-combo')!;
@@ -112,6 +113,17 @@ export class Hud {
   private lastCountdown = '';
   /** Wołane przy przesuwaniu suwaka głośności (0…1). */
   onVolume?: (volume: number) => void;
+
+  /** Suwak głośności widać tylko w pauzie. */
+  showVolume(on: boolean): void {
+    this.volumeInput.parentElement!.style.display = on ? '' : 'none';
+    this.volumeInput.parentElement!.querySelector('b')!.textContent = t('hud.music');
+  }
+
+  /** W menu chowamy cały HUD rozgrywki. */
+  setVisible(on: boolean): void {
+    this.judgement.parentElement!.style.display = on ? '' : 'none';
+  }
 
   setVolume(volume: number): void {
     this.volumeInput.value = String(Math.round(volume * 100));

@@ -6,23 +6,13 @@
  * nawet jeśli klatka narysuje się 16 ms później.
  */
 
-export type Action =
-  | 'fret0'
-  | 'fret1'
-  | 'fret2'
-  | 'fret3'
-  | 'fret4'
-  | 'strumUp'
-  | 'strumDown'
-  | 'ultra'
-  | 'whammy'
-  | 'pause'
-  | 'up'
-  | 'down'
-  | 'left'
-  | 'right'
-  | 'confirm'
-  | 'back';
+/** Akcje rozgrywki: te gracz może przypisać do dowolnych klawiszy i przycisków pada. */
+export type GameAction = 'fret0' | 'fret1' | 'fret2' | 'fret3' | 'fret4' | 'strumUp' | 'strumDown' | 'ultra' | 'whammy' | 'pause';
+/** Nawigacja w menu: zawsze na stałych przyciskach pada (krzyżak, A, B, X, Y). Klawiaturę w menu obsługują ekrany. */
+export type NavAction = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'alt' | 'del';
+export type Action = GameAction | NavAction;
+
+export const GAME_ACTIONS: GameAction[] = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4', 'strumUp', 'strumDown', 'ultra', 'whammy', 'pause'];
 
 export interface InputEvent {
   action: Action;
@@ -36,40 +26,85 @@ export interface InputEvent {
 
 export const FRET_ACTIONS: Action[] = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4'];
 
-/** Domyślne klawisze: lewa ręka na progach A S D F G, prawa strumuje strzałkami lub Enterem. */
-export const DEFAULT_KEYBOARD: Record<string, Action[]> = {
-  KeyA: ['fret0'],
-  KeyS: ['fret1'],
-  KeyD: ['fret2'],
-  KeyF: ['fret3'],
-  KeyG: ['fret4'],
-  ArrowUp: ['strumUp', 'up'],
-  ArrowDown: ['strumDown', 'down'],
-  ArrowLeft: ['left'],
-  ArrowRight: ['right'],
-  Enter: ['strumDown', 'confirm'],
-  Space: ['ultra'],
-  // Whammy z klawiatury: prawy Shift (obok Entera i strzałek, pod prawą ręką).
-  ShiftRight: ['whammy'],
-  Escape: ['pause', 'back'],
-};
+/** Przypisania: akcja → kody klawiszy (`KeyboardEvent.code`) i numery przycisków pada. */
+export interface Bindings {
+  keyboard: Record<GameAction, string[]>;
+  gamepad: Record<GameAction, number[]>;
+}
 
-/** Pad w standardowym układzie (Xbox/PlayStation): numery przycisków Gamepad API. */
-export const DEFAULT_GAMEPAD: Record<number, Action[]> = {
-  0: ['fret0', 'confirm'], // A / ✕
-  1: ['fret1', 'back'], // B / ○
-  3: ['fret2'], // Y / △
-  2: ['fret3'], // X / □
-  4: ['fret4'], // LB / L1
-  5: ['ultra'], // RB / R1
-  8: ['ultra'], // Back / Share
-  9: ['pause'], // Start / Options
-  12: ['strumUp', 'up'],
-  13: ['strumDown', 'down'],
-  14: ['left'],
-  15: ['right'],
-};
-const WHAMMY_BUTTON = 7; // RT / R2 (analogowy)
+/** Domyślne: lewa ręka na progach A S D F G, prawa strumuje strzałkami lub Enterem; pad w układzie Xbox/PlayStation. */
+export function defaultBindings(): Bindings {
+  return {
+    keyboard: {
+      fret0: ['KeyA'],
+      fret1: ['KeyS'],
+      fret2: ['KeyD'],
+      fret3: ['KeyF'],
+      fret4: ['KeyG'],
+      strumUp: ['ArrowUp'],
+      strumDown: ['ArrowDown', 'Enter'],
+      ultra: ['Space'],
+      // Whammy z klawiatury: prawy Shift (obok Entera i strzałek, pod prawą ręką).
+      whammy: ['ShiftRight'],
+      pause: ['Escape'],
+    },
+    gamepad: {
+      fret0: [0], // A / ✕
+      fret1: [1], // B / ○
+      fret2: [3], // Y / △
+      fret3: [2], // X / □
+      fret4: [4], // LB / L1
+      strumUp: [12],
+      strumDown: [13],
+      ultra: [5, 8], // RB / R1, Back / Share
+      whammy: [7], // RT / R2 (analogowy)
+      pause: [9], // Start / Options
+    },
+  };
+}
+
+/** Uzupełnia zapisane przypisania domyślnymi (nowe akcje w nowszej wersji gry). */
+export function normalizeBindings(saved: Partial<Bindings> | undefined): Bindings {
+  const d = defaultBindings();
+  for (const a of GAME_ACTIONS) {
+    const k = saved?.keyboard?.[a];
+    const g = saved?.gamepad?.[a];
+    if (Array.isArray(k)) d.keyboard[a] = k.filter((c) => typeof c === 'string');
+    if (Array.isArray(g)) d.gamepad[a] = g.filter((c) => typeof c === 'number');
+  }
+  return d;
+}
+
+/** Przypisuje klawisz/przycisk jednej akcji i zabiera go pozostałym (jeden klawisz = jedna akcja). */
+export function rebind<D extends 'keyboard' | 'gamepad'>(b: Bindings, device: D, action: GameAction, code: Bindings[D][GameAction][number]): void {
+  const map = b[device] as Record<GameAction, (string | number)[]>;
+  for (const a of GAME_ACTIONS) map[a] = map[a].filter((c) => c !== code);
+  map[action] = [code];
+}
+
+/** Stała nawigacja menu z pada (standardowy układ). */
+const MENU_GAMEPAD: Record<number, NavAction> = { 0: 'confirm', 1: 'back', 2: 'alt', 3: 'del', 9: 'confirm', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+
+/** Czytelna nazwa klawisza do ekranu sterowania. */
+export function keyLabel(code: string): string {
+  const named: Record<string, string> = {
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Spacja', Enter: 'Enter', Escape: 'Esc',
+    ShiftLeft: 'L Shift', ShiftRight: 'P Shift', ControlLeft: 'L Ctrl', ControlRight: 'P Ctrl', AltLeft: 'L Alt', AltRight: 'P Alt',
+    Backspace: '⌫', Tab: 'Tab', NumpadEnter: 'Num Enter',
+  };
+  if (named[code]) return named[code];
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit\d$/.test(code)) return code.slice(5);
+  if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+  return code;
+}
+
+const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'];
+export function padLabel(button: number): string {
+  return PAD_NAMES[button] ?? `#${button}`;
+}
+
+export type Capture = (device: 'keyboard' | 'gamepad', code: string | number) => void;
 
 export class InputManager {
   /** Maska wciśniętych progów (bit 0 = zielony). */
@@ -87,16 +122,38 @@ export class InputManager {
   /** Liczniki wciśnięć progów z różnych źródeł (klawiatura i pad naraz). */
   private fretCount = [0, 0, 0, 0, 0];
   private pollTimer: number;
+  private keyboard: Record<string, GameAction[]> = {};
+  private gamepad: Record<number, GameAction[]> = {};
+  private whammyButtons: number[] = [];
+  private capture: Capture | null = null;
 
-  constructor(
-    private keyboard: Record<string, Action[]> = DEFAULT_KEYBOARD,
-    private gamepad: Record<number, Action[]> = DEFAULT_GAMEPAD,
-  ) {
+  constructor(bindings: Bindings = defaultBindings()) {
+    this.setBindings(bindings);
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
     window.addEventListener('blur', () => this.releaseAll());
     // Pad czytamy częściej niż raz na klatkę, żeby nie tracić precyzji przy 60 Hz.
     this.pollTimer = window.setInterval(() => this.pollGamepads(), 4);
+  }
+
+  setBindings(b: Bindings): void {
+    this.releaseAll();
+    this.keyboard = {};
+    this.gamepad = {};
+    for (const a of GAME_ACTIONS) {
+      for (const code of b.keyboard[a]) (this.keyboard[code] ??= []).push(a);
+      for (const btn of b.gamepad[a]) (this.gamepad[btn] ??= []).push(a);
+    }
+    this.whammyButtons = b.gamepad.whammy;
+  }
+
+  /** Następny wciśnięty klawisz lub przycisk pada trafi do `fn` zamiast do gry (zmiana sterowania). */
+  captureNext(fn: Capture | null): void {
+    this.capture = fn;
+  }
+
+  get capturing(): boolean {
+    return this.capture !== null;
   }
 
   /** Zdarzenia od ostatniego wywołania, w kolejności czasu. */
@@ -118,6 +175,16 @@ export class InputManager {
   }
 
   private onKey(e: KeyboardEvent, pressed: boolean): void {
+    if (this.capture) {
+      if (pressed && !e.repeat) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const fn = this.capture;
+        this.capture = null;
+        fn('keyboard', e.code);
+      }
+      return;
+    }
     const actions = this.keyboard[e.code];
     if (!actions) return;
     // Pisanie w polu tekstowym (np. szukanie w bibliotece) to nie gra; puszczenie klawisza przepuszczamy.
@@ -142,14 +209,24 @@ export class InputManager {
       const time = gp.timestamp > 0 && gp.timestamp <= performance.now() ? gp.timestamp : performance.now();
       now.forEach((pressed, i) => {
         if (pressed === (prev[i] ?? false)) return;
+        if (this.capture) {
+          if (pressed) {
+            const fn = this.capture;
+            this.capture = null;
+            fn('gamepad', i);
+          }
+          return;
+        }
         for (const action of this.gamepad[i] ?? []) this.emit(action, pressed, time, 'gamepad');
+        const nav = MENU_GAMEPAD[i];
+        if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held });
       });
       this.padButtons.set(gp.index, now);
-      this.padWhammy = gp.buttons[WHAMMY_BUTTON]?.value ?? 0;
+      this.padWhammy = Math.max(0, ...this.whammyButtons.map((b) => gp.buttons[b]?.value ?? 0));
     }
   }
 
-  private emit(action: Action, pressed: boolean, time: number, source: InputEvent['source']): void {
+  private emit(action: GameAction, pressed: boolean, time: number, source: InputEvent['source']): void {
     if (action === 'whammy') this.keyWhammy = pressed;
     const fret = FRET_ACTIONS.indexOf(action);
     if (fret >= 0) {

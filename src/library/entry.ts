@@ -4,6 +4,8 @@ import type { Chart } from '../game/chart';
 import { buildPlayable } from '../formats/playable';
 import type { SongPackage } from '../formats/songPackage';
 import type { PartInfo } from './scan';
+import type { SongMeta } from '../formats/songPackage';
+import { t } from '../i18n';
 
 /** Utwór w bibliotece: dane do listy od razu, chart i audio wczytywane dopiero przy graniu. */
 
@@ -22,6 +24,12 @@ export interface LibraryEntry {
   parts: Part[];
   /** Nazwy plików audio (do sprawdzenia, czy przeglądarka je odtworzy). */
   audioNames: string[];
+  /** Początek podglądu w wyborze utworu (ms); -1 = nieznany. */
+  previewMs: number;
+  /** Długość utworu z song.ini (ms), jeśli podana. */
+  lengthMs?: number;
+  /** Trudność partii z song.ini (diff_guitar itd.): 0–6, -1 = brak. */
+  intensity: Partial<Record<string, number>>;
   /** Wczytuje paczkę (chart + audio); metronom zwraca null. */
   load(): Promise<SongPackage | null>;
   /** Okładka, jeśli jest. */
@@ -43,6 +51,9 @@ export function metronomeEntry(): LibraryEntry {
     origin: 'metronome',
     parts: [{ instrument: 'guitar', difficulty: 'expert' }],
     audioNames: [],
+    previewMs: 0,
+    lengthMs: 30000,
+    intensity: { guitar: 1 },
     load: async () => null,
   };
 }
@@ -60,10 +71,23 @@ export function entryFromPackage(id: string, origin: Origin, pkg: SongPackage, p
     origin,
     parts,
     audioNames: pkg.audio.map((a) => a.fileName),
+    ...metaExtras(m),
     pkg,
     load: async () => pkg,
     art: async () => (pkg.albumArt ? new Blob([pkg.albumArt.data.slice()], { type: pkg.albumArt.mime }) : null),
   };
+}
+
+const INTENSITY_KEYS: Record<string, string> = { guitar: 'diff_guitar', bass: 'diff_bass', rhythm: 'diff_rhythm', coop: 'diff_guitar_coop' };
+
+/** Podgląd, długość i trudności z metadanych utworu. */
+export function metaExtras(m: SongMeta): Pick<LibraryEntry, 'previewMs' | 'lengthMs' | 'intensity'> {
+  const intensity: Record<string, number> = {};
+  for (const [inst, key] of Object.entries(INTENSITY_KEYS)) {
+    const v = Number(m.raw[key]);
+    if (Number.isFinite(v) && v >= 0) intensity[inst] = Math.min(6, Math.round(v));
+  }
+  return { previewMs: m.previewStartMs > 0 ? m.previewStartMs : -1, lengthMs: m.songLengthMs, intensity };
 }
 
 export function chartFor(entry: LibraryEntry, part: Part): Chart {
@@ -109,9 +133,14 @@ export function releaseEntry(entry: LibraryEntry): void {
   }
 }
 
+export function instrumentLabel(i: string): string {
+  return t(`inst.${i}` as never);
+}
+export function difficultyLabel(d: string): string {
+  return t(`diff.${d}` as never);
+}
 export function partLabel(p: Part): string {
-  const inst = { guitar: 'gitara', bass: 'bas', rhythm: 'rytmiczna', coop: 'gitara co-op' }[p.instrument];
-  return `${inst} ${p.difficulty}`;
+  return `${instrumentLabel(p.instrument)} ${difficultyLabel(p.difficulty)}`;
 }
 
 // --- Formaty audio -------------------------------------------------------------

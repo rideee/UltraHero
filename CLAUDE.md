@@ -9,8 +9,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 3 (wejście, trafienia, kalibracja): gotowy, autor gra w gamepad mode.
 - Etap 4 (parser Clone Hero): gotowy, autor sprawdził na swoim utworze („mega dobrze”).
 - Etap 5 (pełne mechaniki): gotowy, autor potwierdził („jest dobrze”).
-- Etap 6 (import i biblioteka): **gotowy**, czeka na sprawdzenie przez autora (powiązany folder tylko w jego Chrome/Edge).
-- Następny: etap 7 (ekrany z makiet).
+- Etap 6 (import i biblioteka): gotowy (powiązany folder sprawdza autor w swoim Chrome/Edge).
+- Etap 7 (ekrany z makiet): **gotowy**, czeka na sprawdzenie przez autora.
+- Następny: etap 8 (scena i grafiki zastępcze).
 
 ## Uruchamianie
 
@@ -27,7 +28,6 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/scene/highway.ts`: tor z 5 progami, własna kamera na wierzchu sceny; nuty, ogony sustainów i linie taktu liczone z czasu utworu, pule siatek, prędkości `NOTE_SPEEDS`. HOPO jaśniejsze i niższe, tap ciemne, nuty z fraz Ultra błękitne, open fioletowa belka; w Ultra tor niebieski.
 - `src/ui/uiLayer.ts`: warstwa HTML w stałych współrzędnych 640×360, przyklejona do obszaru 16:9.
 - `src/ui/debugPanel.ts`: tekst debugowy (ekran, render, skala, FPS, stan utworu przez `extra`).
-- `src/ui/startPrompt.ts`: ekran „kliknij, żeby włączyć dźwięk” (wymóg przeglądarek); zastąpi go menu w etapie 7.
 - `src/audio/songClock.ts`: zegar utworu z zegara dźwięku, pauza/wznowienie, płynny czas klatek. Testy obok.
 - `src/audio/audioEngine.ts`: AudioContext, `audibleTime()` (getOutputTimestamp, z opóźnieniem wyjścia).
 - `src/audio/songPlayer.ts`: odtwarzanie wielu ścieżek (stemów) naraz z rozbiegiem 2 s, głośność ścieżki, pauza, restart, `dispose`.
@@ -35,16 +35,21 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/game/chart.ts`: model nut w sekundach (`ChartNote` z `kind` strum/hopo/tap, tor 5 = open, `BeatLine`, Ultra, solówki, sekcje), `lowerBound`.
 - `src/formats/`: Clone Hero. `model.ts` (wspólny model w tickach), `tempoMap.ts` (tick → sekundy, linie taktu), `songIni.ts`, `chartFile.ts` (.chart), `midiFile.ts` + `midiChart.ts` (.mid), `sng.ts` (kontener .sng), `playable.ts` (partia → `Chart`: reguły HOPO/force/tap/open, sustain), `songPackage.ts` (folder/ZIP/.sng → `SongPackage`: metadane, chart, stemy audio, okładka). Testy obok, charty i .sng budowane w testach.
 - `src/library/`: biblioteka. `entry.ts` (wpis utworu: dane do listy + leniwe `load()`, `prepareEntry` dekoduje audio, `releaseEntry` zwalnia pamięć, formaty audio przeglądarki), `scan.ts` (`ScanFile`, `FileIndex`, skan folderów / .sng / ZIP bez czytania audio, pamięć skanu po `mtime`, `loadSongFiles`/`loadPackage`), `db.ts` (IndexedDB: `songs`, `songFiles`, `scanCache`, `kv`), `fsAccess.ts` (własne typy File System Access API, `walkFolder`), `library.ts` (klasa `Library`: wbudowane, zapisane, powiązany folder, import z duplikatami po SHA-1, usuwanie), `drop.ts` (przeciąganie, pliki wbudowane z `assets/songs` przez `import.meta.glob`). Testy: `scan.test.ts`, `fsAccess.test.ts`.
-- `src/ui/libraryPanel.ts`: tymczasowy panel biblioteki (B): lista z szukaniem, okładka, partie, folder, dodawanie plików, usuwanie z potwierdzeniem.
+- `src/i18n.ts`: teksty PL/EN, `t('klucz', {zmienne})`, `setLanguage`; test kompletności w `highScores.test.ts`.
+- `src/ui/screens.ts`: baza `Screen` (`render`, `nav`, `key`), `ListMenu`, `MainMenu` (z „naciśnij dowolny klawisz” przed gestem), `ResultsScreen`, `HighScoresScreen`, `CreditsScreen`.
+- `src/ui/songSelect.ts`: wybór utworu (szukanie, okładka, instrument Tab/X, poziom ←/→, najlepszy wynik, długość, podgląd audio po 450 ms, folder, dodawanie, usuwanie Del/Y).
+- `src/ui/settingsScreen.ts`: `SettingsScreen` (kalibracja, głośności, prędkość, tryb gry, język, tło, daltoniści) i `ControlsScreen` (przechwytywanie klawisza/przycisku przez `input.captureNext`).
+- `src/audio/menuAudio.ts`: dźwięki menu (syntetyczne, własna głośność) i podgląd utworu.
+- `src/game/highScores.ts`: najlepsze wyniki w localStorage (utwór + instrument + poziom, 5 najlepszych).
 - `assets/songs/<utwór>/`: układ jak w Clone Hero (`song.ini`, `notes.chart`, `song.*`). Folder bez chartu jest pomijany (Megasong czeka na chart).
 - `tools/midi_to_chart.py`: robi `notes.chart` z muzycznego MIDI (wysokości w takcie → progi, uproszczone poziomy).
 - `src/game/judge.ts`: cała ocena gry. Okna Perfect ±45 / Good ±90 / OK ±140 ms, grupy-akordy, kotwiczenie, tolerancja strumu 60 ms, gamepad mode (`tap`, `openStrum`), HOPO/tap samym progiem (`fretChange`, HOPO tylko przy combo, nie przeskakują nut), overstrum, combo, sustainy (`frame` co klatkę: trzymanie, punkty, `tailState` do rysowania), frazy i wskaźnik Ultra, `activateUltra`, wynik, autoplay. Testy: `judge.test.ts`, `mechanics.test.ts`.
 - `src/game/scoring.ts`: stałe punktacji i Ultra, `BeatClock` (sekundy → bity z linii taktu), mnożnik, gwiazdki, ranga.
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
-- `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
-- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode` domyślnie włączony, wyciszenie, głośność muzyki).
+- `src/input/input.ts`: warstwa akcji: akcje gry (`GameAction`, przypisania `Bindings` z ustawień, `rebind`) i nawigacja menu z pada na stałych przyciskach; czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms. Klawiaturę w menu obsługuje nasłuch w `main.ts` (faza przechwytywania, stałe strzałki/Enter/Esc/Tab/Del).
+- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode`, głośności muzyki i efektów, język, tło, daltoniści, przypisania klawiszy, ostatni utwór i partia).
 - `src/ui/hud.ts`: tymczasowy HUD (wynik i mnożnik w lewym górnym rogu, gwiazdki w prawym, pasek Ultra nad oceną, ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut (sama liczba sekund) przy przerwie ≥ 6 s, ocena trafienia przy dolnej krawędzi, suwak głośności muzyki).
-- `src/main.ts`: składanie wszystkiego i pętla klatek.
+- `src/main.ts`: składanie wszystkiego, tryby (`start`, `menu`, `play`, `paused`, `results`, `calibrate`), stos ekranów (`pushScreen`/`popScreen`), pętla klatek. W menu tor i HUD są schowane.
 
 ## Zasady, których pilnujemy
 
@@ -56,7 +61,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Testy (role)
 
 - Zmiana w `viewport.ts`, `songClock.ts`, `metronome.ts`, `chart.ts`, `judge.ts`, `calibration.ts`, `src/formats/*` → `npm test`.
-- Zmiana w bibliotece lub wczytywaniu → `npm test` (skan, folder) + w przeglądarce: import przez `window.ultraHero.library.importFiles(memoryFiles(...))`, przeładowanie strony (utwór zostaje), panel B, usuwanie. Wbudowana przeglądarka aplikacji nie ma `showDirectoryPicker`: wybór folderu sprawdza autor w Chrome/Edge.
+- Zmiana w bibliotece lub wczytywaniu → `npm test` (skan, folder) + w przeglądarce: import przez `window.ultraHero.library.importFiles(memoryFiles(...))`, przeładowanie strony (utwór zostaje), wybór utworu, usuwanie. W przeglądarce aplikacji są zapisane utwory autora: nie usuwać ich, testową kopię usuwać tylko własną.
+- Zmiana w ekranach → `npm run typecheck` + w przeglądarce `window.ultraHero.nav('down'|'confirm'|'back'…)`, `ultraHero.screen`, `ultraHero.mode`; zrzut ekranu. Zmieniając ustawienia w testach, przywrócić je (język, klawisze). Wbudowana przeglądarka aplikacji nie ma `showDirectoryPicker`: wybór folderu sprawdza autor w Chrome/Edge.
 - Zmiana w wejściu lub ocenach → w przeglądarce symulowane uderzenia (`KeyboardEvent` w czasie nut przez `window.ultraHero`) albo autoplay (P).
 - Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
@@ -65,14 +71,14 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Skróty testowe R, C, P, M, T, +/-, [ ] (głośność), B (biblioteka), N (utwór), I (instrument), L (poziom) są tymczasowe (Spacja = Ultra i prawy Shift = whammy zostają); docelowo w menu i ustawieniach (etap 7).
-- Mapowanie pada stałe (A B Y X LB, krzyżak = strum); zmiana przycisków i gitary USB w ustawieniach później.
+- Został tylko skrót testowy P (autoplay, w grze) i F3 (debug); reszta jest w menu i ustawieniach.
+- Gitary USB działają, jeśli przeglądarka widzi je jako pad; przyciski przypisuje się w ustawieniach (nawigacja menu z pada jest na stałych przyciskach standardowego układu).
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
 - Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).
 - Solówki i sekcje są parsowane, ale gra ich jeszcze nie pokazuje (bonus za solówkę, nazwy sekcji: przy ekranach w etapie 7 albo szlifie).
-- Podsumowanie utworu to na razie baner; pełny ekran wyników w etapie 7.
 - W trybie dev panel debugowania zasłania wynik w lewym górnym rogu (F3 chowa).
 - Chart Rock Theme Song jest wygenerowany automatycznie; do ręcznej poprawki, jeśli autor zechce.
-- Panel biblioteki jest tymczasowy (etap 7 zastąpi go ekranem wyboru utworu z makiety, z podglądem audio i najlepszym wynikiem).
+- Wyniki są tylko lokalne (w przeglądarce); ranking między graczami dojdzie z serwerem (etap 10).
+- Ekrany nie mają jeszcze grafik z makiet (miniatury okładek na liście, postać, konfetti): etap 8–9.
 - Utwory w powiązanym folderze czytamy przy każdym starcie (skan z pamięcią po dacie zmiany chartu); ZIP-y w folderze są rozpakowywane przy każdym skanie.

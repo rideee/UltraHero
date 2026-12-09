@@ -1,0 +1,373 @@
+/**
+ * Teksty interfejsu po polsku i po angielsku. `t('klucz', { zmienna })` podstawia `{zmienna}`.
+ * Brakujący klucz w jednym języku spada do drugiego, a w ostateczności pokazuje sam klucz.
+ */
+
+export type Language = 'pl' | 'en';
+export const LANGUAGES: Language[] = ['pl', 'en'];
+
+const pl = {
+  'lang.name': 'Polski',
+
+  'start.press': 'NACIŚNIJ DOWOLNY KLAWISZ',
+  'menu.pressStart': 'NACIŚNIJ START',
+  'menu.play': 'GRAJ',
+  'menu.songSelect': 'WYBÓR UTWORU',
+  'menu.options': 'USTAWIENIA',
+  'menu.highScores': 'NAJLEPSZE WYNIKI',
+  'menu.credits': 'AUTORZY',
+  'menu.footer': 'Ultra Hero · gra open source (GPL-3.0)',
+  'menu.hint': '↑ ↓ wybór · Enter / A zatwierdź',
+
+  'nav.back': 'Wróć',
+
+  'inst.guitar': 'gitara',
+  'inst.bass': 'bas',
+  'inst.rhythm': 'rytmiczna',
+  'inst.coop': 'gitara co-op',
+  'diff.easy': 'łatwy',
+  'diff.medium': 'średni',
+  'diff.hard': 'trudny',
+  'diff.expert': 'ekspert',
+
+  'ss.title': 'WYBÓR UTWORU',
+  'ss.search': 'szukaj: tytuł, wykonawca, album',
+  'ss.difficulty': 'TRUDNOŚĆ',
+  'ss.part': 'PARTIA',
+  'ss.best': 'NAJLEPSZY WYNIK',
+  'ss.length': 'DŁUGOŚĆ',
+  'ss.none': '—',
+  'ss.empty': 'Brak utworów. Połącz folder albo dodaj pliki.',
+  'ss.noMatch': 'Nic nie pasuje do szukania.',
+  'ss.hint': '←/→ poziom · Tab / X instrument · Enter / A graj · Esc / B wróć · Del / Y usuń zapisany · pisz, żeby szukać',
+  'ss.preview': '♪ podgląd',
+  'ss.unsupported': 'Ta przeglądarka nie odtwarza: {files}',
+  'ss.charter': 'chart: {name}',
+
+  'origin.metronome': 'TEST',
+  'origin.builtin': 'WBUD.',
+  'origin.stored': 'ZAPIS',
+  'origin.linked': 'FOLDER',
+
+  'lib.unsupported': 'Stały folder z muzyką działa w Chrome i Edge. Tutaj dodaj pliki albo folder: zapiszą się w przeglądarce.',
+  'lib.link': 'Połącz folder z muzyką…',
+  'lib.linkHint': '(np. Songs z Clone Hero; gra go zapamięta)',
+  'lib.folder': 'Folder: {name}',
+  'lib.rescan': 'Skanuj ponownie',
+  'lib.unlink': 'Odłącz',
+  'lib.restore': 'Przywróć dostęp',
+  'lib.addFiles': 'Dodaj pliki (ZIP, .sng)…',
+  'lib.addDir': 'Dodaj folder (kopia w przeglądarce)…',
+  'lib.errors': 'błędy: {n}',
+  'lib.errorsLogged': 'Błędy ({n}) wypisane w konsoli przeglądarki (F12).',
+  'lib.storage': 'pamięć: {used} / {quota}',
+  'lib.deleteConfirm': 'Usunąć „{title}” z przeglądarki? Tego nie da się cofnąć.',
+  'lib.delete': 'Usuń (Enter)',
+  'lib.cancel': 'Anuluj (Esc)',
+  'lib.deleted': 'Usunięto „{title}” z przeglądarki.',
+  'lib.failed': 'Nie udało się: {msg}',
+  'lib.summary': 'Biblioteka: {n} utw.',
+  'lib.folderPrompt': 'folder z muzyką czeka na zgodę (Wybór utworu → Przywróć dostęp)',
+  'lib.scanning': 'Przeglądam folder…',
+  'lib.scanningN': 'Przeglądam folder… ({n} folderów)',
+  'lib.reading': 'Czytam utwory… {done} / {total}',
+  'lib.searching': 'Szukam utworów…',
+  'lib.saving': 'Zapisuję utwory… {done} / {total}',
+  'lib.imported': 'Zapisano {n} utw.',
+  'lib.duplicates': 'już były: {n}',
+  'lib.importErrors': 'błędy: {n} (konsola)',
+  'lib.nothingFound': 'Nie znaleziono utworów (notes.chart / notes.mid / .sng).',
+  'lib.readingFiles': 'Czytam pliki…',
+
+  'set.title': 'USTAWIENIA GRY',
+  'set.calibration': 'KALIBRACJA DŹWIĘKU',
+  'set.music': 'GŁOŚNOŚĆ MUZYKI',
+  'set.sfx': 'GŁOŚNOŚĆ EFEKTÓW',
+  'set.speed': 'PRĘDKOŚĆ NUT',
+  'set.mode': 'TRYB GRY',
+  'set.mode.gamepad': 'SAME PRZYCISKI (GAMEPAD MODE)',
+  'set.mode.strum': 'ZE STRUMEM (GITARA)',
+  'set.controls': 'STEROWANIE',
+  'set.controls.value': 'ZMIEŃ KLAWISZE I PRZYCISKI',
+  'set.language': 'JĘZYK',
+  'set.background': 'TŁO',
+  'set.bg.stage': 'SCENA',
+  'set.bg.static': 'STATYCZNE',
+  'set.bg.dark': 'CIEMNE',
+  'set.colorblind': 'TRYB DLA DALTONISTÓW',
+  'set.on': 'WŁ.',
+  'set.off': 'WYŁ.',
+  'set.hint': '↑ ↓ wybór · ← → zmiana · Enter / A otwórz · Del / Y domyślne · Esc / B zapisz i wyjdź',
+  'set.desc.calibration': 'Przesunięcie ocen względem dźwięku. ← → zmienia o 5 ms, Enter uruchamia automatyczną kalibrację (uderzasz w rytm klików).',
+  'set.desc.music': 'Głośność utworów i podglądu w wyborze utworu.',
+  'set.desc.sfx': 'Głośność dźwięków menu.',
+  'set.desc.speed': 'Jak szybko jadą nuty. Większa prędkość = mniej nut naraz na torze, więcej czasu na odczyt odstępów.',
+  'set.desc.mode': 'Same przyciski: wciśnięcie progu to uderzenie (klawiatura, pad). Ze strumem: trzymasz próg i uderzasz strum (gitara).',
+  'set.desc.controls': 'Zmiana klawiszy i przycisków pada dla progów, strumu, Ultra, whammy i pauzy.',
+  'set.desc.language': 'Język interfejsu.',
+  'set.desc.background': 'Scena: animowana. Statyczne: scena bez ruchu. Ciemne: samo tło, bez sceny.',
+  'set.desc.colorblind': 'Kolory progów łatwiejsze do odróżnienia przy zaburzeniach widzenia barw.',
+
+  'ctl.title': 'STEROWANIE',
+  'ctl.keyboard': 'KLAWIATURA',
+  'ctl.gamepad': 'PAD',
+  'ctl.press': 'Naciśnij klawisz albo przycisk pada dla: {action} (Esc anuluje)',
+  'ctl.reset': 'PRZYWRÓĆ DOMYŚLNE',
+  'ctl.hint': '↑ ↓ wybór · Enter / A zmień · Del / Y domyślne · Esc / B wróć',
+  'ctl.none': '—',
+  'act.fret0': 'Próg zielony',
+  'act.fret1': 'Próg czerwony',
+  'act.fret2': 'Próg żółty',
+  'act.fret3': 'Próg niebieski',
+  'act.fret4': 'Próg pomarańczowy',
+  'act.strumUp': 'Strum w górę',
+  'act.strumDown': 'Strum w dół',
+  'act.ultra': 'Ultra',
+  'act.whammy': 'Whammy',
+  'act.pause': 'Pauza',
+
+  'res.title': 'WYNIKI: {title}',
+  'res.total': 'WYNIK',
+  'res.newBest': '(NOWY REKORD!)',
+  'res.maxCombo': 'NAJDŁUŻSZE COMBO',
+  'res.accuracy': 'CELNOŚĆ',
+  'res.perfect': 'PERFECT',
+  'res.good': 'GOOD',
+  'res.ok': 'OK',
+  'res.miss': 'MISS',
+  'res.stars': 'GWIAZDKI',
+  'res.ultra': 'FRAZY ULTRA',
+  'res.top': 'TWOJE NAJLEPSZE · {part}',
+  'res.notSaved': 'Autoplay: wynik niezapisany.',
+  'res.continue': 'DALEJ',
+  'res.replay': 'JESZCZE RAZ',
+  'res.hint': 'Enter / A dalej · Tab / X jeszcze raz',
+
+  'pause.title': 'PAUZA',
+  'pause.resume': 'WZNÓW',
+  'pause.restart': 'OD NOWA',
+  'pause.options': 'USTAWIENIA',
+  'pause.songSelect': 'WYBÓR UTWORU',
+  'pause.mainMenu': 'MENU GŁÓWNE',
+
+  'hs.title': 'NAJLEPSZE WYNIKI',
+  'hs.empty': 'Nie ma jeszcze wyników. Zapisują się po każdym ukończonym utworze.',
+  'hs.hint': '↑ ↓ przewijanie · Esc / B wróć',
+
+  'cr.title': 'AUTORZY',
+  'cr.body':
+    '<p><b>Ultra Hero</b>: kod na licencji GPL-3.0-or-later, własne grafiki i charty CC BY-SA 4.0.</p>' +
+    '<p><b>Muzyka w grze</b> (CC0, z OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix.</p>' +
+    '<p>Silnik: three.js. Formaty utworów zgodne z Clone Hero (.chart, .mid, .sng).</p>' +
+    '<p>Pełna lista zasobów: plik ASSETS.md w repozytorium.</p>',
+
+  'hud.muted': 'DŹWIĘK WYŁ. (M)',
+  'hud.mode.gamepad': 'GAMEPAD MODE (T)',
+  'hud.mode.strum': 'TRYB ZE STRUMEM (T)',
+  'hud.music': 'MUZYKA',
+  'hint.gamepad': 'Wciśnij próg ({keys}), gdy nuta dojedzie do krążka.',
+  'hint.strum': 'Trzymaj próg ({keys}) i uderz strum ({strum}), gdy nuta dojedzie do krążka. Wolisz same progi? Zmień tryb gry w ustawieniach.',
+  'toast.loading': 'Wczytuję „{title}”…',
+  'toast.cannotLoad': 'Nie można wczytać „{title}”: {msg}',
+  'toast.nowPlaying': '{title} · {artist} · {part}',
+
+  'calib.title': 'KALIBRACJA',
+  'calib.instructions': 'Nie patrz na ekran. Uderzaj strum ({strum}) w rytm klików.',
+  'calib.progress': '{n} / {total}',
+  'calib.cancel': 'Esc anuluj',
+  'calib.result': 'Wynik: <b>{ms} ms</b> (obecnie {current} ms)',
+  'calib.resultHint': 'Enter zapisz · R powtórz · Esc anuluj',
+};
+
+type Key = keyof typeof pl;
+
+const en: Partial<Record<Key, string>> = {
+  'lang.name': 'English',
+
+  'start.press': 'PRESS ANY BUTTON',
+  'menu.pressStart': 'PRESS START',
+  'menu.play': 'PLAY',
+  'menu.songSelect': 'SONG SELECT',
+  'menu.options': 'OPTIONS',
+  'menu.highScores': 'HIGH SCORES',
+  'menu.credits': 'CREDITS',
+  'menu.footer': 'Ultra Hero · open source game (GPL-3.0)',
+  'menu.hint': '↑ ↓ select · Enter / A confirm',
+
+  'nav.back': 'Back',
+
+  'inst.guitar': 'guitar',
+  'inst.bass': 'bass',
+  'inst.rhythm': 'rhythm',
+  'inst.coop': 'co-op guitar',
+  'diff.easy': 'easy',
+  'diff.medium': 'medium',
+  'diff.hard': 'hard',
+  'diff.expert': 'expert',
+
+  'ss.title': 'SONG SELECT',
+  'ss.search': 'search: title, artist, album',
+  'ss.difficulty': 'DIFFICULTY',
+  'ss.part': 'PART',
+  'ss.best': 'BEST SCORE',
+  'ss.length': 'LENGTH',
+  'ss.empty': 'No songs. Link a folder or add files.',
+  'ss.noMatch': 'Nothing matches the search.',
+  'ss.hint': '←/→ difficulty · Tab / X instrument · Enter / A play · Esc / B back · Del / Y delete saved · type to search',
+  'ss.preview': '♪ preview',
+  'ss.unsupported': 'This browser cannot play: {files}',
+  'ss.charter': 'chart: {name}',
+
+  'origin.builtin': 'BUILT-IN',
+  'origin.stored': 'SAVED',
+
+  'lib.unsupported': 'A linked music folder works in Chrome and Edge. Here, add files or a folder: they are saved in the browser.',
+  'lib.link': 'Link music folder…',
+  'lib.linkHint': '(e.g. Clone Hero Songs; the game remembers it)',
+  'lib.folder': 'Folder: {name}',
+  'lib.rescan': 'Rescan',
+  'lib.unlink': 'Unlink',
+  'lib.restore': 'Restore access',
+  'lib.addFiles': 'Add files (ZIP, .sng)…',
+  'lib.addDir': 'Add folder (copy into browser)…',
+  'lib.errors': 'errors: {n}',
+  'lib.errorsLogged': 'Errors ({n}) printed to the browser console (F12).',
+  'lib.storage': 'storage: {used} / {quota}',
+  'lib.deleteConfirm': 'Delete “{title}” from the browser? This cannot be undone.',
+  'lib.delete': 'Delete (Enter)',
+  'lib.cancel': 'Cancel (Esc)',
+  'lib.deleted': 'Deleted “{title}” from the browser.',
+  'lib.failed': 'Failed: {msg}',
+  'lib.summary': 'Library: {n} songs',
+  'lib.folderPrompt': 'the music folder needs permission (Song select → Restore access)',
+  'lib.scanning': 'Scanning folder…',
+  'lib.scanningN': 'Scanning folder… ({n} folders)',
+  'lib.reading': 'Reading songs… {done} / {total}',
+  'lib.searching': 'Looking for songs…',
+  'lib.saving': 'Saving songs… {done} / {total}',
+  'lib.imported': 'Saved {n} songs',
+  'lib.duplicates': 'already there: {n}',
+  'lib.importErrors': 'errors: {n} (console)',
+  'lib.nothingFound': 'No songs found (notes.chart / notes.mid / .sng).',
+  'lib.readingFiles': 'Reading files…',
+
+  'set.title': 'GAME SETTINGS',
+  'set.calibration': 'AUDIO CALIBRATION',
+  'set.music': 'MUSIC VOLUME',
+  'set.sfx': 'SFX VOLUME',
+  'set.speed': 'NOTE SPEED',
+  'set.mode': 'PLAY MODE',
+  'set.mode.gamepad': 'BUTTONS ONLY (GAMEPAD MODE)',
+  'set.mode.strum': 'WITH STRUM (GUITAR)',
+  'set.controls': 'CONTROLS',
+  'set.controls.value': 'REMAP KEYS AND BUTTONS',
+  'set.language': 'LANGUAGE',
+  'set.background': 'BACKGROUND',
+  'set.bg.stage': 'STAGE',
+  'set.bg.static': 'STATIC',
+  'set.bg.dark': 'DARK',
+  'set.colorblind': 'COLORBLIND MODE',
+  'set.on': 'ON',
+  'set.off': 'OFF',
+  'set.hint': '↑ ↓ navigate · ← → adjust · Enter / A open · Del / Y default · Esc / B save & exit',
+  'set.desc.calibration': 'Offset of judging against the audio. ← → changes by 5 ms, Enter runs automatic calibration (tap along with the clicks).',
+  'set.desc.music': 'Volume of songs and of the song select preview.',
+  'set.desc.sfx': 'Volume of menu sounds.',
+  'set.desc.speed': 'How fast notes travel. Faster = fewer notes on the highway at once, easier to read gaps.',
+  'set.desc.mode': 'Buttons only: pressing a fret is the strike (keyboard, pad). With strum: hold the fret and strum (guitar).',
+  'set.desc.controls': 'Remap keyboard keys and pad buttons for frets, strum, Ultra, whammy and pause.',
+  'set.desc.language': 'Interface language.',
+  'set.desc.background': 'Stage: animated. Static: still stage. Dark: plain background, no stage.',
+  'set.desc.colorblind': 'Fret colours that are easier to tell apart with colour vision deficiency.',
+
+  'ctl.title': 'CONTROLS',
+  'ctl.keyboard': 'KEYBOARD',
+  'ctl.gamepad': 'PAD',
+  'ctl.press': 'Press a key or pad button for: {action} (Esc cancels)',
+  'ctl.reset': 'RESTORE DEFAULTS',
+  'ctl.hint': '↑ ↓ select · Enter / A change · Del / Y default · Esc / B back',
+  'act.fret0': 'Green fret',
+  'act.fret1': 'Red fret',
+  'act.fret2': 'Yellow fret',
+  'act.fret3': 'Blue fret',
+  'act.fret4': 'Orange fret',
+  'act.strumUp': 'Strum up',
+  'act.strumDown': 'Strum down',
+  'act.ultra': 'Ultra',
+  'act.whammy': 'Whammy',
+  'act.pause': 'Pause',
+
+  'res.title': 'RESULTS: {title}',
+  'res.total': 'TOTAL SCORE',
+  'res.newBest': '(NEW HIGHSCORE!)',
+  'res.maxCombo': 'MAX COMBO',
+  'res.accuracy': 'ACCURACY',
+  'res.stars': 'STARS',
+  'res.ultra': 'ULTRA PHRASES',
+  'res.top': 'YOUR BEST · {part}',
+  'res.notSaved': 'Autoplay: score not saved.',
+  'res.continue': 'CONTINUE',
+  'res.replay': 'REPLAY',
+  'res.hint': 'Enter / A continue · Tab / X replay',
+
+  'pause.title': 'PAUSED',
+  'pause.resume': 'RESUME',
+  'pause.restart': 'RESTART',
+  'pause.options': 'OPTIONS',
+  'pause.songSelect': 'SONG SELECT',
+  'pause.mainMenu': 'MAIN MENU',
+
+  'hs.title': 'HIGH SCORES',
+  'hs.empty': 'Nothing played yet. Scores are saved after every finished song.',
+  'hs.hint': '↑ ↓ scroll · Esc / B back',
+
+  'cr.title': 'CREDITS',
+  'cr.body':
+    '<p><b>Ultra Hero</b>: code under GPL-3.0-or-later, own art and charts CC BY-SA 4.0.</p>' +
+    '<p><b>Bundled music</b> (CC0, from OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix.</p>' +
+    '<p>Engine: three.js. Song formats compatible with Clone Hero (.chart, .mid, .sng).</p>' +
+    '<p>Full asset list: ASSETS.md in the repository.</p>',
+
+  'hud.muted': 'SOUND OFF (M)',
+  'hud.mode.strum': 'STRUM MODE (T)',
+  'hud.music': 'MUSIC',
+  'hint.gamepad': 'Press a fret ({keys}) when the note reaches the ring.',
+  'hint.strum': 'Hold a fret ({keys}) and strum ({strum}) when the note reaches the ring. Prefer frets only? Change the play mode in options.',
+  'toast.loading': 'Loading “{title}”…',
+  'toast.cannotLoad': 'Cannot load “{title}”: {msg}',
+
+  'calib.title': 'CALIBRATION',
+  'calib.instructions': "Don't look at the screen. Strum ({strum}) along with the clicks.",
+  'calib.cancel': 'Esc cancel',
+  'calib.result': 'Result: <b>{ms} ms</b> (currently {current} ms)',
+  'calib.resultHint': 'Enter save · R repeat · Esc cancel',
+};
+
+const DICT: Record<Language, Partial<Record<Key, string>>> = { pl, en };
+let current: Language = 'pl';
+
+export function defaultLanguage(): Language {
+  const nav = typeof navigator !== 'undefined' ? navigator.language : 'pl';
+  return nav.toLowerCase().startsWith('pl') ? 'pl' : 'en';
+}
+
+export function setLanguage(lang: Language): void {
+  current = lang;
+  if (typeof document !== 'undefined') document.documentElement.lang = lang;
+}
+
+export function language(): Language {
+  return current;
+}
+
+export type TKey = Key;
+
+export function t(key: Key, vars: Record<string, string | number> = {}): string {
+  const raw = DICT[current][key] ?? pl[key] ?? key;
+  return raw.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
+}
+
+/** Klucze obecne tylko w jednym języku (do testu kompletności). */
+export function missingKeys(lang: Language): string[] {
+  return (Object.keys(pl) as Key[]).filter((k) => DICT[lang][k] === undefined);
+}

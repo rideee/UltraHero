@@ -1,26 +1,31 @@
 import './style.css';
+import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
 import { Stage } from './scene/stage';
-import { Highway, NOTE_SPEEDS } from './scene/highway';
+import { Highway, NOTE_SPEEDS, setColorblind } from './scene/highway';
 import { UiLayer } from './ui/uiLayer';
 import { DebugPanel } from './ui/debugPanel';
 import { Hud } from './ui/hud';
-import { showStartPrompt } from './ui/startPrompt';
 import { AudioEngine } from './audio/audioEngine';
 import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
-import { FRET_ACTIONS, InputManager, type InputEvent } from './input/input';
+import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
 import { rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
+import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
-import { chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
+import { audioUnsupported, chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
-import { LibraryPanel } from './ui/libraryPanel';
+import { SongSelect } from './ui/songSelect';
+import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type Nav, type Screen } from './ui/screens';
+import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
+import { MenuAudio, type Sfx } from './audio/menuAudio';
+import { setLanguage, t } from './i18n';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -34,8 +39,16 @@ const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
+// Wyciszenie nie ma już skrótu (M); głośność jest w ustawieniach.
+settings.muted = false;
+setLanguage(settings.language);
+setColorblind(settings.colorblind);
 const audio = new AudioEngine();
-const input = new InputManager();
+const menuAudio = new MenuAudio(audio.ctx, audio.master);
+const input = new InputManager(settings.bindings);
+const scores = loadScores();
+const darkScene = new THREE.Scene();
+darkScene.background = new THREE.Color(0x0b0a1a);
 
 // Bieżący utwór. Zaczynamy od metronomu; biblioteka (wbudowane, zapisane, folder) dochodzi w tle.
 const library = new Library();
@@ -48,6 +61,10 @@ highway.setChart(chart, judge.noteState, judge.tailState);
 /** Wynik bazowy bieżącej partii (do gwiazdek) i czy pokazano już podsumowanie. */
 let baseScore = judge.baseScore();
 let resultShown = false;
+/** Czas utworu, po którym pokażemy wyniki (chwilę po ostatniej nucie). */
+let resultAt: number | null = null;
+/** Czy w tym podejściu grał autoplay (wtedy wyniku nie zapisujemy). */
+let autoplayUsed = false;
 
 function newJudge(c: Chart): Judge {
   return new Judge(c.notes, { ultra: c.ultra, beats: c.beats });
@@ -55,7 +72,8 @@ function newJudge(c: Chart): Judge {
 let loading: Promise<void> = Promise.resolve();
 highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
 
-type Mode = 'start' | 'play' | 'paused' | 'calibrate' | 'library';
+/** start: menu główne przed pierwszym gestem; menu: ekrany bez gry; results: wyniki po utworze. */
+type Mode = 'start' | 'menu' | 'play' | 'paused' | 'results' | 'calibrate';
 let mode: Mode = 'start';
 let autoplay = false;
 let calibrationTaps: number[] = [];
@@ -82,24 +100,31 @@ function applyViewport(): void {
   debug.setViewport(v);
 }
 
-function setSpeed(speed: number): void {
-  highway.speed = speed;
-  settings.noteSpeed = speed;
+function applyAudioAndStatus(): void {
+  audio.setVolume(settings.musicVolume, settings.muted);
+  menuAudio.setSfxVolume(settings.sfxVolume, settings.muted);
+  hud.setVolume(settings.musicVolume);
+  hud.setStatus([]);
+}
+
+/** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
+let appliedLanguage = settings.language;
+function applySettings(): void {
+  highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
+  setColorblind(settings.colorblind);
+  input.setBindings(settings.bindings);
+  if (settings.language !== appliedLanguage) {
+    appliedLanguage = settings.language;
+    setLanguage(settings.language);
+    songSelect.relabel();
+    for (const sc of stack) sc.render();
+  }
+  applyAudioAndStatus();
   saveSettings(settings);
 }
 
-function changeSpeed(step: number): void {
-  const i = NOTE_SPEEDS.indexOf(highway.speed);
-  setSpeed(NOTE_SPEEDS[Math.min(NOTE_SPEEDS.length - 1, Math.max(0, i + step))]);
-}
-
-function applyAudioAndStatus(): void {
-  audio.setVolume(settings.musicVolume, settings.muted);
-  hud.setVolume(settings.musicVolume);
-  hud.setStatus([
-    settings.muted ? 'DŹWIĘK WYŁ. (M)' : '',
-    settings.gamepadMode ? 'GAMEPAD MODE (T)' : 'TRYB ZE STRUMEM (T)',
-  ].filter(Boolean));
+function sfx(kind: Sfx): void {
+  menuAudio.play(kind);
 }
 
 function setMusicVolume(v: number): void {
@@ -126,22 +151,16 @@ function updateCountdown(): void {
   hud.setCountdown(Math.ceil(remaining));
 }
 
-function toggleSetting(key: 'muted' | 'gamepadMode'): void {
-  settings[key] = !settings[key];
-  saveSettings(settings);
-  applyAudioAndStatus();
-  if (key === 'gamepadMode') hud.setHint('');
-}
-
 /** Ładuje utwór z biblioteki (i partię); zachowuje tryb gry. */
 function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
   loading = loading.then(async () => {
-    if (entry.origin !== 'metronome' && !entry.stems) hud.toast(`Wczytuję „${entry.title}”…`, 10000);
+    if (entry.origin !== 'metronome' && !entry.stems) hud.toast(t('toast.loading', { title: entry.title }), 10000);
     let stems;
     try {
       stems = await prepareEntry(audio.ctx, entry);
     } catch (e) {
-      hud.toast(`Nie można wczytać „${entry.title}”: ${(e as Error).message}`);
+      hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
+      if (mode === 'play') openSongSelectFromMenu();
       return;
     }
     const wasPlaying = player.playing || mode === 'play';
@@ -154,34 +173,48 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     chart = chartFor(entry, part);
     restartSong();
     if (wasPlaying && mode === 'play') player.play();
-    hud.toast(`${entry.title} · ${entry.artist} · ${partLabel(part)}`);
+    if (mode === 'play') hud.toast(`${entry.title} · ${entry.artist} · ${partLabel(part)}`);
   });
   return loading;
 }
 
-/** Następna partia: `instrument` zmienia instrument, w przeciwnym razie poziom trudności. */
-function cyclePart(instrument: boolean): void {
-  const parts = currentEntry.parts;
-  const same = (p: Part) => (instrument ? p.difficulty === part.difficulty : p.instrument === part.instrument);
-  let candidates = parts.filter(same);
-  if (instrument && candidates.length <= 1) candidates = parts.filter((p, i, all) => all.findIndex((q) => q.instrument === p.instrument) === i);
-  if (candidates.length <= 1) return;
-  const i = candidates.findIndex((p) => p.instrument === part.instrument && p.difficulty === part.difficulty);
-  void loadEntry(currentEntry, candidates[(i + 1) % candidates.length]);
-}
-
-/** Podsumowanie po ostatniej nucie (pełny ekran wyników dochodzi w etapie 7). */
-function showResult(): void {
+/** Wyniki po ostatniej nucie: zapis najlepszych (bez autoplay i metronomu) i ekran wyników. */
+function showResults(): void {
   resultShown = true;
-  const s = judge.stats;
-  const stars = starsFor(s.score, baseScore);
+  const st = judge.stats;
   const acc = judge.accuracy();
-  hud.setBanner(
-    `<div class="banner-title">KONIEC UTWORU</div>` +
-      `<div class="banner-result">${Math.floor(s.score)} pkt · ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} · ranga ${rankFor(acc)}</div>` +
-      `<div>trafione ${Math.round(acc * 100)}% · najdłuższe combo ${s.maxCombo} · frazy Ultra ${s.phrasesHit}/${judge.phraseCount}</div>` +
-      `<div class="banner-small">R od nowa · B biblioteka · N następny utwór</div>`,
-  );
+  const stars = starsFor(st.score, baseScore);
+  const rank = rankFor(acc);
+  const key = scoreKey(currentEntry.id, part.instrument, part.difficulty);
+  const prevBest = bestScore(scores, key);
+  let place = -1;
+  if (!autoplayUsed && currentEntry.origin !== 'metronome' && st.score > 0) {
+    place = addScore(
+      scores,
+      key,
+      { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty },
+      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now() },
+    );
+    saveScores(scores);
+  }
+  results.data = {
+    title: currentEntry.title,
+    partText: partLabel(part),
+    score: st.score,
+    newBest: place === 0 && (!prevBest || Math.floor(st.score) > prevBest.score),
+    maxCombo: st.maxCombo,
+    accuracy: acc,
+    counts: { perfect: st.perfect, good: st.good, ok: st.ok, miss: st.miss },
+    stars,
+    rank,
+    phrases: `${st.phrasesHit} / ${judge.phraseCount}`,
+    top: scores[key]?.scores ?? [],
+    place,
+    autoplay: autoplayUsed,
+  };
+  mode = 'results';
+  setStack([results]);
+  sfx('confirm');
 }
 
 function restartSong(): void {
@@ -191,6 +224,8 @@ function restartSong(): void {
   judge = newJudge(chart);
   baseScore = judge.baseScore();
   resultShown = false;
+  resultAt = null;
+  autoplayUsed = autoplay;
   if (mode === 'play') hud.setBanner('');
   highway.setChart(chart, judge.noteState, judge.tailState);
   player.restart();
@@ -209,80 +244,215 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
       if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
-        hud.setHint(
-          settings.gamepadMode
-            ? 'Wciśnij próg (A S D F G), gdy nuta dojedzie do krążka.'
-            : 'Trzymaj próg (A S D F G) i uderz strum (↑ ↓ / Enter), gdy nuta dojedzie do krążka. ' +
-                'Wolisz same progi (gamepad mode)? Naciśnij T.',
-        );
+        const b = settings.bindings.keyboard;
+        const keys = FRET_ACTIONS.map((a) => b[a as GameAction].map(keyLabel)[0] ?? '?').join(' ');
+        const strum = [...b.strumUp, ...b.strumDown].map(keyLabel).join(' / ');
+        hud.setHint(settings.gamepadMode ? t('hint.gamepad', { keys }) : t('hint.strum', { keys, strum }));
       }
     }
   }
   if (events.length) hud.setStats(judge.stats);
 }
 
-// --- Tryby --------------------------------------------------------------
+// --- Ekrany i tryby -----------------------------------------------------------
+
+/** Stos ekranów: na wierzchu ten, który dostaje nawigację; „wróć” zdejmuje go i pokazuje poprzedni. */
+const stack: Screen[] = [];
+
+function top(): Screen | undefined {
+  return stack[stack.length - 1];
+}
+
+function setStack(list: Screen[]): void {
+  for (const sc of stack) sc.hide();
+  stack.length = 0;
+  for (const sc of list) pushScreen(sc);
+}
+
+function pushScreen(sc: Screen): void {
+  top()?.hide();
+  stack.push(sc);
+  if (sc === songSelect) songSelect.open(currentEntry.id);
+  else sc.show();
+}
+
+function popScreen(): void {
+  const sc = stack.pop();
+  sc?.hide();
+  if (sc === songSelect) menuAudio.stopPreview();
+  const prev = top();
+  if (prev === pauseMenu) {
+    prev.show();
+  } else if (prev) prev.show();
+}
 
 function enterPlay(): void {
+  setStack([]);
+  menuAudio.stopPreview();
   mode = 'play';
   hud.setBanner('');
   player.play();
 }
 
 function enterPause(): void {
+  if (mode !== 'play') return;
   mode = 'paused';
   player.pause();
-  hud.setBanner('<div class="banner-title">PAUZA</div><div>Esc wznawia · R od nowa · B biblioteka · C kalibracja</div>');
+  pauseMenu.selected = 0;
+  setStack([pauseMenu]);
 }
 
-// --- Biblioteka ------------------------------------------------------------
+function toMainMenu(): void {
+  player.pause();
+  menuAudio.stopPreview();
+  mode = 'menu';
+  mainMenu.selected = 0;
+  setStack([mainMenu]);
+}
 
-const panel = new LibraryPanel(ui.root, library, {
-  play: (entry) => {
-    panel.close();
-    mode = 'play';
-    hud.setBanner('');
-    void loadEntry(entry);
-  },
-  close: () => {
-    panel.close();
-    enterPause();
-  },
+/** Wybór utworu: z menu głównego (pod spodem menu) albo z pauzy. */
+function openSongSelectFromMenu(): void {
+  player.pause();
+  if (mode === 'paused') return pushScreen(songSelect);
+  mode = 'menu';
+  setStack([mainMenu, songSelect]);
+}
+
+/** Gra utwór od początku (zapamiętuje go jako ostatnio grany). */
+function playSong(entry: LibraryEntry, wanted: Part): void {
+  settings.lastSong = entry.id;
+  settings.lastInstrument = wanted.instrument;
+  settings.lastDifficulty = wanted.difficulty;
+  saveSettings(settings);
+  setStack([]);
+  menuAudio.stopPreview();
+  mode = 'play';
+  hud.setBanner('');
+  if (entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty) {
+    restartSong();
+    player.play();
+  } else void loadEntry(entry, wanted);
+}
+
+/** GRAJ w menu głównym: ostatnio grany utwór albo pierwszy wbudowany. */
+function quickPlay(): void {
+  const list = library.entries;
+  const entry =
+    list.find((e) => e.id === settings.lastSong && !audioUnsupported(e)) ?? list.find((e) => e.origin === 'builtin') ?? list[0];
+  sfx('confirm');
+  playSong(entry, songSelect.partFor(entry));
+}
+
+const mainMenu = new MainMenu(
+  ui.root,
+  'mainmenu',
+  () => t('menu.pressStart'),
+  [
+    { label: () => t('menu.play'), run: quickPlay },
+    { label: () => t('menu.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
+    { label: () => t('menu.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
+    { label: () => t('menu.highScores'), run: () => (sfx('confirm'), (highScores.table = scores), pushScreen(highScores)) },
+    { label: () => t('menu.credits'), run: () => (sfx('confirm'), pushScreen(credits)) },
+  ],
+  null,
+  () => sfx('move'),
+);
+
+const pauseMenu = new ListMenu(
+  ui.root,
+  'pausemenu',
+  () => t('pause.title'),
+  [
+    { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
+    { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), enterPlay()) },
+    { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
+    { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
+    { label: () => t('pause.mainMenu'), run: () => (sfx('back'), toMainMenu()) },
+  ],
+  () => (sfx('back'), enterPlay()),
+  () => sfx('move'),
+);
+
+const songSelect = new SongSelect(ui.root, library, {
+  play: (entry, p) => playSong(entry, p),
+  back: () => popScreen(),
+  preview: (entry) => void startPreview(entry),
   importFiles: (files) => void importFiles(files),
   message: (text) => hud.toast(text),
+  sfx,
+  partChanged: (p) => {
+    settings.lastInstrument = p.instrument;
+    settings.lastDifficulty = p.difficulty;
+    saveSettings(settings);
+  },
 });
+songSelect.scores = scores;
+songSelect.instrument = settings.lastInstrument;
+songSelect.difficulty = settings.lastDifficulty;
 
-function openLibrary(): void {
-  if (mode === 'start' || mode === 'calibrate' || panel.isOpen) return;
-  player.pause();
-  mode = 'library';
-  hud.setBanner('');
-  panel.open(currentEntry.id);
-}
+const settingsScreen = new SettingsScreen(ui.root, settings, {
+  changed: applySettings,
+  calibrate: () => enterCalibration(),
+  controls: () => pushScreen(controls),
+  back: () => popScreen(),
+  sfx,
+});
+const controls = new ControlsScreen(ui.root, settings, input, { changed: applySettings, back: () => popScreen(), sfx });
+const highScores = new HighScoresScreen(ui.root, () => (sfx('back'), popScreen()));
+const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
+const results = new ResultsScreen(
+  ui.root,
+  () => {
+    sfx('confirm');
+    openSongSelectFromMenu();
+  },
+  () => {
+    sfx('confirm');
+    restartSong();
+    enterPlay();
+  },
+);
 
-/** Zapisuje utwory z plików w przeglądarce; jeśli coś doszło i nie ma otwartej biblioteki, gra pierwszy nowy. */
-async function importFiles(files: ScanFile[]): Promise<void> {
-  hud.toast('Szukam utworów…', 60000);
-  const before = new Set(library.entries.map((e) => e.id));
-  const r = await library.importFiles(files);
-  if (r.errors.length) console.warn('Błędy importu:', r.errors);
-  const parts = [`Zapisano ${r.added} utw.`];
-  if (r.duplicates) parts.push(`już były: ${r.duplicates}`);
-  if (r.errors.length) parts.push(`błędy: ${r.errors.length} (konsola)`);
-  hud.toast(r.added || r.duplicates || r.errors.length ? parts.join(' · ') : 'Nie znaleziono utworów (notes.chart / notes.mid / .sng).');
-  const added = library.entries.find((e) => !before.has(e.id));
-  if (added && mode !== 'calibrate' && !panel.isOpen) {
-    mode = 'play';
-    hud.setBanner('');
-    void loadEntry(added);
+/** Podgląd w wyborze utworu: dekoduje audio zaznaczonego utworu i gra fragment. */
+let previewEntry: LibraryEntry | null = null;
+let previewToken = 0;
+async function startPreview(entry: LibraryEntry | null): Promise<void> {
+  const token = ++previewToken;
+  menuAudio.stopPreview();
+  if (previewEntry && previewEntry !== entry && previewEntry !== currentEntry) releaseEntry(previewEntry);
+  previewEntry = entry;
+  if (!entry || audioUnsupported(entry) || !songSelect.isOpen) return;
+  try {
+    const stems = await prepareEntry(audio.ctx, entry);
+    if (token !== previewToken || !songSelect.isOpen) return;
+    const duration = Math.max(...stems.map((st) => st.buffer.duration));
+    songSelect.setLength(entry.id, duration);
+    const start = entry.previewMs >= 0 ? entry.previewMs / 1000 : entry.origin === 'metronome' ? 0 : duration * 0.35;
+    menuAudio.startPreview(stems, start);
+  } catch {
+    // Bez podglądu: błąd zobaczy gracz dopiero przy próbie gry.
   }
 }
 
-/** Utwór i partia sprzed kalibracji (kalibracja zawsze gra metronom). */
-let beforeCalibration: { entry: LibraryEntry; part: Part } | null = null;
+/** Zapisuje utwory z plików w przeglądarce. */
+async function importFiles(files: ScanFile[]): Promise<void> {
+  hud.toast(t('lib.searching'), 60000);
+  const r = await library.importFiles(files);
+  if (r.errors.length) console.warn('Błędy importu:', r.errors);
+  const parts = [t('lib.imported', { n: r.added })];
+  if (r.duplicates) parts.push(t('lib.duplicates', { n: r.duplicates }));
+  if (r.errors.length) parts.push(t('lib.importErrors', { n: r.errors.length }));
+  hud.toast(r.added || r.duplicates || r.errors.length ? parts.join(' · ') : t('lib.nothingFound'));
+}
+
+/** Utwór, partia i tryb sprzed kalibracji (kalibracja zawsze gra metronom). */
+let beforeCalibration: { entry: LibraryEntry; part: Part; mode: Mode; stack: Screen[] } | null = null;
 
 function enterCalibration(): void {
-  if (mode !== 'calibrate') beforeCalibration = { entry: currentEntry, part };
+  if (mode !== 'calibrate') beforeCalibration = { entry: currentEntry, part, mode, stack: [...stack] };
+  for (const sc of stack) sc.hide();
+  stack.length = 0;
+  menuAudio.stopPreview();
   mode = 'calibrate';
   calibrationTaps = [];
   calibrationResult = null;
@@ -295,17 +465,22 @@ function enterCalibration(): void {
   });
 }
 
+function strumKeys(): string {
+  const b = settings.bindings.keyboard;
+  return [...b.strumUp, ...b.strumDown].map(keyLabel).join(' / ');
+}
+
 function drawCalibration(): void {
   if (calibrationResult !== null) {
     hud.setBanner(
-      `<div class="banner-title">KALIBRACJA</div><div>Wynik: <b>${calibrationResult} ms</b> (obecnie ${settings.calibrationMs} ms)</div>` +
-        '<div>Enter zapisz · R powtórz · Esc anuluj</div>',
+      `<div class="banner-title">${t('calib.title')}</div><div>${t('calib.result', { ms: calibrationResult, current: settings.calibrationMs })}</div>` +
+        `<div>${t('calib.resultHint')}</div>`,
     );
     return;
   }
   hud.setBanner(
-    '<div class="banner-title">KALIBRACJA</div><div>Nie patrz na ekran. Uderzaj strum (↑ ↓ / Enter / krzyżak) w rytm klików.</div>' +
-      `<div>${calibrationTaps.length} / ${CALIBRATION_TAPS}</div><div class="banner-small">Esc anuluj</div>`,
+    `<div class="banner-title">${t('calib.title')}</div><div>${t('calib.instructions', { strum: strumKeys() })}</div>` +
+      `<div>${calibrationTaps.length} / ${CALIBRATION_TAPS}</div><div class="banner-small">${t('calib.cancel')}</div>`,
   );
 }
 
@@ -313,12 +488,28 @@ function leaveCalibration(save: boolean): void {
   if (save && calibrationResult !== null) {
     settings.calibrationMs = calibrationResult;
     saveSettings(settings);
-  }
-  const prev = beforeCalibration ?? { entry: library.entries[0], part };
+    sfx('confirm');
+  } else sfx('back');
+  const prev = beforeCalibration ?? { entry: library.entries[0], part, mode: 'menu' as Mode, stack: [mainMenu, settingsScreen] };
   beforeCalibration = null;
-  mode = 'play';
   hud.setBanner('');
+  // Gra po kalibracji wraca do ekranu, z którego ją uruchomiono (utwór od początku, zatrzymany).
+  mode = prev.mode === 'play' ? 'paused' : prev.mode;
+  player.pause();
+  setStack(prev.stack.length ? prev.stack : [mainMenu, settingsScreen]);
   void loadEntry(prev.entry, prev.part);
+}
+
+/** Pierwszy gest gracza: włącza dźwięk i odsłania menu główne. */
+function wake(): void {
+  if (mode !== 'start') return;
+  // Dobry moment, żeby poprosić o dostęp do zapamiętanego folderu.
+  if (library.folderState === 'prompt') void library.restoreAccess();
+  void audio.unlock();
+  mode = 'menu';
+  mainMenu.waiting = false;
+  mainMenu.render();
+  sfx('confirm');
 }
 
 // --- Wejście -------------------------------------------------------------
@@ -334,7 +525,16 @@ function songTimeOf(e: InputEvent): number {
   return player.clock.rawAgo((performance.now() - e.time) / 1000);
 }
 
+const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del']);
+
 function onAction(e: InputEvent): void {
+  // Menu: pad nawiguje stałymi przyciskami (klawiaturę obsługuje osobny nasłuch niżej).
+  const sc = top();
+  if (sc) {
+    if (e.pressed && e.source === 'gamepad' && NAV_ACTIONS.has(e.action)) sc.nav(e.action as NavAction);
+    return;
+  }
+  if (NAV_ACTIONS.has(e.action)) return;
   const strum = e.pressed && (e.action === 'strumUp' || e.action === 'strumDown');
   const fret = FRET_ACTIONS.indexOf(e.action);
   switch (mode) {
@@ -359,21 +559,10 @@ function onAction(e: InputEvent): void {
       }
       return;
     }
-    case 'paused':
-      if (e.pressed && (e.action === 'pause' || e.action === 'confirm')) enterPlay();
-      return;
-    case 'library':
-      // Klawiaturę obsługuje sam panel; tu tylko pad.
-      if (!e.pressed || e.source !== 'gamepad') return;
-      if (e.action === 'up') panel.move(-1);
-      else if (e.action === 'down') panel.move(1);
-      else if (e.action === 'confirm' || e.action === 'fret0') panel.confirm();
-      else if (e.action === 'back' || e.action === 'pause' || e.action === 'fret1') panel.back();
-      return;
     case 'calibrate':
-      if (e.pressed && e.action === 'back') return leaveCalibration(false);
+      if (e.pressed && e.action === 'pause') return leaveCalibration(false);
       if (calibrationResult !== null) {
-        if (e.pressed && e.action === 'confirm') leaveCalibration(true);
+        if (e.pressed && (e.action === 'strumDown' || e.action === 'fret0')) leaveCalibration(true);
         return;
       }
       if (strum) {
@@ -391,67 +580,59 @@ function onAction(e: InputEvent): void {
   }
 }
 
-// Skróty testowe (nie są akcjami gry): F3 debug, R od nowa, C kalibracja, P autoplay, +/- prędkość.
+/** Klawisze w menu: stałe (strzałki, Enter, Esc, Tab, Del), niezależne od przypisań gry. */
+const KEY_NAV: Record<string, Nav> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  Enter: 'confirm',
+  NumpadEnter: 'confirm',
+  Escape: 'back',
+  Tab: 'alt',
+  Delete: 'del',
+  PageUp: 'pageUp',
+  PageDown: 'pageDown',
+};
+
+// Nasłuch w fazie przechwytywania: menu dostaje klawisze przed warstwą wejścia gry.
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.code === 'F3') {
+      e.preventDefault();
+      debugOn = !debugOn;
+      applyDebug();
+      return;
+    }
+    if (input.capturing) return;
+    if (mode === 'start') {
+      if (e.repeat) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return wake();
+    }
+    if (mode === 'calibrate' && calibrationResult !== null && e.code === 'KeyR' && !e.repeat) return enterCalibration();
+    const sc = top();
+    if (!sc) return;
+    e.stopImmediatePropagation();
+    if (sc.key(e)) return;
+    const nav = KEY_NAV[e.code];
+    if (nav) {
+      e.preventDefault();
+      if (!e.repeat || nav === 'up' || nav === 'down' || nav === 'left' || nav === 'right' || nav === 'pageUp' || nav === 'pageDown') sc.nav(nav);
+    }
+  },
+  true,
+);
+window.addEventListener('pointerdown', () => wake(), true);
+
+// Skrót testowy (tylko w grze): P włącza autoplay.
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'F3') {
-    e.preventDefault();
-    debugOn = !debugOn;
-    applyDebug();
-    return;
-  }
-  if (mode === 'start' || e.repeat || panel.isOpen) return;
-  if (e.target instanceof HTMLInputElement) return;
-  switch (e.code) {
-    case 'KeyB':
-      openLibrary();
-      break;
-    case 'KeyR':
-      if (mode === 'calibrate') {
-        if (calibrationResult !== null) enterCalibration();
-      } else {
-        restartSong();
-        if (mode === 'paused') enterPlay();
-      }
-      break;
-    case 'KeyC':
-      if (mode !== 'calibrate') enterCalibration();
-      break;
-    case 'KeyP':
-      autoplay = !autoplay;
-      break;
-    case 'KeyN':
-      if (mode !== 'calibrate') {
-        const list = library.entries;
-        void loadEntry(list[(list.indexOf(currentEntry) + 1) % list.length]);
-      }
-      break;
-    case 'KeyI':
-      if (mode !== 'calibrate') cyclePart(true);
-      break;
-    case 'KeyL':
-      if (mode !== 'calibrate') cyclePart(false);
-      break;
-    case 'BracketLeft':
-      setMusicVolume(settings.musicVolume - 0.1);
-      break;
-    case 'BracketRight':
-      setMusicVolume(settings.musicVolume + 0.1);
-      break;
-    case 'KeyM':
-      toggleSetting('muted');
-      break;
-    case 'KeyT':
-      toggleSetting('gamepadMode');
-      break;
-    case 'Equal':
-    case 'NumpadAdd':
-      changeSpeed(1);
-      break;
-    case 'Minus':
-    case 'NumpadSubtract':
-      changeSpeed(-1);
-      break;
-  }
+  if (mode !== 'play' || e.repeat || e.code !== 'KeyP' || top()) return;
+  if (settings.bindings.keyboard && GAME_ACTIONS.some((a) => settings.bindings.keyboard[a].includes('KeyP'))) return;
+  autoplay = !autoplay;
+  if (autoplay) autoplayUsed = true;
 });
 
 debug.extra = () => [
@@ -460,15 +641,13 @@ debug.extra = () => [
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
-  `Progi A S D F G · ${settings.gamepadMode ? 'gamepad mode: wciśnięcie = uderzenie' : 'strum ↑ ↓ Enter'} · Esc pauza`,
-  'Spacja Ultra · prawy Shift whammy · strum gra open (gamepad mode)',
-  'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T gamepad mode / strum',
-  'B biblioteka · [ ] głośność · N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
+  `${settings.gamepadMode ? 'gamepad mode' : 'strum'} · P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') enterPause();
+  if (document.hidden) menuAudio.stopPreview();
 });
 
 // Metronom od razu, biblioteka w tle.
@@ -477,10 +656,7 @@ void fetchBuiltInFiles()
   .catch(() => new Map<string, Uint8Array>())
   .then((files) => library.init(files))
   .then(() => {
-    const n = library.entries.length - 1;
-    const folder =
-      library.folderState === 'prompt' ? ' · folder z muzyką czeka na zgodę (B → Przywróć dostęp)' : library.folderName ? ` · folder: ${library.folderName}` : '';
-    hud.toast(`Biblioteka: ${n} utw. (B otwiera)${folder}`, 6000);
+    if (library.folderState === 'prompt') hud.toast(t('lib.folderPrompt'), 6000);
   });
 
 // Przeciąganie paczek (folder, ZIP, .sng) na okno gry: zapisują się w przeglądarce.
@@ -491,15 +667,11 @@ window.addEventListener('dragover', (e) => {
 window.addEventListener('drop', (e) => {
   e.preventDefault();
   if (!e.dataTransfer) return;
-  hud.toast('Czytam pliki…', 60000);
+  hud.toast(t('lib.readingFiles'), 60000);
   void readDrop(e.dataTransfer).then((files) => importFiles(memoryFiles(files, Date.now())));
 });
 
-showStartPrompt(ui.root, () => {
-  // Kliknięcie to gest gracza: dobry moment, żeby poprosić o dostęp do zapamiętanego folderu.
-  if (library.folderState === 'prompt') void library.restoreAccess();
-  void audio.unlock().then(() => enterPlay());
-});
+setStack([mainMenu]);
 
 pixels.resize();
 applyViewport();
@@ -522,9 +694,12 @@ function frame(now: number): void {
   if (mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - settings.calibrationMs / 1000;
     handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
-    if (judge.finished && !resultShown && chart.notes.length > 0) showResult();
-    // Po końcu utworu testowego zaczynamy od nowa.
-    if (songTime > player.duration + 0.5) restartSong();
+    if (judge.finished && !resultShown && chart.notes.length > 0) {
+      resultAt ??= songTime + 1.5;
+      if (songTime >= resultAt) showResults();
+    }
+    // Utwór bez nut (albo po końcu): od nowa.
+    if (mode === 'play' && songTime > player.duration + 0.5) restartSong();
   }
   if (mode === 'calibrate' && player.playing && player.duration > 0 && songTime > player.duration) player.restart();
 
@@ -534,13 +709,17 @@ function frame(now: number): void {
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
   hud.setStars(starsFor(judge.stats.score, baseScore));
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
-  stage.update((now - start) / 1000);
-  highway.update(songTime);
+  if (settings.background === 'stage') stage.update((now - start) / 1000);
+  const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
+  hud.setVisible(inGame);
+  hud.showVolume(mode === 'paused' && top() === pauseMenu);
+  if (inGame) highway.update(songTime);
   updateCountdown();
   pixels.render((gl) => {
-    gl.render(stage.scene, stage.camera);
+    if (settings.background === 'dark') gl.render(darkScene, stage.camera);
+    else gl.render(stage.scene, stage.camera);
     gl.clearDepth();
-    gl.render(highway.scene, highway.camera);
+    if (inGame) gl.render(highway.scene, highway.camera);
     overlay.render(gl);
   });
   debug.tick(now);
@@ -557,7 +736,15 @@ requestAnimationFrame(frame);
   input,
   settings,
   library,
-  panel,
+  songSelect,
+  scores,
+  get mode() {
+    return mode;
+  },
+  get screen() {
+    return top()?.el.className;
+  },
+  nav: (n: Nav) => top()?.nav(n),
   loadEntry,
   get currentEntry() {
     return currentEntry;

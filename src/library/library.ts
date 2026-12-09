@@ -1,7 +1,8 @@
+import { t } from '../i18n';
 import { packageFromFiles, loadSongs } from '../formats/songPackage';
 import { availableParts } from '../formats/model';
 import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
-import { entryFromPackage, metronomeEntry, type LibraryEntry } from './entry';
+import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras } from './entry';
 import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
 import { FileIndex, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
 
@@ -48,6 +49,7 @@ function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummar
     origin,
     parts: s.parts,
     audioNames: s.audio.map((a) => a.fileName),
+    ...metaExtras(m),
     load,
     art,
   };
@@ -153,13 +155,13 @@ export class Library {
   async scanFolder(): Promise<void> {
     if (!this.handle || this.busy) return;
     try {
-      this.setBusy('Przeglądam folder…');
-      const files = await walkFolder(this.handle, (n) => n % 25 === 0 && this.setBusy(`Przeglądam folder… (${n} folderów)`));
+      this.setBusy(t('lib.scanning'));
+      const files = await walkFolder(this.handle, (n) => n % 25 === 0 && this.setBusy(t('lib.scanningN', { n })));
       const cache = new Map((await dbGetAll<SongSummary>('scanCache')).map((s) => [s.key, s]));
       const index = new FileIndex(files);
       const { songs, errors } = await scanIndex(index, {
         cached: (k) => cache.get(k),
-        onProgress: (done, total) => done % 10 === 0 && this.setBusy(`Czytam utwory… ${done} / ${total}`),
+        onProgress: (done, total) => done % 10 === 0 && this.setBusy(t('lib.reading', { done, total })),
       });
       await dbReplaceAll('scanCache', songs);
       this.linked = songs.map((s) =>
@@ -196,7 +198,7 @@ export class Library {
     const result: ImportResult = { added: 0, duplicates: 0, errors: [] };
     if (this.busy) return { ...result, errors: ['Trwa inny import lub skan.'] };
     try {
-      this.setBusy('Szukam utworów…');
+      this.setBusy(t('lib.searching'));
       const index = new FileIndex(files);
       const { songs, errors } = await scanIndex(index);
       result.errors.push(...errors);
@@ -204,7 +206,7 @@ export class Library {
       void navigator.storage?.persist?.();
       let done = 0;
       for (const summary of songs) {
-        this.setBusy(`Zapisuję utwory… ${++done} / ${songs.length}`);
+        this.setBusy(t('lib.saving', { done: ++done, total: songs.length }));
         try {
           const { files: songFiles, sngMeta } = await loadSongFiles(summary, index);
           const chartBytes = songFiles.get(summary.chartFile) ?? new Uint8Array();

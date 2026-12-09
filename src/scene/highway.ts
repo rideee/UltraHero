@@ -14,6 +14,14 @@ import { NoteState, TailState } from '../game/judge';
 
 const BASE_FOV = 45;
 export const LANE_COLORS = [0x3ddc5a, 0xff4a4a, 0xffd23f, 0x3fa9ff, 0xff9a2e];
+const NORMAL_COLORS = [...LANE_COLORS];
+/** Paleta dla daltonistów (Okabe–Ito): różni się też jasnością, nie tylko odcieniem. */
+const COLORBLIND_COLORS = [0x00c49a, 0xe8590c, 0xf5e663, 0x2f7fd8, 0xcc79a7];
+
+/** Przełącza kolory progów (tablica `LANE_COLORS` jest czytana co klatkę). */
+export function setColorblind(on: boolean): void {
+  LANE_COLORS.splice(0, LANE_COLORS.length, ...(on ? COLORBLIND_COLORS : NORMAL_COLORS));
+}
 const LANE_W = 0.5;
 const LANES = 5;
 const HALF = (LANE_W * LANES) / 2;

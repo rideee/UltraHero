@@ -1,3 +1,9 @@
+import { defaultLanguage, LANGUAGES, type Language } from './i18n';
+import { normalizeBindings, type Bindings } from './input/input';
+
+export type Background = 'stage' | 'static' | 'dark';
+export const BACKGROUNDS: Background[] = ['stage', 'static', 'dark'];
+
 /**
  * Ustawienia gracza zapisywane w przeglądarce. Odczyt i zapis mogą się nie udać
  * (tryb prywatny, zablokowane dane), więc wszystko jest w try/catch i gra działa na domyślnych.
@@ -17,19 +23,56 @@ export interface Settings {
   muted: boolean;
   /** Głośność muzyki 0…1. */
   musicVolume: number;
+  /** Głośność dźwięków menu 0…1. */
+  sfxVolume: number;
+  language: Language;
+  background: Background;
+  colorblind: boolean;
+  bindings: Bindings;
+  /** Ostatnio grany utwór i partia (GRAJ w menu głównym, domyślna partia w wyborze utworu). */
+  lastSong: string | null;
+  lastInstrument: string;
+  lastDifficulty: string;
 }
 
 const KEY = 'ultrahero.settings';
-const DEFAULTS: Settings = { calibrationMs: 0, noteSpeed: 1.5, gamepadMode: true, muted: false, musicVolume: 0.8 };
+function defaults(): Settings {
+  return {
+    calibrationMs: 0,
+    noteSpeed: 1.5,
+    gamepadMode: true,
+    muted: false,
+    musicVolume: 0.8,
+    sfxVolume: 0.6,
+    language: defaultLanguage(),
+    background: 'stage',
+    colorblind: false,
+    bindings: normalizeBindings(undefined),
+    lastSong: null,
+    lastInstrument: 'guitar',
+    lastDifficulty: 'expert',
+  };
+}
+
+/** Domyślne wartości jednego ustawienia (Del w ekranie ustawień). */
+export function defaultSettings(): Settings {
+  return defaults();
+}
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) };
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<Settings>;
+      const s = { ...defaults(), ...saved, bindings: normalizeBindings(saved.bindings) };
+      if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
+      if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
+      return s;
+    }
   } catch {
     // brak dostępu do pamięci przeglądarki: zostają domyślne
   }
-  return { ...DEFAULTS };
+  return defaults();
 }
 
 export function saveSettings(s: Settings): void {

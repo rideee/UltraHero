@@ -1,0 +1,439 @@
+import { DIFFICULTIES, INSTRUMENTS } from '../formats/model';
+import { audioUnsupported, difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
+import type { Library } from '../library/library';
+import { fileToScanFile, type ScanFile } from '../library/scan';
+import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
+import { t, type TKey } from '../i18n';
+import { esc, formatScore, formatTime, Screen, type Nav } from './screens';
+
+/**
+ * Wybór utworu (makieta `wybor-utworu`): lista z szukaniem, szczegóły z okładką, wybór instrumentu
+ * i poziomu, najlepszy wynik, długość, podgląd audio; na dole powiązany folder i dodawanie plików.
+ */
+
+export interface SongSelectActions {
+  play(entry: LibraryEntry, part: Part): void;
+  back(): void;
+  /** Zaznaczenie zatrzymało się na utworze (podgląd audio); null = brak zaznaczenia. */
+  preview(entry: LibraryEntry | null): void;
+  importFiles(files: ScanFile[]): void;
+  message(text: string): void;
+  sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
+  /** Wybrana partia zmieniła się (zapamiętanie jako domyślnej). */
+  partChanged(part: Part): void;
+}
+
+function mb(bytes: number): string {
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
+}
+
+function intensityStars(v: number | undefined): string {
+  if (v === undefined || v < 0) return '';
+  const n = Math.max(0, Math.min(6, v));
+  return `<span class="ss-int">${'★'.repeat(n)}<span class="off">${'★'.repeat(6 - n)}</span></span>`;
+}
+
+const PREVIEW_DELAY = 450;
+
+export class SongSelect extends Screen {
+  private list!: HTMLDivElement;
+  private search!: HTMLInputElement;
+  private details!: HTMLDivElement;
+  private footer!: HTMLDivElement;
+  private fileInput!: HTMLInputElement;
+  private dirInput!: HTMLInputElement;
+  private filtered: LibraryEntry[] = [];
+  private selected = 0;
+  private confirmDelete: string | null = null;
+  private artUrl: string | null = null;
+  private artFor: string | null = null;
+  private previewTimer = 0;
+  private previewFor: string | null = null;
+  /** Długości poznane z wczytanego audio (gdy song.ini ich nie podaje). */
+  private lengths = new Map<string, number>();
+  scores: ScoreTable = {};
+  /** Preferowana partia (przenosi się między utworami). */
+  instrument = 'guitar';
+  difficulty = 'expert';
+
+  constructor(
+    parent: HTMLElement,
+    private library: Library,
+    private actions: SongSelectActions,
+  ) {
+    super(parent, 'songselect');
+    this.build();
+    library.onChange = () => this.isOpen && this.render();
+  }
+
+  /** Budowa szkieletu (także po zmianie języka). */
+  private build(): void {
+    this.el.innerHTML = `
+      <div class="ss-head">
+        <span class="ss-title"></span>
+        <input class="ss-search" type="search" spellcheck="false">
+        <span class="ss-count"></span>
+      </div>
+      <div class="ss-body">
+        <div class="ss-list"></div>
+        <div class="ss-details"></div>
+      </div>
+      <div class="ss-footer"></div>
+      <input class="ss-file" type="file" multiple hidden accept=".zip,.sng,.chart,.mid,.ini,.ogg,.opus,.mp3,.wav,.png,.jpg,.jpeg">
+      <input class="ss-dir" type="file" hidden webkitdirectory>`;
+    this.list = this.el.querySelector('.ss-list')!;
+    this.search = this.el.querySelector('.ss-search')!;
+    this.details = this.el.querySelector('.ss-details')!;
+    this.footer = this.el.querySelector('.ss-footer')!;
+    this.fileInput = this.el.querySelector('.ss-file')!;
+    this.dirInput = this.el.querySelector('.ss-dir')!;
+    this.artFor = null;
+
+    this.search.addEventListener('input', () => {
+      this.selected = 0;
+      this.render();
+      this.schedulePreview();
+    });
+    this.list.addEventListener('click', (e) => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
+      if (!row) return;
+      const i = Number(row.dataset.i);
+      if (i === this.selected) this.nav('confirm');
+      else this.select(i);
+    });
+    this.el.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
+      if (btn) void this.act(btn.dataset.act!, btn.dataset.arg);
+    });
+    const onFiles = (input: HTMLInputElement) => () => {
+      const files = [...(input.files ?? [])].map((f) => fileToScanFile(f, f.webkitRelativePath || f.name));
+      input.value = '';
+      if (files.length) this.actions.importFiles(files);
+    };
+    this.fileInput.addEventListener('change', onFiles(this.fileInput));
+    this.dirInput.addEventListener('change', onFiles(this.dirInput));
+  }
+
+  /** Otwiera ekran z zaznaczonym utworem `currentId`. */
+  open(currentId?: string): void {
+    this.confirmDelete = null;
+    this.show();
+    const i = this.filtered.findIndex((e) => e.id === currentId);
+    if (i >= 0) this.select(i, true);
+    this.search.focus({ preventScroll: true });
+    this.schedulePreview();
+  }
+
+  hide(): void {
+    super.hide();
+    window.clearTimeout(this.previewTimer);
+    this.previewFor = null;
+    this.search.blur();
+  }
+
+  relabel(): void {
+    this.build();
+    if (this.isOpen) this.render();
+  }
+
+  setLength(id: string, seconds: number): void {
+    this.lengths.set(id, seconds);
+    if (this.isOpen && this.current?.id === id) this.renderDetails();
+  }
+
+  get current(): LibraryEntry | undefined {
+    return this.filtered[this.selected];
+  }
+
+  /** Partia, którą zagramy w zaznaczonym utworze (najbliższa preferowanej). */
+  partFor(e: LibraryEntry): Part {
+    const inst = e.parts.some((p) => p.instrument === this.instrument) ? this.instrument : e.parts[0].instrument;
+    const diffs = e.parts.filter((p) => p.instrument === inst).map((p) => p.difficulty);
+    const want = DIFFICULTIES.indexOf(this.difficulty as never);
+    const diff = diffs.includes(this.difficulty as never)
+      ? this.difficulty
+      : [...diffs].sort((a, b) => Math.abs(DIFFICULTIES.indexOf(a) - want) - Math.abs(DIFFICULTIES.indexOf(b) - want))[0];
+    return e.parts.find((p) => p.instrument === inst && p.difficulty === diff) ?? e.parts[0];
+  }
+
+  key(e: KeyboardEvent): boolean {
+    // Pisanie trafia do pola szukania (litery, cyfry, Backspace); nawigację mapuje wywołujący.
+    if (e.code === 'Backspace' || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
+  }
+
+  nav(n: Nav): void {
+    if (this.confirmDelete) {
+      if (n === 'confirm') void this.act('delete-yes');
+      else if (n === 'back') {
+        this.confirmDelete = null;
+        this.actions.sfx('back');
+        this.render();
+      }
+      return;
+    }
+    switch (n) {
+      case 'up':
+      case 'down':
+      case 'pageUp':
+      case 'pageDown':
+        this.select(this.selected + { up: -1, down: 1, pageUp: -8, pageDown: 8 }[n]);
+        return;
+      case 'left':
+      case 'right':
+        return this.changeDifficulty(n === 'left' ? -1 : 1);
+      case 'alt':
+        return this.changeInstrument();
+      case 'del':
+        return void this.act('delete');
+      case 'confirm': {
+        const e = this.current;
+        if (!e) return this.actions.sfx('error');
+        if (audioUnsupported(e)) return this.actions.sfx('error');
+        this.actions.sfx('confirm');
+        this.actions.play(e, this.partFor(e));
+        return;
+      }
+      case 'back':
+        if (this.search.value) {
+          this.search.value = '';
+          this.selected = 0;
+          this.render();
+          this.schedulePreview();
+          return;
+        }
+        this.actions.sfx('back');
+        this.actions.back();
+        return;
+    }
+  }
+
+  private changeDifficulty(step: number): void {
+    const e = this.current;
+    if (!e) return;
+    const part = this.partFor(e);
+    const diffs = DIFFICULTIES.filter((d) => e.parts.some((p) => p.instrument === part.instrument && p.difficulty === d));
+    const i = diffs.indexOf(part.difficulty) + step;
+    if (i < 0 || i >= diffs.length) return this.actions.sfx('error');
+    this.difficulty = diffs[i];
+    this.instrument = part.instrument;
+    this.actions.sfx('move');
+    this.actions.partChanged(this.partFor(e));
+    this.renderDetails();
+  }
+
+  private changeInstrument(): void {
+    const e = this.current;
+    if (!e) return;
+    const insts = INSTRUMENTS.filter((i) => e.parts.some((p) => p.instrument === i));
+    if (insts.length < 2) return this.actions.sfx('error');
+    const part = this.partFor(e);
+    this.instrument = insts[(insts.indexOf(part.instrument) + 1) % insts.length];
+    this.actions.sfx('move');
+    this.actions.partChanged(this.partFor(e));
+    this.render();
+  }
+
+  private select(i: number, silent = false): void {
+    if (this.filtered.length === 0) return;
+    const next = Math.max(0, Math.min(this.filtered.length - 1, i));
+    if (next === this.selected && !silent) return;
+    this.selected = next;
+    this.confirmDelete = null;
+    if (!silent) this.actions.sfx('move');
+    this.render();
+    this.list.querySelector<HTMLElement>(`[data-i="${this.selected}"]`)?.scrollIntoView({ block: 'nearest' });
+    this.schedulePreview();
+  }
+
+  private schedulePreview(): void {
+    window.clearTimeout(this.previewTimer);
+    const e = this.current ?? null;
+    if ((e?.id ?? null) === this.previewFor) return;
+    this.previewTimer = window.setTimeout(() => {
+      this.previewFor = e?.id ?? null;
+      this.actions.preview(e);
+    }, PREVIEW_DELAY);
+  }
+
+  private async act(act: string, arg?: string): Promise<void> {
+    const lib = this.library;
+    const entry = this.current;
+    try {
+      switch (act) {
+        case 'play':
+          return this.nav('confirm');
+        case 'inst':
+          if (arg && entry) {
+            this.instrument = arg;
+            this.actions.partChanged(this.partFor(entry));
+            this.render();
+          }
+          return;
+        case 'diff':
+          if (arg && entry) {
+            this.difficulty = arg;
+            this.instrument = this.partFor(entry).instrument;
+            this.actions.partChanged(this.partFor(entry));
+            this.render();
+          }
+          return;
+        case 'link':
+          await lib.linkFolder();
+          break;
+        case 'restore':
+          await lib.restoreAccess();
+          break;
+        case 'rescan':
+          await lib.scanFolder();
+          break;
+        case 'unlink':
+          await lib.unlinkFolder();
+          break;
+        case 'add-files':
+          this.fileInput.click();
+          break;
+        case 'add-dir':
+          this.dirInput.click();
+          break;
+        case 'errors':
+          console.warn('Błędy biblioteki:', lib.lastErrors);
+          this.actions.message(t('lib.errorsLogged', { n: lib.lastErrors.length }));
+          break;
+        case 'delete':
+          if (entry?.origin === 'stored') {
+            this.confirmDelete = entry.id;
+            this.render();
+          } else this.actions.sfx('error');
+          break;
+        case 'delete-yes':
+          if (this.confirmDelete) {
+            const title = lib.find(this.confirmDelete)?.title ?? '';
+            await lib.remove(this.confirmDelete);
+            this.confirmDelete = null;
+            this.actions.message(t('lib.deleted', { title }));
+            this.select(this.selected, true);
+          }
+          break;
+        case 'delete-no':
+          this.confirmDelete = null;
+          this.render();
+          break;
+      }
+    } catch (e) {
+      // Zamknięte okno wyboru folderu to nie błąd.
+      if ((e as Error).name !== 'AbortError') this.actions.message(t('lib.failed', { msg: (e as Error).message }));
+    }
+  }
+
+  render(): void {
+    this.el.querySelector('.ss-title')!.textContent = t('ss.title');
+    this.search.placeholder = t('ss.search');
+    const q = this.search.value.trim().toLocaleLowerCase();
+    const all = this.library.entries;
+    this.filtered = q ? all.filter((e) => `${e.title} ${e.artist} ${e.album}`.toLocaleLowerCase().includes(q)) : all;
+    if (this.selected >= this.filtered.length) this.selected = Math.max(0, this.filtered.length - 1);
+    this.el.querySelector('.ss-count')!.textContent = `${this.filtered.length ? this.selected + 1 : 0} / ${this.filtered.length}`;
+
+    this.list.innerHTML = this.filtered
+      .map((e, i) => {
+        const part = this.partFor(e);
+        const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
+        return (
+          `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}">` +
+          `<span class="ss-badge o-${e.origin}">${esc(t(`origin.${e.origin}` as TKey))}</span>` +
+          `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
+          `<span class="ss-meta">${intensityStars(e.intensity[part.instrument])}${best ? `<span class="ss-rank rank-${best.rank}">${best.rank}</span>` : ''}</span></div>`
+        );
+      })
+      .join('');
+    if (!this.filtered.length) this.list.innerHTML = `<div class="ss-empty">${esc(t(all.length ? 'ss.noMatch' : 'ss.empty'))}</div>`;
+    this.renderDetails();
+    this.renderFooter();
+  }
+
+  private renderDetails(): void {
+    const e = this.current;
+    if (!e) {
+      this.details.innerHTML = '';
+      return;
+    }
+    const part = this.partFor(e);
+    const insts = INSTRUMENTS.filter((i) => e.parts.some((p) => p.instrument === i));
+    const instTabs = insts
+      .map((i) => `<button class="ss-tab${i === part.instrument ? ' on' : ''}" data-act="inst" data-arg="${i}">${esc(instrumentLabel(i))}</button>`)
+      .join('');
+    const diffs = DIFFICULTIES.map((d) => {
+      const has = e.parts.some((p) => p.instrument === part.instrument && p.difficulty === d);
+      return `<button class="ss-diff d-${d}${d === part.difficulty ? ' on' : ''}" ${has ? `data-act="diff" data-arg="${d}"` : 'disabled'}>${esc(difficultyLabel(d))}</button>`;
+    }).join('');
+    const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
+    const len = e.lengthMs ? e.lengthMs / 1000 : this.lengths.get(e.id);
+    const facts = [e.album, e.year, e.genre].filter(Boolean).map(esc).join(' · ');
+    const warn = audioUnsupported(e) ? `<div class="ss-warn">${esc(t('ss.unsupported', { files: e.audioNames.join(', ') }))}</div>` : '';
+    const del =
+      this.confirmDelete === e.id
+        ? `<div class="ss-confirm">${esc(t('lib.deleteConfirm', { title: e.title }))}<br><button data-act="delete-yes">${esc(t('lib.delete'))}</button> <button data-act="delete-no">${esc(t('lib.cancel'))}</button></div>`
+        : '';
+    this.details.innerHTML =
+      `<div class="ss-d-title">${esc(e.title)}</div><div class="ss-d-artist">${esc(e.artist)}</div>` +
+      `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
+      `<div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div>` +
+      `<div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div>` +
+      `</div></div>` +
+      `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +
+      `<div class="ss-stat"><span>${esc(t('ss.length'))}</span><span>${len ? formatTime(len) : esc(t('ss.none'))}</span></div>` +
+      (facts ? `<div class="ss-facts">${facts}</div>` : '') +
+      (e.charter ? `<div class="ss-facts">${esc(t('ss.charter', { name: e.charter }))}</div>` : '') +
+      warn +
+      del;
+    void this.showArt(e);
+  }
+
+  private async showArt(e: LibraryEntry): Promise<void> {
+    const img = this.details.querySelector<HTMLImageElement>('.ss-art img')!;
+    if (this.artFor === e.id) {
+      if (this.artUrl) img.src = this.artUrl;
+      return;
+    }
+    this.artFor = e.id;
+    if (this.artUrl) URL.revokeObjectURL(this.artUrl);
+    this.artUrl = null;
+    const blob = e.art ? await e.art().catch(() => null) : null;
+    if (this.artFor !== e.id || !blob) return;
+    this.artUrl = URL.createObjectURL(blob);
+    const current = this.details.querySelector<HTMLImageElement>('.ss-art img');
+    if (current) current.src = this.artUrl;
+  }
+
+  private renderFooter(): void {
+    const lib = this.library;
+    let folder: string;
+    switch (lib.folderState) {
+      case 'unsupported':
+        folder = esc(t('lib.unsupported'));
+        break;
+      case 'none':
+        folder = `<button data-act="link">${esc(t('lib.link'))}</button> ${esc(t('lib.linkHint'))}`;
+        break;
+      case 'granted':
+        folder = `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
+        break;
+      default:
+        folder = `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="restore">${esc(t('lib.restore'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
+    }
+    const busy = lib.busy ? `<span class="ss-busy">${esc(lib.busy)}</span>` : '';
+    const errors = lib.lastErrors.length ? `<button data-act="errors" class="ss-errbtn">${esc(t('lib.errors', { n: lib.lastErrors.length }))}</button>` : '';
+    this.footer.innerHTML =
+      `<div>${folder}</div>` +
+      `<div><button data-act="add-files">${esc(t('lib.addFiles'))}</button> <button data-act="add-dir">${esc(t('lib.addDir'))}</button> ${busy} ${errors} <span class="ss-storage"></span></div>` +
+      `<div class="screen-hint-inline">${esc(t('ss.hint'))}</div>`;
+    void lib.storageEstimate().then((est) => {
+      const el = this.footer.querySelector('.ss-storage');
+      if (el && est) el.textContent = t('lib.storage', { used: mb(est.usage), quota: mb(est.quota) });
+    });
+  }
+}
