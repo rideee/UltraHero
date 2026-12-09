@@ -10,8 +10,12 @@ services:
     restart: unless-stopped
     environment:
       SONGS_DIR: /songs
+      DATA_DIR: /data
+      # Hasło panelu administratora (zarządzanie profilami); bez niego panel jest wyłączony.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
       - ${SONGS_PATH:-./songs}:/songs:ro
+      - ./data:/data
     ports:
       - "${HTTP_PORT:-8080}:8080"
 

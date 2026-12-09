@@ -45,3 +45,11 @@ Bez HTTPS gra jest też pod `http://ULTRAHERO_HOST:8080`.
 Sam serwer bez Dockera: `npm run build`, potem `SONGS_DIR=/ścieżka/do/utworów npm run server`.
 
 Wdrożenie na serwer domowy (przez SSH, host SSH): `bash tools/deploy-zima.sh`. Utwory z `/srv/muzyka`.
+
+### Profile i administrator
+
+Na serwerze gra wymaga profilu: po „naciśnij dowolny klawisz” wybierasz gracza i wpisujesz hasło albo zakładasz
+nowy profil. Wyniki należą do profilu i widzą je wszyscy gracze tego serwera. Dane leżą w `DATA_DIR`
+(`ultrahero-data.json`; hasła tylko jako skróty scrypt). Panel administratora (lista profili, nowe hasło,
+usuwanie) jest na ekranie profili; jego hasło to zmienna `ADMIN_PASSWORD` (w aplikacji .exe ustawiasz je przy
+pierwszym wejściu do panelu).

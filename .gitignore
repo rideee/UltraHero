@@ -6,3 +6,4 @@ release/
 docker/caddy/
 docker/songs/
 docker/.env
+data/

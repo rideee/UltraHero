@@ -1,6 +1,6 @@
 // Serwer domowy (Docker / ZimaOS): `node server/main.mjs`.
 // Zmienne: PORT (8080), SONGS_DIR (folder z utworami, np. /songs), SONGS_NAME (nazwa folderu pokazywana w grze),
-// DIST_DIR (zbudowana gra).
+// DIST_DIR (zbudowana gra), DATA_DIR (profile i wyniki, np. /data), ADMIN_PASSWORD (hasło panelu administratora).
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,5 +17,8 @@ const { port } = await startServer({
   port: Number(process.env.PORT || 8080),
   version: pkg.version,
   songsName: process.env.SONGS_NAME || undefined,
+  dataDir: process.env.DATA_DIR || join(here, '..', 'data'),
+  adminPassword: process.env.ADMIN_PASSWORD || undefined,
 });
 console.log(`Ultra Hero ${pkg.version}: http://0.0.0.0:${port}  (utwory: ${songs})`);
+if (!process.env.ADMIN_PASSWORD) console.log('Panel administratora wyłączony: ustaw ADMIN_PASSWORD.');

@@ -28,7 +28,7 @@ describe('serwer gry', () => {
   });
 
   it('podaje informacje i listę plików utworów (bez innych plików)', async () => {
-    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs' });
+    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off' });
     const { files } = await (await fetch(`${base}/api/songs`)).json();
     expect(files.map((f) => f.path)).toEqual(['Band - Song/notes.chart', 'Band - Song/song.ogg', 'pack.sng']);
     expect(files[0].size).toBe(10);
@@ -51,5 +51,104 @@ describe('serwer gry', () => {
   it('podaje grę, a nieznane adresy kieruje do index.html', async () => {
     expect(await (await fetch(`${base}/`)).text()).toContain('gra');
     expect(await (await fetch(`${base}/cos/innego`)).text()).toContain('gra');
+  });
+});
+
+describe('profile, wyniki i administrator', () => {
+  const root = mkdtempSync(join(tmpdir(), 'uh-p-'));
+  let srv;
+  let base;
+  const post = (path, body, token) =>
+    fetch(`${base}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(body),
+    });
+  const get = (path, token) => fetch(`${base}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  const score = (n) => ({
+    key: 'song|guitar|expert',
+    info: { title: 'Song', artist: 'Band', instrument: 'guitar', difficulty: 'expert' },
+    rec: { score: n, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 100, date: 0 },
+  });
+  beforeAll(async () => {
+    mkdirSync(join(root, 'dist'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), adminPassword: 'tajne', port: 0, host: '127.0.0.1' });
+    base = `http://127.0.0.1:${srv.port}`;
+  });
+  afterAll(async () => {
+    await srv.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  it('zakłada profil, nie pozwala na drugi o tym samym nicku i loguje tylko z hasłem', async () => {
+    const a = await (await post('/api/profiles', { nick: 'Michał', password: 'gitara1' })).json();
+    expect(a.profile.nick).toBe('Michał');
+    expect((await (await post('/api/profiles', { nick: 'michał', password: 'xxxx' })).json()).error).toBe('taken');
+    expect((await post('/api/profiles', { nick: 'x', password: 'xxxx' })).status).toBe(400);
+    expect((await post('/api/login', { nick: 'Michał', password: 'zle' })).status).toBe(401);
+    const ok = await (await post('/api/login', { nick: 'MICHAŁ', password: 'gitara1' })).json();
+    expect(ok.token).toBeTruthy();
+    expect((await (await get('/api/me', ok.token)).json()).profile.nick).toBe('Michał');
+    // Hasło nie leży w pliku jawnym tekstem.
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(join(root, 'data', 'ultrahero-data.json'), 'utf8')).not.toContain('gitara1');
+    await post('/api/logout', {}, ok.token);
+    expect((await get('/api/me', ok.token)).status).toBe(401);
+  });
+
+  it('zapisuje wyniki gracza i pokazuje tabelę wszystkich graczy', async () => {
+    const a = (await (await post('/api/login', { nick: 'Michał', password: 'gitara1' })).json()).token;
+    const b = (await (await post('/api/profiles', { nick: 'Ola', password: 'basik' })).json()).token;
+    expect((await (await post('/api/scores', score(1000), a)).json()).place).toBe(0);
+    await post('/api/scores', score(3000), b);
+    expect((await post('/api/scores', score(5), null)).status).toBe(401);
+    expect((await post('/api/scores', { ...score(5), rec: { ...score(5).rec, rank: 'Z' } }, a)).status).toBe(400);
+    const board = (await (await get('/api/scores/board?key=' + encodeURIComponent('song|guitar|expert'))).json()).board;
+    expect(board.map((r) => [r.nick, r.score])).toEqual([['Ola', 3000], ['Michał', 1000]]);
+    expect((await (await get('/api/me', a)).json()).scores['song|guitar|expert'].scores[0].score).toBe(1000);
+    const all = (await (await get('/api/scores/all')).json()).parts;
+    expect(all[0].best[0].nick).toBe('Ola');
+  });
+
+  it('blokuje zgadywanie hasła po 5 próbach', async () => {
+    for (let i = 0; i < 5; i++) await post('/api/login', { nick: 'Ola', password: 'nie' });
+    expect((await post('/api/login', { nick: 'Ola', password: 'basik' })).status).toBe(429);
+  });
+
+  it('administrator: lista, nowe hasło, usuwanie', async () => {
+    expect((await get('/api/admin/profiles')).status).toBe(401);
+    expect((await post('/api/admin/login', { password: 'zle' })).status).toBe(401);
+    const t = (await (await post('/api/admin/login', { password: 'tajne' })).json()).token;
+    const list = (await (await get('/api/admin/profiles', t)).json()).profiles;
+    expect(list.map((p) => p.nick)).toEqual(['Michał', 'Ola']);
+    const michal = list[0];
+    await post(`/api/admin/profiles/${michal.id}/password`, { password: 'nowe1' }, t);
+    expect((await post('/api/login', { nick: 'Michał', password: 'gitara1' })).status).toBe(401);
+    expect((await post('/api/login', { nick: 'Michał', password: 'nowe1' })).status).toBe(200);
+    await fetch(`${base}/api/admin/profiles/${michal.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+    expect((await (await get('/api/profiles')).json()).profiles.map((p) => p.nick)).toEqual(['Ola']);
+    expect((await (await get('/api/info')).json()).admin).toBe('env');
+  });
+});
+
+describe('administrator w aplikacji (tryb local)', () => {
+  it('pierwsze wejście ustawia hasło, potem tylko logowanie', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-l-'));
+    mkdirSync(join(root, 'dist'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    const srv = await startServer({ mode: 'local', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const post = (p, b) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    try {
+      expect((await (await fetch(`${base}/api/info`)).json()).admin).toBe('setup');
+      expect((await post('/api/admin/setup', { password: 'adm1n' })).status).toBe(200);
+      expect((await (await fetch(`${base}/api/info`)).json()).admin).toBe('ready');
+      expect((await post('/api/admin/setup', { password: 'inne' })).status).toBe(403);
+      expect((await post('/api/admin/login', { password: 'adm1n' })).status).toBe(200);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

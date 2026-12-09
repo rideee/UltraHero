@@ -5,6 +5,8 @@ import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { readdir, stat, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { Store, UserError, checkPassword, hashPassword, MIN_PASSWORD } from './store.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
 const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
@@ -66,6 +68,74 @@ export async function listSongFiles(root) {
   return out;
 }
 
+const MAX_BODY = 64 * 1024;
+
+function readJson(req) {
+  return new Promise((ok, fail) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        fail(new UserError('body'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {});
+      } catch {
+        fail(new UserError('body'));
+      }
+    });
+    req.on('error', fail);
+  });
+}
+
+const bearer = (req) => /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? null;
+const RANKS = ['S', 'A', 'B', 'C', 'D'];
+const str = (v, max) => typeof v === 'string' && v.length <= max;
+const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+/** Sprawdza wynik przysłany przez grę (rozsądne zakresy, bez dodatkowych pól). */
+function cleanScore(body) {
+  const { key, info, rec } = body ?? {};
+  if (!str(key, 600) || !key || !info || !rec) return null;
+  if (!str(info.title, 300) || !str(info.artist ?? '', 300) || !str(info.instrument, 20) || !str(info.difficulty, 20)) return null;
+  if (!num(rec.score, 0, 1e9) || !num(rec.stars, 0, 7) || !RANKS.includes(rec.rank) || !num(rec.accuracy, 0, 1) || !num(rec.maxCombo, 0, 1e6)) return null;
+  return {
+    key,
+    info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now() },
+  };
+}
+
+/** Ochrona przed zgadywaniem haseł: po 5 nieudanych próbach w 10 min blokada na minutę. */
+class LoginGuard {
+  constructor() {
+    this.fails = new Map();
+  }
+  blocked(key) {
+    const f = this.fails.get(key);
+    return !!f && f.until > Date.now();
+  }
+  fail(key) {
+    const now = Date.now();
+    const f = this.fails.get(key);
+    const rec = f && now - f.first < 600e3 ? f : { first: now, count: 0, until: 0 };
+    rec.count++;
+    if (rec.count >= 5) {
+      rec.until = now + 60e3;
+      rec.count = 0;
+      rec.first = now;
+    }
+    this.fails.set(key, rec);
+  }
+  ok(key) {
+    this.fails.delete(key);
+  }
+}
+
 function sendJson(res, status, body) {
   const data = Buffer.from(JSON.stringify(body));
   res.writeHead(status, { 'Content-Type': MIME['.json'], 'Content-Length': data.length, 'Cache-Control': 'no-store' });
@@ -114,18 +184,144 @@ async function sendFile(req, res, file, cache) {
  * @param {string} [opts.host]
  * @param {string} [opts.version]
  * @param {string} [opts.songsName]  nazwa folderu pokazywana w grze (domyślnie nazwa katalogu)
+ * @param {string} [opts.dataDir]  folder na profile i wyniki (bez niego profile są wyłączone)
+ * @param {string} [opts.adminPassword]  hasło administratora (serwer domowy: zmienna ADMIN_PASSWORD);
+ *   w trybie local administrator ustawia hasło sam przy pierwszym wejściu do panelu
  */
 export function startServer(opts) {
-  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName } = opts;
+  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword } = opts;
+  const store = dataDir ? new Store(dataDir) : null;
+  const guard = new LoginGuard();
+  const adminTokens = new Map(); // token → wygasa (ms)
+  /** off = brak panelu, env = hasło ze zmiennej, setup = trzeba ustawić (local), ready = ustawione (local). */
+  const adminState = () => (!store ? 'off' : mode === 'home' ? (adminPassword ? 'env' : 'off') : store.data.admin ? 'ready' : 'setup');
+  const isAdmin = (req) => {
+    const t = bearer(req);
+    const exp = t && adminTokens.get(t);
+    if (exp && exp > Date.now()) return true;
+    if (t) adminTokens.delete(t);
+    return false;
+  };
+
+  /** API profili, wyników i administratora; zwraca false, gdy adres nie pasuje. */
+  async function api(req, res, path, method) {
+    if (!store) return false;
+    const ip = req.socket.remoteAddress ?? '';
+    if (path === '/api/profiles' && method === 'GET') return sendJson(res, 200, { profiles: store.profiles() });
+    if (path === '/api/profiles' && method === 'POST') {
+      const { nick, password } = await readJson(req);
+      const p = await store.createProfile(nick, password);
+      return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
+    }
+    if (path === '/api/login' && method === 'POST') {
+      const { nick, password } = await readJson(req);
+      const key = `${ip}|${String(nick ?? '').toLowerCase()}`;
+      if (guard.blocked(key)) return sendJson(res, 429, { error: 'blocked' });
+      const p = str(nick, 64) ? store.byNick(nick) : null;
+      if (!p || !(await checkPassword(password, p))) {
+        guard.fail(key);
+        return sendJson(res, 401, { error: 'login' });
+      }
+      guard.ok(key);
+      return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
+    }
+    if (path === '/api/logout' && method === 'POST') {
+      const t = bearer(req);
+      if (t) await store.endSession(t);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === '/api/me' && method === 'GET') {
+      const p = store.session(bearer(req));
+      return p ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id) }) : sendJson(res, 401, { error: 'session' });
+    }
+    if (path === '/api/scores' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const s = cleanScore(await readJson(req));
+      if (!s) return sendJson(res, 400, { error: 'score' });
+      return sendJson(res, 200, { place: await store.addScore(p.id, s.key, s.info, s.rec) });
+    }
+    if (path === '/api/scores/board' && method === 'GET') {
+      const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
+      return sendJson(res, 200, { board: store.board(key).map(({ profileId, ...r }) => r) });
+    }
+    if (path === '/api/scores/all' && method === 'GET') return sendJson(res, 200, { parts: store.allBoards() });
+
+    // --- Administrator ---
+    if (path === '/api/admin/setup' && method === 'POST') {
+      if (adminState() !== 'setup') return sendJson(res, 403, { error: 'admin' });
+      const { password } = await readJson(req);
+      if (String(password ?? '').length < MIN_PASSWORD) throw new UserError('password');
+      store.data.admin = await hashPassword(String(password));
+      await store.save();
+      const t = randomBytes(32).toString('base64url');
+      adminTokens.set(t, Date.now() + 12 * 3600e3);
+      return sendJson(res, 200, { token: t });
+    }
+    if (path === '/api/admin/login' && method === 'POST') {
+      const { password } = await readJson(req);
+      const key = `${ip}|#admin`;
+      if (guard.blocked(key)) return sendJson(res, 429, { error: 'blocked' });
+      const state = adminState();
+      const ok =
+        state === 'env'
+          ? typeof password === 'string' && password === adminPassword
+          : state === 'ready'
+            ? await checkPassword(password, store.data.admin)
+            : false;
+      if (!ok) {
+        guard.fail(key);
+        return sendJson(res, 401, { error: 'login' });
+      }
+      guard.ok(key);
+      const t = randomBytes(32).toString('base64url');
+      adminTokens.set(t, Date.now() + 12 * 3600e3);
+      return sendJson(res, 200, { token: t });
+    }
+    if (path.startsWith('/api/admin/')) {
+      if (!isAdmin(req)) return sendJson(res, 401, { error: 'admin' });
+      if (path === '/api/admin/profiles' && method === 'GET') return sendJson(res, 200, { profiles: store.adminList() });
+      if (path === '/api/admin/profiles' && method === 'POST') {
+        const { nick, password } = await readJson(req);
+        const p = await store.createProfile(nick, password);
+        return sendJson(res, 200, { profile: store.publicProfile(p) });
+      }
+      const m = /^\/api\/admin\/profiles\/([\w-]+)(\/password)?$/.exec(path);
+      if (m && !m[2] && method === 'DELETE') {
+        await store.deleteProfile(m[1]);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (m && m[2] && method === 'POST') {
+        const { password } = await readJson(req);
+        await store.setPassword(m[1], password);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === '/api/admin/logout' && method === 'POST') {
+        adminTokens.delete(bearer(req));
+        return sendJson(res, 200, { ok: true });
+      }
+    }
+    return false;
+  }
+
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://x');
       const path = decodeURIComponent(url.pathname);
-      if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'method' });
+      const method = req.method ?? 'GET';
+      if (path.startsWith('/api/') && (await api(req, res, path, method)) !== false) return;
+      if (method !== 'GET' && method !== 'HEAD') return sendJson(res, 405, { error: 'method' });
 
       if (path === '/api/info') {
         const dir = songsDir();
-        return sendJson(res, 200, { app: 'ultrahero', version, mode, folder: dir ? songsName || basename(resolve(dir)) || dir : null });
+        return sendJson(res, 200, {
+          app: 'ultrahero',
+          version,
+          mode,
+          folder: dir ? songsName || basename(resolve(dir)) || dir : null,
+          profiles: !!store,
+          admin: adminState(),
+        });
       }
       if (path === '/api/songs') {
         const dir = songsDir();
@@ -150,6 +346,7 @@ export function startServer(opts) {
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache' });
       res.end(req.method === 'HEAD' ? undefined : index);
     } catch (e) {
+      if (e instanceof UserError && !res.headersSent) return sendJson(res, 400, { error: e.code });
       if (!res.headersSent) sendJson(res, 500, { error: String(e?.message ?? e) });
       else res.destroy();
     }

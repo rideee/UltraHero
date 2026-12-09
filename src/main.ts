@@ -33,6 +33,8 @@ import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
+import { ProfileClient } from './profiles';
+import { ProfileScreen } from './ui/profileScreen';
 import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type Nav, type Screen } from './ui/screens';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
@@ -68,7 +70,9 @@ app.appendChild(rotateHint);
 const audio = new AudioEngine();
 const menuAudio = new MenuAudio(audio.ctx, audio.master);
 const input = new InputManager(settings.bindings);
-const scores = loadScores();
+// Wyniki: bez serwera lokalnie w przeglądarce, z serwerem wyniki zalogowanego profilu (etap 10).
+let scores = loadScores();
+const profiles = new ProfileClient();
 const darkScene = new THREE.Scene();
 darkScene.background = new THREE.Color(0x0b0a1a);
 
@@ -257,8 +261,16 @@ function showResults(): void {
       { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty },
       { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now() },
     );
-    saveScores(scores);
+    if (profiles.profile) {
+      const rec = scores[key]!.scores[place];
+      void profiles
+        .submit(key, { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty }, rec)
+        .catch(() => hud.toast(t('pf.err.network'), 5000))
+        .finally(() => loadBoard(key));
+    } else saveScores(scores);
   }
+  if (profiles.available && place < 0) loadBoard(key);
+  songSelect.clearRecords();
   results.data = {
     title: currentEntry.title,
     partText: partLabel(part),
@@ -273,12 +285,26 @@ function showResults(): void {
     top: scores[key]?.scores ?? [],
     place,
     autoplay: autoplayUsed,
+    board: null,
+    me: profiles.profile?.nick ?? null,
   };
   mode = 'results';
   setStack([results]);
   energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
   if (rank === 'S' || rank === 'A') stage.celebrate(rank === 'S' ? 6 : 3);
   sfx('confirm');
+}
+
+/** Tabela najlepszych graczy z serwera na ekran wyników. */
+function loadBoard(key: string): void {
+  void profiles
+    .board(key)
+    .then((rows) => {
+      if (!results.data) return;
+      results.data.board = rows;
+      if (top() === results) results.render();
+    })
+    .catch(() => undefined);
 }
 
 function restartSong(): void {
@@ -419,7 +445,7 @@ const mainMenu = new MainMenu(
     // GRAJ SOLO otwiera wybór utworu (autor: szybki start ostatniego utworu nie miał sensu); miejsce na tryby wieloosobowe.
     { label: () => t('menu.play'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
     { label: () => t('menu.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
-    { label: () => t('menu.highScores'), run: () => (sfx('confirm'), (highScores.table = scores), pushScreen(highScores)) },
+    { label: () => t('menu.highScores'), run: () => (sfx('confirm'), openHighScores()) },
     { label: () => t('menu.credits'), run: () => (sfx('confirm'), pushScreen(credits)) },
   ],
   null,
@@ -474,6 +500,55 @@ const settingsScreen = new SettingsScreen(ui.root, settings, {
 });
 const controls = new ControlsScreen(ui.root, settings, input, { changed: applySettings, back: () => popScreen(), sfx });
 const highScores = new HighScoresScreen(ui.root, () => (sfx('back'), popScreen()));
+highScores.onTab = () => sfx('move');
+
+function openHighScores(): void {
+  highScores.table = scores;
+  highScores.boards = null;
+  highScores.me = profiles.profile?.nick ?? null;
+  pushScreen(highScores);
+  if (!profiles.available) return;
+  void profiles
+    .allBoards()
+    .then((b) => {
+      highScores.boards = b;
+      if (top() === highScores) highScores.render();
+    })
+    .catch(() => undefined);
+}
+
+// --- Profile (etap 10): logowanie po „naciśnij dowolny klawisz”, gra tylko na profilu. ---
+const profileScreen = new ProfileScreen(ui.root, {
+  client: profiles,
+  loggedIn: () => {
+    applyProfile();
+    setStack([mainMenu]);
+  },
+  cancel: () => popScreen(),
+  sfx,
+});
+
+function openProfiles(): void {
+  pushScreen(profileScreen);
+  void profileScreen.open();
+}
+
+/** Wyniki i menu według zalogowanego profilu. */
+function applyProfile(): void {
+  scores = profiles.profile ? profiles.scores : loadScores();
+  songSelect.scores = scores;
+  songSelect.clearRecords();
+  songSelect.recordFor = profiles.available ? (key) => profiles.board(key).then((rows) => rows[0] ?? null) : null;
+  const base = mainMenu.items.filter((it) => it !== profileItem);
+  mainMenu.items = profiles.available ? [...base.slice(0, -1), profileItem, base[base.length - 1]] : base;
+  if (top() === mainMenu) mainMenu.render();
+}
+
+const profileItem = {
+  label: () => t('menu.profile', { nick: profiles.profile?.nick ?? '—' }),
+  run: () => (sfx('confirm'), openProfiles()),
+};
+const profilesReady = profiles.init().then(applyProfile);
 const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
 const results = new ResultsScreen(
   ui.root,
@@ -597,6 +672,10 @@ function wake(): void {
   mainMenu.waiting = false;
   mainMenu.render();
   sfx('confirm');
+  // Bez profilu nie gramy: od razu ekran wyboru gracza (zapamiętana sesja go pomija).
+  void profilesReady.then(() => {
+    if (profiles.available && !profiles.profile && !stack.includes(profileScreen)) openProfiles();
+  });
 }
 
 // --- Wejście -------------------------------------------------------------

@@ -2,6 +2,7 @@ import type { NavAction } from '../input/input';
 import { btn, t, type Key } from '../i18n';
 import logoUrl from '../../assets/ui/logo.webp';
 import type { ScoreRecord, ScoreTable } from '../game/highScores';
+import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 
 /**
@@ -79,7 +80,7 @@ export class ListMenu extends Screen {
     parent: HTMLElement,
     className: string,
     private title: () => string,
-    private items: MenuItem[],
+    public items: MenuItem[],
     private onBack: (() => void) | null,
     private onMove: () => void,
   ) {
@@ -158,6 +159,10 @@ export interface ResultData {
   place: number;
   /** Wynik nie trafił do tabeli, bo grał autoplay. */
   autoplay: boolean;
+  /** Najlepsi gracze na serwerze (gdy są profile); null = brak albo jeszcze się wczytuje. */
+  board?: BoardRow[] | null;
+  /** Nick zalogowanego gracza (do wyróżnienia w tabeli). */
+  me?: string | null;
 }
 
 /** Ekran wyników po utworze. */
@@ -185,6 +190,15 @@ export class ResultsScreen extends Screen {
       .slice(0, 3)
       .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) · ${starsHtml(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
       .join('');
+    const board = d.board?.length
+      ? d.board
+          .slice(0, 3)
+          .map((s, i) => `<div class="res-top-row${s.nick === d.me ? ' me' : ''}">${i + 1}. ${esc(s.nick)} · ${formatScore(s.score)} (${s.rank}) · ${starsHtml(s.stars)}</div>`)
+          .join('')
+      : null;
+    const topBox = board
+      ? `<div class="res-top-title">${esc(t('res.board', { part: d.partText }))}</div>${board}`
+      : `<div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}`;
     this.el.innerHTML =
       `<div class="res-title"><span>${esc(t('res.title', { title: '' }))}</span>${esc(d.title)}</div>` +
       `<div class="res-rank rank-${d.rank}">${d.rank}</div>` +
@@ -200,7 +214,7 @@ export class ResultsScreen extends Screen {
       row(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars)}</span>`) +
       row(t('res.ultra'), d.phrases, 'c-ultra') +
       '</div>' +
-      `<div class="res-top"><div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
+      `<div class="res-top">${topBox}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
       `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button></div>`;
   }
 
@@ -213,6 +227,11 @@ export class ResultsScreen extends Screen {
 /** Lista najlepszych wyników ze wszystkich utworów. */
 export class HighScoresScreen extends Screen {
   table: ScoreTable = {};
+  /** Najlepsi gracze serwera na każdej partii (gdy są profile). */
+  boards: PartBoard[] | null = null;
+  me: string | null = null;
+  tab: 'mine' | 'all' = 'mine';
+  onTab: () => void = () => {};
 
   constructor(
     parent: HTMLElement,
@@ -220,11 +239,36 @@ export class HighScoresScreen extends Screen {
   ) {
     super(parent, 'highscores');
     this.el.addEventListener('click', (e) => {
+      const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab;
+      if (tab && this.boards && tab !== this.tab) return this.nav('right');
       if ((e.target as HTMLElement).closest('[data-act="back"]')) this.onBack();
     });
   }
 
   render(): void {
+    if (!this.boards) this.tab = 'mine';
+    const tabs = this.boards
+      ? `<div class="hs-tabs"><span class="${this.tab === 'mine' ? 'on' : ''}" data-tab="mine">${esc(t('hs.mine'))}</span><span class="${this.tab === 'all' ? 'on' : ''}" data-tab="all">${esc(t('hs.all'))}</span></div>`
+      : '';
+    const hint = esc(t('hs.hint')) + (this.boards ? ` · ${esc(t('hs.tabsHint'))}` : '');
+    if (this.tab === 'all' && this.boards) {
+      const rowsAll = [...this.boards]
+        .sort((a, b) => a.title.localeCompare(b.title) || a.instrument.localeCompare(b.instrument) || a.difficulty.localeCompare(b.difficulty))
+        .map((p) => {
+          const b = p.best[0];
+          return (
+            `<div class="hs-row${b.nick === this.me ? ' me' : ''}"><span class="hs-song">${esc(p.title)}<small>${esc(p.artist)}</small></span>` +
+            `<span class="hs-part">${esc(instrumentLabel(p.instrument))} ${esc(difficultyLabel(p.difficulty))}</span>` +
+            `<span class="hs-nick">${esc(b.nick)}</span><span class="hs-score">${formatScore(b.score)}</span><span class="hs-rank rank-${b.rank}">${b.rank}</span></div>`
+          );
+        })
+        .join('');
+      this.el.innerHTML =
+        `<div class="screen-title">${esc(t('hs.title'))}</div>` +
+        `<div class="screen-panel hs-list all">${tabs}${rowsAll || `<div class="hs-empty">${esc(t('hs.empty'))}</div>`}</div>` +
+        `<div class="screen-hint"><button data-act="back">${hint}</button></div>`;
+      return;
+    }
     const rows = Object.values(this.table)
       .filter((s) => s.scores.length)
       .sort((a, b) => a.title.localeCompare(b.title) || a.instrument.localeCompare(b.instrument))
@@ -240,12 +284,17 @@ export class HighScoresScreen extends Screen {
       .join('');
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('hs.title'))}</div>` +
-      `<div class="screen-panel hs-list">${rows || `<div class="hs-empty">${esc(t('hs.empty'))}</div>`}</div>` +
-      `<div class="screen-hint"><button data-act="back">${esc(t('hs.hint'))}</button></div>`;
+      `<div class="screen-panel hs-list">${tabs}${rows || `<div class="hs-empty">${esc(t('hs.empty'))}</div>`}</div>` +
+      `<div class="screen-hint"><button data-act="back">${hint}</button></div>`;
   }
 
   nav(n: Nav): void {
     const list = this.el.querySelector('.hs-list');
+    if ((n === 'left' || n === 'right') && this.boards) {
+      this.tab = this.tab === 'mine' ? 'all' : 'mine';
+      this.onTab();
+      return this.render();
+    }
     if (n === 'up' || n === 'pageUp') list?.scrollBy(0, n === 'up' ? -24 : -120);
     else if (n === 'down' || n === 'pageDown') list?.scrollBy(0, n === 'down' ? 24 : 120);
     else if (n === 'back' || n === 'confirm') this.onBack();

@@ -1358,3 +1358,117 @@ body.game-paused .hud-hint {
   top: 118px;
 }
 
+/* Profile graczy (etap 10): lista „KTO GRA?”, formularze, panel administratora. */
+.profiles {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pf-box {
+  min-width: 220px;
+  max-width: 300px;
+}
+.pf-info {
+  margin: 2px 4px 6px;
+  font-size: 7.5px;
+  line-height: 1.45;
+  color: #bdb6e6;
+  text-align: center;
+}
+.pf-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 6px;
+  font-size: 8px;
+  font-weight: 700;
+}
+.pf-field span {
+  width: 74px;
+  text-align: right;
+  color: #9fd4ff;
+}
+.pf-field input {
+  flex: 1;
+}
+.pf-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pf-error {
+  margin: 5px 4px 0;
+  font-size: 7.5px;
+  color: #ff6a7a;
+  text-align: center;
+}
+.pf-notice {
+  margin: 5px 4px 0;
+  font-size: 7.5px;
+  color: #7dffa0;
+  text-align: center;
+}
+.pf-danger {
+  border-color: #ff4a5a !important;
+  color: #ffb3bb;
+}
+.pf-admin {
+  width: 420px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.pf-arow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 6px;
+  font-size: 8.5px;
+  font-weight: 700;
+  border-bottom: 1px solid #2a2458;
+}
+.pf-arow.sel {
+  background: #ffd23f;
+  color: #1a1030;
+}
+.pf-ameta {
+  margin-left: auto;
+  font-size: 6.5px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* Najlepsze wyniki: zakładki MOJE / WSZYSCY GRACZE. */
+.hs-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 1px 0 5px;
+  font-size: 8px;
+  font-weight: 700;
+}
+.hs-tabs span {
+  padding: 1px 8px;
+  border: 1px solid #5a4aa0;
+  border-radius: 4px;
+  color: #bdb6e6;
+}
+.hs-tabs span.on {
+  background: #ffd23f;
+  border-color: #ffd23f;
+  color: #1a1030;
+}
+.hs-list.all .hs-row {
+  grid-template-columns: 1fr 70px 64px 60px 14px;
+}
+.hs-row.me .hs-nick {
+  color: #ffe36a;
+}
+.hs-nick {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

@@ -3,6 +3,7 @@ import { audioUnsupported, difficultyLabel, instrumentLabel, type LibraryEntry, 
 import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
+import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
 import { originIcon, robotIcon } from './icons';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
@@ -54,6 +55,30 @@ export class SongSelect extends Screen {
   /** Długości poznane z wczytanego audio (gdy song.ini ich nie podaje). */
   private lengths = new Map<string, number>();
   scores: ScoreTable = {};
+  /** Rekord serwera dla partii (gdy są profile): nick i wynik najlepszego gracza. */
+  recordFor: ((key: string) => Promise<BoardRow | null>) | null = null;
+  private records = new Map<string, BoardRow | null | 'loading'>();
+
+  /** Po nowym wyniku rekordy trzeba pobrać od nowa. */
+  clearRecords(): void {
+    this.records.clear();
+  }
+
+  private recordHtml(key: string): string {
+    if (!this.recordFor) return '';
+    const r = this.records.get(key);
+    if (r === undefined) {
+      this.records.set(key, 'loading');
+      void this.recordFor(key)
+        .catch(() => null)
+        .then((row) => {
+          this.records.set(key, row);
+          if (this.isOpen) this.renderDetails();
+        });
+    }
+    const value = r && r !== 'loading' ? `${esc(r.nick)} · ${formatScore(r.score)} <b class="rank-${r.rank}">(${r.rank})</b>` : r === 'loading' || r === undefined ? '…' : esc(t('ss.none'));
+    return `<div class="ss-stat"><span>${esc(t('ss.record'))}</span><span>${value}</span></div>`;
+  }
   /** Gdzie jest zaznaczenie: lista utworów albo panel partii po prawej (instrument, poziom, GRAJ). */
   private focus: 'list' | 'details' = 'list';
   /** Wiersz w panelu partii: 0 instrument, 1 poziom, 2 GRAJ. */
@@ -454,6 +479,7 @@ export class SongSelect extends Screen {
       `<button class="ss-play${on(2)}" data-act="play">▶ ${esc(t('ss.play'))}</button>` +
       `</div></div>` +
       `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +
+      this.recordHtml(scoreKey(e.id, part.instrument, part.difficulty)) +
       `<div class="ss-stat"><span>${esc(t('ss.length'))}</span><span>${len ? formatTime(len) : esc(t('ss.none'))}</span></div>` +
       (facts ? `<div class="ss-facts">${facts}</div>` : '') +
       (e.charter ? `<div class="ss-facts">${esc(t('ss.charter', { name: e.charter }))}</div>` : '') +

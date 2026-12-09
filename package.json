@@ -41,6 +41,7 @@
     "files": [
       "dist/**",
       "server/server.mjs",
+      "server/store.mjs",
       "electron/main.mjs",
       "electron/preload.cjs",
       "electron/icon.png",
