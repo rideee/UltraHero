@@ -1,0 +1,231 @@
+<p align="center">
+  <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
+</p>
+
+<p align="center">
+  <b>Otwarta gra rytmiczna z gitarą i sceną w pixel arcie, w którą grasz własnymi utworami z Clone Hero.</b><br>
+  W przeglądarce, jako aplikacja na Windows albo na własnym serwerze domowym.
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <b>Polski</b>
+</p>
+
+![Rozgrywka](docs/screenshots/pl-gameplay.webp)
+
+## Spis treści
+
+- [Co potrafi](#co-potrafi)
+- [Zrzuty ekranu](#zrzuty-ekranu)
+- [Jak grać: trzy sposoby](#jak-grać-trzy-sposoby)
+- [1. Aplikacja na komputer (Windows)](#1-aplikacja-na-komputer-windows)
+- [2. Serwer domowy (Docker)](#2-serwer-domowy-docker)
+- [3. Ze źródeł (dla programistów)](#3-ze-źródeł-dla-programistów)
+- [Utwory](#utwory)
+- [Sterowanie](#sterowanie)
+- [Profile, wyniki i administrator](#profile-wyniki-i-administrator)
+- [Licencje i autorzy](#licencje-i-autorzy)
+- [Plany](#plany)
+
+## Co potrafi
+
+- **Twoja muzyka.** Czyta utwory w formacie Clone Hero: folder z `notes.chart` albo `notes.mid` i `song.ini`, plik `.zip` albo `.sng`. Utwory z osobnymi ścieżkami (gitara, bas, perkusja, wokal) grają razem, równo.
+- **Pełne mechaniki.** Akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty, ładowane specjalnymi frazami), solówki z bonusem, nazwy sekcji.
+- **Dwa style gry.** *Gamepad mode* (nutę gra samo wciśnięcie progu, wygodne na klawiaturze i padzie) albo klasyczny *tryb ze strumem* (trzymasz próg i uderzasz strum).
+- **Brakujące poziomy liczy gra.** Gdy utwór ma tylko poziom Ekspert, gra sama robi z niego Trudny, Średni i Łatwy (oznaczone ikonką robota).
+- **Uczciwy rytm.** Czas liczony z zegara dźwięku, wbudowana kalibracja opóźnienia, oceny Perfect / Good / OK.
+- **Profile i wspólne wyniki.** Na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Tablicę można przeszukiwać po graczu, utworze, wykonawcy i poziomie.
+- **Szerokie ekrany.** Wszystko, co ważne, jest w środkowym 16:9; monitory 21:9 i 32:9 pokazują więcej sceny.
+- **Klawiatura, pad, gitara USB.** Każdy klawisz i przycisk można przypisać od nowa; gitary USB działają, jeśli przeglądarka widzi je jako pad.
+- **Polski i angielski**, ekran *Jak grać* z opisem każdej mechaniki i Twoimi aktualnymi klawiszami, tryb dla daltonistów, muzyka w menu, podgląd utworów.
+
+## Zrzuty ekranu
+
+| | |
+|:-:|:-:|
+| ![Menu główne](docs/screenshots/pl-menu.webp) Menu główne | ![Wybór utworu](docs/screenshots/pl-songselect.webp) Wybór utworu |
+| ![Wyniki](docs/screenshots/pl-results.webp) Wyniki | ![Najlepsze wyniki](docs/screenshots/pl-highscores.webp) Najlepsze wyniki z szukaniem |
+| ![Jak grać](docs/screenshots/pl-howto.webp) Jak grać | ![Ustawienia](docs/screenshots/pl-settings.webp) Ustawienia |
+
+Na monitorze 32:9 tor zostaje tej samej wielkości, a scena wypełnia dodatkową szerokość:
+
+![Ultrawide](docs/screenshots/pl-ultrawide.webp)
+
+## Jak grać: trzy sposoby
+
+| | Dla kogo | Co jest potrzebne |
+|---|---|---|
+| **[Aplikacja na komputer](#1-aplikacja-na-komputer-windows)** | Jeden komputer, nic do ustawiania | Windows 10/11 |
+| **[Serwer domowy](#2-serwer-domowy-docker)** | Dom albo grupa znajomych: wspólne utwory, profile i wyniki, gra z każdego urządzenia w sieci | Komputer z Dockerem (NAS, serwer domowy, mini PC) |
+| **[Ze źródeł](#3-ze-źródeł-dla-programistów)** | Programiści | Node.js 24 |
+
+Gra jest rozwijana i testowana w przeglądarkach na silniku Chromium (Chrome, Edge, Opera, Brave) i w oknie aplikacji na komputer, które też jest Chromium.
+
+## 1. Aplikacja na komputer (Windows)
+
+1. Pobierz `UltraHero-<wersja>-portable.exe` z [Releases](https://github.com/rideee/UltraHero/releases).
+2. Uruchom. Nie ma instalatora: to jeden plik, który możesz trzymać gdziekolwiek. Plik nie ma podpisu cyfrowego, więc przy pierwszym uruchomieniu Windows SmartScreen może ostrzec: *Więcej informacji → Uruchom mimo to*.
+3. W grze: **Graj solo → Połącz folder z muzyką…** i wskaż folder z utworami (np. folder `Songs` z Clone Hero). Aplikacja go zapamięta.
+4. Gra poprosi o założenie profilu. Panel administratora (w **Profile**) przy pierwszym wejściu poprosi o ustawienie hasła.
+
+- **F11** włącza i wyłącza pełny ekran (także *Ustawienia → Pełny ekran*).
+- Ustawienia, profile i wyniki aplikacja trzyma w `%APPDATA%\Ultra Hero` (`config.json` i folder `data`). Zrób kopię tego folderu, żeby nie stracić wyników.
+- W środku aplikacja uruchamia ten sam mały serwer co wersja na Dockera, dostępny tylko pod `127.0.0.1`.
+
+## 2. Serwer domowy (Docker)
+
+Jeden serwer dla całego domu: utwory leżą w jednym folderze na serwerze, każdy gra w swojej przeglądarce, a wyniki są wspólne.
+
+### Wymagania
+
+- Docker z Docker Compose (dowolny NAS albo serwer domowy z kontenerami, np. ZimaOS, Unraid, TrueNAS, Synology, Raspberry Pi 4/5 albo mini PC).
+- Folder z utworami na tym komputerze.
+- Urządzenia do gry: przeglądarka na silniku Chromium.
+
+### Instalacja
+
+```bash
+git clone https://github.com/rideee/UltraHero.git
+cd UltraHero/docker
+cp .env.example .env
+```
+
+Uzupełnij `.env`:
+
+| Zmienna | Znaczenie |
+|---|---|
+| `ULTRAHERO_HOST` | Adres serwera w sieci (IP albo nazwa), który gracze wpisują w przeglądarce |
+| `SONGS_PATH` | Ścieżka do folderu z utworami na serwerze (montowany tylko do odczytu) |
+| `ADMIN_PASSWORD` | Hasło administratora (zakładanie i usuwanie profili, nowe hasła graczy). Puste wyłącza panel |
+| `HTTP_PORT` / `HTTPS_PORT` | Porty na serwerze (domyślnie 8080 i 8443) |
+
+Uruchom:
+
+```bash
+docker compose up -d --build
+```
+
+Otwórz `https://ULTRAHERO_HOST:8443` na dowolnym urządzeniu w sieci.
+
+### Po co HTTPS i skąd ostrzeżenie o certyfikacie
+
+Przeglądarki pozwalają na pady i część innych funkcji tylko na bezpiecznych stronach (HTTPS albo `localhost`). Dołączony kontener **Caddy** podaje grę po HTTPS z certyfikatem z własnego, lokalnego urzędu certyfikacji. Ten urząd nie jest publicznie znany, więc przeglądarka za pierwszym razem ostrzega. Możesz:
+
+- raz zaakceptować ostrzeżenie na każdym urządzeniu, albo
+- zainstalować na urządzeniach certyfikat główny tego urzędu, wtedy ostrzeżenie zniknie na stałe. Caddy tworzy go przy pierwszym uruchomieniu: `docker/caddy/data/caddy/pki/authorities/local/root.crt`.
+
+Gra odpowiada też po zwykłym HTTP pod `http://ULTRAHERO_HOST:8080`, ale tam przeglądarka może zablokować pady.
+
+### Za własnym reverse proxy (domena z publicznym certyfikatem)
+
+Jeśli masz już reverse proxy (Nginx Proxy Manager, Traefik, Caddy…) z domeną i publicznym certyfikatem, skieruj je na port HTTP kontenera gry (`8080`); usługę `caddy` możesz wtedy usunąć z `docker-compose.yml`. Wystarczy zwykłe przekazywanie HTTP; pliki audio są podawane z obsługą zakresów (Range).
+
+### Aktualizacja
+
+```bash
+cd UltraHero
+git pull
+cd docker
+docker compose up -d --build
+```
+
+Profile i wyniki leżą w `docker/data/ultrahero-data.json` i przetrwają aktualizację. Zrób kopię tego pliku. Hasła są zapisane tylko jako skróty scrypt.
+
+### Bez Dockera
+
+```bash
+npm ci
+npm run build
+SONGS_DIR=/ścieżka/do/utworów DATA_DIR=/ścieżka/do/danych ADMIN_PASSWORD=zmien-mnie PORT=8080 npm run server
+```
+
+HTTPS ustaw przed nim sam (patrz wyżej).
+
+### Dodawanie utworów na serwerze
+
+Skopiuj foldery utworów, pliki `.zip` albo `.sng` do `SONGS_PATH`, potem w wyborze utworu naciśnij **Skanuj bibliotekę serwera**. Gracze mogą też dodawać utwory prosto do swojej przeglądarki (*Dodaj pliki…* / *Dodaj folder…*); te zostają tylko na tym urządzeniu.
+
+## 3. Ze źródeł (dla programistów)
+
+Wymaga Node.js 24.
+
+```bash
+git clone https://github.com/rideee/UltraHero.git
+cd UltraHero
+npm install
+npm run dev          # http://localhost:5173
+```
+
+| Polecenie | Co robi |
+|---|---|
+| `npm run dev` | Serwer deweloperski z przeładowaniem na żywo; nakładka debugowa włączona (F3 przełącza) |
+| `npm test` | Testy (Vitest): parsery chartów, rytm, punktacja, biblioteka, serwer |
+| `npm run typecheck` | Sprawdzenie typów TypeScript |
+| `npm run build` | Wersja produkcyjna w `dist/` |
+| `npm run server` | Podaje `dist/` z folderem utworów i profilami (patrz *Bez Dockera*) |
+| `npm run desktop` | Buduje i otwiera aplikację Electron |
+| `npm run dist:win` | Buduje przenośną aplikację na Windows w `release/` |
+
+Bez serwera gra działa w całości w przeglądarce: utwory łączysz przez File System Access API albo zapisujesz w IndexedDB, wyniki zostają w przeglądarce.
+
+Mapa kodu i zasady: [CLAUDE.md](CLAUDE.md). Decyzje projektowe: [docs/projekt-gry.md](docs/projekt-gry.md).
+
+## Utwory
+
+Ultra Hero używa tego samego formatu co Clone Hero:
+
+```
+Songs/
+  Wykonawca - Tytuł/
+    notes.chart     (albo notes.mid)
+    song.ini
+    song.ogg        (albo guitar.ogg, bass.ogg, drums.ogg, vocals.ogg… ; działają też .opus / .mp3 / .wav)
+    album.png       (okładka, opcjonalnie)
+  Inny utwór.sng
+  Jeszcze inny.zip
+```
+
+Gra ma w sobie jeden przykładowy utwór (*Rock Theme Song*, Umplix, CC0) i metronom do kalibracji. Resztę utworów dodajesz sam; używaj tylko takich, do których masz prawo.
+
+## Sterowanie
+
+Wszystkie klawisze gry zmienisz w **Ustawienia → Sterowanie**. Ekran *Jak grać* zawsze pokazuje Twoje aktualne przypisania.
+
+| Akcja | Klawiatura (domyślnie) | Pad (domyślnie) |
+|---|---|---|
+| Progi (zielony, czerwony, żółty, niebieski, pomarańczowy) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |
+| Strum (tryb ze strumem) | `↑` `↓` `Enter` `Q` | Krzyżak góra / dół |
+| Ultra | `X` | `Y` / `Back` |
+| Whammy | `Spacja` | Prawa gałka |
+| Pauza | `Esc` | `Start` |
+
+| Wszędzie | |
+|---|---|
+| `F8` | Wyciszenie / włączenie dźwięku |
+| `F11` | Pełny ekran |
+| `F3` | Nakładka debugowa (czas klatki, zegar dźwięku, rozdzielczość) |
+| `Backspace` / prawy przycisk myszy | Wstecz |
+
+## Profile, wyniki i administrator
+
+- **Bez serwera** (sama przeglądarka): nie ma profili, wyniki zostają w przeglądarce.
+- **Na serwerze i w aplikacji** gra wymaga profilu. Po *Naciśnij dowolny klawisz* logujesz się, wpisując nick i hasło, albo zakładasz nowy profil. Lista profili nie jest publiczna.
+- **Kilku graczy na jednym urządzeniu:** kolejne profile logujesz w **Profile**; profil domyślny (★) gra solo. Gdy zalogowanych jest kilku graczy, *Graj* pyta, kto gra, i wynik trafia do tej osoby. **Wyloguj** pozwala wylogować jednego gracza albo wszystkich. To czyści tylko pamięć przeglądarki; profile zostają na serwerze.
+- **Najlepsze wyniki** domyślnie pokazują wszystkich graczy, pogrupowanych po utworze (wyżej trudniejszy poziom i wyższy wynik). ← → przełącza na Twoje wyniki, a szukać można po graczu, tytule, wykonawcy i poziomie.
+- **Administrator** (Profile → Administrator): lista profili, nowe hasło dla gracza, usuwanie profilu. Na serwerze hasło to `ADMIN_PASSWORD`; w aplikacji ustawiasz je przy pierwszym wejściu.
+
+## Licencje i autorzy
+
+- **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Własne grafiki, logo, ikony i charty:** CC BY-SA 4.0, autor gry.
+- **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
+- **Czcionki:** Exo 2, VT323, Jersey 10, New Rocker (SIL Open Font License).
+- **Zbudowane na** three.js, Vite, TypeScript i Electronie.
+
+Pełna lista cudzych zasobów: [ASSETS.md](ASSETS.md).
+
+Autor: Michał Kątnik.
+
+## Plany
+
+- **0.2:** gra wieloosobowa na 2–4 torach obok siebie (w pełnym rozmiarze na ekranach ultrawide, z układem zmieniającym się na żywo razem z oknem), dwóch graczy na jednej klawiaturze, wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.

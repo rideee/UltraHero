@@ -1897,3 +1897,11 @@ body.game-paused .hud-hint {
 .debug-panel {
   z-index: 1000;
 }
+
+.cr-version {
+  margin-top: 8px;
+  text-align: right;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  color: #8f86c4;
+}

@@ -44,8 +44,13 @@ export interface LibraryEntry {
 export function metronomeEntry(): LibraryEntry {
   return {
     id: 'metronome',
-    title: 'Metronom 120 BPM',
-    artist: 'test synchronizacji',
+    // Nazwa zależy od języka gry (po angielsku był polski tytuł).
+    get title() {
+      return t('lib.metronomeTitle');
+    },
+    get artist() {
+      return t('lib.metronomeArtist');
+    },
     album: '',
     year: '',
     genre: '',

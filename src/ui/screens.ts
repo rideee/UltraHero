@@ -401,7 +401,8 @@ export class CreditsScreen extends Screen {
 
   render(): void {
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('cr.title'))}</div><div class="screen-panel credits-body">${t('cr.body')}</div>` +
+      `<div class="screen-title">${esc(t('cr.title'))}</div><div class="screen-panel credits-body">${t('cr.body')}` +
+      `<p class="cr-version">Ultra Hero ${esc(typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '')}</p></div>` +
       `<div class="screen-hint"><button>${esc(t('cr.hint'))}</button></div>`;
   }
 

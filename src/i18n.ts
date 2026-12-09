@@ -163,6 +163,8 @@ const pl = {
 
   'lib.unsupported': 'Stały folder z muzyką działa w Chrome i Edge. Tutaj dodaj pliki albo folder: zapiszą się w przeglądarce.',
   'lib.link': 'Połącz folder z muzyką…',
+  'lib.metronomeTitle': 'Metronom 120 BPM',
+  'lib.metronomeArtist': 'test synchronizacji',
   'lib.from.linked': 'Utwór z serwera',
   'lib.from.stored': 'Utwór z pamięci przeglądarki',
   'lib.from.builtin': 'Utwór wbudowany w grę',
@@ -478,6 +480,8 @@ const en: Partial<Record<Key, string>> = {
 
   'lib.unsupported': 'A linked music folder works in Chrome and Edge. Here, add files or a folder: they are saved in the browser.',
   'lib.link': 'Link music folder…',
+  'lib.metronomeTitle': 'Metronome 120 BPM',
+  'lib.metronomeArtist': 'sync test',
   'lib.from.linked': 'Song from the server',
   'lib.from.stored': 'Song from browser storage',
   'lib.from.builtin': 'Song built into the game',

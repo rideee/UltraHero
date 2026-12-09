@@ -1,53 +1,231 @@
-# Ultra Hero
+<p align="center">
+  <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
+</p>
 
-Przeglądarkowa gra rytmiczna z gitarą w stylu pixel art (three.js). Gracz importuje własne utwory w formacie Clone Hero.
+<p align="center">
+  <b>An open source rhythm guitar game with a pixel-art stage, played with your own Clone Hero songs.</b><br>
+  In the browser, as a Windows desktop app, or on your own home server.
+</p>
 
-Status: budowa wersji 0.1 (etap 1 gotowy). Projekt gry: [docs/projekt-gry.md](docs/projekt-gry.md), makiety ekranów: [docs/mockups](docs/mockups).
+<p align="center">
+  <b>English</b> · <a href="README.pl.md">Polski</a>
+</p>
 
-## Licencje
+![Gameplay](docs/screenshots/en-gameplay.webp)
 
-- Kod: GPL-3.0-or-later (plik `LICENSE`).
-- Własne grafiki i dźwięki: CC BY-SA 4.0.
-- Gra zawiera dwa przykładowe utwory na licencji CC0 (spis w `ASSETS.md`); resztę gracz importuje sam.
+## Contents
 
-## Uruchomienie
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Ways to play](#ways-to-play)
+- [1. Desktop app (Windows)](#1-desktop-app-windows)
+- [2. Home server (Docker)](#2-home-server-docker)
+- [3. From source (developers)](#3-from-source-developers)
+- [Songs](#songs)
+- [Controls](#controls)
+- [Profiles, scores and the administrator](#profiles-scores-and-the-administrator)
+- [Licences and credits](#licences-and-credits)
+- [Roadmap](#roadmap)
 
+## Features
+
+- **Your music.** Reads songs in the Clone Hero format: a folder with `notes.chart` or `notes.mid` plus `song.ini`, a `.zip`, or a `.sng` file. Multi-track audio (guitar, bass, drums, vocals as separate stems) plays in sync.
+- **Full mechanics.** Chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points, charged by special phrases), solos with a bonus, section names.
+- **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).
+- **Missing difficulties are generated.** When a song only has an Expert chart, the game builds Hard, Medium and Easy from it (marked with a robot icon).
+- **Honest timing.** Time comes from the audio clock; built-in latency calibration; Perfect / Good / OK grades.
+- **Profiles and shared high scores.** On a server every player has a password-protected profile, several players can be logged in on one device, and everyone sees everyone's scores. Search the board by player, song, artist or level.
+- **Wide screens.** Everything that matters stays in the middle 16:9; 21:9 and 32:9 monitors show more of the stage.
+- **Keyboard, gamepad, USB guitar.** Every key and button can be remapped; USB guitars work when the browser sees them as a gamepad.
+- **Polish and English**, a *How to play* screen that explains every mechanic with your current key bindings, colour-blind mode, music in the menu, song previews.
+
+## Screenshots
+
+| | |
+|:-:|:-:|
+| ![Main menu](docs/screenshots/en-menu.webp) Main menu | ![Song select](docs/screenshots/en-songselect.webp) Song select |
+| ![Results](docs/screenshots/en-results.webp) Results | ![High scores](docs/screenshots/en-highscores.webp) High scores with search |
+| ![How to play](docs/screenshots/en-howto.webp) How to play | ![Options](docs/screenshots/en-settings.webp) Options |
+
+On a 32:9 monitor the highway stays the same size and the stage fills the extra width:
+
+![Ultrawide](docs/screenshots/en-ultrawide.webp)
+
+## Ways to play
+
+| | Who it is for | What you need |
+|---|---|---|
+| **[Desktop app](#1-desktop-app-windows)** | One computer, nothing to set up | Windows 10/11 |
+| **[Home server](#2-home-server-docker)** | A household or group of friends: shared songs, profiles and scores, play from any device on the network | A machine with Docker (NAS, home server, mini PC) |
+| **[From source](#3-from-source-developers)** | Developers | Node.js 24 |
+
+The game is developed and tested in Chromium-based browsers (Chrome, Edge, Opera, Brave) and in the desktop app's own window, which is Chromium too.
+
+## 1. Desktop app (Windows)
+
+1. Download `UltraHero-<version>-portable.exe` from [Releases](https://github.com/rideee/UltraHero/releases).
+2. Run it. There is no installer: it is a single file you can keep anywhere. The file is not code-signed, so Windows SmartScreen may warn you on first start: *More info → Run anyway*.
+3. In the game: **Play solo → Link music folder…** and pick your songs folder (for example the `Songs` folder of Clone Hero). The app remembers it.
+4. The game asks you to create a profile. The administrator panel (under **Profiles**) asks you to set its password on first use.
+
+- **F11** toggles full screen (also in *Options → Full screen*).
+- The app keeps its settings, profiles and scores in `%APPDATA%\Ultra Hero` (`config.json` and the `data` folder). Back up that folder to keep your scores.
+- Inside, the app runs the same small server as the Docker version, listening only on `127.0.0.1`.
+
+## 2. Home server (Docker)
+
+One server for the whole household: songs live in one folder on the server, everyone plays from their own browser and the scores are shared.
+
+### Requirements
+
+- Docker with Docker Compose (any NAS or home server that runs containers, e.g. ZimaOS, Unraid, TrueNAS, Synology, a Raspberry Pi 4/5 or a mini PC).
+- A folder with songs on that machine.
+- Devices to play on: a Chromium-based browser.
+
+### Install
+
+```bash
+git clone https://github.com/rideee/UltraHero.git
+cd UltraHero/docker
+cp .env.example .env
 ```
-npm install
-npm run dev
-```
 
-Gra działa pod http://localhost:5173 (F3 włącza i wyłącza nakładkę debugową).
+Edit `.env`:
 
-## Aplikacja na komputer (Windows)
+| Variable | Meaning |
+|---|---|
+| `ULTRAHERO_HOST` | The server's address on your network (IP or host name) that players type into the browser |
+| `SONGS_PATH` | Path to the songs folder on the server (mounted read-only) |
+| `ADMIN_PASSWORD` | Administrator password (creating and deleting profiles, resetting passwords). Leave it empty to turn the panel off |
+| `HTTP_PORT` / `HTTPS_PORT` | Ports on the server (default 8080 and 8443) |
 
-```
-npm run desktop      # zbudowanie gry i uruchomienie w oknie Electron
-npm run dist:win     # release/UltraHero-<wersja>-portable.exe (jeden plik, bez instalacji)
-```
+Start it:
 
-Aplikacja uruchamia w sobie ten sam serwer co Docker (tylko na `127.0.0.1`). Folder z utworami
-(np. Songs z Clone Hero) wybierasz w grze: Wybór utworu → „Połącz folder z muzyką…”. F11 to pełny ekran.
-
-## Serwer domowy (Docker, np. ZimaOS)
-
-```
-cd docker
-cp .env.example .env     # ustaw ULTRAHERO_HOST (adres serwera) i SONGS_PATH (folder z utworami)
+```bash
 docker compose up -d --build
 ```
 
-Gra: `https://ULTRAHERO_HOST:8443`. HTTPS jest potrzebny, żeby w przeglądarce działał pad. Certyfikat
-wystawia Caddy z własnego CA. Żeby przeglądarka nie ostrzegała, zainstaluj na urządzeniach jego certyfikat
-główny `docker/caddy/data/caddy/pki/authorities/local/root.crt` (albo za pierwszym razem zaakceptuj ostrzeżenie).
-Bez HTTPS gra jest też pod `http://ULTRAHERO_HOST:8080`.
+Open `https://ULTRAHERO_HOST:8443` on any device on the network.
 
-Sam serwer bez Dockera: `npm run build`, potem `SONGS_DIR=/ścieżka/do/utworów npm run server`.
+### Why HTTPS, and the certificate warning
 
-### Profile i administrator
+Browsers only allow gamepads and some other features on secure pages (HTTPS or `localhost`). The bundled **Caddy** container serves the game over HTTPS with a certificate from its own local certificate authority. Because that authority is not publicly known, the browser warns the first time. Either:
 
-Na serwerze gra wymaga profilu: po „naciśnij dowolny klawisz” wybierasz gracza i wpisujesz hasło albo zakładasz
-nowy profil. Wyniki należą do profilu i widzą je wszyscy gracze tego serwera. Dane leżą w `DATA_DIR`
-(`ultrahero-data.json`; hasła tylko jako skróty scrypt). Panel administratora (lista profili, nowe hasło,
-usuwanie) jest na ekranie profili; jego hasło to zmienna `ADMIN_PASSWORD` (w aplikacji .exe ustawiasz je przy
-pierwszym wejściu do panelu).
+- accept the warning once on each device, or
+- install the authority's root certificate on your devices, and the warning goes away for good. Caddy creates it on first start at `docker/caddy/data/caddy/pki/authorities/local/root.crt`.
+
+The game also answers over plain HTTP at `http://ULTRAHERO_HOST:8080`, but there the browser may block gamepads.
+
+### Behind your own reverse proxy (domain with a public certificate)
+
+If you already run a reverse proxy (Nginx Proxy Manager, Traefik, Caddy…) with a domain and a public certificate, point it at the game container's HTTP port (`8080`) and you can remove the `caddy` service from `docker-compose.yml`. Plain HTTP forwarding is enough; audio files are served with range requests.
+
+### Updating
+
+```bash
+cd UltraHero
+git pull
+cd docker
+docker compose up -d --build
+```
+
+Profiles and scores are kept in `docker/data/ultrahero-data.json` and survive updates. Back up that file. Passwords are stored only as scrypt hashes.
+
+### Without Docker
+
+```bash
+npm ci
+npm run build
+SONGS_DIR=/path/to/songs DATA_DIR=/path/to/data ADMIN_PASSWORD=change-me PORT=8080 npm run server
+```
+
+Put HTTPS in front of it yourself (see above).
+
+### Adding songs on the server
+
+Copy song folders, `.zip` or `.sng` files into `SONGS_PATH`, then press **Rescan the server library** in song select. Players can also add songs straight into their own browser (*Add files…* / *Add folder…*); those stay on that device only.
+
+## 3. From source (developers)
+
+Requires Node.js 24.
+
+```bash
+git clone https://github.com/rideee/UltraHero.git
+cd UltraHero
+npm install
+npm run dev          # http://localhost:5173
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with hot reload; the debug overlay is on (F3 toggles it) |
+| `npm test` | Unit tests (Vitest): chart parsers, timing, scoring, library, server |
+| `npm run typecheck` | TypeScript check |
+| `npm run build` | Production build into `dist/` |
+| `npm run server` | Serves `dist/` with the song folder and profiles (see *Without Docker*) |
+| `npm run desktop` | Builds and opens the Electron desktop app |
+| `npm run dist:win` | Builds the portable Windows app into `release/` |
+
+Without the server the game works fully in the browser: songs are linked with the File System Access API or stored in IndexedDB, and scores stay in the browser.
+
+Code map and conventions: [CLAUDE.md](CLAUDE.md). Design decisions: [docs/projekt-gry.md](docs/projekt-gry.md). Both are in Polish.
+
+## Songs
+
+Ultra Hero uses the same song format as Clone Hero:
+
+```
+Songs/
+  Artist - Title/
+    notes.chart     (or notes.mid)
+    song.ini
+    song.ogg        (or guitar.ogg, bass.ogg, drums.ogg, vocals.ogg… ; .opus / .mp3 / .wav also work)
+    album.png       (optional cover)
+  Another Song.sng
+  Yet Another.zip
+```
+
+The game ships with one example song (*Rock Theme Song* by Umplix, CC0) and a metronome track used for calibration. Other songs you add yourself; only use songs you have the right to use.
+
+## Controls
+
+All game keys can be changed in **Options → Controls**. The *How to play* screen always shows your current bindings.
+
+| Action | Keyboard (default) | Gamepad (default) |
+|---|---|---|
+| Frets (green, red, yellow, blue, orange) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |
+| Strum (strum mode) | `↑` `↓` `Enter` `Q` | D-pad up / down |
+| Ultra | `X` | `Y` / `Back` |
+| Whammy | `Space` | Right stick |
+| Pause | `Esc` | `Start` |
+
+| Anywhere | |
+|---|---|
+| `F8` | Mute / unmute everything |
+| `F11` | Full screen |
+| `F3` | Debug overlay (frame time, audio clock, resolution) |
+| `Backspace` / right mouse button | Back |
+
+## Profiles, scores and the administrator
+
+- **Without a server** (the browser on its own): no profiles, scores are stored in the browser.
+- **On a server or in the desktop app** the game needs a profile. After *Press any button* you log in by typing your nick and password, or create a new profile. Profile names are not listed publicly.
+- **Several players on one device:** log in more profiles under **Profiles**; the default profile (★) plays solo. With more than one player logged in, *Play* asks who is playing and the score goes to that player. **Log out** lets you log out one player or everyone. This only clears the browser's memory; the profiles stay on the server.
+- **High scores** show all players by default, grouped by song (harder level and higher score first). ← → switches to your own scores, and you can search by player, title, artist or level.
+- **Administrator** (Profiles → Administrator): list of profiles, a new password for a player, deleting a profile. On a server the password is `ADMIN_PASSWORD`; in the desktop app you set it on first use.
+
+## Licences and credits
+
+- **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Own art, logo, icons and charts:** CC BY-SA 4.0, by the author.
+- **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
+- **Fonts:** Exo 2, VT323, Jersey 10, New Rocker (SIL Open Font License).
+- **Built with** three.js, Vite, TypeScript and Electron.
+
+The full list of third-party assets is in [ASSETS.md](ASSETS.md).
+
+Created by Michał Kątnik.
+
+## Roadmap
+
+- **0.2:** local multiplayer with 2 to 4 highways side by side (full size on ultrawide screens, adapting live to the window), two players on one keyboard, easier USB guitar mapping, final stage and band art.
