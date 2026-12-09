@@ -41,10 +41,13 @@ const pixels = new PixelRenderer(canvas);
 const stage = new Stage();
 const highway = new Highway();
 const overlay = new SafeAreaOverlay();
-// Przyciemnienie pauzy na cały ekran (także pasy poza 16:9), pod warstwą interfejsu.
-const pauseDim = document.createElement('div');
-pauseDim.className = 'pause-dim';
-app.appendChild(pauseDim);
+// Tło ekranów menu i przyciemnienie pauzy na cały ekran (także pasy poza 16:9), pod warstwą interfejsu.
+const screenDim = document.createElement('div');
+screenDim.className = 'screen-dim';
+app.appendChild(screenDim);
+/** Kursor chowamy w grze; ruch myszą pokazuje go na chwilę. */
+let lastMouseMove = 0;
+window.addEventListener('mousemove', () => (lastMouseMove = performance.now()), { passive: true });
 const ui = new UiLayer(app);
 const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
@@ -845,7 +848,10 @@ function frame(now: number): void {
   const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
   hud.setVisible(inGame);
   hud.showVolume(mode === 'paused' && top() === pauseMenu);
-  pauseDim.classList.toggle('on', mode === 'paused');
+  const sc = top();
+  screenDim.classList.toggle('on', !!sc);
+  screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);
+  document.body.classList.toggle('hide-cursor', mode === 'play' && !sc && now - lastMouseMove > 1500);
   hud.setUltraReady(mode === 'play' && judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE && !judge.ultraActive ? ultraKeyText() : null);
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
