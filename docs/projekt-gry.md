@@ -68,6 +68,32 @@ Cel: pierwsza grywalna wersja, testowana lokalnie (serwer deweloperski Vite).
 
 Później (0.2+): gitara USB z mapowaniem, multiplayer 2–4 tory, docelowa grafika.
 
+## Etapy budowy 0.1 (P)
+
+Każdy etap kończy się czymś, co autor uruchamia i sprawdza (`npm run dev` w przeglądarce). Logikę (parser, punktacja, czas) sprawdzają testy automatyczne (Vitest), a ekrany w różnych proporcjach zrzuty z przeglądarki. Do testów używamy wyłącznie własnych, wygenerowanych utworów testowych (proste dźwięki i nuty), bez cudzej muzyki w repozytorium.
+
+1. **Szkielet i skalowanie.** Vite + TypeScript + three.js. Renderowanie w 640×360 (do 1280×360 na 32:9) i powiększanie ostrym filtrem. Środkowe 16:9 na każdym ekranie, boki jako rozszerzenie sceny. Nakładka debugowa pokazuje granicę 16:9 i aktualną skalę.
+   *Sprawdzasz:* zmieniasz rozmiar okna i proporcje (16:9, 21:9, 32:9, 16:10); nic się nie rozciąga ani nie rozmywa.
+2. **Zegar audio i tor.** Odtwarzanie przez Web Audio, które odmierza czas gry. Tor 3D z 5 progami, przewijanie nut z wybraną prędkością, testowy utwór z metronomem.
+   *Sprawdzasz:* nuty trafiają w linię dokładnie w rytm klików, także po pauzie i przy różnych prędkościach.
+3. **Wejście i trafienia.** Klawiatura i pad przez wspólną warstwę akcji (progi, strum, whammy, Ultra, nawigacja). Okna trafień Perfect/Good/OK/Miss. Kalibracja opóźnienia audio i wejścia.
+   *Sprawdzasz:* grasz testowy utwór klawiaturą i padem, kalibracja ustawia się sensownie.
+4. **Parser Clone Hero.** `song.ini`, `notes.chart` i `notes.mid`: tempo, metrum, poziomy, gitara i bas, sekcje, frazy Ultra. Testy na własnych chartach testowych.
+   *Sprawdzasz:* wrzucasz swoje paczki; nuty pokrywają się z tym, co znasz z Clone Hero.
+5. **Pełne mechaniki.** Sustain z whammy, akordy, HOPO, tap, open note, tryb Ultra (zbieranie i aktywacja), mnożnik, punktacja, gwiazdki, ranga.
+   *Sprawdzasz:* grasz trudniejsze utwory; HOPO i tap działają jak oczekujesz, wynik się zgadza.
+6. **Import i biblioteka.** Wgrywanie paczek jako folder lub ZIP, zapis w IndexedDB, okładki, usuwanie, sprawdzanie formatów audio obsługiwanych przez przeglądarkę.
+   *Sprawdzasz:* importujesz kilkanaście paczek, odświeżasz stronę, wszystko jest na miejscu.
+7. **Ekrany z makiet.** Menu główne, wybór utworu (podgląd audio, najlepszy wynik, poziom i instrument), ustawienia (głośności, kalibracja, prędkość nut, klawisze, język, tło, tryb dla daltonistów), wyniki, pauza. Obsługa całości klawiaturą i padem. Teksty po angielsku i po polsku.
+   *Sprawdzasz:* przechodzisz całą pętlę menu → wybór → gra → wyniki bez myszy.
+8. **Scena i grafika zastępcza.** Proceduralny zespół, publiczność reagująca na grę, światła, dym, konfetti, efekty trafień, rozszerzenie sceny na ultrawide. Lista grafik do podmiany z wymiarami (`docs/grafiki.md`).
+   *Sprawdzasz:* wygląd na 16:9 i ultrawide; wybierasz, które grafiki robisz najpierw.
+9. **Szlif 0.1.** Wydajność (stałe klatki na słabszym sprzęcie), Chrome, Firefox i Edge, różne rozdzielczości, poprawki z Twoich testów.
+10. **Serwer i Docker (przed wydaniem).** Mały serwer Node z bazą SQLite: wspólny folder utworów, profile nick + PIN, tablica wyników. Obraz Dockera i `docker-compose.yml` dla ZimaOS, z wolumenami na utwory i bazę.
+    *Sprawdzasz:* stawiasz kontener na ZimaOS, grasz z dwóch urządzeń, wyniki są wspólne.
+
+Potem wydanie 0.1, zawsze po Twojej zgodzie.
+
 ## Otwarte pytania
 
-- Kolejność etapów budowy 0.1 (do ustalenia w planie implementacji).
+- Brak.
