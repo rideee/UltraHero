@@ -549,6 +549,18 @@ input[type='range']::-moz-range-thumb {
 .pausemenu .menu-box {
   top: 110px;
 }
+body.game-paused .hud-hint {
+  visibility: hidden;
+}
+/* Grafika nad menu (pixel art autora, assets/ui/pause.webp). */
+.menu-art {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  height: 102px;
+  transform: translateX(-50%);
+  animation: logo-glow 2.4s ease-in-out infinite alternate;
+}
 .screen-dim {
   position: absolute;
   inset: 0;

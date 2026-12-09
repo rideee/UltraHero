@@ -1,4 +1,5 @@
 // Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
+import pauseArtUrl from '../assets/ui/pause.webp';
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
 import '@fontsource/exo-2/latin-700.css';
@@ -452,6 +453,8 @@ const pauseMenu = new ListMenu(
   () => sfx('move'),
 );
 pauseMenu.hintKey = 'pause.hint';
+// Grafika autora „PAUZA” (po polsku); po angielsku zostaje napis.
+pauseMenu.titleImage = () => (settings.language === 'pl' ? pauseArtUrl : null);
 pauseMenu.onAdjust = (step) => {
   setMasterVolume(settings.masterVolume + step * 0.05);
   sfx('move');
@@ -866,6 +869,8 @@ function frame(now: number): void {
   const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
   hud.setVisible(inGame);
   hud.showVolume(mode === 'paused' && top() === pauseMenu);
+  // W pauzie podpowiedź z gry nie zasłania grafiki „PAUZA”.
+  document.body.classList.toggle('game-paused', mode === 'paused');
   const sc = top();
   screenDim.classList.toggle('on', !!sc);
   screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);

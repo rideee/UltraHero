@@ -37,6 +37,46 @@ const FRET_SPRITE_W = 0.42 * (256 / 168);
 /** Jak długo widać efekt trafienia (s). */
 const HIT_FX_TIME = 0.28;
 
+/**
+ * Zaokrąglone końce ogona: półkola o średnicy korpusu na obu końcach, z wygładzoną krawędzią.
+ * Długość i szerokość ogona shader bierze ze skali obiektu, więc wszystkie ogony dzielą jeden program.
+ */
+function roundTailEnds(mat: THREE.MeshBasicMaterial): void {
+  const bodyHalf = (TAIL_SHEET.bodyW / TAIL_SHEET.contentW / 2).toFixed(4);
+  mat.customProgramCacheKey = () => 'tail-round-ends';
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vTailUv;
+varying float vCap;`)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vTailUv = uv;
+        float tailW = length(modelMatrix[0].xyz);
+        float tailL = max(length(modelMatrix[2].xyz), 1e-4);
+        vCap = min(tailW * ${bodyHalf} / tailL, 0.5);`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec2 vTailUv;
+varying float vCap;`)
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        {
+          float dy = max(vTailUv.y - (1.0 - vCap), vCap - vTailUv.y) / max(vCap, 1e-4);
+          if (dy > 0.0) {
+            float dx = (vTailUv.x - 0.5) / ${bodyHalf};
+            float r = length(vec2(dx, dy));
+            float aa = max(fwidth(r), 1e-3);
+            diffuseColor.a *= 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+          }
+        }`,
+      );
+  };
+}
+
 /** Nuty z grafik (assets/ui/notes.webp): kolumny zwykła i gwiazdkowa (fraza Ultra) × 5 progów, komórka 192×112. */
 const NOTE_SHEET = { cols: 2, rows: 5, cellW: 192, cellH: 112, bodyW: 130 };
 const NOTE_SPRITE_W = 0.4 * (NOTE_SHEET.cellW / NOTE_SHEET.bodyW);
@@ -236,7 +276,23 @@ export class Highway {
         sp.lookAt(sp.position.x, cam.y, cam.z);
         sp.scale.setScalar(small ? 0.85 : 1);
         const sm = sp.material as THREE.MeshBasicMaterial;
-        sm.map = this.noteTex[n.lane][this.inPhrase[i] && state !== NoteState.Missed ? 1 : 0];
+        sm.map = this.noteTex[n.lane][0];
+        const star = this.starSprites[usedSprites - 1];
+        const special = !!this.inPhrase[i] && state !== NoteState.Missed;
+        star.visible = special;
+        if (special) {
+          // Szybkie przenikanie zwykła ↔ gwiazdka (~3 razy na sekundę), z lekkim pulsowaniem i błyskiem.
+          const pulse = 0.5 + 0.5 * Math.sin(t * 19 + i * 0.9);
+          const s = (small ? 0.85 : 1) * (1 + 0.08 * pulse);
+          sp.scale.setScalar(s);
+          star.position.copy(sp.position);
+          star.quaternion.copy(sp.quaternion);
+          star.scale.setScalar(s);
+          const stm = star.material as THREE.MeshBasicMaterial;
+          stm.map = this.noteTex[n.lane][1];
+          stm.opacity = fadeFor(z) * (0.25 + 0.75 * pulse);
+          stm.color.setScalar(1 + 0.35 * pulse);
+        }
         if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
         else if (n.kind === 'hopo') sm.color.setRGB(1.25, 1.25, 1.25);
         else if (n.kind === 'tap') sm.color.setRGB(0.5, 0.5, 0.55);
@@ -267,7 +323,10 @@ export class Highway {
       this.notePool[i].visible = false;
       this.noteShadows[i].visible = false;
     }
-    for (let i = usedSprites; i < NOTE_POOL; i++) this.noteSprites[i].visible = false;
+    for (let i = usedSprites; i < NOTE_POOL; i++) {
+      this.noteSprites[i].visible = false;
+      this.starSprites[i].visible = false;
+    }
 
     // Ogony sustainów: od nuty (albo od linii trafień, gdy trzymany) do końca.
     used = 0;
@@ -307,7 +366,8 @@ export class Highway {
         if (grey) tm.color.setRGB(0.4, 0.38, 0.45);
         else if (this.inPhrase[i]) tm.color.setRGB(0.85, 1.05, 1.15);
         else tm.color.setRGB(1, 1, 1);
-        tm.opacity = 0.95 * fadeFor(zStart);
+        // Nietrzymany ogon półprzezroczysty: odróżnia się od nut; trzymany pełny.
+        tm.opacity = (holding ? 0.95 : 0.55) * fadeFor(zStart);
         continue;
       }
       if (used >= TAIL_POOL) continue;
@@ -454,6 +514,8 @@ export class Highway {
 
   /** Nuty i ogony z grafik (zwykła paleta; open i tryb dla daltonistów zostają w kodzie). */
   private noteSprites: THREE.Mesh[] = [];
+  /** Nakładki z gwiazdką na nutach z fraz Ultra: przenikają się z nutą zwykłą (miganie gwiazdki). */
+  private starSprites: THREE.Mesh[] = [];
   private noteTex: THREE.Texture[][] = [];
   private tailSprites: THREE.Mesh[] = [];
   private tailSheet!: THREE.Texture;
@@ -487,6 +549,11 @@ export class Highway {
       m.renderOrder = 2.5;
       this.scene.add(m);
       this.noteSprites.push(m);
+      const star = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }));
+      star.visible = false;
+      star.renderOrder = 2.6;
+      this.scene.add(star);
+      this.starSprites.push(star);
     }
     this.tailSheet = Highway.sheet(tailsUrl, true);
     const tailGeo = new THREE.PlaneGeometry(1, 1);
@@ -494,7 +561,9 @@ export class Highway {
     for (let i = 0; i < TAIL_POOL; i++) {
       const map = this.tailSheet.clone();
       map.repeat.x = TAIL_SHEET.contentW / TAIL_SHEET.width;
-      const m = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+      const tmat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+      roundTailEnds(tmat);
+      const m = new THREE.Mesh(tailGeo, tmat);
       m.visible = false;
       m.renderOrder = 1;
       this.scene.add(m);
