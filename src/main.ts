@@ -411,22 +411,13 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   } else void loadEntry(entry, wanted);
 }
 
-/** GRAJ w menu głównym: ostatnio grany utwór albo pierwszy wbudowany. */
-function quickPlay(): void {
-  const list = library.entries;
-  const entry =
-    list.find((e) => e.id === settings.lastSong && !audioUnsupported(e)) ?? list.find((e) => e.origin === 'builtin') ?? list[0];
-  sfx('confirm');
-  playSong(entry, songSelect.partFor(entry));
-}
-
 const mainMenu = new MainMenu(
   ui.root,
   'mainmenu',
   () => '',
   [
-    { label: () => t('menu.play'), run: quickPlay },
-    { label: () => t('menu.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
+    // GRAJ SOLO otwiera wybór utworu (autor: szybki start ostatniego utworu nie miał sensu); miejsce na tryby wieloosobowe.
+    { label: () => t('menu.play'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
     { label: () => t('menu.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
     { label: () => t('menu.highScores'), run: () => (sfx('confirm'), (highScores.table = scores), pushScreen(highScores)) },
     { label: () => t('menu.credits'), run: () => (sfx('confirm'), pushScreen(credits)) },

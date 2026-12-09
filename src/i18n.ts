@@ -11,8 +11,7 @@ const pl = {
 
   'start.press': 'NACIŚNIJ DOWOLNY KLAWISZ',
   'rotate': '⟳ Obróć urządzenie poziomo: gra jest pozioma (16:9).',
-  'menu.play': 'GRAJ',
-  'menu.songSelect': 'WYBÓR UTWORU',
+  'menu.play': 'GRAJ SOLO',
   'menu.options': 'USTAWIENIA',
   'menu.highScores': 'NAJLEPSZE WYNIKI',
   'menu.credits': 'INFORMACJE O PROJEKCIE',
@@ -212,8 +211,7 @@ const en: Partial<Record<Key, string>> = {
 
   'start.press': 'PRESS ANY BUTTON',
   'rotate': '⟳ Rotate your device to landscape: the game is widescreen (16:9).',
-  'menu.play': 'PLAY',
-  'menu.songSelect': 'SONG SELECT',
+  'menu.play': 'PLAY SOLO',
   'menu.options': 'OPTIONS',
   'menu.highScores': 'HIGH SCORES',
   'menu.credits': 'ABOUT THE PROJECT',
