@@ -69,6 +69,7 @@ export class Highway {
 
   private chart: Chart = { notes: [], beats: [] };
   private notePool: THREE.Mesh[] = [];
+  private noteShadows: THREE.Mesh[] = [];
   private beatPool: THREE.Mesh[] = [];
   private strikers: THREE.Mesh[] = [];
   private strikeLine!: THREE.Mesh;
@@ -206,8 +207,16 @@ export class Highway {
       if (state !== NoteState.Missed && n.kind === 'tap') mat.color.multiplyScalar(0.35);
       if (n.kind === 'hopo' || n.kind === 'tap') mesh.scale.y *= 0.55;
       mat.opacity = fadeFor(z);
+      const sh = this.noteShadows[used - 1];
+      sh.visible = true;
+      sh.position.set(mesh.position.x, 0.0042, z + 0.035);
+      sh.scale.set(open ? 6.2 : 1, 1, 1);
+      (sh.material as THREE.MeshBasicMaterial).opacity = 0.5 * mat.opacity;
     }
-    for (let i = used; i < NOTE_POOL; i++) this.notePool[i].visible = false;
+    for (let i = used; i < NOTE_POOL; i++) {
+      this.notePool[i].visible = false;
+      this.noteShadows[i].visible = false;
+    }
 
     // Ogony sustainów: od nuty (albo od linii trafień, gdy trzymany) do końca.
     used = 0;
@@ -330,6 +339,33 @@ export class Highway {
     return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true }));
   }
 
+  /** Miękki cień (czarna plama z rozmytym brzegiem) jako tekstura. */
+  private static shadowTexture(): THREE.Texture {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d')!;
+    const grad = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(0,0,0,1)');
+    grad.addColorStop(0.55, 'rgba(0,0,0,0.6)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  private shadowTex = Highway.shadowTexture();
+
+  private shadowMesh(w: number, d: number, opacity: number): THREE.Mesh {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: this.shadowTex, color: 0x000000, transparent: true, opacity, depthWrite: false }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  }
+
   private buildStrikers(): void {
     this.strikeLine = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.05),
@@ -340,21 +376,33 @@ export class Highway {
     this.scene.add(this.strikeLine);
 
     for (let lane = 0; lane < LANES; lane++) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.15, 0.22, 20),
-        new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane] }),
-      );
+      // Cień pod krążkiem (lekko w stronę kamery) i ciemne „gniazdo” w środku: krążek odstaje od toru.
+      const shadow = this.shadowMesh(0.62, 0.62, 0.55);
+      shadow.position.set(laneX(lane), 0.0045, 0.03);
+      this.scene.add(shadow);
+      const socket = new THREE.Mesh(new THREE.CircleGeometry(0.155, 40), new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.55 }));
+      socket.rotation.x = -Math.PI / 2;
+      socket.position.set(laneX(lane), 0.0048, 0);
+      this.scene.add(socket);
+
+      // Obręcz wypukła: jasna w połowie szerokości, ciemniejsza przy brzegach, jaśniejsza od strony światła (dalszej).
+      const ringGeo = new THREE.RingGeometry(0.15, 0.22, 48, 6);
+      shadeRing(ringGeo, 0.15, 0.22);
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane], vertexColors: true }));
       ring.rotation.x = -Math.PI / 2;
       ring.position.set(laneX(lane), 0.006, 0);
       this.scene.add(ring);
       this.strikers.push(ring);
 
+      const discGeo = new THREE.CircleGeometry(0.15, 40, 0, Math.PI * 2);
+      shadeDisc(discGeo, 0.15);
       const disc = new THREE.Mesh(
-        new THREE.CircleGeometry(0.15, 20),
+        discGeo,
         new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane] }),
       );
       disc.rotation.x = -Math.PI / 2;
       disc.position.set(laneX(lane), 0.005, 0);
+      (disc.material as THREE.MeshBasicMaterial).vertexColors = true;
       disc.visible = false;
       this.scene.add(disc);
       this.pressDiscs.push(disc);
@@ -362,19 +410,28 @@ export class Highway {
   }
 
   private buildPools(): void {
-    const noteGeo = new THREE.BoxGeometry(0.36, 0.08, 0.16);
+    const noteGeo = new THREE.BoxGeometry(0.36, 0.08, 0.16, 6, 1, 3);
+    shadeBox(noteGeo, 0.36, 0.16);
     for (let i = 0; i < NOTE_POOL; i++) {
-      const mesh = new THREE.Mesh(noteGeo, new THREE.MeshBasicMaterial({ transparent: true }));
+      const mesh = new THREE.Mesh(noteGeo, new THREE.MeshBasicMaterial({ transparent: true, vertexColors: true }));
       mesh.visible = false;
       mesh.renderOrder = 2;
       this.scene.add(mesh);
       this.notePool.push(mesh);
+      // Miękki cień nuty na torze.
+      const sh = this.shadowMesh(0.56, 0.34, 0.5);
+      sh.visible = false;
+      sh.renderOrder = 1.5;
+      this.scene.add(sh);
+      this.noteShadows.push(sh);
     }
     // Ogony: płaski prostokąt 1×1 skalowany do szerokości i długości.
-    const tailGeo = new THREE.PlaneGeometry(1, 1);
+    const tailGeo = new THREE.PlaneGeometry(1, 1, 8, 1);
     tailGeo.rotateX(-Math.PI / 2);
+    // Ogon zaokrąglony w przekroju: jasny środek, ciemniejsze brzegi.
+    shadeAcross(tailGeo);
     for (let i = 0; i < TAIL_POOL; i++) {
-      const mesh = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ transparent: true }));
+      const mesh = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ transparent: true, vertexColors: true }));
       mesh.visible = false;
       mesh.renderOrder = 1;
       this.scene.add(mesh);
@@ -390,4 +447,53 @@ export class Highway {
       this.beatPool.push(line);
     }
   }
+}
+
+// --- Cieniowanie w kolorach wierzchołków (styl gładki: wypukłość bez oświetlenia sceny) ---
+
+function setColors(geo: THREE.BufferGeometry, shade: (x: number, y: number, z: number, i: number) => number): void {
+  const pos = geo.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const v = shade(pos.getX(i), pos.getY(i), pos.getZ(i), i);
+    colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = v;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+/** Obręcz krążka (geometria w płaszczyźnie XY, potem obrócona): wypukła, światło od strony toru (y+). */
+function shadeRing(geo: THREE.BufferGeometry, inner: number, outer: number): void {
+  setColors(geo, (x, y) => {
+    const r = Math.hypot(x, y);
+    const t = (r - inner) / (outer - inner);
+    const bulge = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
+    const light = 0.5 + 0.5 * (y / r);
+    return 0.5 + 0.45 * bulge + 0.12 * light * bulge;
+  });
+}
+
+/** Wypełnienie krążka: jaśniejszy środek. */
+function shadeDisc(geo: THREE.BufferGeometry, radius: number): void {
+  setColors(geo, (x, y) => 1.15 - 0.45 * (Math.hypot(x, y) / radius));
+}
+
+/** Nuta (prostopadłościan): jasna góra z łagodnym spadkiem ku brzegom, ciemniejszy przód i boki. */
+function shadeBox(geo: THREE.BufferGeometry, w: number, d: number): void {
+  const normal = geo.getAttribute('normal');
+  setColors(geo, (x, _y, z, i) => {
+    const ny = normal.getY(i);
+    const nz = normal.getZ(i);
+    if (ny > 0.5) {
+      const edge = Math.max(Math.abs(x) / (w / 2), Math.abs(z) / (d / 2));
+      return 1.1 - 0.35 * edge * edge;
+    }
+    if (ny < -0.5) return 0.35;
+    if (nz > 0.5) return 0.62;
+    return 0.72;
+  });
+}
+
+/** Ogon: jasny środek, ciemniejsze brzegi w poprzek (x od −0,5 do 0,5). */
+function shadeAcross(geo: THREE.BufferGeometry): void {
+  setColors(geo, (x) => 1.1 - 0.5 * (2 * Math.abs(x)) ** 2);
 }

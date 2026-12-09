@@ -289,9 +289,45 @@ input[type='range'] {
 }
 .hud-volume input {
   width: 90px;
-  height: 6px;
+  height: 10px;
   margin: 0;
-  accent-color: #9a7aff;
+  appearance: none;
+  background: transparent;
+}
+/* Pasek: wypełnienie do gałki przez zmienną --v (ustawia hud.ts). */
+.hud-volume input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #9a7aff var(--v, 100%), rgba(122, 140, 255, 0.25) var(--v, 100%));
+}
+/* Gałka w kolorze strzałek wyboru. */
+.hud-volume input::-webkit-slider-thumb {
+  appearance: none;
+  width: 9px;
+  height: 9px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: #ff7a2e;
+  border: 1px solid #ffe36a;
+  box-shadow: 0 0 4px #ff7a2e;
+}
+.hud-volume input::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(122, 140, 255, 0.25);
+}
+.hud-volume input::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: #9a7aff;
+}
+.hud-volume input::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff7a2e;
+  border: 1px solid #ffe36a;
+  box-shadow: 0 0 4px #ff7a2e;
 }
 .hud-volume span {
   width: 22px;
@@ -489,8 +525,8 @@ input[type='range'] {
 .menu-box {
   position: absolute;
   left: 50%;
-  top: 158px;
-  /* Szerokość według napisów, zaokrąglona i lekko przezroczysta. */
+  top: 170px;
+  /* Szerokość według najdłuższego napisu, zaokrąglona i lekko przezroczysta. */
   min-width: 110px;
   white-space: nowrap;
   transform: translateX(-50%);
@@ -537,19 +573,25 @@ input[type='range'] {
 .menu-item.sel {
   color: #ffe36a;
 }
-/* Zaznaczenie: strzałki z obu stron napisu. */
-.menu-item.sel::before,
-.menu-item.sel::after {
+/* Zaznaczenie: strzałki z obu stron napisu. Miejsce na nie ma każda pozycja, więc ramka
+   ma stałą szerokość (najdłuższy napis ze strzałkami) i nie skacze przy przewijaniu. */
+.menu-item::before,
+.menu-item::after {
   color: #ff7a2e;
   text-shadow: 0 0 4px #ff7a2e;
+  visibility: hidden;
 }
-.menu-item.sel::before {
+.menu-item::before {
   content: '▶';
   margin-right: 5px;
 }
-.menu-item.sel::after {
+.menu-item::after {
   content: '◀';
   margin-left: 5px;
+}
+.menu-item.sel::before,
+.menu-item.sel::after {
+  visibility: visible;
 }
 .menu-press {
   position: absolute;
@@ -1123,4 +1165,34 @@ input[type='range'] {
 }
 .credits-body p {
   margin: 0 0 6px;
+}
+
+/* --- Zaokrąglenia (styl gładki interfejsu, decyzja autora 2026-12-09) --- */
+.rotate-hint,
+.hud-banner,
+.hud-hint,
+.hud-ultra-ready,
+.screen-title,
+.screen-panel,
+.ss-head,
+.ss-details,
+.ctl-wait,
+.res-title,
+.res-panel,
+.res-top {
+  border-radius: 8px;
+}
+.screen button,
+.ss-search,
+.ss-row,
+.ss-art,
+.ss-pick,
+.set-row,
+.ctl-row,
+.hud-score-value {
+  border-radius: 4px;
+}
+.hud-ultra {
+  border-radius: 4px;
+  overflow: hidden;
 }

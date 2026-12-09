@@ -57,6 +57,7 @@ export class Hud {
     this.volumeInput.addEventListener('input', () => {
       const v = Number(this.volumeInput.value) / 100;
       this.volumeValue.textContent = `${Math.round(v * 100)}%`;
+      this.volumeInput.style.setProperty('--v', `${Math.round(v * 100)}%`);
       this.onVolume?.(v);
     });
     // Strzałki to strum: suwak nie może zatrzymać fokusu klawiatury.
@@ -131,6 +132,7 @@ export class Hud {
   setVolume(volume: number): void {
     this.volumeInput.value = String(Math.round(volume * 100));
     this.volumeValue.textContent = `${Math.round(volume * 100)}%`;
+    this.volumeInput.style.setProperty('--v', `${Math.round(volume * 100)}%`);
   }
 
   /** Nazwa sekcji utworu (np. „Refren”) na chwilę u góry ekranu. */
