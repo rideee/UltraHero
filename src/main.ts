@@ -78,15 +78,15 @@ function applyAudioAndStatus(): void {
   audio.setMuted(settings.muted);
   hud.setStatus([
     settings.muted ? 'DŹWIĘK WYŁ. (M)' : '',
-    settings.tapMode ? 'TRYB BEZ STRUMU (T)' : '',
+    settings.gamepadMode ? 'GAMEPAD MODE (T)' : 'TRYB ZE STRUMEM (T)',
   ].filter(Boolean));
 }
 
-function toggleSetting(key: 'muted' | 'tapMode'): void {
+function toggleSetting(key: 'muted' | 'gamepadMode'): void {
   settings[key] = !settings[key];
   saveSettings(settings);
   applyAudioAndStatus();
-  if (key === 'tapMode') hud.setHint('');
+  if (key === 'gamepadMode') hud.setHint('');
 }
 
 function restartSong(): void {
@@ -108,10 +108,10 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
       hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
       if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         hud.setHint(
-          settings.tapMode
+          settings.gamepadMode
             ? 'Wciśnij próg (A S D F G), gdy nuta dojedzie do krążka.'
             : 'Trzymaj próg (A S D F G) i uderz strum (↑ ↓ / Enter), gdy nuta dojedzie do krążka. ' +
-                'Wolisz same progi? Naciśnij T.',
+                'Wolisz same progi (gamepad mode)? Naciśnij T.',
         );
       }
     }
@@ -189,7 +189,7 @@ function onAction(e: InputEvent): void {
       if (e.pressed && e.action === 'pause') return enterPause();
       if (autoplay) return;
       const t = songTimeOf(e) - settings.calibrationMs / 1000;
-      if (settings.tapMode) {
+      if (settings.gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
           handleJudgeEvents(judge.tap(t, fret, e.held));
@@ -254,7 +254,7 @@ window.addEventListener('keydown', (e) => {
       toggleSetting('muted');
       break;
     case 'KeyT':
-      toggleSetting('tapMode');
+      toggleSetting('gamepadMode');
       break;
     case 'Equal':
     case 'NumpadAdd':
@@ -272,8 +272,8 @@ debug.extra = () => [
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
-  `Progi A S D F G · ${settings.tapMode ? 'tryb bez strumu' : 'strum ↑ ↓ Enter'} · Esc pauza`,
-  'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T tryb bez strumu',
+  `Progi A S D F G · ${settings.gamepadMode ? 'gamepad mode: wciśnięcie = uderzenie' : 'strum ↑ ↓ Enter'} · Esc pauza`,
+  'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T gamepad mode / strum',
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.

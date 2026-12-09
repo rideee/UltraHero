@@ -57,7 +57,7 @@ export class Hud {
       `<span class="c-ok">O ${s.ok}</span> <span class="c-miss">M ${s.miss}</span> <span class="c-over">X ${s.overstrum}</span>`;
   }
 
-  /** Mały stan w rogu (np. wyciszenie, tryb bez strumu). */
+  /** Mały stan w rogu (np. wyciszenie, gamepad mode). */
   setStatus(items: string[]): void {
     this.status.innerHTML = items.map((i) => `<span>${i}</span>`).join('');
   }
