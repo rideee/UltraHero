@@ -1,0 +1,40 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Warstwa interfejsu w stałych współrzędnych 640×360, skalowana do obszaru gry. */
+.ui-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.debug-panel {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  padding: 2px 4px;
+  font: 6px/1.25 ui-monospace, Consolas, monospace;
+  color: #ffd6f6;
+  background: rgba(20, 0, 30, 0.7);
+  border: 1px solid #ff3bd4;
+  white-space: pre;
+}
