@@ -495,7 +495,7 @@ export class SongSelect extends Screen {
     const errors = lib.lastErrors.length ? `<button data-act="errors" class="ss-errbtn">${esc(t('lib.errors', { n: lib.lastErrors.length }))}</button>` : '';
     this.footer.innerHTML =
       `<div>${folder}</div>` +
-      `<div><button data-act="add-files">${esc(t('lib.addFiles'))}</button> <button data-act="add-dir">${esc(t('lib.addDir'))}</button> ${busy} ${errors} <span class="ss-storage"></span></div>` +
+      `<div class="ss-actions"><button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${busy}${errors}<span class="ss-storage"></span></div>` +
       `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint')) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');

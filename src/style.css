@@ -712,7 +712,7 @@ body.game-paused .hud-hint {
   left: 16px;
   right: 16px;
   top: 52px;
-  bottom: 52px;
+  bottom: 60px;
   display: flex;
   gap: 8px;
 }
@@ -933,10 +933,25 @@ body.game-paused .hud-hint {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 4px;
+  bottom: 5px;
   font-size: 7px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: #bdb6e6;
+  /* Trzy wiersze z odstępami (autor: było zbyt ciasno). */
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ss-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ss-actions button {
+  padding: 2px 7px;
+}
+.ss-actions .ss-storage {
+  margin-left: 4px;
 }
 .ss-busy {
   color: #ffe36a;
