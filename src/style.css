@@ -1497,7 +1497,11 @@ body.game-paused .hud-hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 3px;
+  /* Nicki oddzielone dwiema spacjami (autor), lekko wtopione w tło; środek między stopką a dolną krawędzią. */
+  white-space: pre;
+  opacity: 0.8;
+  line-height: 1;
+  bottom: 5px;
   text-align: center;
   font-family: 'VT323', ui-monospace, Consolas, monospace;
   font-size: 12px;
@@ -1678,11 +1682,11 @@ body.game-paused .hud-hint {
 
 /* Zalogowani na samym dole (autor 2026-12-09): podpowiedź i stopka przesuwają się nad nich. */
 .mainmenu:has(.menu-players) .screen-hint {
-  bottom: 28px;
+  bottom: 33px;
 }
 .mainmenu:has(.menu-players) ~ .menu-footer,
 .mainmenu:has(.menu-players) .menu-footer {
-  bottom: 16px;
+  bottom: 21px;
 }
 
 /* --- Wybór utworu, poprawki autora 2026-12-09: tytuł czcionką menu, wykonawca, partie, poziomy, GRAJ, szukanie
