@@ -34,6 +34,8 @@ export type SongKind = 'folder' | 'sng' | 'zip';
 export interface PartInfo {
   instrument: Instrument;
   difficulty: Difficulty;
+  /** Poziom wygenerowany przez grę z trudniejszego (`formats/reduce.ts`), oznaczany ikonką robota. */
+  generated?: boolean;
 }
 
 /** Wszystko, czego lista utworów potrzebuje bez wczytywania audio. */

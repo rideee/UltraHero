@@ -50,3 +50,24 @@ export function originIcon(origin: Origin): string {
   }
   return svg;
 }
+
+/** Robot: poziom trudności wygenerowany przez grę (z trudniejszego), nie przez autora chartu. */
+const ROBOT = {
+  map: ['...rr...', '.XXXXXX.', 'XooooooX', 'XoEooEoX', 'XooooooX', 'XoMMMMoX', '.XXXXXX.', '.XX..XX.'],
+  colors: { X: OUTLINE, o: '#b8c7d9', E: '#4fd8ff', M: '#4a5a70', r: '#ff4a5a' } as Palette,
+};
+let robotSvg = '';
+
+export function robotIcon(): string {
+  if (!robotSvg) {
+    let rects = '';
+    ROBOT.map.forEach((row, y) => {
+      [...row].forEach((c, x) => {
+        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${ROBOT.colors[c]}"/>`;
+      });
+    });
+    robotSvg = `<svg class="px-icon robot" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  }
+  return robotSvg;
+}
+

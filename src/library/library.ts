@@ -3,7 +3,7 @@ import { sha1Hex } from './sha1';
 import { packageFromFiles, loadSongs } from '../formats/songPackage';
 import { availableParts } from '../formats/model';
 import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
-import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras } from './entry';
+import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras, withGeneratedParts } from './entry';
 import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
 import { FileIndex, loadArt, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
 
@@ -48,7 +48,7 @@ function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummar
     genre: m.genre,
     charter: m.charter,
     origin,
-    parts: s.parts,
+    parts: withGeneratedParts(s.parts),
     audioNames: s.audio.map((a) => a.fileName),
     ...metaExtras(m),
     load,

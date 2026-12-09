@@ -1320,3 +1320,25 @@ body.game-paused .hud-hint {
 .hs-rank {
   font-size: 11px;
 }
+
+/* Poziom wygenerowany przez grę: ikonka robota na przycisku i notka pod przyciskami. */
+.ss-diff .robot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 2px;
+  vertical-align: -1px;
+}
+.ss-gen-note {
+  margin-top: 3px;
+  font-size: 6.5px;
+  color: #9fd4ff;
+}
+.ss-gen-note .robot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+

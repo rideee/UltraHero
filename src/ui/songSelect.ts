@@ -4,7 +4,7 @@ import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { originIcon } from './icons';
+import { originIcon, robotIcon } from './icons';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 
@@ -432,8 +432,11 @@ export class SongSelect extends Screen {
       .map((i) => `<button class="ss-tab${i === part.instrument ? ' on' : ''}" data-act="inst" data-arg="${i}">${esc(instrumentLabel(i))}</button>`)
       .join('');
     const diffs = DIFFICULTIES.map((d) => {
-      const has = e.parts.some((p) => p.instrument === part.instrument && p.difficulty === d);
-      return `<button class="ss-diff d-${d}${d === part.difficulty ? ' on' : ''}" ${has ? `data-act="diff" data-arg="${d}"` : 'disabled'}>${esc(difficultyLabel(d))}</button>`;
+      const p = e.parts.find((p) => p.instrument === part.instrument && p.difficulty === d);
+      // Robot = poziom wygenerowany przez grę z trudniejszego (nie ma go w pliku utworu).
+      const robot = p?.generated ? robotIcon() : '';
+      const tip = p?.generated ? ` title="${esc(t('ss.generated'))}"` : '';
+      return `<button class="ss-diff d-${d}${d === part.difficulty ? ' on' : ''}${p?.generated ? ' gen' : ''}"${tip} ${p ? `data-act="diff" data-arg="${d}"` : 'disabled'}>${robot}${esc(difficultyLabel(d))}</button>`;
     }).join('');
     const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
     const len = e.lengthMs ? e.lengthMs / 1000 : this.lengths.get(e.id);
@@ -447,7 +450,7 @@ export class SongSelect extends Screen {
       `<div class="ss-d-title">${esc(e.title)}</div><div class="ss-d-artist">${esc(e.artist)}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
-      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
+      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div>${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}</div>` +
       `<button class="ss-play${on(2)}" data-act="play">▶ ${esc(t('ss.play'))}</button>` +
       `</div></div>` +
       `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +

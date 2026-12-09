@@ -2,6 +2,8 @@ import { createMetronomeBuffer, metronomeChart } from '../audio/metronome';
 import type { Stem } from '../audio/songPlayer';
 import type { Chart } from '../game/chart';
 import { buildPlayable } from '../formats/playable';
+import { DIFFICULTIES, INSTRUMENTS } from '../formats/model';
+import { missingDifficulties, withReducedTrack } from '../formats/reduce';
 import type { SongPackage } from '../formats/songPackage';
 import type { PartInfo } from './scan';
 import type { SongMeta } from '../formats/songPackage';
@@ -69,7 +71,7 @@ export function entryFromPackage(id: string, origin: Origin, pkg: SongPackage, p
     genre: m.genre,
     charter: m.charter,
     origin,
-    parts,
+    parts: withGeneratedParts(parts),
     audioNames: pkg.audio.map((a) => a.fileName),
     ...metaExtras(m),
     pkg,
@@ -90,9 +92,23 @@ export function metaExtras(m: SongMeta): Pick<LibraryEntry, 'previewMs' | 'lengt
   return { previewMs: m.previewStartMs > 0 ? m.previewStartMs : -1, lengthMs: m.songLengthMs, intensity };
 }
 
+/** Dokłada brakujące łatwiejsze poziomy (wygenerowane z najtrudniejszego) do listy partii. */
+export function withGeneratedParts(parts: Part[]): Part[] {
+  const out: Part[] = [];
+  for (const instrument of INSTRUMENTS) {
+    const real = parts.filter((p) => p.instrument === instrument && !p.generated);
+    if (real.length === 0) continue;
+    const present = real.map((p) => p.difficulty);
+    const gen = missingDifficulties(present).map((difficulty) => ({ instrument, difficulty, generated: true }));
+    out.push(...[...real, ...gen].sort((a, b) => DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty)));
+  }
+  return out;
+}
+
 export function chartFor(entry: LibraryEntry, part: Part): Chart {
   if (!entry.pkg) return metronomeChart();
-  const { chart, meta } = entry.pkg;
+  const { meta } = entry.pkg;
+  const chart = part.generated ? withReducedTrack(entry.pkg.chart, part.instrument, part.difficulty) : entry.pkg.chart;
   return buildPlayable(chart, part.instrument, part.difficulty, {
     delayMs: meta.delayMs,
     hopoThreshold: meta.hopoThreshold,
@@ -140,7 +156,7 @@ export function difficultyLabel(d: string): string {
   return t(`diff.${d}` as never);
 }
 export function partLabel(p: Part): string {
-  return `${instrumentLabel(p.instrument)} ${difficultyLabel(p.difficulty)}`;
+  return `${instrumentLabel(p.instrument)} ${difficultyLabel(p.difficulty)}${p.generated ? ` (${t('part.auto')})` : ''}`;
 }
 
 // --- Formaty audio -------------------------------------------------------------
