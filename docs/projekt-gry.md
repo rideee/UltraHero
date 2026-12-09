@@ -39,7 +39,14 @@ Status: **planowanie** (nic jeszcze nie budujemy). Punkty oznaczone **(P)** to p
 
 ### Grafika i interfejs
 - **Rozdzielczość wewnętrzna**: 640×360. Skala ×3 = 1080p, ×4 = 1440p, ×6 = 4K.
-- **Skalowanie**: obraz 16:9 zawsze na środku; na ultrawide i szerszych pasy/tło po bokach. Gdy skala nie wychodzi całkowita (1366×768, 1600×900), skala ułamkowa z ostrym filtrem „sharp pixel”, bez rozmycia.
+- **Skalowanie**: skalę wyznacza wysokość ekranu, a obszar gry 16:9 jest zawsze na środku. Gdy skala nie wychodzi całkowita (1366×768, 1600×900), skala ułamkowa z ostrym filtrem „sharp pixel”, bez rozmycia. Nic się nigdy nie rozciąga.
+- **Ekrany szersze niż 16:9 (21:9, 32:9)**: dodatkowe piksele po bokach pokazują więcej sceny, a nie czarne pasy:
+  - Rozgrywka: kamera ma stałe pionowe pole widzenia, więc szerszy ekran odsłania dalszą część sceny: kolumny głośników, kratownice, światła, kolejnych ludzi z publiczności, dym i konfetti. Tło rysujemy (lub generujemy proceduralnie) do 32:9, czyli 1280×360 pikseli sztuki.
+  - Menu i ekrany wyników: panele zostają w 16:9 na środku, tło (scena, światła, publiczność) ciągnie się na całą szerokość.
+  - Szerzej niż 32:9: dopiero wtedy ciemne pasy.
+- **Zasada uczciwości**: wszystko, co wpływa na grę, jest tylko w środkowym 16:9: tor z nutami, czas widoczności nut, wynik, mnożnik, wskaźnik Ultra i wszystkie napisy. Boki są wyłącznie dekoracją, bez żadnej informacji o grze. Szerszy ekran nie widzi nut wcześniej ani niczego więcej.
+- **Multiplayer**: 2–4 tory mieszczą się w środkowym 16:9 także na ultrawide (P), żeby układ nie zależał od monitora.
+- **Ekrany węższe niż 16:9 (16:10, 4:3)**: skalę wyznacza szerokość, obszar gry 16:9 na środku, a nadmiar u góry i u dołu pokazuje więcej kratownic i sceny (P).
 - **Grafika**: na start proceduralne placeholdery (rysowane kodem), potem podmiana na grafiki autora. Claude przygotuje listę plików z wymiarami.
 - **Język**: angielski i polski, wybór w ustawieniach; teksty w plikach tłumaczeń od początku.
 - **Unikamy cudzych znaków**: żadnych nazw, logotypów ani wyglądu konkretnych istniejących gier i marek sprzętu (np. napisy na wzmacniaczach z makiet do zmiany).
