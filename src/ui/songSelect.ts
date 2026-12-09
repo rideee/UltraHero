@@ -39,6 +39,16 @@ function intensityStars(v: number | undefined): string {
 
 const PREVIEW_DELAY = 450;
 
+/**
+ * Utwór z biblioteki gracza: nie metronom, nie wbudowany i nie kopia wbudowanego (ten sam tytuł i wykonawca,
+ * np. z folderu serwera). Z takich losujemy zaznaczenie przy wejściu i muzykę w menu.
+ */
+export function isPlayerSong(e: LibraryEntry, all: readonly LibraryEntry[]): boolean {
+  if (e.origin === 'metronome' || e.origin === 'builtin') return false;
+  const key = (x: LibraryEntry) => `${x.title}|${x.artist}`.toLocaleLowerCase();
+  return !all.some((b) => b.origin === 'builtin' && key(b) === key(e));
+}
+
 export class SongSelect extends Screen {
   private list!: HTMLDivElement;
   private search!: HTMLInputElement;
@@ -146,15 +156,17 @@ export class SongSelect extends Screen {
     this.dirInput.addEventListener('change', onFiles(this.dirInput));
   }
 
-  /** Otwiera ekran z zaznaczonym utworem `currentId`. */
-  open(currentId?: string): void {
+  /** Otwiera ekran z losowo zaznaczonym utworem gracza. */
+  open(): void {
     this.confirmDelete = null;
     this.focus = 'list';
     this.show();
-    // Metronomu nie zaznaczamy przy wejściu (autor: od razu tykał w podglądzie); wtedy pierwszy prawdziwy utwór.
-    let i = this.filtered.findIndex((e) => e.id === currentId && e.origin !== 'metronome');
-    if (i < 0) i = this.filtered.findIndex((e) => e.origin !== 'metronome');
-    if (i >= 0) this.select(i, true);
+    // Przy wejściu losowy utwór z biblioteki gracza (autor: żeby nie zaczynać zawsze od pierwszego), bez
+    // metronomu i utworów wbudowanych; bez takich utworów pierwszy niebędący metronomem.
+    const own = this.filtered.map((e, i) => (isPlayerSong(e, this.filtered) ? i : -1)).filter((i) => i >= 0);
+    let i = own.length ? own[Math.floor(Math.random() * own.length)] : this.filtered.findIndex((e) => e.origin !== 'metronome');
+    if (i < 0) i = 0;
+    if (this.filtered.length) this.select(i, true);
     this.search.focus({ preventScroll: true });
     this.schedulePreview();
   }
@@ -193,9 +205,8 @@ export class SongSelect extends Screen {
 
   key(e: KeyboardEvent): boolean {
     // Pisanie trafia do pola szukania (litery, cyfry, Backspace); nawigację mapuje wywołujący.
-    // Backspace przy pustym szukaniu to „wróć”, ale nie gdy pole szukania ma fokus (autor: kasowanie
-    // ostatniej litery nie może wyrzucać z ekranu); wtedy wraca się Esc albo myszą.
-    if ((e.code === 'Backspace' && (this.search.value || document.activeElement === this.search)) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+    // Backspace przy pustym szukaniu to „wróć” (pole szukania ma fokus zawsze, więc nie może tego blokować).
+    if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
       if (this.focus !== 'list') {
         this.focus = 'list';

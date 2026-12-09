@@ -114,4 +114,55 @@ export class MenuAudio {
   get previewing(): boolean {
     return this.preview !== null;
   }
+
+  private musicTrack: { sources: AudioBufferSourceNode[]; gain: GainNode; timer: number } | null = null;
+
+  /**
+   * Muzyka w menu głównym (prośba autora 2026-12-09): cały utwór od początku z łagodnym wejściem;
+   * po końcu `onEnd` (gra wybiera następny losowy utwór).
+   */
+  startMusic(stems: Stem[], onEnd: () => void): void {
+    this.stopMusic();
+    const ctx = this.ctx;
+    const duration = Math.max(...stems.map((s) => s.buffer.duration));
+    const gain = ctx.createGain();
+    gain.connect(this.music);
+    const t0 = ctx.currentTime + 0.05;
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(0.8, t0 + 1.5);
+    const sources = stems.map((s) => {
+      const src = ctx.createBufferSource();
+      src.buffer = s.buffer;
+      src.connect(gain);
+      src.start(t0);
+      return src;
+    });
+    const track = { sources, gain, timer: 0 };
+    track.timer = window.setTimeout(() => {
+      if (this.musicTrack !== track) return;
+      this.musicTrack = null;
+      gain.disconnect();
+      onEnd();
+    }, (duration + 1) * 1000);
+    this.musicTrack = track;
+  }
+
+  stopMusic(): void {
+    const m = this.musicTrack;
+    if (!m) return;
+    this.musicTrack = null;
+    window.clearTimeout(m.timer);
+    const now = this.ctx.currentTime;
+    m.gain.gain.cancelScheduledValues(now);
+    m.gain.gain.setValueAtTime(m.gain.gain.value, now);
+    m.gain.gain.linearRampToValueAtTime(0, now + 0.6);
+    for (const s of m.sources) {
+      try {
+        s.stop(now + 0.7);
+      } catch {
+        // już zatrzymane
+      }
+    }
+    setTimeout(() => m.gain.disconnect(), 800);
+  }
 }

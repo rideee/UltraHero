@@ -40,6 +40,7 @@ import { SongSelect } from './ui/songSelect';
 import { ProfileClient } from './profiles';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
+import { isPlayerSong } from './ui/songSelect';
 import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type Nav, type Screen } from './ui/screens';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
@@ -380,13 +381,58 @@ function setStack(list: Screen[]): void {
   for (const sc of stack) sc.hide();
   stack.length = 0;
   for (const sc of list) pushScreen(sc);
+  syncMenuMusic();
+}
+
+// --- Muzyka w menu (prośba autora 2026-12-09): losowy utwór z biblioteki gracza (bez metronomu i wbudowanych),
+// gra w menu i jego ekranach, cichnie w wyborze utworu (tam są podglądy), w grze, pauzie i na wynikach.
+let menuMusicEntry: LibraryEntry | null = null;
+let menuMusicToken = 0;
+function wantsMenuMusic(): boolean {
+  return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect);
+}
+function syncMenuMusic(): void {
+  if (!wantsMenuMusic()) {
+    if (menuMusicEntry) stopMenuMusic();
+    return;
+  }
+  if (!menuMusicEntry) void startMenuMusic();
+}
+function stopMenuMusic(): void {
+  menuMusicToken++;
+  menuAudio.stopMusic();
+  const e = menuMusicEntry;
+  menuMusicEntry = null;
+  if (e && e !== currentEntry && e !== previewEntry) releaseEntry(e);
+}
+async function startMenuMusic(previous: LibraryEntry | null = null): Promise<void> {
+  const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e));
+  const choices = pool.length > 1 ? pool.filter((e) => e !== previous) : pool;
+  if (!choices.length) return;
+  const entry = choices[Math.floor(Math.random() * choices.length)];
+  const token = ++menuMusicToken;
+  menuMusicEntry = entry;
+  try {
+    const stems = await prepareEntry(audio.ctx, entry);
+    if (token !== menuMusicToken) return;
+    if (!wantsMenuMusic()) return stopMenuMusic();
+    menuAudio.startMusic(stems, () => {
+      if (token !== menuMusicToken) return;
+      menuMusicEntry = null;
+      if (entry !== currentEntry && entry !== previewEntry) releaseEntry(entry);
+      if (wantsMenuMusic()) void startMenuMusic(entry);
+    });
+  } catch {
+    if (token === menuMusicToken) menuMusicEntry = null;
+  }
 }
 
 function pushScreen(sc: Screen): void {
   top()?.hide();
   stack.push(sc);
-  if (sc === songSelect) songSelect.open(currentEntry.id);
+  if (sc === songSelect) songSelect.open();
   else sc.show();
+  syncMenuMusic();
 }
 
 function popScreen(): void {
@@ -397,6 +443,7 @@ function popScreen(): void {
   if (prev === pauseMenu) {
     prev.show();
   } else if (prev) prev.show();
+  syncMenuMusic();
 }
 
 function enterPlay(): void {
@@ -630,6 +677,14 @@ function hexHue(c: string): number {
 }
 const profilesReady = profiles.init().then(applyProfile);
 const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
+// Biblioteka wczytuje się w tle: gdy dojdą utwory gracza, muzyka w menu może ruszyć.
+{
+  const songSelectOnChange = library.onChange;
+  library.onChange = () => {
+    songSelectOnChange?.();
+    syncMenuMusic();
+  };
+}
 const howTo = new HowToScreen(
   ui.root,
   () => ({ bindings: settings.bindings, gamepadMode: settings.gamepadMode, autoUltra: settings.autoUltra }),
@@ -689,6 +744,7 @@ function enterCalibration(): void {
   stack.length = 0;
   menuAudio.stopPreview();
   mode = 'calibrate';
+  syncMenuMusic();
   calibrationTaps = [];
   calibrationResult = null;
   drawCalibration();
@@ -757,6 +813,7 @@ function wake(): void {
   mainMenu.waiting = false;
   mainMenu.render();
   sfx('confirm');
+  syncMenuMusic();
   // Bez profilu nie gramy: od razu ekran wyboru gracza (zapamiętana sesja go pomija).
   void profilesReady.then(() => {
     if (profiles.available && !profiles.profile && !stack.includes(profileScreen)) openProfiles('start');
@@ -992,7 +1049,9 @@ function frame(now: number): void {
     const judgeTime = autoplay ? songTime : songTime - settings.calibrationMs / 1000;
     handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
     if (judge.finished && !resultShown && chart.notes.length > 0) {
-      resultAt ??= songTime + 1.5;
+      // Wynik dopiero po końcu muzyki (autor: utwór „Alone” kończył się wynikiem w trakcie outro),
+      // a przy muzyce krótszej niż ostatnia nuta – 1,5 s po ostatniej nucie.
+      resultAt ??= Math.max(songTime + 1.5, player.duration + 0.2);
       if (songTime >= resultAt) showResults();
     }
     // Koniec muzyki: po zagranym utworze wynik od razu (muzyka bywa krótsza niż 1,5 s po ostatniej nucie,
@@ -1060,6 +1119,9 @@ requestAnimationFrame(frame);
   settings,
   library,
   songSelect,
+  get menuMusic() {
+    return menuMusicEntry?.title ?? null;
+  },
   scores,
   get mode() {
     return mode;

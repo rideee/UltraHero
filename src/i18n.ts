@@ -120,7 +120,7 @@ const pl = {
   'hs.all': 'WSZYSCY GRACZE',
   'hs.tabsHint': '{adjust} moje / wszyscy',
   'btn.mouseBack': 'PPM',
-  'menu.footer': 'Ultra Hero · gra open source (GPL-3.0) · github.com/rideee/UltraHero',
+  'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero',
   'menu.hint': '{nav} wybór · {confirm} zatwierdź',
   'pause.hint': '{nav} wybór · {adjust} głośność · {confirm} zatwierdź · {back} wznów',
 
@@ -437,7 +437,7 @@ const en: Partial<Record<Key, string>> = {
   'hs.all': 'ALL PLAYERS',
   'hs.tabsHint': '{adjust} mine / all',
   'btn.mouseBack': 'RMB',
-  'menu.footer': 'Ultra Hero · open source game (GPL-3.0) · github.com/rideee/UltraHero',
+  'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero',
   'menu.hint': '{nav} select · {confirm} confirm',
   'pause.hint': '{nav} select · {adjust} volume · {confirm} confirm · {back} resume',
 

@@ -81,6 +81,10 @@ Cel: pierwsza grywalna wersja, testowana lokalnie (serwer deweloperski Vite).
 
 Później (0.2+): gitara USB z mapowaniem, multiplayer 2–4 tory (w tym **dwóch graczy na jednej klawiaturze**: jeden lewą częścią, drugi prawą, z osobnymi przypisaniami klawiszy; pomysł autora 2026-12-09), docelowa grafika.
 
+**Układ torów w grze wieloosobowej (decyzja autora 2026-12-09):** na ekranach ultrawide i szerszych kolejne tory stoją obok siebie w pełnym rozmiarze (nie zmniejszamy ich), zawsze wyśrodkowane względem ekranu; na 16:9 też musi to dobrze wyglądać. Układ zmienia się w locie: zwężenie okna do 16:9 w trakcie gry musi działać, poszerzenie znowu wykorzystuje miejsce. Najbardziej przydatne przy 3–4 graczach; przy 2 też, jeśli wygląda lepiej.
+
+**Przy wydaniu (prośba autora 2026-12-09):** na GitHubie ładna, szczegółowa instrukcja po polsku i angielsku, ze zrzutami ekranu z gry: jak uruchomić grę u siebie (przeglądarka, aplikacja .exe) i jak wdrożyć ją na serwerze (Docker).
+
 ## Etapy budowy 0.1 (P)
 
 Każdy etap kończy się czymś, co autor uruchamia i sprawdza (`npm run dev` w przeglądarce). Logikę (parser, punktacja, czas) sprawdzają testy automatyczne (Vitest), a ekrany w różnych proporcjach zrzuty z przeglądarki. Do testów używamy wyłącznie własnych, wygenerowanych utworów testowych (proste dźwięki i nuty), bez cudzej muzyki w repozytorium.

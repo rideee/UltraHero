@@ -1750,7 +1750,27 @@ body.game-paused .hud-hint {
   object-fit: contain;
 }
 
-/* Menu główne ma 8 pozycji: ramka trochę wyżej, żeby nie dotykała podpowiedzi. */
+/* Menu główne ma 8 pozycji: ramka trochę wyżej i ciaśniej, żeby podpowiedź i stopka miały odstęp
+   (autor 2026-12-09: stopka była za blisko ramki). */
 .mainmenu .menu-box {
-  top: 160px;
+  top: 154px;
+  padding-top: 4px;
+  padding-bottom: 5px;
+}
+.mainmenu .menu-box .menu-item {
+  line-height: 1.32;
+}
+
+/* Najlepsze wyniki (autor 2026-12-09): tytuł utworu czcionką menu, nick pikselową. */
+.hs-song {
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-weight: 400;
+}
+.hs-song small {
+  font-family: 'Exo 2', sans-serif;
+}
+.hs-nick {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 10px;
 }
