@@ -1,5 +1,6 @@
 import type { NavAction } from '../input/input';
 import { btn, t, type Key } from '../i18n';
+import logoUrl from '../../assets/ui/logo.webp';
 import type { ScoreRecord, ScoreTable } from '../game/highScores';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 
@@ -124,7 +125,7 @@ export class MainMenu extends ListMenu {
   waiting = true;
 
   protected frame(box: string): string {
-    const logo = '<div class="logo"><span class="logo-1">ULTRA</span><span class="logo-2">HERO</span></div>';
+    const logo = `<img class="logo" src="${logoUrl}" alt="Ultra Hero" draggable="false">`;
     const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
     return `${logo}${body}<div class="menu-footer">${esc(t('menu.footer'))}</div>`;
   }

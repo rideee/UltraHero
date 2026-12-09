@@ -26,6 +26,11 @@ Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez z
 |---|---|---|---|
 | Exo 2 (400, 700; łacina i łacina rozszerzona): menu, HUD | Natanael Gama | paczka npm `@fontsource/exo-2` (Google Fonts) | SIL Open Font License 1.1 |
 | VT323 (400): stopka, podpowiedzi | Peter Hull | paczka npm `@fontsource/vt323` (Google Fonts) | SIL Open Font License 1.1 |
-| Pixelify Sans (700, łacina): logo | Stefie Justprince | paczka npm `@fontsource/pixelify-sans` (Google Fonts) | SIL Open Font License 1.1 |
 
 Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich z sieci). Licencja OFL pozwala ją rozpowszechniać z grą, także w grze na GPL.
+
+## Grafika autora projektu (CC BY-SA 4.0, jak własne zasoby)
+
+| Plik | Opis |
+|---|---|
+| `assets/ui/logo.webp` | Logo ULTRA HERO (pixel art, przezroczyste tło), dostarczone przez autora 2026-12-09; przycięte do treści i zapisane jako WebP (jakość 92, pełna alfa). |

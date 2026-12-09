@@ -462,25 +462,18 @@ body {
 
 /* Menu główne i pauza */
 .logo {
+  /* Logo autora (pixel art, assets/ui/logo.webp), na środku nad menu. */
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 22px;
-  text-align: center;
-  /* Logo to element pixel art (później grafika). */
-  font-family: 'Pixelify Sans', ui-monospace, Consolas, monospace;
-  font-weight: 700;
-  line-height: 0.95;
-  font-size: 54px;
-  letter-spacing: 3px;
+  left: 50%;
+  top: 8px;
+  height: 146px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 8px rgba(122, 140, 255, 0.35));
+  animation: logo-glow 2.4s ease-in-out infinite alternate;
 }
-.logo span {
-  display: block;
-  background: linear-gradient(#7ef0ff 0%, #b7a2ff 45%, #ff6ad5 70%, #ffb347 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(2px 2px 0 #2a0a50) drop-shadow(0 0 6px rgba(255, 106, 213, 0.6));
+@keyframes logo-glow {
+  from { filter: drop-shadow(0 0 6px rgba(122, 140, 255, 0.25)); }
+  to { filter: drop-shadow(0 0 12px rgba(255, 106, 213, 0.45)); }
 }
 .menu-box {
   position: absolute;

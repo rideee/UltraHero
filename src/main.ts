@@ -1,11 +1,10 @@
-// Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów, Pixelify Sans do logo.
+// Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
 import '@fontsource/exo-2/latin-700.css';
 import '@fontsource/exo-2/latin-ext-700.css';
 import '@fontsource/vt323/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
-import '@fontsource/pixelify-sans/latin-700.css';
 import './style.css';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';

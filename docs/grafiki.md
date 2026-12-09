@@ -71,7 +71,7 @@ Kolory progów: zielony, czerwony, żółty, niebieski, pomarańczowy. Tryb dla 
 
 | Plik | Wymiary | Co to jest | Dziś |
 |---|---|---|---|
-| `ui/logo.png` | 320×110 | logo ULTRA HERO z makiety menu (gitary, błyskawice) | tekst z gradientem CSS |
+| `ui/logo.webp` | 1237×728 | logo ULTRA HERO (gitary, błyskawice) | **gotowe**: grafika autora (2026-12-09) |
 | `ui/frame.png` | 24×24 (9-slice, rogi 8×8) | ramka okien menu | ramka CSS |
 | `ui/panel.png` | 24×24 (9-slice) | panel szczegółów / wyników | ramka CSS |
 | `ui/row.png` | 24×22 (9-slice) | wiersz listy utworów: zwykły i zaznaczony (2 klatki) | gradient CSS |
