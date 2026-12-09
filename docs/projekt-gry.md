@@ -28,6 +28,10 @@ Status: **planowanie** (nic jeszcze nie budujemy). Punkty oznaczone **(P)** to p
 - **Charty**: formaty Clone Hero w dwóch postaciach:
   - **folder** (lub ZIP z folderem): `song.ini` + `notes.chart` lub `notes.mid` + audio + okładka;
   - **plik `.sng`**: pojedynczy kontener Clone Hero/YARG z tymi samymi danymi w środku (metadane zamiast `song.ini`, chart, audio, okładka; zawartość zamaskowana prostym XOR-em, bez szyfrowania). Rozpakowujemy go w przeglądarce.
+- **Utwory przykładowe w grze** (P, do zatwierdzenia): gra ma 1–2 wbudowane utwory na licencji CC0, żeby dało się zagrać od razu po uruchomieniu. Kandydaci (licencje sprawdzone na stronach 2026-12-09):
+  - **Megasong** (Emma_MA, OpenGameArt, CC0, mp3 ok. 3,5 min): metal w klimacie retro gier, pełnej długości. Chart robimy sami.
+  - **Rock Theme Song** (Umplix, OpenGameArt, CC0, wav ok. 45 s, z plikiem MIDI): krótki; z MIDI zrobimy dokładny chart. Nadaje się na samouczek i kalibrację.
+  - Własne charty do nich: CC BY-SA 4.0. Autorów i źródła wpisujemy w `ASSETS.md`, mimo że CC0 tego nie wymaga.
 - **Audio**: `.ogg`, `.opus`, `.mp3`, `.wav`, także jako osobne ścieżki (`song`, `guitar`, `bass`, `rhythm` itd.) miksowane w grze; ścieżka gitary gracza cichnie przy pudle.
 - **Biblioteka**: oba sposoby: wspólny folder na serwerze (wolumen kontenera) i prywatne paczki w przeglądarce (IndexedDB). W 0.1 tylko przeglądarka.
 - **Instrumenty**: gitara prowadząca oraz bas/rytmiczna (ten sam tor 5 progów, inna ścieżka charta). Bez perkusji i wokalu.
