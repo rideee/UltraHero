@@ -872,7 +872,8 @@ function frame(now: number): void {
   screenDim.classList.toggle('on', !!sc);
   screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);
   document.body.classList.toggle('hide-cursor', mode === 'play' && !sc && now - lastMouseMove > 1500);
-  hud.setUltraReady(mode === 'play' && judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE && !judge.ultraActive ? t('ultra.ready') : null);
+  // Napis tylko przy pełnym pasku (autor); włączyć Ultra można już od połowy (znacznik na pasku).
+  hud.setUltraReady(mode === 'play' && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive ? t('ultra.ready') : null);
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();

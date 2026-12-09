@@ -36,6 +36,7 @@ const FRET_SHEET = { cols: 3, rows: 5 };
 const FRET_SPRITE_W = 0.42 * (256 / 168);
 /** Jak długo widać efekt trafienia (s). */
 const HIT_FX_TIME = 0.28;
+const SHEAR = new THREE.Matrix4();
 
 /**
  * Zaokrąglone końce ogona: półkola o średnicy korpusu na obu końcach, z wygładzoną krawędzią.
@@ -230,6 +231,8 @@ export class Highway {
     this.camera.aspect = renderW / renderH;
     this.camera.fov = verticalFovFor(BASE_FOV, renderW, renderH);
     this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    this.updateLaneLean();
   }
 
   /** Ustawia tor dla czasu utworu `t` (sekundy). */
@@ -256,7 +259,6 @@ export class Highway {
     const notes = this.chart.notes;
     used = 0;
     let usedSprites = 0;
-    const cam = this.camera.position;
     const missedSpan = NEAR_Z / ups;
     for (let i = lowerBound(notes, t - missedSpan); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
@@ -272,9 +274,8 @@ export class Highway {
         const sp = this.noteSprites[usedSprites++];
         sp.visible = true;
         const small = n.kind === 'hopo' || n.kind === 'tap';
-        sp.position.set(laneX(n.lane), small ? 0.035 : 0.05, z);
-        sp.lookAt(sp.position.x, cam.y, cam.z);
-        sp.scale.setScalar(small ? 0.85 : 1);
+        const sz = small ? 0.85 : 1;
+        this.placeFloorSprite(sp, laneX(n.lane), small ? 0.035 : 0.05, z, sz);
         const sm = sp.material as THREE.MeshBasicMaterial;
         sm.map = this.noteTex[n.lane][0];
         const star = this.starSprites[usedSprites - 1];
@@ -284,9 +285,8 @@ export class Highway {
           // Lekka animacja (autor: pulsowanie całej nuty rozpraszało): bez zmiany rozmiaru,
           // gwiazdka i błyskawice tylko delikatnie się mienią.
           const pulse = 0.5 + 0.5 * Math.sin(t * 9 + i * 0.9);
-          star.position.copy(sp.position);
-          star.quaternion.copy(sp.quaternion);
-          star.scale.copy(sp.scale);
+          star.matrix.copy(sp.matrix);
+          star.matrixWorldNeedsUpdate = true;
           const stm = star.material as THREE.MeshBasicMaterial;
           stm.map = this.noteTex[n.lane][1];
           stm.opacity = fadeFor(z) * (0.7 + 0.3 * pulse);
@@ -529,6 +529,39 @@ export class Highway {
     return t;
   }
 
+  /**
+   * Perspektywa sprite'ów leżących na torze (wyliczona z kamery, zob. docs/projekt-gry.md):
+   * grafiki są narysowane pod kątem ~26,6° (pomiar obręczy krążka), kamera widzi linię krążków pod ~30°,
+   * ale dalej tor widać coraz bardziej z boku (7,7° na końcu toru) — płaska nuta powinna się spłaszczać.
+   * Do tego linie zewnętrznych torów są na ekranie pochylone (dx/dy ≈ −0,54 na 1 jednostkę x),
+   * a sprite zwrócony do kamery stoi pionowo. Stąd dla nut: spłaszczenie sin(kąt w z) / sin(kąt przy krążkach)
+   * i ścięcie poziome równoległe do linii toru.
+   */
+  private placeFloorSprite(m: THREE.Mesh, x: number, y: number, z: number, size: number): void {
+    const cam = this.camera.position;
+    m.position.set(x, y, z);
+    m.lookAt(x, cam.y, cam.z);
+    const at = (zz: number) => Math.sin(Math.atan2(cam.y - y, cam.z - zz));
+    const squash = Math.max(0.3, Math.min(1, at(z) / at(0)));
+    m.scale.set(size, size * squash, 1);
+    m.updateMatrix();
+    // Ścięcie: lokalne x przesuwa się z lokalnym y (płaszczyzna obrócona tylko wokół osi x, więc lokalne x = świat x).
+    const s = this.laneLean * x;
+    if (s !== 0) m.matrix.multiply(SHEAR.makeShear(0, 0, (s * m.scale.y) / m.scale.x, 0, 0, 0));
+    m.matrixWorldNeedsUpdate = true;
+  }
+
+  /** Nachylenie linii toru na ekranie (dx/dy) na jednostkę x, liczone z kamery w `setAspect`. */
+  private laneLean = 0;
+
+  private updateLaneLean(): void {
+    const a = new THREE.Vector3(1, 0, 0).project(this.camera);
+    const b = new THREE.Vector3(1, 0, -1).project(this.camera);
+    const dx = (b.x - a.x) * this.camera.aspect;
+    const dy = b.y - a.y;
+    this.laneLean = dy !== 0 ? dx / dy : 0;
+  }
+
   private buildNoteSprites(): void {
     const sheet = Highway.sheet(notesUrl);
     for (let lane = 0; lane < LANES; lane++) {
@@ -545,11 +578,13 @@ export class Highway {
     for (let i = 0; i < NOTE_POOL; i++) {
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }));
       m.visible = false;
+      m.matrixAutoUpdate = false;
       m.renderOrder = 2.5;
       this.scene.add(m);
       this.noteSprites.push(m);
       const star = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }));
       star.visible = false;
+      star.matrixAutoUpdate = false;
       star.renderOrder = 2.6;
       this.scene.add(star);
       this.starSprites.push(star);
