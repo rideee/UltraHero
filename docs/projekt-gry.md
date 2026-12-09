@@ -25,7 +25,10 @@ Status: **planowanie** (nic jeszcze nie budujemy). Punkty oznaczone **(P)** to p
 
 ### Treści
 - **Muzyka**: gra nie zawiera utworów. Gracz importuje własne paczki.
-- **Charty**: format Clone Hero (`song.ini` + `notes.chart` lub `notes.mid` + pliki audio, np. `.ogg`/`.opus`/`.mp3`).
+- **Charty**: formaty Clone Hero w dwóch postaciach:
+  - **folder** (lub ZIP z folderem): `song.ini` + `notes.chart` lub `notes.mid` + audio + okładka;
+  - **plik `.sng`**: pojedynczy kontener Clone Hero/YARG z tymi samymi danymi w środku (metadane zamiast `song.ini`, chart, audio, okładka; zawartość zamaskowana prostym XOR-em, bez szyfrowania). Rozpakowujemy go w przeglądarce.
+- **Audio**: `.ogg`, `.opus`, `.mp3`, `.wav`, także jako osobne ścieżki (`song`, `guitar`, `bass`, `rhythm` itd.) miksowane w grze; ścieżka gitary gracza cichnie przy pudle.
 - **Biblioteka**: oba sposoby: wspólny folder na serwerze (wolumen kontenera) i prywatne paczki w przeglądarce (IndexedDB). W 0.1 tylko przeglądarka.
 - **Instrumenty**: gitara prowadząca oraz bas/rytmiczna (ten sam tor 5 progów, inna ścieżka charta). Bez perkusji i wokalu.
 - **Mechaniki**: pełny zestaw z chartów: poziomy Easy/Medium/Hard/Expert, sustain, akordy, HOPO, tap, open note i tryb **Ultra** (odpowiednik star power, z wskaźnikiem jak na makiecie).
@@ -78,11 +81,11 @@ Każdy etap kończy się czymś, co autor uruchamia i sprawdza (`npm run dev` w 
    *Sprawdzasz:* nuty trafiają w linię dokładnie w rytm klików, także po pauzie i przy różnych prędkościach.
 3. **Wejście i trafienia.** Klawiatura i pad przez wspólną warstwę akcji (progi, strum, whammy, Ultra, nawigacja). Okna trafień Perfect/Good/OK/Miss. Kalibracja opóźnienia audio i wejścia.
    *Sprawdzasz:* grasz testowy utwór klawiaturą i padem, kalibracja ustawia się sensownie.
-4. **Parser Clone Hero.** `song.ini`, `notes.chart` i `notes.mid`: tempo, metrum, poziomy, gitara i bas, sekcje, frazy Ultra. Testy na własnych chartach testowych.
+4. **Parser Clone Hero.** Kontener `.sng`, `song.ini`, `notes.chart` i `notes.mid`: tempo, metrum, poziomy, gitara i bas, sekcje, frazy Ultra. Testy na własnych chartach testowych.
    *Sprawdzasz:* wrzucasz swoje paczki; nuty pokrywają się z tym, co znasz z Clone Hero.
 5. **Pełne mechaniki.** Sustain z whammy, akordy, HOPO, tap, open note, tryb Ultra (zbieranie i aktywacja), mnożnik, punktacja, gwiazdki, ranga.
    *Sprawdzasz:* grasz trudniejsze utwory; HOPO i tap działają jak oczekujesz, wynik się zgadza.
-6. **Import i biblioteka.** Wgrywanie paczek jako folder lub ZIP, zapis w IndexedDB, okładki, usuwanie, sprawdzanie formatów audio obsługiwanych przez przeglądarkę.
+6. **Import i biblioteka.** Wgrywanie paczek jako folder, ZIP lub pliki `.sng` (także wiele naraz), osobne ścieżki audio miksowane w grze, zapis w IndexedDB, okładki, usuwanie, sprawdzanie formatów audio obsługiwanych przez przeglądarkę.
    *Sprawdzasz:* importujesz kilkanaście paczek, odświeżasz stronę, wszystko jest na miejscu.
 7. **Ekrany z makiet.** Menu główne, wybór utworu (podgląd audio, najlepszy wynik, poziom i instrument), ustawienia (głośności, kalibracja, prędkość nut, klawisze, język, tło, tryb dla daltonistów), wyniki, pauza. Obsługa całości klawiaturą i padem. Teksty po angielsku i po polsku.
    *Sprawdzasz:* przechodzisz całą pętlę menu → wybór → gra → wyniki bez myszy.
