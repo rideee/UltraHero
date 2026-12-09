@@ -541,8 +541,20 @@ export class Highway {
     const cam = this.camera.position;
     m.position.set(x, y, z);
     m.lookAt(x, cam.y, cam.z);
-    const at = (zz: number) => Math.sin(Math.atan2(cam.y - y, cam.z - zz));
-    const squash = Math.max(0.3, Math.min(1, at(z) / at(0)));
+    // Nuta to bryła, nie płaski prostokąt (autor: samo sin spłaszczało za mocno). Z grafiki: góra ~50% wysokości
+    // (skraca się jak sin kąta), skos 45° ~30% (sin(kąt+45°)), pionowa ścianka ~20% (cos kąta).
+    // Każdą część liczymy względem kąta przy krążkach, więc tam nuta ma dokładnie wygląd z grafiki.
+    const look = (zz: number) => Math.atan2(cam.y - y, cam.z - zz);
+    const a = look(z);
+    const a0 = look(0);
+    const QUARTER = Math.PI / 4;
+    const squash = Math.max(
+      0.45,
+      Math.min(
+        1.05,
+        0.5 * (Math.sin(a) / Math.sin(a0)) + 0.3 * (Math.sin(a + QUARTER) / Math.sin(a0 + QUARTER)) + 0.2 * (Math.cos(a) / Math.cos(a0)),
+      ),
+    );
     m.scale.set(size, size * squash, 1);
     m.updateMatrix();
     // Ścięcie: lokalne x przesuwa się z lokalnym y (płaszczyzna obrócona tylko wokół osi x, więc lokalne x = świat x).
