@@ -14,6 +14,11 @@ export class AudioEngine implements AudioTimeSource {
     this.master.connect(this.ctx.destination);
   }
 
+  /** Wycisza lub przywraca cały dźwięk gry (płynnie, bez trzasku). */
+  setMuted(muted: boolean): void {
+    this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.015);
+  }
+
   get unlocked(): boolean {
     return this.ctx.state === 'running';
   }

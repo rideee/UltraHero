@@ -8,10 +8,14 @@ export interface Settings {
   calibrationMs: number;
   /** Mnożnik prędkości nut. */
   noteSpeed: number;
+  /** Tryb bez strumu: samo wciśnięcie progu jest uderzeniem. */
+  tapMode: boolean;
+  /** Wyciszony cały dźwięk gry. */
+  muted: boolean;
 }
 
 const KEY = 'ultrahero.settings';
-const DEFAULTS: Settings = { calibrationMs: 0, noteSpeed: 1.5 };
+const DEFAULTS: Settings = { calibrationMs: 0, noteSpeed: 1.5, tapMode: false, muted: false };
 
 export function loadSettings(): Settings {
   try {

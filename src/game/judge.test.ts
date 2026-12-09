@@ -7,8 +7,8 @@ describe('gradeFor', () => {
   it('przypisuje oceny według okien', () => {
     expect(gradeFor(0)).toBe('perfect');
     expect(gradeFor(-0.03)).toBe('perfect');
-    expect(gradeFor(0.05)).toBe('good');
-    expect(gradeFor(-0.1)).toBe('ok');
+    expect(gradeFor(0.06)).toBe('good');
+    expect(gradeFor(-0.13)).toBe('ok');
     expect(gradeFor(0.2)).toBeNull();
   });
 });
@@ -53,7 +53,7 @@ describe('Judge', () => {
   it('trafienia w oknie, combo i ocena akordu', () => {
     const j = new Judge(notes);
     expect(j.strum(1.02, G)).toMatchObject([{ kind: 'hit', grade: 'perfect' }]);
-    expect(j.strum(2.06, R | B)).toMatchObject([{ kind: 'hit', grade: 'good' }]);
+    expect(j.strum(2.07, R | B)).toMatchObject([{ kind: 'hit', grade: 'good' }]);
     expect(j.stats.combo).toBe(2);
     expect(Array.from(j.noteState)).toEqual([NoteState.Hit, NoteState.Hit, NoteState.Hit, NoteState.Pending]);
   });
@@ -66,25 +66,52 @@ describe('Judge', () => {
     expect(j.stats.overstrum).toBe(1);
   });
 
-  it('złe progi to overstrum, a nuta czeka dalej do końca okna', () => {
+  it('złe progi bez poprawki to overstrum po czasie tolerancji, a nuta czeka dalej', () => {
     const j = new Judge(notes);
-    expect(j.strum(0.98, R)).toMatchObject([{ kind: 'overstrum' }]);
-    expect(j.strum(1.01, G)).toMatchObject([{ kind: 'hit' }]);
+    expect(j.strum(0.95, R)).toEqual([]);
+    expect(j.advance(0.95 + 0.07)).toMatchObject([{ kind: 'overstrum' }]);
+    expect(j.strum(1.03, G)).toMatchObject([{ kind: 'hit' }]);
+  });
+
+  it('próg dociśnięty tuż po strumie zalicza trafienie z czasem strumu', () => {
+    const j = new Judge(notes);
+    expect(j.strum(1.0, 0)).toEqual([]);
+    expect(j.fretChange(1.03, G)).toMatchObject([{ kind: 'hit', grade: 'perfect', offset: 0 }]);
+    expect(j.stats.overstrum).toBe(0);
+  });
+
+  it('nowy strum przy czekającym kończy poprzedni jako overstrum', () => {
+    const j = new Judge(notes);
+    j.strum(0.95, 0);
+    expect(j.strum(1.0, G).map((e) => e.kind)).toEqual(['overstrum', 'hit']);
   });
 
   it('nuta, której okno minęło, jest chybiona', () => {
     const j = new Judge(notes);
-    expect(j.advance(1.1)).toEqual([]);
-    expect(j.advance(1.12)).toMatchObject([{ kind: 'miss' }]);
+    expect(j.advance(1.14)).toEqual([]);
+    expect(j.advance(1.15)).toMatchObject([{ kind: 'miss' }]);
     expect(j.stats.miss).toBe(1);
+  });
+
+  it('tryb bez strumu: próg w czasie nuty to trafienie, akord po dociśnięciu ostatniego progu', () => {
+    const j = new Judge(notes);
+    expect(j.tap(1.01, 0, G)).toMatchObject([{ kind: 'hit' }]);
+    expect(j.tap(1.98, 1, R)).toEqual([]);
+    expect(j.tap(2.0, 3, R | B)).toMatchObject([{ kind: 'hit' }]);
+    expect(j.stats.overstrum).toBe(0);
+  });
+
+  it('tryb bez strumu: wciśnięcie bez nuty w zasięgu to pudło', () => {
+    const j = new Judge(notes);
+    expect(j.tap(0.5, 2, Y)).toMatchObject([{ kind: 'overstrum' }]);
   });
 
   it('trafienie późniejszej nuty w oknie oznacza wcześniejsze jako chybione', () => {
     const j = new Judge([
       { time: 1, lane: 0 },
-      { time: 1.08, lane: 1 },
+      { time: 1.12, lane: 1 },
     ]);
-    const ev = j.strum(1.08, R);
+    const ev = j.strum(1.12, R);
     expect(ev.map((e) => e.kind)).toEqual(['miss', 'hit']);
   });
 

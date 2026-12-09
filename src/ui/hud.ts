@@ -17,6 +17,8 @@ export class Hud {
   private combo: HTMLDivElement;
   private counters: HTMLDivElement;
   private banner: HTMLDivElement;
+  private status: HTMLDivElement;
+  private hint: HTMLDivElement;
 
   constructor(parent: HTMLElement) {
     const root = document.createElement('div');
@@ -25,12 +27,16 @@ export class Hud {
       <div class="hud-judgement"></div>
       <div class="hud-combo"></div>
       <div class="hud-counters"></div>
-      <div class="hud-banner"></div>`;
+      <div class="hud-banner"></div>
+      <div class="hud-status"></div>
+      <div class="hud-hint"></div>`;
     parent.appendChild(root);
     this.judgement = root.querySelector('.hud-judgement')!;
     this.combo = root.querySelector('.hud-combo')!;
     this.counters = root.querySelector('.hud-counters')!;
     this.banner = root.querySelector('.hud-banner')!;
+    this.status = root.querySelector('.hud-status')!;
+    this.hint = root.querySelector('.hud-hint')!;
   }
 
   showGrade(grade: Grade | 'overstrum', offsetMs?: number): void {
@@ -49,6 +55,17 @@ export class Hud {
     this.counters.innerHTML =
       `<span class="c-perfect">P ${s.perfect}</span> <span class="c-good">G ${s.good}</span> ` +
       `<span class="c-ok">O ${s.ok}</span> <span class="c-miss">M ${s.miss}</span> <span class="c-over">X ${s.overstrum}</span>`;
+  }
+
+  /** Mały stan w rogu (np. wyciszenie, tryb bez strumu). */
+  setStatus(items: string[]): void {
+    this.status.innerHTML = items.map((i) => `<span>${i}</span>`).join('');
+  }
+
+  /** Podpowiedź u dołu ekranu; pusty tekst chowa. */
+  setHint(html: string): void {
+    this.hint.innerHTML = html;
+    this.hint.style.display = html ? '' : 'none';
   }
 
   /** Duży napis na środku (pauza, kalibracja); pusty tekst chowa. */

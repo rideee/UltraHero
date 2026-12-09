@@ -10,7 +10,13 @@ import type { ChartNote } from './chart';
 export type Grade = 'perfect' | 'good' | 'ok' | 'miss';
 
 /** Połowy okien czasowych (s): uderzenie w ±perfect to Perfect itd. */
-export const WINDOWS = { perfect: 0.035, good: 0.07, ok: 0.11 } as const;
+export const WINDOWS = { perfect: 0.045, good: 0.09, ok: 0.14 } as const;
+
+/**
+ * Ile po strumie można jeszcze docisnąć progi (s). Na klawiaturze strum i próg rzadko padają
+ * w tej samej milisekundzie; bez tej tolerancji próg wciśnięty 10 ms za późno dawał overstrum.
+ */
+export const STRUM_LENIENCY = 0.06;
 
 export const NoteState = { Pending: 0, Hit: 1, Missed: 2 } as const;
 export type NoteState = (typeof NoteState)[keyof typeof NoteState];
@@ -85,6 +91,8 @@ export class Judge {
   stats: JudgeStats = Judge.emptyStats();
   /** Indeks pierwszej grupy, która może być jeszcze nieoceniona. */
   private next = 0;
+  /** Strum czekający na dociśnięcie progów (czas strumu) albo null. */
+  private pendingStrum: number | null = null;
 
   constructor(notes: ChartNote[]) {
     this.groups = buildGroups(notes);
@@ -100,34 +108,51 @@ export class Judge {
     this.noteState.fill(NoteState.Pending);
     this.stats = Judge.emptyStats();
     this.next = 0;
+    this.pendingStrum = null;
   }
 
   /** Strum w chwili `t` z wciśniętymi progami `held`. */
   strum(t: number, held: number): JudgeEvent[] {
     const events = this.advance(t);
-    for (let i = this.next; i < this.groups.length; i++) {
-      const g = this.groups[i];
-      if (g.time - t > WINDOWS.ok) break;
-      if (g.state !== NoteState.Pending) continue;
-      const grade = gradeFor(t - g.time);
-      if (!grade || !fretsMatch(g.mask, held)) continue;
-      // Trafienie późniejszej grupy oznacza, że wcześniejsze nieoceniane zostały pominięte.
-      for (let j = this.next; j < i; j++) {
-        if (this.groups[j].state === NoteState.Pending) events.push(this.miss(this.groups[j]));
-      }
-      events.push(this.hit(g, grade, t - g.time));
-      this.skipJudged();
+    if (this.pendingStrum !== null) events.push(this.overstrum(this.pendingStrum));
+    if (this.tryHit(t, (g) => fretsMatch(g.mask, held), events)) return events;
+    if (this.firstPendingInWindow(t) >= 0) {
+      // Jest nuta w zasięgu: dajemy chwilę na dociśnięcie progów.
+      this.pendingStrum = t;
       return events;
     }
-    this.stats.overstrum++;
-    this.breakCombo();
-    events.push({ kind: 'overstrum', time: t });
+    events.push(this.overstrum(t));
+    return events;
+  }
+
+  /** Zmiana wciśniętych progów w chwili `t` (tryb ze strumem): może dokończyć czekający strum. */
+  fretChange(t: number, held: number): JudgeEvent[] {
+    const events = this.advance(t);
+    const strumTime = this.pendingStrum;
+    if (strumTime === null) return events;
+    if (this.tryHit(strumTime, (g) => fretsMatch(g.mask, held), events)) this.pendingStrum = null;
+    return events;
+  }
+
+  /**
+   * Tryb bez strumu: wciśnięcie progu `lane` w chwili `t` jest uderzeniem.
+   * Akord zalicza się, gdy dociśnięty zostanie ostatni jego próg. Wciśnięcie bez żadnej nuty
+   * w zasięgu to pudło; wciśnięcie innego progu, gdy nuta jest w zasięgu, nic nie psuje (kotwiczenie).
+   */
+  tap(t: number, lane: number, held: number): JudgeEvent[] {
+    const events = this.advance(t);
+    const bit = 1 << lane;
+    if (this.tryHit(t, (g) => (g.mask & bit) !== 0 && fretsMatch(g.mask, held), events)) return events;
+    if (this.firstPendingInWindow(t) < 0) events.push(this.overstrum(t));
     return events;
   }
 
   /** Oznacza jako chybione grupy, których okno już minęło. Wołane co klatkę. */
   advance(t: number): JudgeEvent[] {
     const events: JudgeEvent[] = [];
+    if (this.pendingStrum !== null && t - this.pendingStrum > STRUM_LENIENCY) {
+      events.push(this.overstrum(this.pendingStrum));
+    }
     while (this.next < this.groups.length) {
       const g = this.groups[this.next];
       if (g.state === NoteState.Pending) {
@@ -148,6 +173,40 @@ export class Judge {
       this.next++;
     }
     return events;
+  }
+
+  /** Trafia pierwszą nieocenioną grupę w oknie spełniającą `matches`; wcześniejsze stają się pudłami. */
+  private tryHit(t: number, matches: (g: NoteGroup) => boolean, events: JudgeEvent[]): boolean {
+    for (let i = this.next; i < this.groups.length; i++) {
+      const g = this.groups[i];
+      if (g.time - t > WINDOWS.ok) break;
+      if (g.state !== NoteState.Pending) continue;
+      const grade = gradeFor(t - g.time);
+      if (!grade || !matches(g)) continue;
+      for (let j = this.next; j < i; j++) {
+        if (this.groups[j].state === NoteState.Pending) events.push(this.miss(this.groups[j]));
+      }
+      events.push(this.hit(g, grade, t - g.time));
+      this.skipJudged();
+      return true;
+    }
+    return false;
+  }
+
+  private firstPendingInWindow(t: number): number {
+    for (let i = this.next; i < this.groups.length; i++) {
+      const g = this.groups[i];
+      if (g.time - t > WINDOWS.ok) break;
+      if (g.state === NoteState.Pending && gradeFor(t - g.time)) return i;
+    }
+    return -1;
+  }
+
+  private overstrum(t: number): JudgeEvent {
+    this.pendingStrum = null;
+    this.stats.overstrum++;
+    this.breakCombo();
+    return { kind: 'overstrum', time: t };
   }
 
   private hit(g: NoteGroup, grade: Exclude<Grade, 'miss'>, offset: number): JudgeEvent {

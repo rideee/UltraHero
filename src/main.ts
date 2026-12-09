@@ -9,9 +9,8 @@ import { Hud } from './ui/hud';
 import { showStartPrompt } from './ui/startPrompt';
 import { AudioEngine } from './audio/audioEngine';
 import { SongPlayer } from './audio/songPlayer';
-import { Sfx } from './audio/sfx';
 import { createMetronomeBuffer, metronomeChart, METRONOME_BPM } from './audio/metronome';
-import { InputManager, type InputEvent } from './input/input';
+import { FRET_ACTIONS, InputManager, type InputEvent } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
@@ -29,7 +28,6 @@ const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
 const audio = new AudioEngine();
-const sfx = new Sfx(audio.ctx, audio.master);
 const player = new SongPlayer(audio, createMetronomeBuffer(audio.ctx));
 const input = new InputManager();
 
@@ -43,6 +41,9 @@ let mode: Mode = 'start';
 let autoplay = false;
 let calibrationTaps: number[] = [];
 let calibrationResult: number | null = null;
+/** Do podpowiedzi: ile pudeł z rzędu bez żadnego uderzenia gracza. */
+let silentMisses = 0;
+let playerInputSeen = false;
 
 const params = new URLSearchParams(location.search);
 let debugOn = params.has('debug') ? params.get('debug') !== '0' : import.meta.env.DEV;
@@ -73,8 +74,26 @@ function changeSpeed(step: number): void {
   setSpeed(NOTE_SPEEDS[Math.min(NOTE_SPEEDS.length - 1, Math.max(0, i + step))]);
 }
 
+function applyAudioAndStatus(): void {
+  audio.setMuted(settings.muted);
+  hud.setStatus([
+    settings.muted ? 'DŹWIĘK WYŁ. (M)' : '',
+    settings.tapMode ? 'TRYB BEZ STRUMU (T)' : '',
+  ].filter(Boolean));
+}
+
+function toggleSetting(key: 'muted' | 'tapMode'): void {
+  settings[key] = !settings[key];
+  saveSettings(settings);
+  applyAudioAndStatus();
+  if (key === 'tapMode') hud.setHint('');
+}
+
 function restartSong(): void {
   judge.reset();
+  silentMisses = 0;
+  playerInputSeen = false;
+  hud.setHint('');
   highway.setChart(chart, judge.noteState);
   player.restart();
   hud.setStats(judge.stats);
@@ -87,7 +106,14 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
       hud.showGrade(e.grade, Math.round(e.offset * 1000));
     } else {
       hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
-      sfx.miss();
+      if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
+        hud.setHint(
+          settings.tapMode
+            ? 'Wciśnij próg (A S D F G), gdy nuta dojedzie do krążka.'
+            : 'Trzymaj próg (A S D F G) i uderz strum (↑ ↓ / Enter), gdy nuta dojedzie do krążka. ' +
+                'Wolisz same progi? Naciśnij T.',
+        );
+      }
     }
   }
   if (events.length) hud.setStats(judge.stats);
@@ -144,6 +170,12 @@ function leaveCalibration(save: boolean): void {
 
 // --- Wejście -------------------------------------------------------------
 
+function noteInput(): void {
+  if (playerInputSeen) return;
+  playerInputSeen = true;
+  hud.setHint('');
+}
+
 /** Czas utworu (bez kalibracji) w chwili zdarzenia wejścia. */
 function songTimeOf(e: InputEvent): number {
   return player.clock.rawAgo((performance.now() - e.time) / 1000);
@@ -151,13 +183,25 @@ function songTimeOf(e: InputEvent): number {
 
 function onAction(e: InputEvent): void {
   const strum = e.pressed && (e.action === 'strumUp' || e.action === 'strumDown');
+  const fret = FRET_ACTIONS.indexOf(e.action);
   switch (mode) {
-    case 'play':
+    case 'play': {
       if (e.pressed && e.action === 'pause') return enterPause();
-      if (strum && !autoplay) {
-        handleJudgeEvents(judge.strum(songTimeOf(e) - settings.calibrationMs / 1000, e.held));
+      if (autoplay) return;
+      const t = songTimeOf(e) - settings.calibrationMs / 1000;
+      if (settings.tapMode) {
+        if (fret >= 0 && e.pressed) {
+          noteInput();
+          handleJudgeEvents(judge.tap(t, fret, e.held));
+        }
+      } else if (strum) {
+        noteInput();
+        handleJudgeEvents(judge.strum(t, e.held));
+      } else if (fret >= 0) {
+        handleJudgeEvents(judge.fretChange(t, e.held));
       }
       return;
+    }
     case 'paused':
       if (e.pressed && (e.action === 'pause' || e.action === 'confirm')) enterPlay();
       return;
@@ -206,6 +250,12 @@ window.addEventListener('keydown', (e) => {
     case 'KeyP':
       autoplay = !autoplay;
       break;
+    case 'KeyM':
+      toggleSetting('muted');
+      break;
+    case 'KeyT':
+      toggleSetting('tapMode');
+      break;
     case 'Equal':
     case 'NumpadAdd':
       changeSpeed(1);
@@ -222,8 +272,8 @@ debug.extra = () => [
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
-  'Progi A S D F G · strum ↑ ↓ Enter · Esc pauza',
-  'R od nowa · C kalibracja · P autoplay · +/- prędkość',
+  `Progi A S D F G · ${settings.tapMode ? 'tryb bez strumu' : 'strum ↑ ↓ Enter'} · Esc pauza`,
+  'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T tryb bez strumu',
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.
@@ -240,6 +290,8 @@ applyViewport();
 applyDebug();
 hud.setStats(judge.stats);
 hud.setBanner('');
+hud.setHint('');
+applyAudioAndStatus();
 
 const start = performance.now();
 let last = start;

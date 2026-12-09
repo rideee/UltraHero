@@ -30,12 +30,11 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/audio/songPlayer.ts`: odtwarzanie z rozbiegiem 2 s, pauza, restart.
 - `src/audio/metronome.ts`: utwór testowy (klik 120 BPM) i pasujący chart. Testy obok.
 - `src/game/chart.ts`: model nut w sekundach (`ChartNote`, `BeatLine`), `lowerBound`.
-- `src/game/judge.ts`: oceny trafień (okna Perfect ±35 / Good ±70 / OK ±110 ms), grupy-akordy, kotwiczenie, overstrum, combo, autoplay. Testy obok.
+- `src/game/judge.ts`: oceny trafień (okna Perfect ±45 / Good ±90 / OK ±140 ms), grupy-akordy, kotwiczenie, tolerancja strumu 60 ms (próg dociśnięty po strumie), tryb bez strumu (`tap`), overstrum, combo, autoplay. Testy obok.
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
 - `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
-- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut).
-- `src/audio/sfx.ts`: zastępczy dźwięk pudła.
-- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, baner pauzy/kalibracji).
+- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, tryb bez strumu, wyciszenie).
+- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji).
 - `src/main.ts`: składanie wszystkiego i pętla klatek.
 
 ## Zasady, których pilnujemy
@@ -55,8 +54,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Skróty testowe R, C, P, +/- są tymczasowe; docelowo w menu i ustawieniach (etap 7).
+- Skróty testowe R, C, P, M, T, +/- są tymczasowe; docelowo w menu i ustawieniach (etap 7).
 - Mapowanie pada stałe (A B Y X LB, krzyżak = strum); zmiana przycisków i gitary USB w ustawieniach później.
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
-- Brak dźwięku trafienia/wyciszania gitary (przy prawdziwych utworach z osobnymi ścieżkami, etap 6).
+- Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
 - Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).

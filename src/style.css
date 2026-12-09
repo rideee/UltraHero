@@ -155,3 +155,33 @@ body {
 .banner-small {
   opacity: 0.7;
 }
+
+.hud-status {
+  position: absolute;
+  right: 6px;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 7px;
+  color: #ffb84a;
+}
+.hud-status span {
+  padding: 1px 4px;
+  background: rgba(10, 6, 24, 0.7);
+}
+
+.hud-hint {
+  position: absolute;
+  left: 110px;
+  right: 110px;
+  bottom: 8px;
+  padding: 4px 6px;
+  text-align: center;
+  font-size: 8px;
+  line-height: 1.4;
+  color: #fff;
+  background: rgba(60, 20, 110, 0.9);
+  border: 1px solid #ffe36a;
+}
