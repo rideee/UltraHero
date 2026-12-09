@@ -34,6 +34,10 @@ const pixels = new PixelRenderer(canvas);
 const stage = new Stage();
 const highway = new Highway();
 const overlay = new SafeAreaOverlay();
+// Przyciemnienie pauzy na cały ekran (także pasy poza 16:9), pod warstwą interfejsu.
+const pauseDim = document.createElement('div');
+pauseDim.className = 'pause-dim';
+app.appendChild(pauseDim);
 const ui = new UiLayer(app);
 const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
@@ -145,6 +149,13 @@ function setMasterVolume(v: number): void {
   applyAudioAndStatus();
 }
 hud.onVolume = setMasterVolume;
+
+/** Napis „Ultra gotowe” z przyciskiem z bieżącego urządzenia. */
+function ultraKeyText(): string {
+  const pad = currentDevice() === 'gamepad';
+  const keys = pad ? settings.bindings.gamepad.ultra.map(padLabel) : settings.bindings.keyboard.ultra.map(keyLabel);
+  return t('ultra.ready', { key: keys[0] ?? '?' });
+}
 
 /** Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik trafień w solówce. */
 let sectionIdx = -1;
@@ -826,6 +837,8 @@ function frame(now: number): void {
   const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
   hud.setVisible(inGame);
   hud.showVolume(mode === 'paused' && top() === pauseMenu);
+  pauseDim.classList.toggle('on', mode === 'paused');
+  hud.setUltraReady(mode === 'play' && judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE && !judge.ultraActive ? ultraKeyText() : null);
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();

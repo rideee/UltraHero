@@ -33,6 +33,7 @@ export class Hud {
       <div class="hud-hint"></div>
       <div class="hud-countdown"></div>
       <div class="hud-section"></div>
+      <div class="hud-ultra-ready"></div>
       <div class="hud-solo"></div>
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div></div>
       <div class="hud-stars"></div>
@@ -139,6 +140,16 @@ export class Hud {
     el.classList.remove('show');
     void el.offsetWidth;
     el.classList.add('show');
+  }
+
+  private lastUltraReady: string | null = '';
+  /** „Ultra gotowe” u góry ekranu; `null` chowa. */
+  setUltraReady(text: string | null): void {
+    if (text === this.lastUltraReady) return;
+    this.lastUltraReady = text;
+    const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-ultra-ready')!;
+    el.textContent = text ?? '';
+    el.style.display = text ? '' : 'none';
   }
 
   private lastSolo = '';

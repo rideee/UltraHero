@@ -197,6 +197,27 @@ body {
   color: #ffe36a;
 }
 
+.hud-ultra-ready {
+  position: absolute;
+  left: 50%;
+  top: 98px;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #bff4ff;
+  background: rgba(10, 30, 60, 0.85);
+  border: 2px solid #4fd8ff;
+  box-shadow: 0 0 8px rgba(79, 216, 255, 0.7);
+  text-shadow: 0 0 4px #4fd8ff;
+  white-space: nowrap;
+  animation: ultra-ready 0.9s ease-in-out infinite alternate;
+}
+@keyframes ultra-ready {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
 .hud-section {
   position: absolute;
   left: 0;
@@ -378,7 +399,7 @@ body {
   user-select: none;
 }
 .screen.pausemenu {
-  background: rgba(6, 3, 16, 0.6);
+  background: none;
 }
 .screen button {
   font: inherit;
@@ -468,6 +489,30 @@ body {
 }
 .pausemenu .menu-box {
   top: 110px;
+  text-align: center;
+}
+.pausemenu .menu-item {
+  padding-left: 0;
+}
+.pausemenu .menu-item.sel::before {
+  position: static;
+  margin-right: 4px;
+}
+/* Niewidoczna strzałka z prawej, żeby zaznaczony napis został na środku. */
+.pausemenu .menu-item.sel::after {
+  content: '▶';
+  visibility: hidden;
+  margin-left: 4px;
+}
+.pause-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 3, 16, 0.6);
+  pointer-events: none;
+  display: none;
+}
+.pause-dim.on {
+  display: block;
 }
 .menu-title {
   font-size: 13px;
