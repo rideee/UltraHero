@@ -24,7 +24,7 @@ body {
     z-index: 10;
     padding: 12px;
     text-align: center;
-    font: 700 16px/1.4 'Pixelify Sans', ui-monospace, Consolas, monospace;
+    font: 700 16px/1.4 'Exo 2', system-ui, sans-serif;
     color: #ffe36a;
     background: rgba(10, 6, 24, 0.92);
     border: 2px solid #7a8cff;
@@ -69,7 +69,7 @@ body {
 .hud {
   position: absolute;
   inset: 0;
-  font-family: 'Pixelify Sans', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   pointer-events: none;
 }
 
@@ -393,7 +393,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: auto;
-  font-family: 'Pixelify Sans', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   color: #eae6ff;
   background: radial-gradient(ellipse at 50% 40%, rgba(30, 14, 60, 0.55), rgba(6, 3, 16, 0.88));
   user-select: none;
@@ -444,15 +444,19 @@ body {
   right: 0;
   bottom: 6px;
   text-align: center;
-  font-size: 7px;
+  /* Drobne napisy: pikselowa VT323 (wygląda na mniejszą, stąd większy rozmiar). */
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
   color: #bdb6e6;
 }
 .screen-hint button {
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-size: 7px;
   background: rgba(20, 14, 46, 0.9);
 }
 .screen-hint-inline {
-  font-size: 6px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 9px;
   color: #8f88b8;
 }
 
@@ -463,6 +467,8 @@ body {
   right: 0;
   top: 22px;
   text-align: center;
+  /* Logo to element pixel art (później grafika). */
+  font-family: 'Pixelify Sans', ui-monospace, Consolas, monospace;
   font-weight: 700;
   line-height: 0.95;
   font-size: 54px;
@@ -561,7 +567,8 @@ body {
   right: 0;
   bottom: 6px;
   text-align: center;
-  font-size: 7px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
   color: #bdb6e6;
 }
 

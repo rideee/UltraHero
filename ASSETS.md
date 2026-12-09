@@ -24,6 +24,8 @@ Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez z
 
 | Czcionka | Autor | Źródło | Licencja |
 |---|---|---|---|
-| Pixelify Sans (400, 700; łacina i łacina rozszerzona) | Stefie Justprince | paczka npm `@fontsource/pixelify-sans` (Google Fonts) | SIL Open Font License 1.1 |
+| Exo 2 (400, 700; łacina i łacina rozszerzona): menu, HUD | Natanael Gama | paczka npm `@fontsource/exo-2` (Google Fonts) | SIL Open Font License 1.1 |
+| VT323 (400): stopka, podpowiedzi | Peter Hull | paczka npm `@fontsource/vt323` (Google Fonts) | SIL Open Font License 1.1 |
+| Pixelify Sans (700, łacina): logo | Stefie Justprince | paczka npm `@fontsource/pixelify-sans` (Google Fonts) | SIL Open Font License 1.1 |
 
-Czcionka jest wkładana do builda przez Vite z `node_modules` (nie ładujemy jej z sieci). Licencja OFL pozwala ją rozpowszechniać z grą, także w grze na GPL.
+Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich z sieci). Licencja OFL pozwala ją rozpowszechniać z grą, także w grze na GPL.
