@@ -3,6 +3,7 @@ import { BACKGROUNDS, defaultSettings, type Settings } from '../settings';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { defaultBindings, GAME_ACTIONS, keyLabel, padLabel, rebind, type GameAction, type InputManager } from '../input/input';
 import { esc, Screen, type Nav } from './screens';
+import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
 
 /** Ustawienia gry (makieta `ustawienia`): ↑ ↓ wybór, ← → zmiana, Enter otwiera, Del przywraca domyślne. */
 
@@ -120,6 +121,17 @@ export class SettingsScreen extends Screen {
         adjust: (st) => (s.language = cycle(LANGUAGES, s.language, st)),
         reset: () => (s.language = d.language),
       },
+      ...(fullscreenSupported()
+        ? [
+            {
+              label: 'set.fullscreen' as TKey,
+              desc: 'set.desc.fullscreen' as TKey,
+              value: () => `[ ${esc(t(isFullscreen() ? 'set.on' : 'set.off'))} ]`,
+              adjust: () => void setFullscreen(!isFullscreen()),
+              reset: () => void setFullscreen(false),
+            },
+          ]
+        : []),
       {
         label: 'set.background',
         desc: 'set.desc.background',
@@ -151,6 +163,7 @@ export class SettingsScreen extends Screen {
       }
       if ((e.target as HTMLElement).closest('[data-act="back"]')) this.nav('back');
     });
+    onFullscreenChange(() => this.el.isConnected && this.render());
   }
 
   private change(r: Row, step: number): void {

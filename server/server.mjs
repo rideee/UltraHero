@@ -113,9 +113,10 @@ async function sendFile(req, res, file, cache) {
  * @param {number} [opts.port]  0 = dowolny wolny
  * @param {string} [opts.host]
  * @param {string} [opts.version]
+ * @param {string} [opts.songsName]  nazwa folderu pokazywana w grze (domyślnie nazwa katalogu)
  */
 export function startServer(opts) {
-  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0' } = opts;
+  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName } = opts;
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? '/', 'http://x');
@@ -124,7 +125,7 @@ export function startServer(opts) {
 
       if (path === '/api/info') {
         const dir = songsDir();
-        return sendJson(res, 200, { app: 'ultrahero', version, mode, folder: dir ? basename(resolve(dir)) || dir : null });
+        return sendJson(res, 200, { app: 'ultrahero', version, mode, folder: dir ? songsName || basename(resolve(dir)) || dir : null });
       }
       if (path === '/api/songs') {
         const dir = songsDir();

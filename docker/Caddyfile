@@ -2,6 +2,8 @@
 	# Certyfikaty z własnego, lokalnego CA (adres w sieci domowej nie dostanie certyfikatu publicznego).
 	local_certs
 	skip_install_trust
+	# Przeglądarki nie wysyłają SNI dla adresów IP: bez tego Caddy nie wie, który certyfikat podać.
+	default_sni {$ULTRAHERO_HOST}
 }
 
 https://{$ULTRAHERO_HOST}, https://localhost {

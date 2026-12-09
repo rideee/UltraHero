@@ -43,3 +43,5 @@ główny `docker/caddy/data/caddy/pki/authorities/local/root.crt` (albo za pierw
 Bez HTTPS gra jest też pod `http://ULTRAHERO_HOST:8080`.
 
 Sam serwer bez Dockera: `npm run build`, potem `SONGS_DIR=/ścieżka/do/utworów npm run server`.
+
+Wdrożenie na serwer domowy (przez SSH, host SSH): `bash tools/deploy-zima.sh`. Utwory z `/srv/muzyka`.

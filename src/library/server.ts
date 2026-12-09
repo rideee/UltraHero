@@ -15,10 +15,12 @@ export interface ServerInfo {
   folder: string | null;
 }
 
-/** Most do aplikacji Electron (`electron/preload.cjs`): okno wyboru folderu na dysku. */
+/** Most do aplikacji Electron (`electron/preload.cjs`): okno wyboru folderu na dysku, pełny ekran okna. */
 export interface DesktopBridge {
   pickFolder(): Promise<string | null>;
   clearFolder(): Promise<void>;
+  getFullscreen(): boolean;
+  setFullscreen(on: boolean): Promise<void>;
 }
 
 export function desktopBridge(): DesktopBridge | null {

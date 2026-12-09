@@ -101,6 +101,7 @@ const pl = {
   'set.controls.value': 'ZMIEŃ KLAWISZE I PRZYCISKI',
   'set.language': 'JĘZYK',
   'set.background': 'TŁO',
+  'set.fullscreen': 'PEŁNY EKRAN',
   'set.bg.stage': 'SCENA',
   'set.bg.static': 'STATYCZNE',
   'set.bg.dark': 'CIEMNE',
@@ -117,6 +118,7 @@ const pl = {
   'set.desc.mode': 'Same przyciski: wciśnięcie progu to uderzenie (klawiatura, pad). Ze strumem: trzymasz próg i uderzasz strum (gitara).',
   'set.desc.controls': 'Zmiana klawiszy i przycisków pada dla progów, strumu, Ultra, whammy i pauzy.',
   'set.desc.language': 'Język interfejsu.',
+  'set.desc.fullscreen': 'Gra na całym ekranie. Działa też klawisz F11. W przeglądarce wyjście z pełnego ekranu: przytrzymaj Esc.',
   'set.desc.background': 'Scena: animowana. Statyczne: scena bez ruchu. Ciemne: samo tło, bez sceny.',
   'set.desc.colorblind': 'Kolory progów łatwiejsze do odróżnienia przy zaburzeniach widzenia barw.',
 
@@ -304,6 +306,7 @@ const en: Partial<Record<Key, string>> = {
   'set.controls.value': 'REMAP KEYS AND BUTTONS',
   'set.language': 'LANGUAGE',
   'set.background': 'BACKGROUND',
+  'set.fullscreen': 'FULL SCREEN',
   'set.bg.stage': 'STAGE',
   'set.bg.static': 'STATIC',
   'set.bg.dark': 'DARK',
@@ -320,6 +323,7 @@ const en: Partial<Record<Key, string>> = {
   'set.desc.mode': 'Buttons only: pressing a fret is the strike (keyboard, pad). With strum: hold the fret and strum (guitar).',
   'set.desc.controls': 'Remap keyboard keys and pad buttons for frets, strum, Ultra, whammy and pause.',
   'set.desc.language': 'Interface language.',
+  'set.desc.fullscreen': 'Play on the whole screen. F11 works too. In the browser, hold Esc to leave full screen.',
   'set.desc.background': 'Stage: animated. Static: still stage. Dark: plain background, no stage.',
   'set.desc.colorblind': 'Fret colours that are easier to tell apart with colour vision deficiency.',
 

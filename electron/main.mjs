@@ -13,7 +13,7 @@ const root = join(here, '..');
 const PORTS = [47821, 47822, 47823, 47824, 0];
 
 const configFile = () => join(app.getPath('userData'), 'config.json');
-let config = { songsDir: null };
+let config = { songsDir: null, fullscreen: false };
 function loadConfig() {
   try {
     config = { ...config, ...JSON.parse(readFileSync(configFile(), 'utf8')) };
@@ -50,6 +50,7 @@ app.whenReady().then(async () => {
     title: 'Ultra Hero',
     icon: join(here, 'icon.png'),
     autoHideMenuBar: true,
+    fullscreen: !!config.fullscreen,
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true },
   });
 
@@ -64,6 +65,17 @@ app.whenReady().then(async () => {
     config.songsDir = null;
     saveConfig();
   });
+
+  // Pełny ekran: przełącznik w ustawieniach gry i F11; stan zapamiętany na następne uruchomienie.
+  ipcMain.on('get-fullscreen', (e) => (e.returnValue = win.isFullScreen()));
+  ipcMain.handle('set-fullscreen', (_e, on) => win.setFullScreen(!!on));
+  const fullscreenChanged = () => {
+    config.fullscreen = win.isFullScreen();
+    saveConfig();
+    win.webContents.send('fullscreen-changed');
+  };
+  win.on('enter-full-screen', fullscreenChanged);
+  win.on('leave-full-screen', fullscreenChanged);
 
   // F11 pełny ekran, F12 narzędzia (do zgłaszania błędów).
   win.webContents.on('before-input-event', (e, input) => {
