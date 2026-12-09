@@ -15,7 +15,8 @@ const pl = {
   'menu.songSelect': 'WYBÓR UTWORU',
   'menu.options': 'USTAWIENIA',
   'menu.highScores': 'NAJLEPSZE WYNIKI',
-  'menu.credits': 'AUTORZY',
+  'menu.credits': 'INFORMACJE O PROJEKCIE',
+  'btn.mouseBack': 'PPM',
   'menu.footer': 'Ultra Hero · gra open source (GPL-3.0) · github.com/rideee/UltraHero',
   'menu.hint': '{nav} wybór · {confirm} zatwierdź',
   'pause.hint': '{nav} wybór · {adjust} głośność · {confirm} zatwierdź · {back} wznów',
@@ -159,14 +160,24 @@ const pl = {
   'hs.title': 'NAJLEPSZE WYNIKI',
   'hs.empty': 'Nie ma jeszcze wyników. Zapisują się po każdym ukończonym utworze.',
   'hs.hint': '{nav} przewijanie · {back} wróć',
-  'cr.hint': '{back} wróć',
+  'cr.hint': '{nav} przewijanie · {back} wróć',
 
-  'cr.title': 'AUTORZY',
+  'cr.title': 'INFORMACJE O PROJEKCIE',
   'cr.body':
-    '<p><b>Ultra Hero</b>: kod na licencji GPL-3.0-or-later, własne grafiki i charty CC BY-SA 4.0.</p>' +
-    '<p><b>Muzyka w grze</b> (CC0, z OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix.</p>' +
-    '<p>Silnik: three.js. Formaty utworów zgodne z Clone Hero (.chart, .mid, .sng).</p>' +
-    '<p>Pełna lista zasobów: plik ASSETS.md w repozytorium.</p>',
+    '<h3>Czym jest Ultra Hero</h3>' +
+    '<p>Otwarta (open source) gra rytmiczna z gitarą w przeglądarce: nuty spadają po torze, a Ty grasz je w rytm muzyki. Bez instalacji, na komputerze z klawiaturą, padem albo gitarą USB widzianą jako pad.</p>' +
+    '<h3>Założenia</h3>' +
+    '<ul>' +
+    '<li><b>Twoja muzyka:</b> gra czyta utwory w formacie Clone Hero (folder z notes.chart / notes.mid i song.ini, ZIP, .sng). Możesz powiązać folder z muzyką albo dodać utwory do przeglądarki.</li>' +
+    '<li><b>Dwa tryby gry:</b> same przyciski (gamepad mode, nutę gra wciśnięcie progu) albo ze strumem jak na gitarze (progi + uderzenie).</li>' +
+    '<li><b>Pełne mechaniki:</b> akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty po naładowaniu frazami), solówki z bonusem.</li>' +
+    '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia, oceny Perfect / Good / OK.</li>' +
+    '<li><b>Styl graficzny mieszany:</b> scena i logo w pixel arcie, tor i interfejs gładkie i czytelne. Szerokie monitory (21:9, 32:9) pokazują więcej sceny.</li>' +
+    '<li><b>Wyniki lokalne</b> w przeglądarce; w planach serwer (np. na ZimaOS w Dockerze) ze wspólną biblioteką i rankingiem, gra wieloosobowa, także dwie osoby na jednej klawiaturze.</li>' +
+    '</ul>' +
+    '<h3>Licencje i autorzy</h3>' +
+    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Czcionki: Exo 2 i VT323 (SIL OFL). Silnik: three.js.</p>' +
+    '<p>Kod i pełna lista zasobów (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'DŹWIĘK WYŁ. (M)',
   'hud.mode.gamepad': 'GAMEPAD MODE (T)',
@@ -205,7 +216,8 @@ const en: Partial<Record<Key, string>> = {
   'menu.songSelect': 'SONG SELECT',
   'menu.options': 'OPTIONS',
   'menu.highScores': 'HIGH SCORES',
-  'menu.credits': 'CREDITS',
+  'menu.credits': 'ABOUT THE PROJECT',
+  'btn.mouseBack': 'RMB',
   'menu.footer': 'Ultra Hero · open source game (GPL-3.0) · github.com/rideee/UltraHero',
   'menu.hint': '{nav} select · {confirm} confirm',
   'pause.hint': '{nav} select · {adjust} volume · {confirm} confirm · {back} resume',
@@ -341,14 +353,24 @@ const en: Partial<Record<Key, string>> = {
   'hs.title': 'HIGH SCORES',
   'hs.empty': 'Nothing played yet. Scores are saved after every finished song.',
   'hs.hint': '{nav} scroll · {back} back',
-  'cr.hint': '{back} back',
+  'cr.hint': '{nav} scroll · {back} back',
 
-  'cr.title': 'CREDITS',
+  'cr.title': 'ABOUT THE PROJECT',
   'cr.body':
-    '<p><b>Ultra Hero</b>: code under GPL-3.0-or-later, own art and charts CC BY-SA 4.0.</p>' +
-    '<p><b>Bundled music</b> (CC0, from OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix.</p>' +
-    '<p>Engine: three.js. Song formats compatible with Clone Hero (.chart, .mid, .sng).</p>' +
-    '<p>Full asset list: ASSETS.md in the repository.</p>',
+    '<h3>What Ultra Hero is</h3>' +
+    '<p>An open source rhythm guitar game in the browser: notes fall down the highway and you play them to the music. No install; play on a computer with a keyboard, a gamepad or a USB guitar seen as a gamepad.</p>' +
+    '<h3>Principles</h3>' +
+    '<ul>' +
+    '<li><b>Your music:</b> the game reads Clone Hero songs (folder with notes.chart / notes.mid and song.ini, ZIP, .sng). Link your music folder or add songs to the browser.</li>' +
+    '<li><b>Two play modes:</b> buttons only (gamepad mode, a fret press plays the note) or guitar-style strum (frets + strum).</li>' +
+    '<li><b>Full mechanics:</b> chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points once charged by phrases), solos with a bonus.</li>' +
+    '<li><b>Honest timing:</b> time comes from the audio clock, latency calibration, Perfect / Good / OK grades.</li>' +
+    '<li><b>Mixed art style:</b> stage and logo in pixel art, highway and interface smooth and readable. Wide screens (21:9, 32:9) show more of the stage.</li>' +
+    '<li><b>Local scores</b> in the browser; planned: a server (e.g. on ZimaOS in Docker) with a shared library and leaderboard, multiplayer, including two players on one keyboard.</li>' +
+    '</ul>' +
+    '<h3>Licences and credits</h3>' +
+    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Fonts: Exo 2 and VT323 (SIL OFL). Engine: three.js.</p>' +
+    '<p>Code and full asset list (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'SOUND OFF (M)',
   'hud.mode.strum': 'STRUM MODE (T)',
@@ -408,14 +430,20 @@ const BUTTONS: Record<Device, Record<string, string>> = {
   gamepad: { nav: '✚ ↑ ↓', adjust: '✚ ← →', confirm: 'Ⓐ', back: 'Ⓑ', alt: 'Ⓧ', del: 'Ⓨ' },
 };
 
+/** Przyciski bieżącego urządzenia; na klawiaturze „wróć” to też prawy przycisk myszy. */
+function buttons(): Record<string, string> {
+  if (device !== 'keyboard') return BUTTONS[device];
+  return { ...BUTTONS.keyboard, back: `${BUTTONS.keyboard.back} / ${DICT[current]['btn.mouseBack'] ?? pl['btn.mouseBack']}` };
+}
+
 /** Nazwa przycisku menu dla bieżącego urządzenia. */
 export function btn(name: string): string {
-  return BUTTONS[device][name] ?? name;
+  return buttons()[name] ?? name;
 }
 
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
   const raw = DICT[current][key] ?? pl[key] ?? key;
-  const all: Record<string, string | number> = { ...BUTTONS[device], ...vars };
+  const all: Record<string, string | number> = { ...buttons(), ...vars };
   return raw.replace(/\{(\w+)\}/g, (m, name: string) => (name in all ? String(all[name]) : m));
 }
 

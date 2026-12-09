@@ -1156,15 +1156,31 @@ input[type='range'] {
 }
 .credits-body {
   position: absolute;
-  left: 80px;
-  right: 80px;
-  top: 50px;
-  padding: 8px 12px;
+  left: 70px;
+  right: 70px;
+  top: 46px;
+  bottom: 26px;
+  overflow-y: auto;
+  padding: 8px 14px;
   font-size: 8px;
-  line-height: 1.6;
+  line-height: 1.55;
+  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
+  scrollbar-width: thin;
+}
+.credits-body h3 {
+  margin: 4px 0 3px;
+  font-size: 10px;
+  color: #ffb347;
 }
 .credits-body p {
   margin: 0 0 6px;
+}
+.credits-body ul {
+  margin: 0 0 6px;
+  padding-left: 12px;
+}
+.credits-body li {
+  margin-bottom: 3px;
 }
 
 /* --- Zaokrąglenia (styl gładki interfejsu, decyzja autora 2026-12-09) --- */

@@ -243,13 +243,16 @@ export class HighScoresScreen extends Screen {
 }
 
 /** Autorzy i licencje. */
+/** Informacje o projekcie: założenia gry, licencje i autorzy (przewijane). */
 export class CreditsScreen extends Screen {
   constructor(
     parent: HTMLElement,
     private onBack: () => void,
   ) {
     super(parent, 'credits');
-    this.el.addEventListener('click', () => this.onBack());
+    this.el.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('.screen-hint button')) this.onBack();
+    });
   }
 
   render(): void {
@@ -259,6 +262,9 @@ export class CreditsScreen extends Screen {
   }
 
   nav(n: Nav): void {
-    if (n === 'back' || n === 'confirm') this.onBack();
+    const body = this.el.querySelector<HTMLElement>('.credits-body');
+    const step = n === 'up' ? -30 : n === 'down' ? 30 : n === 'pageUp' ? -150 : n === 'pageDown' ? 150 : 0;
+    if (step && body) body.scrollTop += step;
+    else if (n === 'back' || n === 'confirm') this.onBack();
   }
 }

@@ -748,6 +748,24 @@ window.addEventListener(
 );
 window.addEventListener('pointerdown', () => wake(), true);
 
+// Mysz w menu: prawy przycisk i boczny „wstecz” cofają (jak Backspace). Menu kontekstowe tylko w polach tekstowych.
+const inTextField = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.('input, textarea');
+window.addEventListener('contextmenu', (e) => {
+  if (!inTextField(e)) e.preventDefault();
+});
+window.addEventListener('mousedown', (e) => {
+  if (e.button === 3) e.preventDefault(); // bez cofania strony w przeglądarce
+});
+window.addEventListener('mouseup', (e) => {
+  if (e.button !== 2 && e.button !== 3) return;
+  if (e.button === 3) e.preventDefault();
+  if (e.button === 2 && inTextField(e)) return;
+  const sc = top();
+  if (!sc || mode === 'start') return;
+  useDevice('keyboard');
+  sc.nav('back');
+});
+
 // Skrót testowy (tylko w grze i przy włączonej nakładce debugowej F3): P włącza autoplay.
 window.addEventListener('keydown', (e) => {
   if (!debugOn || mode !== 'play' || e.repeat || e.code !== 'KeyP' || top()) return;

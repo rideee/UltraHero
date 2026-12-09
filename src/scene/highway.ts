@@ -3,6 +3,7 @@ import { verticalFovFor } from '../render/viewport';
 import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
 import { NoteState, TailState } from '../game/judge';
 import { Particles } from './particles';
+import fretsUrl from '../../assets/ui/frets.webp';
 
 /**
  * Tor z nutami. Rysowany własną kamerą na wierzchu sceny.
@@ -22,7 +23,17 @@ const COLORBLIND_COLORS = [0x00c49a, 0xe8590c, 0xf5e663, 0x2f7fd8, 0xcc79a7];
 /** Przełącza kolory progów (tablica `LANE_COLORS` jest czytana co klatkę). */
 export function setColorblind(on: boolean): void {
   LANE_COLORS.splice(0, LANE_COLORS.length, ...(on ? COLORBLIND_COLORS : NORMAL_COLORS));
+  colorblindOn = on;
 }
+/** Grafiki krążków są w kolorach zwykłej palety; dla daltonistów zostają krążki rysowane w kodzie. */
+let colorblindOn = false;
+
+/** Arkusz krążków (assets/ui/frets.webp): 3 kolumny (spoczynek, wciśnięty, trafienie) × 5 progów, komórka 256×128. */
+const FRET_SHEET = { cols: 3, rows: 5 };
+/** Szerokość obręczy w komórce (px z 256) → rozmiar płaszczyzny w świecie, żeby obręcz miała ~0,42 szerokości (tor 0,5). */
+const FRET_SPRITE_W = 0.42 * (256 / 168);
+/** Jak długo widać efekt trafienia (s). */
+const HIT_FX_TIME = 0.28;
 const LANE_W = 0.5;
 const LANES = 5;
 const HALF = (LANE_W * LANES) / 2;
@@ -98,6 +109,7 @@ export class Highway {
 
     this.buildBoard();
     this.buildStrikers();
+    this.buildFretSprites();
     this.buildPools();
   }
 
@@ -132,6 +144,7 @@ export class Highway {
     if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
     for (let lane = 0; lane < LANES; lane++) {
       if (!(mask & (1 << lane))) continue;
+      if (t - this.lastHit[lane] > 0.05) this.hitSpin[lane]++;
       this.lastHit[lane] = t;
       const n = (perfect ? 14 : 7) * (this.ultraActive ? 2 : 1);
       for (let i = 0; i < n; i++) {
@@ -265,6 +278,7 @@ export class Highway {
       disc.visible = pressed || flash > 0;
       (disc.material as THREE.MeshBasicMaterial).color.setHex(LANE_COLORS[lane]).multiplyScalar(pressed ? 0.7 : 0.4 + flash);
     });
+    this.updateFretSprites(t);
 
     // Linia trafień błyska na każdy bit.
     const lastBeat = lowerBound(beats, t + 1e-6) - 1;
@@ -366,6 +380,83 @@ export class Highway {
     return m;
   }
 
+  /** Krążki z grafik: podstawa (spoczynek / wciśnięty) i nakładka efektu trafienia, zwrócone do kamery. */
+  private fretBase: THREE.Mesh[] = [];
+  private fretHit: THREE.Mesh[] = [];
+  private fretTex: THREE.Texture[][] = [];
+  /** Kolejne trafienia przesuwają efekt (żeby nie wyglądał identycznie za każdym razem). */
+  private hitSpin: number[] = [0, 0, 0, 0, 0];
+  /** Elementy krążków rysowanych w kodzie (dla daltonistów). */
+  private procFrets: THREE.Object3D[] = [];
+
+  private buildFretSprites(): void {
+    const sheet = new THREE.TextureLoader().load(fretsUrl);
+    sheet.colorSpace = THREE.SRGBColorSpace;
+    sheet.minFilter = THREE.LinearMipmapLinearFilter;
+    sheet.magFilter = THREE.LinearFilter;
+    sheet.anisotropy = 4;
+    const cell = (col: number, row: number) => {
+      const t = sheet.clone();
+      t.repeat.set(1 / FRET_SHEET.cols, 1 / FRET_SHEET.rows);
+      t.offset.set(col / FRET_SHEET.cols, 1 - (row + 1) / FRET_SHEET.rows);
+      return t;
+    };
+    const geo = new THREE.PlaneGeometry(FRET_SPRITE_W, FRET_SPRITE_W / 2);
+    for (let lane = 0; lane < LANES; lane++) {
+      this.fretTex.push([cell(0, lane), cell(1, lane), cell(2, lane)]);
+      const mat = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+      const base = new THREE.Mesh(geo, mat(this.fretTex[lane][0]));
+      base.position.set(laneX(lane), 0.04, 0);
+      // Zwrócony do kamery (bez skrętu w bok): grafika jest już narysowana w perspektywie z góry.
+      base.lookAt(laneX(lane), this.camera.position.y, this.camera.position.z);
+      base.renderOrder = 1.8;
+      this.scene.add(base);
+      this.fretBase.push(base);
+      const hit = new THREE.Mesh(geo, mat(this.fretTex[lane][2]));
+      hit.position.copy(base.position);
+      hit.quaternion.copy(base.quaternion);
+      hit.renderOrder = 1.9;
+      hit.visible = false;
+      this.scene.add(hit);
+      this.fretHit.push(hit);
+    }
+  }
+
+  /** Krążki z grafik: wciśnięcie wciska krążek w tor, trafienie pokazuje rozbłysk z grafiki (rośnie i gaśnie). */
+  private updateFretSprites(t: number): void {
+    const sprites = !colorblindOn;
+    for (const o of this.procFrets) o.visible = !sprites;
+    if (sprites) for (const d of this.pressDiscs) d.visible = false;
+    for (let lane = 0; lane < LANES; lane++) {
+      const base = this.fretBase[lane];
+      const hit = this.fretHit[lane];
+      base.visible = sprites;
+      if (!sprites) {
+        hit.visible = false;
+        continue;
+      }
+      const since = t - this.lastHit[lane];
+      const fx = since >= 0 && since < HIT_FX_TIME ? 1 - since / HIT_FX_TIME : 0;
+      const pressed = (this.held & (1 << lane)) !== 0;
+      const bm = base.material as THREE.MeshBasicMaterial;
+      bm.map = this.fretTex[lane][pressed || fx > 0 ? 1 : 0];
+      // Wciśnięty krążek „siada” w tor, przy trafieniu podskakuje.
+      const dip = pressed ? -0.012 : 0;
+      const bounce = fx > 0 ? Math.sin((1 - fx) * Math.PI) * 0.02 : 0;
+      base.position.y = 0.04 + dip + bounce;
+      base.scale.setScalar(pressed ? 0.96 : 1);
+      bm.color.set(this.ultraActive ? 0xd8f8ff : 0xffffff);
+      hit.visible = fx > 0;
+      if (fx > 0) {
+        const hm = hit.material as THREE.MeshBasicMaterial;
+        hm.opacity = Math.min(1, fx * 1.6);
+        const grow = 1 + (1 - fx) * 0.25;
+        hit.scale.set(grow * (this.hitSpin[lane] % 2 ? -1 : 1), grow, 1);
+        hit.position.y = base.position.y + 0.01;
+      }
+    }
+  }
+
   private buildStrikers(): void {
     this.strikeLine = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.05),
@@ -384,6 +475,7 @@ export class Highway {
       socket.rotation.x = -Math.PI / 2;
       socket.position.set(laneX(lane), 0.0048, 0);
       this.scene.add(socket);
+      this.procFrets.push(socket);
 
       // Obręcz wypukła: jasna w połowie szerokości, ciemniejsza przy brzegach, jaśniejsza od strony światła (dalszej).
       const ringGeo = new THREE.RingGeometry(0.15, 0.22, 48, 6);
@@ -393,6 +485,7 @@ export class Highway {
       ring.position.set(laneX(lane), 0.006, 0);
       this.scene.add(ring);
       this.strikers.push(ring);
+      this.procFrets.push(ring);
 
       const discGeo = new THREE.CircleGeometry(0.15, 40, 0, Math.PI * 2);
       shadeDisc(discGeo, 0.15);
