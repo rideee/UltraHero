@@ -24,8 +24,10 @@ export function formatTime(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function starsText(n: number): string {
-  return '★'.repeat(n) + '☆'.repeat(Math.max(0, 5 - n));
+/** Gwiazdki z grafik autora (pixel art, `.star` w style.css): `n` złotych z `total`. */
+export function starsHtml(n: number, total = 5): string {
+  const on = Math.max(0, Math.min(total, n));
+  return `<span class="stars">${'<i class="star"></i>'.repeat(on)}${'<i class="star off"></i>'.repeat(total - on)}</span>`;
 }
 
 export abstract class Screen {
@@ -179,7 +181,7 @@ export class ResultsScreen extends Screen {
     const row = (label: string, value: string, cls = '') => `<div class="res-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
     const top = d.top
       .slice(0, 3)
-      .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) · ${starsText(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
+      .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) · ${starsHtml(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
       .join('');
     this.el.innerHTML =
       `<div class="res-title"><span>${esc(t('res.title', { title: '' }))}</span>${esc(d.title)}</div>` +
@@ -193,7 +195,7 @@ export class ResultsScreen extends Screen {
       row(t('res.good'), String(d.counts.good), 'c-good') +
       row(t('res.ok'), String(d.counts.ok), 'c-ok') +
       row(t('res.miss'), String(d.counts.miss), 'c-miss') +
-      row(t('res.stars'), `<span class="res-stars">${starsText(d.stars)}</span>`) +
+      row(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars)}</span>`) +
       row(t('res.ultra'), d.phrases, 'c-ultra') +
       '</div>' +
       `<div class="res-top"><div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
@@ -230,7 +232,7 @@ export class HighScoresScreen extends Screen {
           `<div class="hs-row"><span class="hs-song">${esc(s.title)}<small>${esc(s.artist)}</small></span>` +
           `<span class="hs-part">${esc(instrumentLabel(s.instrument))} ${esc(difficultyLabel(s.difficulty))}</span>` +
           `<span class="hs-score">${formatScore(b.score)}</span><span class="hs-rank rank-${b.rank}">${b.rank}</span>` +
-          `<span class="hs-stars">${starsText(b.stars)}</span></div>`
+          `<span class="hs-stars">${starsHtml(b.stars)}</span></div>`
         );
       })
       .join('');

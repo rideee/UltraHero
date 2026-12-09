@@ -370,17 +370,27 @@ input[type='range']::-moz-range-thumb {
   color: #8ff0ff;
 }
 
+/* Gwiazdki z grafik autora (pixel art): złota i szara; rozmiar = font-size rodzica. */
+.star {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  background: url('../assets/ui/star-on.webp') center / contain no-repeat;
+}
+.star.off {
+  background-image: url('../assets/ui/star-off.webp');
+}
+.stars {
+  white-space: nowrap;
+}
 .hud-stars {
   position: absolute;
   right: 6px;
   top: 4px;
   font-size: 12px;
-  letter-spacing: 1px;
-  color: #4a4658;
-  text-shadow: 1px 1px 0 #000;
-}
-.hud-stars .on {
-  color: #ffe36a;
+  line-height: 1;
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.7));
 }
 
 /* Wskaźnik Ultra (u dołu, nad oceną trafienia). */
@@ -618,12 +628,14 @@ body.game-paused .hud-hint {
   position: absolute;
   left: 0;
   right: 0;
-  top: 200px;
+  top: 196px;
   text-align: center;
-  font-size: 13px;
-  font-weight: 700;
+  /* Pikselowy napis (VT323), większy; twardy cień jak w pixel arcie. */
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 26px;
+  letter-spacing: 1px;
   color: #ffe36a;
-  text-shadow: 1px 1px 0 #2a0a50;
+  text-shadow: 1px 1px 0 #ff3bd4, 2px 2px 0 #2a0a50;
   animation: blink 1.2s steps(2, start) infinite;
 }
 .mainmenu .screen-hint {
@@ -646,13 +658,27 @@ body.game-paused .hud-hint {
   left: 16px;
   right: 16px;
   top: 6px;
-  height: 26px;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 8px;
   background: linear-gradient(#2c2260, #171036);
   border: 2px solid #6fd3ff;
+}
+/* Po polsku grafika autora (assets/ui/songselect.webp), wystaje trochę ponad pasek. */
+.ss-title.art {
+  align-self: stretch;
+  position: relative;
+  width: 92px;
+  flex: none;
+}
+.ss-title.art img {
+  position: absolute;
+  left: 0;
+  top: -5px;
+  height: 52px;
+  filter: drop-shadow(0 0 4px rgba(111, 211, 255, 0.35));
 }
 .ss-title {
   font-size: 15px;
@@ -664,11 +690,11 @@ body.game-paused .hud-hint {
 .ss-search {
   flex: 1;
   font: inherit;
-  font-size: 8px;
+  font-size: 9px;
   color: #fff;
   background: #0d0a24;
   border: 1px solid #5a4aa0;
-  padding: 2px 4px;
+  padding: 4px 7px;
   outline: none;
 }
 .ss-search:focus {
@@ -682,7 +708,7 @@ body.game-paused .hud-hint {
   position: absolute;
   left: 16px;
   right: 16px;
-  top: 38px;
+  top: 52px;
   bottom: 52px;
   display: flex;
   gap: 8px;
@@ -766,12 +792,7 @@ body.game-paused .hud-hint {
   font-size: 7px;
 }
 .ss-int {
-  color: #ff4a5a;
-  letter-spacing: -1px;
-  font-size: 7px;
-}
-.ss-int .off {
-  color: rgba(120, 120, 170, 0.5);
+  font-size: 6px;
 }
 .ss-rank {
   font-weight: 700;
@@ -1108,7 +1129,7 @@ body.game-paused .hud-hint {
 .res-row.c-miss span:first-child { color: #ff6a6a; }
 .res-row.c-ultra span:first-child { color: #8ff0ff; }
 .res-stars {
-  color: #ffd23f;
+  font-size: 11px;
 }
 .res-top {
   position: absolute;
@@ -1166,7 +1187,6 @@ body.game-paused .hud-hint {
   text-align: right;
 }
 .hs-stars {
-  color: #ffd23f;
   font-size: 7px;
 }
 .hs-empty {
@@ -1222,7 +1242,6 @@ body.game-paused .hud-hint {
 .screen button,
 .ss-search,
 .ss-row,
-.ss-art,
 .ss-pick,
 .set-row,
 .ctl-row,

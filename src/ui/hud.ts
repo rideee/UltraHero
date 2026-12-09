@@ -92,7 +92,7 @@ export class Hud {
   setStars(count: number): void {
     if (count === this.shown.stars) return;
     this.shown.stars = count;
-    this.stars.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < count ? 'on' : ''}">★</span>`).join('');
+    this.stars.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="star${i < count ? '' : ' off'}"></i>`).join('');
   }
 
   /** Wskaźnik Ultra 0–1; `ready` = można włączyć, `active` = trwa. */

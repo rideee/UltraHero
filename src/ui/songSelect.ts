@@ -3,9 +3,10 @@ import { audioUnsupported, difficultyLabel, instrumentLabel, type LibraryEntry, 
 import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
-import { currentDevice, t, type TKey } from '../i18n';
+import { currentDevice, language, t, type TKey } from '../i18n';
 import { originIcon } from './icons';
-import { esc, formatScore, formatTime, Screen, type Nav } from './screens';
+import songSelectArtUrl from '../../assets/ui/songselect.webp';
+import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 
 /**
  * Wybór utworu (makieta `wybor-utworu`): lista z szukaniem, szczegóły z okładką, wybór instrumentu
@@ -31,7 +32,7 @@ function mb(bytes: number): string {
 function intensityStars(v: number | undefined): string {
   if (v === undefined || v < 0) return '';
   const n = Math.max(0, Math.min(6, v));
-  return `<span class="ss-int">${'★'.repeat(n)}<span class="off">${'★'.repeat(6 - n)}</span></span>`;
+  return `<span class="ss-int">${starsHtml(n, 6)}</span>`;
 }
 
 const PREVIEW_DELAY = 450;
@@ -386,7 +387,13 @@ export class SongSelect extends Screen {
   }
 
   render(): void {
-    this.el.querySelector('.ss-title')!.textContent = t('ss.title');
+    // Po polsku grafika autora „WYBÓR UTWORU”, po angielsku napis.
+    const title = this.el.querySelector('.ss-title')!;
+    const art = language() === 'pl';
+    title.classList.toggle('art', art);
+    if (art) {
+      if (!title.querySelector('img')) title.innerHTML = `<img src="${songSelectArtUrl}" alt="${esc(t('ss.title'))}" draggable="false">`;
+    } else title.textContent = t('ss.title');
     this.search.placeholder = t('ss.search');
     const q = this.search.value.trim().toLocaleLowerCase();
     const all = this.library.entries;
