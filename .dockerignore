@@ -1,0 +1,7 @@
+node_modules
+dist
+release
+.git
+docker/caddy
+docker/songs
+*.log

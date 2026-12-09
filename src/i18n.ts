@@ -57,6 +57,8 @@ const pl = {
 
   'lib.unsupported': 'Stały folder z muzyką działa w Chrome i Edge. Tutaj dodaj pliki albo folder: zapiszą się w przeglądarce.',
   'lib.link': 'Połącz folder z muzyką…',
+  'lib.serverFolder': 'Utwory z serwera, folder: {name}',
+  'lib.serverNoFolder': 'Serwer nie ma folderu z utworami (SONGS_DIR w docker-compose). Możesz dodać pliki do przeglądarki.',
   'lib.linkHint': '(np. Songs z Clone Hero; gra go zapamięta)',
   'lib.folder': 'Folder: {name}',
   'lib.rescan': 'Skanuj ponownie',
@@ -258,6 +260,8 @@ const en: Partial<Record<Key, string>> = {
 
   'lib.unsupported': 'A linked music folder works in Chrome and Edge. Here, add files or a folder: they are saved in the browser.',
   'lib.link': 'Link music folder…',
+  'lib.serverFolder': 'Songs from the server, folder: {name}',
+  'lib.serverNoFolder': 'The server has no songs folder (SONGS_DIR in docker-compose). You can add files to the browser.',
   'lib.linkHint': '(e.g. Clone Hero Songs; the game remembers it)',
   'lib.folder': 'Folder: {name}',
   'lib.rescan': 'Rescan',

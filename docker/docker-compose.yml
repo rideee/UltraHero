@@ -1,0 +1,31 @@
+# Ultra Hero na serwerze domowym (ZimaOS lub dowolny Docker).
+#   1. W .env ustaw ULTRAHERO_HOST (adres serwera w sieci, np. 192.168.1.20) i SONGS_PATH (folder z utworami).
+#   2. docker compose up -d --build
+#   3. Graj pod https://ULTRAHERO_HOST:8443 (HTTPS jest potrzebny, żeby działał pad).
+# SPDX-License-Identifier: GPL-3.0-or-later
+services:
+  ultrahero:
+    build: ..
+    image: ultrahero:latest
+    restart: unless-stopped
+    environment:
+      SONGS_DIR: /songs
+    volumes:
+      - ${SONGS_PATH:-./songs}:/songs:ro
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+
+  # HTTPS z własnym certyfikatem (Caddy, lokalne CA). Certyfikat główny do zaufania na urządzeniach:
+  # docker/caddy/data/caddy/pki/authorities/local/root.crt
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [ultrahero]
+    environment:
+      ULTRAHERO_HOST: ${ULTRAHERO_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy/data:/data
+      - ./caddy/config:/config
+    ports:
+      - "${HTTPS_PORT:-8443}:443"

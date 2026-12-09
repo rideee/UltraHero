@@ -1,0 +1,11 @@
+{
+	# Certyfikaty z własnego, lokalnego CA (adres w sieci domowej nie dostanie certyfikatu publicznego).
+	local_certs
+	skip_install_trust
+}
+
+https://{$ULTRAHERO_HOST}, https://localhost {
+	tls internal
+	encode gzip
+	reverse_proxy ultrahero:8080
+}

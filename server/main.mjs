@@ -1,0 +1,19 @@
+// Serwer domowy (Docker / ZimaOS): `node server/main.mjs`.
+// Zmienne: PORT (8080), SONGS_DIR (folder z utworami, np. /songs), DIST_DIR (zbudowana gra).
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer } from './server.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const pkg = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8'));
+const songs = process.env.SONGS_DIR || join(here, '..', 'songs');
+const { port } = await startServer({
+  mode: 'home',
+  songsDir: () => songs,
+  distDir: process.env.DIST_DIR || join(here, '..', 'dist'),
+  port: Number(process.env.PORT || 8080),
+  version: pkg.version,
+});
+console.log(`Ultra Hero ${pkg.version}: http://0.0.0.0:${port}  (utwory: ${songs})`);

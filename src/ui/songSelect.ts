@@ -481,15 +481,22 @@ export class SongSelect extends Screen {
   private renderFooter(): void {
     const lib = this.library;
     let folder: string;
+    const home = lib.server?.mode === 'home';
     switch (lib.folderState) {
       case 'unsupported':
+        if (home) {
+          folder = esc(t('lib.serverNoFolder'));
+          break;
+        }
         folder = esc(t('lib.unsupported'));
         break;
       case 'none':
         folder = `<button data-act="link">${esc(t('lib.link'))}</button> ${esc(t('lib.linkHint'))}`;
         break;
       case 'granted':
-        folder = `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
+        folder = home
+          ? `${esc(t('lib.serverFolder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button>`
+          : `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
         break;
       default:
         folder = `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="restore">${esc(t('lib.restore'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;

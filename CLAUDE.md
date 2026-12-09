@@ -13,15 +13,22 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 7 (ekrany z makiet): gotowy (poprawki autora: Start na padzie, układ pada, podpowiedzi zależne od urządzenia, ikony, pasek przewijania).
 - Etap 8 (scena i grafika zastępcza): gotowy, czeka na wybór grafik z `docs/grafiki.md`.
 - Etap 9 (szlif 0.1): **w toku** (wydajność i rozdzielczości sprawdzone, sekcje i solówki, SHA-1 w JS); skupiamy się na Chrome/Chromium; testy w Firefoksie i Edge na samym końcu, przed wydaniem 0.1.
-- Następnie: etap 10 (serwer i Docker; wymóg HTTPS).
+- Etap 10 (serwer, Docker, aplikacja Electron): **w toku**, część 1 gotowa (utwory z folderu serwera, Docker z HTTPS, przenośny .exe); część 2: profile nick + PIN i wspólne wyniki.
 
 ## Uruchamianie
+
+- Aplikacja: `npm run desktop` (okno Electron), `npm run dist:win` (przenośny .exe w `release/`). Serwer: `npm run build`, `SONGS_DIR=… npm run server`; Docker: `cd docker && docker compose up -d --build`. Test aplikacji bez klikania: uruchomić z `--remote-debugging-port=9333` i czytać stan/zrzuty przez CDP.
 
 - `npm install`, potem `npm run dev` → http://localhost:5173 (nakładka debugowa włączona w trybie dev, F3 przełącza; `?debug=0` / `?debug=1` wymusza).
 - `npm test` (Vitest), `npm run typecheck`, `npm run build`.
 - Podgląd w aplikacji: konfiguracja `ultrahero-dev` w `F:\AI_Workspace\Claude\.claude\launch.json`.
 
 ## Mapa kodu
+
+- `server/server.mjs`: serwer gry (tylko moduły Node): `dist/`, `/api/info` (`mode` home/local, nazwa folderu), `/api/songs` (lista plików utworów), `/api/songs/file?p=` (z Range, bez wychodzenia poza folder). `server/main.mjs` = start w Dockerze (`PORT`, `SONGS_DIR`). Test: `server/server.test.mjs`.
+- `electron/`: aplikacja na komputer. `main.mjs` uruchamia serwer w trybie local na 127.0.0.1 (stały port 47821, bo ustawienia przeglądarki są przypisane do adresu), okno 1280×720, F11 pełny ekran, F12 narzędzia; folder w `config.json` w `userData`. `preload.cjs` daje grze `window.ultraHeroDesktop` (`pickFolder`, `clearFolder`). Ikona `icon.png` z logo. Pakowanie: `npm run dist:win` → `release/` (electron-builder, portable, bez `node_modules`).
+- `docker/`: `docker-compose.yml` (gra + Caddy z `tls internal`), `Caddyfile`, `.env.example`; `Dockerfile` w katalogu głównym.
+- `src/library/server.ts`: wykrywanie serwera (`fetchServerInfo`), pliki utworów z serwera jako `ScanFile`, `desktopBridge`. W `library.ts` przy serwerze folder jest po jego stronie (`scanServer`, pamięć skanu w `kv` `serverScan`); serwer domowy pokazuje „Utwory z serwera”, aplikacja pozwala wybrać/odłączyć folder.
 
 - `src/render/viewport.ts`: czysta matematyka ekranu (skala, rozmiar renderu 640×360…1280×360 / 640×480, pozycja obszaru 16:9, pionowe FOV). Testy obok.
 - `src/render/pixelRenderer.ts`: render do bufora w pikselach sztuki i powiększenie shaderem „sharp pixel” (sharp bilinear). Tor gry to osobna **gładka warstwa** (decyzja autora: łączymy style, scena pikselowa, tor czysty jak ramki menu): bufor ×`smoothScale` (do 3) z MSAA 4×, kolor przemnożony przez alfę, nakładany na scenę (`render(draw, drawSmooth)`). Iskry trafień są w tej warstwie, rozmiar ×`smoothScale` (`highway.setPixelScale`).

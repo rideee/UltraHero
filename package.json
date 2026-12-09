@@ -10,7 +10,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "server": "node server/main.mjs",
+    "desktop": "vite build && electron .",
+    "dist:win": "tsc --noEmit && vite build && electron-builder --win portable"
   },
   "dependencies": {
     "@fontsource/exo-2": "^5.3.1",
@@ -21,8 +24,36 @@
   },
   "devDependencies": {
     "@types/three": "^0.187.0",
+    "electron": "^45.6.2",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "main": "electron/main.mjs",
+  "author": "rideee",
+  "build": {
+    "appId": "io.github.rideee.ultrahero",
+    "productName": "Ultra Hero",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "server/server.mjs",
+      "electron/main.mjs",
+      "electron/preload.cjs",
+      "electron/icon.png",
+      "package.json",
+      "!node_modules/**"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "electron/icon.png"
+    },
+    "portable": {
+      "artifactName": "UltraHero-${version}-portable.exe"
+    },
+    "asar": true
   }
 }

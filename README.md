@@ -18,3 +18,28 @@ npm run dev
 ```
 
 Gra działa pod http://localhost:5173 (F3 włącza i wyłącza nakładkę debugową).
+
+## Aplikacja na komputer (Windows)
+
+```
+npm run desktop      # zbudowanie gry i uruchomienie w oknie Electron
+npm run dist:win     # release/UltraHero-<wersja>-portable.exe (jeden plik, bez instalacji)
+```
+
+Aplikacja uruchamia w sobie ten sam serwer co Docker (tylko na `127.0.0.1`). Folder z utworami
+(np. Songs z Clone Hero) wybierasz w grze: Wybór utworu → „Połącz folder z muzyką…”. F11 to pełny ekran.
+
+## Serwer domowy (Docker, np. ZimaOS)
+
+```
+cd docker
+cp .env.example .env     # ustaw ULTRAHERO_HOST (adres serwera) i SONGS_PATH (folder z utworami)
+docker compose up -d --build
+```
+
+Gra: `https://ULTRAHERO_HOST:8443`. HTTPS jest potrzebny, żeby w przeglądarce działał pad. Certyfikat
+wystawia Caddy z własnego CA. Żeby przeglądarka nie ostrzegała, zainstaluj na urządzeniach jego certyfikat
+główny `docker/caddy/data/caddy/pki/authorities/local/root.crt` (albo za pierwszym razem zaakceptuj ostrzeżenie).
+Bez HTTPS gra jest też pod `http://ULTRAHERO_HOST:8080`.
+
+Sam serwer bez Dockera: `npm run build`, potem `SONGS_DIR=/ścieżka/do/utworów npm run server`.

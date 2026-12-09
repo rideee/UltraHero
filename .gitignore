@@ -2,3 +2,7 @@ node_modules/
 dist/
 *.log
 .claude/settings.local.json
+release/
+docker/caddy/
+docker/songs/
+docker/.env

@@ -5,13 +5,15 @@ import { availableParts } from '../formats/model';
 import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
 import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras, withGeneratedParts } from './entry';
 import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
+import { desktopBridge, fetchServerInfo, serverSongFiles, type ServerInfo } from './server';
 import { FileIndex, loadArt, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
 
 /**
  * Biblioteka gracza:
  * - metronom testowy i utwory wbudowane (assets/songs),
  * - utwory zapisane w przeglądarce (IndexedDB): przeciągnięte albo dodane z okna wyboru plików,
- * - powiązany folder z dysku (Chrome, Edge): skanowany przy starcie, pliki czytane prosto z dysku.
+ * - powiązany folder z dysku (Chrome, Edge): skanowany przy starcie, pliki czytane prosto z dysku,
+ * - albo, gdy grę podaje serwer (Docker, aplikacja Electron), folder z utworami na dysku serwera.
  */
 
 interface StoredSong {
@@ -36,6 +38,7 @@ export interface ImportResult {
 }
 
 const FOLDER_KEY = 'linkedFolder';
+const SERVER_SCAN_KEY = 'serverScan';
 
 function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummary, load: LibraryEntry['load'], art?: LibraryEntry['art']): LibraryEntry {
   const m = s.meta;
@@ -85,17 +88,28 @@ export class Library {
   private stored: LibraryEntry[] = [];
   private linked: LibraryEntry[] = [];
   private handle: FsDirHandle | null = null;
+  /** Serwer gry, jeśli to on podaje grę (wtedy folder z utworami jest po jego stronie). */
+  server: ServerInfo | null = null;
 
   /** Wczytuje utwory wbudowane, zapisane i (jeśli jest dostęp) powiązany folder. */
   async init(builtinFiles: Map<string, Uint8Array>): Promise<void> {
     const { songs } = loadSongs(builtinFiles);
     this.builtin = songs.map((pkg) => entryFromPackage(`builtin:${pkg.source}`, 'builtin', pkg, availableParts(pkg.chart)));
     this.rebuild();
-    if (!dbAvailable()) return;
+    this.server = await fetchServerInfo();
+    if (this.server) this.applyServerInfo();
+    if (!dbAvailable()) {
+      if (this.server?.folder) await this.scanFolder();
+      return;
+    }
     try {
       const stored = await dbGetAll<StoredSong>('songs');
       this.stored = stored.map((s) => this.storedEntry(s));
       this.rebuild();
+      if (this.server) {
+        if (this.server.folder) await this.scanFolder();
+        return;
+      }
       const handle = await dbGet<FsDirHandle>('kv', FOLDER_KEY);
       if (handle && this.folderState !== 'unsupported') {
         this.handle = handle;
@@ -118,6 +132,13 @@ export class Library {
 
   /** Okno wyboru folderu (wymaga gestu gracza). */
   async linkFolder(): Promise<void> {
+    if (this.server) {
+      // Aplikacja: systemowe okno wyboru folderu; serwer domowy ma folder ustawiony w kontenerze.
+      const bridge = desktopBridge();
+      if (!bridge || !(await bridge.pickFolder())) return;
+      await this.refreshServer();
+      return;
+    }
     const handle = await pickFolder();
     this.handle = handle;
     this.folderName = handle.name;
@@ -143,6 +164,12 @@ export class Library {
   }
 
   async unlinkFolder(): Promise<void> {
+    if (this.server) {
+      await desktopBridge()?.clearFolder();
+      this.linked = [];
+      await this.refreshServer();
+      return;
+    }
     this.handle = null;
     this.folderName = null;
     this.folderState = folderLinkSupported() ? 'none' : 'unsupported';
@@ -152,7 +179,52 @@ export class Library {
     this.rebuild();
   }
 
+  /** Czy gracz może sam wybrać folder (przeglądarka z File System Access albo aplikacja). */
+  get canPickFolder(): boolean {
+    return this.server ? !!desktopBridge() : folderLinkSupported();
+  }
+
+  private applyServerInfo(): void {
+    const s = this.server!;
+    this.folderName = s.folder;
+    this.folderState = s.folder ? 'granted' : desktopBridge() ? 'none' : 'unsupported';
+    this.changed();
+  }
+
+  private async refreshServer(): Promise<void> {
+    this.server = (await fetchServerInfo()) ?? this.server;
+    this.applyServerInfo();
+    if (this.server?.folder) await this.scanFolder();
+    else this.rebuild();
+  }
+
+  private async scanServer(): Promise<void> {
+    if (this.busy) return;
+    try {
+      this.setBusy(t('lib.scanning'));
+      const files = await serverSongFiles();
+      const cacheList = dbAvailable() ? ((await dbGet<SongSummary[]>('kv', SERVER_SCAN_KEY).catch(() => undefined)) ?? []) : [];
+      const cache = new Map(cacheList.map((s) => [s.key, s]));
+      const index = new FileIndex(files);
+      const { songs, errors } = await scanIndex(index, {
+        cached: (k) => cache.get(k),
+        onProgress: (done, total) => done % 10 === 0 && this.setBusy(t('lib.reading', { done, total })),
+      });
+      if (dbAvailable()) await dbPut('kv', songs, SERVER_SCAN_KEY).catch(() => undefined);
+      this.linked = songs.map((s) =>
+        entryFromSummary(`linked:${s.key}`, 'linked', s, () => loadPackage(s, index), s.art ? () => loadArt(s, index) : undefined),
+      );
+      this.lastErrors = errors;
+    } catch (e) {
+      this.lastErrors = [`Utwory z serwera niedostępne: ${(e as Error).message}`];
+    } finally {
+      this.busy = null;
+      this.rebuild();
+    }
+  }
+
   async scanFolder(): Promise<void> {
+    if (this.server) return this.scanServer();
     if (!this.handle || this.busy) return;
     try {
       this.setBusy(t('lib.scanning'));
