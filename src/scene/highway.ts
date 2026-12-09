@@ -281,17 +281,16 @@ export class Highway {
         const special = !!this.inPhrase[i] && state !== NoteState.Missed;
         star.visible = special;
         if (special) {
-          // Szybkie przenikanie zwykła ↔ gwiazdka (~3 razy na sekundę), z lekkim pulsowaniem i błyskiem.
-          const pulse = 0.5 + 0.5 * Math.sin(t * 19 + i * 0.9);
-          const s = (small ? 0.85 : 1) * (1 + 0.08 * pulse);
-          sp.scale.setScalar(s);
+          // Lekka animacja (autor: pulsowanie całej nuty rozpraszało): bez zmiany rozmiaru,
+          // gwiazdka i błyskawice tylko delikatnie się mienią.
+          const pulse = 0.5 + 0.5 * Math.sin(t * 9 + i * 0.9);
           star.position.copy(sp.position);
           star.quaternion.copy(sp.quaternion);
-          star.scale.setScalar(s);
+          star.scale.copy(sp.scale);
           const stm = star.material as THREE.MeshBasicMaterial;
           stm.map = this.noteTex[n.lane][1];
-          stm.opacity = fadeFor(z) * (0.25 + 0.75 * pulse);
-          stm.color.setScalar(1 + 0.35 * pulse);
+          stm.opacity = fadeFor(z) * (0.7 + 0.3 * pulse);
+          stm.color.setScalar(1 + 0.1 * pulse);
         }
         if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
         else if (n.kind === 'hopo') sm.color.setRGB(1.25, 1.25, 1.25);

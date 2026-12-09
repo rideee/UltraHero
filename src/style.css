@@ -1270,3 +1270,28 @@ body.game-paused .hud-hint {
   border-radius: 4px;
   overflow: hidden;
 }
+
+/* --- Pikselowa czcionka w HUD (decyzja autora 2026-12-09): wynik, liczniki trafień, „ULTRA GOTOWE”.
+   VT323 rysuje się mniejsza niż Exo 2, stąd większe rozmiary. --- */
+.hud-score-value,
+.hud-mult,
+.hud-status,
+.hud-ultra-ready {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+}
+.hud-score-value {
+  font-size: 22px;
+  line-height: 0.9;
+}
+.hud-mult {
+  font-size: 14px;
+}
+.hud-status {
+  font-size: 10px;
+}
+.hud-ultra-ready {
+  font-size: 15px;
+  letter-spacing: 1px;
+}
+
