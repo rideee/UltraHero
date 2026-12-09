@@ -233,11 +233,12 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 8px rgba(79, 216, 255, 0.7);
   text-shadow: 0 0 4px #4fd8ff;
   white-space: nowrap;
-  animation: ultra-ready 0.9s ease-in-out infinite alternate;
+  /* Lekkie pulsowanie (autor): odrobinę rośnie i mocniej świeci. */
+  animation: ultra-ready 0.8s ease-in-out infinite alternate;
 }
 @keyframes ultra-ready {
-  from { opacity: 0.65; }
-  to { opacity: 1; }
+  from { transform: translateX(-50%) scale(1); box-shadow: 0 0 6px rgba(79, 216, 255, 0.5); }
+  to { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 12px rgba(79, 216, 255, 0.9); }
 }
 .hud-section {
   position: absolute;

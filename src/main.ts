@@ -162,12 +162,6 @@ function setMasterVolume(v: number): void {
 }
 hud.onVolume = setMasterVolume;
 
-/** Napis „Ultra gotowe” z przyciskiem z bieżącego urządzenia. */
-function ultraKeyText(): string {
-  const pad = currentDevice() === 'gamepad';
-  const keys = pad ? settings.bindings.gamepad.ultra.map(padLabel) : settings.bindings.keyboard.ultra.map(keyLabel);
-  return t('ultra.ready', { key: keys[0] ?? '?' });
-}
 
 /** Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik trafień w solówce. */
 let sectionIdx = -1;
@@ -875,7 +869,7 @@ function frame(now: number): void {
   screenDim.classList.toggle('on', !!sc);
   screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);
   document.body.classList.toggle('hide-cursor', mode === 'play' && !sc && now - lastMouseMove > 1500);
-  hud.setUltraReady(mode === 'play' && judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE && !judge.ultraActive ? ultraKeyText() : null);
+  hud.setUltraReady(mode === 'play' && judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE && !judge.ultraActive ? t('ultra.ready') : null);
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();
