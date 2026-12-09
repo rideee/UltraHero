@@ -1298,3 +1298,25 @@ body.game-paused .hud-hint {
   letter-spacing: 1px;
 }
 
+/* Oceny trafień i rangi (S, A…) też pikselowe, Jersey 10 (autor 2026-12-09). */
+.hud-judgement,
+.res-rank,
+.ss-rank,
+.hs-rank {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+}
+.hud-judgement {
+  font-size: 19px;
+  letter-spacing: 1.5px;
+}
+.res-rank {
+  font-size: 160px;
+  line-height: 0.85;
+}
+.ss-rank {
+  font-size: 11px;
+}
+.hs-rank {
+  font-size: 11px;
+}
