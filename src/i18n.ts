@@ -21,7 +21,7 @@ const pl = {
   'pf.login': 'ZALOGUJ PROFIL',
   'pf.loginMore': '+ ZALOGUJ KOLEJNY PROFIL',
   'pf.manageTitle': 'PROFILE',
-  'pf.manageInfo': 'Zalogowani na tym urządzeniu.\n★ = profil główny: gra solo i jest zawsze pierwszy.',
+  'pf.manageInfo': 'Wybierz profil domyślny',
   'pf.manageHint': '{nav} wybór · {confirm} profil główny / otwórz · {del} wyloguj · {back} wróć',
   'pf.logoutTitle': 'WYLOGUJ',
   'pf.logoutOne': 'WYLOGUJ: {nick}',
@@ -117,6 +117,8 @@ const pl = {
   'res.board': 'NAJLEPSI GRACZE · {part}',
   'ss.record': 'REKORD SERWERA',
   'hs.mine': 'MOJE',
+  'hs.search': 'szukaj: gracz, tytuł, wykonawca, poziom',
+  'hs.noMatch': 'Nic nie pasuje do szukania.',
   'hs.all': 'WSZYSCY GRACZE',
   'hs.tabsHint': '{adjust} moje / wszyscy',
   'btn.mouseBack': 'PPM',
@@ -248,7 +250,6 @@ const pl = {
   'act.whammy': 'Whammy',
   'act.pause': 'Pauza',
 
-  'res.title': 'WYNIKI: {title}',
   'res.total': 'WYNIK',
   'res.newBest': '(NOWY REKORD!)',
   'res.maxCombo': 'NAJDŁUŻSZE COMBO',
@@ -295,7 +296,7 @@ const pl = {
     '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony i grafiki interfejsu: autor gry (CC BY-SA 4.0). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
     '<p>Kod i pełna lista zasobów (ASSETS.md): github.com/rideee/UltraHero</p>',
 
-  'hud.muted': 'DŹWIĘK WYŁ. (M)',
+  'hud.muted': 'DŹWIĘK WYŁ. (F8)',
   'hud.mode.gamepad': 'GAMEPAD MODE (T)',
   'hud.mode.strum': 'TRYB ZE STRUMEM (T)',
   'hud.music': 'GŁOŚNOŚĆ',
@@ -338,7 +339,7 @@ const en: Partial<Record<Key, string>> = {
   'pf.login': 'LOG IN PROFILE',
   'pf.loginMore': '+ LOG IN ANOTHER PROFILE',
   'pf.manageTitle': 'PROFILES',
-  'pf.manageInfo': 'Logged in on this device.\n★ = main profile: plays solo and always comes first.',
+  'pf.manageInfo': 'Choose the default profile',
   'pf.manageHint': '{nav} select · {confirm} main profile / open · {del} log out · {back} back',
   'pf.logoutTitle': 'LOG OUT',
   'pf.logoutOne': 'LOG OUT: {nick}',
@@ -434,6 +435,8 @@ const en: Partial<Record<Key, string>> = {
   'res.board': 'TOP PLAYERS · {part}',
   'ss.record': 'SERVER RECORD',
   'hs.mine': 'MINE',
+  'hs.search': 'search: player, title, artist, level',
+  'hs.noMatch': 'Nothing matches the search.',
   'hs.all': 'ALL PLAYERS',
   'hs.tabsHint': '{adjust} mine / all',
   'btn.mouseBack': 'RMB',
@@ -561,7 +564,6 @@ const en: Partial<Record<Key, string>> = {
   'act.whammy': 'Whammy',
   'act.pause': 'Pause',
 
-  'res.title': 'RESULTS: {title}',
   'res.total': 'TOTAL SCORE',
   'res.newBest': '(NEW HIGHSCORE!)',
   'res.maxCombo': 'MAX COMBO',
@@ -604,7 +606,7 @@ const en: Partial<Record<Key, string>> = {
     '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons and interface art: the game’s author (CC BY-SA 4.0). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +
     '<p>Code and full asset list (ASSETS.md): github.com/rideee/UltraHero</p>',
 
-  'hud.muted': 'SOUND OFF (M)',
+  'hud.muted': 'SOUND OFF (F8)',
   'hud.mode.strum': 'STRUM MODE (T)',
   'hud.music': 'VOLUME',
   'ultra.ready': 'ULTRA READY',

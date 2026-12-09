@@ -45,10 +45,10 @@ export function defaultBindings(): Bindings {
       fret3: ['KeyF'],
       fret4: ['KeyG'],
       strumUp: ['ArrowUp'],
-      strumDown: ['ArrowDown', 'Enter', 'Space'],
+      strumDown: ['ArrowDown', 'Enter', 'KeyQ'],
       ultra: ['KeyX'],
       // Whammy z klawiatury: H (autor 2026-12-09, zaraz obok progów A S D F G).
-      whammy: ['KeyH'],
+      whammy: ['Space'],
       pause: ['Escape'],
     },
     // Pad: palce wskazujące i środkowe na spustach i bumperach (LT LB RB RT), kciuk na A, krzyżak strumuje.

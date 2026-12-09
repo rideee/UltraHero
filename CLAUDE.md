@@ -64,6 +64,10 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/audio/menuAudio.ts`: dźwięki menu (syntetyczne, własna głośność), podgląd utworu i muzyka w menu (`startMusic`/`stopMusic`). Muzyka w menu (prośba autora 2026-12-09): `syncMenuMusic` w `main.ts` po każdej zmianie stosu ekranów; losowy utwór gracza (`isPlayerSong`), po końcu następny; cisza w wyborze utworu, grze, pauzie, na wynikach i bez utworów gracza. `ultraHero.menuMusic` = tytuł grającego.
 - Koniec utworu: wynik po końcu muzyki (`resultAt` = max(ostatnia nuta + 1,5 s, długość muzyki)), nie po ostatniej nucie.
 - Stopka menu: „Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero”. Najlepsze wyniki: tytuł utworu New Rocker, nick VT323.
+- Najlepsze wyniki (autor 2026-12-09): grafika tytułu `assets/ui/highscores.webp` / `highscores-en.webp` zamiast napisu, pod nią w jednej linii zakładki MOJE / WSZYSCY i szukanie (VT323; słowa szukane w nicku, tytule, wykonawcy, partii i poziomie; Backspace przy pustym polu cofa). Ekran wyników: sam tytuł utworu. Tytuły ekranów (`.screen-title`) i combo w grze: Jersey 10.
+- F8 wycisza wszystko wszędzie (`toggleMute` w `main.ts`, znaczek `.mute-badge` w rogu; po przeładowaniu dźwięk wraca).
+- Profile: „Wybierz profil domyślny” i „Profil główny: …” VT323; przy ponad 6 pozycjach klasa `pf-many` (mniejsze logo, ramka wyżej, przewijana).
+- Grafiki od autora przychodzą zwykle z przezroczystym tłem (podgląd pokazuje białe): sprawdzić kanał alfa przed wycinaniem.
 - `src/game/highScores.ts`: najlepsze wyniki w localStorage (utwór + instrument + poziom, 5 najlepszych).
 - `assets/songs/<utwór>/`: układ jak w Clone Hero (`song.ini`, `notes.chart`, `song.*`). Folder bez chartu jest pomijany (Megasong czeka na chart).
 - `tools/midi_to_chart.py`: robi `notes.chart` z muzycznego MIDI (wysokości w takcie → progi, uproszczone poziomy).
@@ -96,7 +100,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Został tylko skrót testowy P (autoplay, w grze, działa tylko przy włączonej nakładce F3; wyłącza się przy każdym starcie/restarcie utworu, w HUD napis AUTOPLAY) i F3 (debug); reszta jest w menu i ustawieniach. W testach z `?debug=0` najpierw F3, potem P.
-- Domyślna klawiatura (autor): progi A S D F G, strum Spacja / ↑ ↓ / Enter, Ultra X, whammy H, pauza Esc; zmiana domyślnych = podbić `KEY_LAYOUT` w `settings.ts` i dopisać migrację.
+- Domyślna klawiatura (autor): progi A S D F G, strum ↑ ↓ / Enter / Q, Ultra X, whammy Spacja, pauza Esc; zmiana domyślnych = podbić `KEY_LAYOUT` w `settings.ts` i dopisać migrację.
 - Domyślny pad (autor): progi LT LB RB RT A, krzyżak strum, Y/Back Ultra, prawa gałka whammy, Start pauza; zmiana domyślnego układu = podbić `PAD_LAYOUT` w `settings.ts` (resetuje zapisany układ pada). Podpowiedzi w menu zależą od ostatnio użytego urządzenia (`setDevice` w `i18n.ts`); Backspace i Esc cofają.
 - Gitary USB działają, jeśli przeglądarka widzi je jako pad; przyciski przypisuje się w ustawieniach (nawigacja menu z pada jest na stałych przyciskach standardowego układu).
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.

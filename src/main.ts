@@ -65,7 +65,7 @@ const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
-// Wyciszenie nie ma już skrótu (M); głośność jest w ustawieniach.
+// Wyciszenie (F8) działa do przeładowania strony; głośność na stałe jest w ustawieniach.
 settings.muted = false;
 setLanguage(settings.language);
 setColorblind(settings.colorblind);
@@ -145,6 +145,19 @@ function applyAudioAndStatus(): void {
   menuAudio.setSfxVolume(settings.masterVolume * settings.sfxVolume, settings.muted);
   hud.setVolume(settings.masterVolume);
   hud.setStatus(autoplay ? ['AUTOPLAY'] : []);
+  muteBadge.textContent = t('hud.muted');
+  muteBadge.style.display = settings.muted ? '' : 'none';
+}
+
+/** Znaczek wyciszenia w rogu, widoczny wszędzie (w menu HUD jest schowany). */
+const muteBadge = document.createElement('div');
+muteBadge.className = 'mute-badge';
+muteBadge.style.display = 'none';
+ui.root.appendChild(muteBadge);
+
+function toggleMute(): void {
+  settings.muted = !settings.muted;
+  applyAudioAndStatus();
 }
 
 /** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
@@ -929,6 +942,13 @@ window.addEventListener(
       e.preventDefault();
       debugOn = !debugOn;
       applyDebug();
+      return;
+    }
+    // F8: wyciszenie wszystkiego, wszędzie (prośba autora 2026-12-09); po przeładowaniu dźwięk wraca.
+    if (e.code === 'F8' && !input.capturing) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) toggleMute();
       return;
     }
     if (input.capturing) return;

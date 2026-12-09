@@ -302,7 +302,7 @@ export class ProfileScreen extends Screen {
     const note = this.notice ? `<div class="pf-notice">${esc(this.notice)}</div>` : '';
     if (v.kind === 'start' || v.kind === 'manage' || v.kind === 'logout') {
       const title = v.kind === 'start' ? t('pf.title') : v.kind === 'manage' ? t('pf.manageTitle') : t('pf.logoutTitle');
-      const info = v.kind === 'manage' ? `<div class="pf-info">${esc(t('pf.manageInfo'))}</div>` : '';
+      const info = v.kind === 'manage' ? `<div class="pf-info pf-pix">${esc(t('pf.manageInfo'))}</div>` : '';
       const hint = v.kind === 'manage' ? 'pf.manageHint' : v.kind === 'start' && !this.client.sessions.length ? 'pf.hint' : 'pf.hintCancel';
       this.el.innerHTML =
         logo +
@@ -311,8 +311,12 @@ export class ProfileScreen extends Screen {
           .map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label)}</div>`)
           .join('') +
         `${note}${err}</div><div class="screen-hint">${esc(t(hint as TKey))}</div>`;
+      // Przy wielu zalogowanych mniejsze logo i ramka wyżej; ramka przewija się, gdyby i tak nie starczyło miejsca.
+      this.el.classList.toggle('pf-many', this.items().length > 6);
+      this.el.querySelector('.pf-box .menu-item.sel')?.scrollIntoView({ block: 'nearest' });
       return;
     }
+    this.el.classList.remove('pf-many');
     if (v.kind === 'admin') {
       const date = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString() : '—');
       this.el.innerHTML =

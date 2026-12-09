@@ -1,5 +1,7 @@
 import type { NavAction } from '../input/input';
-import { btn, t, type Key } from '../i18n';
+import { btn, language, t, type Key } from '../i18n';
+import highScoresArtUrl from '../../assets/ui/highscores.webp';
+import highScoresArtEnUrl from '../../assets/ui/highscores-en.webp';
 import logoUrl from '../../assets/ui/logo.webp';
 import type { ScoreRecord, ScoreTable } from '../game/highScores';
 import type { BoardRow, PartBoard } from '../profiles';
@@ -212,7 +214,7 @@ export class ResultsScreen extends Screen {
       ? `<div class="res-top-title">${esc(t('res.board', { part: d.partText }))}</div>${board}`
       : `<div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}`;
     this.el.innerHTML =
-      `<div class="res-title"><span>${esc(t('res.title', { title: '' }))}</span>${esc(d.title)}</div>` +
+      `<div class="res-title">${esc(d.title)}</div>` +
       `<div class="res-rank rank-${d.rank}">${d.rank}</div>` +
       '<div class="res-panel">' +
       `<div class="res-total"><span>${esc(t('res.total'))}</span><span>${formatScore(d.score)}</span></div>` +
@@ -257,11 +259,67 @@ export class HighScoresScreen extends Screen {
     });
   }
 
+  /** Szukanie po nicku, tytule, wykonawcy i poziomie (prośba autora 2026-12-09). */
+  private query = '';
+  private builtLang: string | null = null;
+  private search!: HTMLInputElement;
+
+  /** Szkielet (raz i po zmianie języka): grafika tytułu, pasek z zakładkami i szukaniem, lista, podpowiedź. */
+  private build(): void {
+    this.builtLang = language();
+    this.el.innerHTML =
+      `<img class="screen-title-art hs-art" src="${language() === 'pl' ? highScoresArtUrl : highScoresArtEnUrl}" alt="${esc(t('hs.title'))}" draggable="false">` +
+      `<div class="screen-panel hs-list"></div><div class="screen-hint"><button data-act="back"></button></div>`;
+    const list = this.el.querySelector('.hs-list')!;
+    const bar = document.createElement('div');
+    bar.className = 'hs-bar';
+    bar.innerHTML = `<div class="hs-tabs"></div><input class="hs-search" type="search" spellcheck="false" autocomplete="off">`;
+    this.search = bar.querySelector('input')!;
+    this.search.placeholder = t('hs.search');
+    this.search.value = this.query;
+    this.search.addEventListener('input', () => {
+      this.query = this.search.value;
+      this.fill();
+    });
+    list.before(bar);
+  }
+
+  show(): void {
+    super.show();
+    this.search.focus({ preventScroll: true });
+  }
+
+  key(e: KeyboardEvent): boolean {
+    // Pisanie trafia do szukania; Backspace przy pustym polu cofa (jak w wyborze utworu).
+    if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
+  }
+
   render(): void {
-    const tabs = this.boards
-      ? `<div class="hs-tabs"><span class="${this.tab === 'mine' ? 'on' : ''}" data-tab="mine">${esc(t('hs.mine'))}</span><span class="${this.tab === 'all' ? 'on' : ''}" data-tab="all">${esc(t('hs.all'))}</span></div>`
+    if (this.builtLang !== language()) this.build();
+    this.fill();
+  }
+
+  /** Czy wiersz pasuje do szukania (każde słowo w nicku, tytule, wykonawcy, partii albo poziomie). */
+  private matches(...fields: string[]): boolean {
+    const words = this.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return true;
+    const hay = fields.join(' ').toLocaleLowerCase();
+    return words.every((w) => hay.includes(w));
+  }
+
+  private fill(): void {
+    const bar = this.el.querySelector<HTMLElement>('.hs-bar')!;
+    const tabsEl = bar.querySelector<HTMLElement>('.hs-tabs')!;
+    tabsEl.innerHTML = this.boards
+      ? `<span class="${this.tab === 'mine' ? 'on' : ''}" data-tab="mine">${esc(t('hs.mine'))}</span><span class="${this.tab === 'all' ? 'on' : ''}" data-tab="all">${esc(t('hs.all'))}</span>`
       : '';
-    const hint = esc(t('hs.hint')) + (this.boards ? ` · ${esc(t('hs.tabsHint'))}` : '');
+    this.el.querySelector('.screen-hint button')!.innerHTML = esc(t('hs.hint')) + (this.boards ? ` · ${esc(t('hs.tabsHint'))}` : '');
+    const list = this.el.querySelector<HTMLElement>('.hs-list')!;
+    const empty = (any: boolean) => `<div class="hs-empty">${esc(t(any ? 'hs.noMatch' : 'hs.empty'))}</div>`;
     if (this.tab === 'all' && this.boards) {
       // Wszyscy gracze, pogrupowani po utworze (autor): w utworze wyżej trudniejszy poziom, potem wyższy wynik.
       const level = (d: string) => {
@@ -272,10 +330,14 @@ export class HighScoresScreen extends Screen {
       for (const p of this.boards) {
         const id = `${p.title} | ${p.artist}`;
         const song = songs.get(id) ?? { title: p.title, artist: p.artist, rows: [] };
-        for (const b of p.best) song.rows.push({ ...b, instrument: p.instrument, difficulty: p.difficulty });
+        for (const b of p.best) {
+          if (!this.matches(b.nick, p.title, p.artist, instrumentLabel(p.instrument), difficultyLabel(p.difficulty))) continue;
+          song.rows.push({ ...b, instrument: p.instrument, difficulty: p.difficulty });
+        }
         songs.set(id, song);
       }
       const rowsAll = [...songs.values()]
+        .filter((song) => song.rows.length)
         .sort((a, b) => a.title.localeCompare(b.title) || a.artist.localeCompare(b.artist))
         .map((song) =>
           song.rows
@@ -289,14 +351,13 @@ export class HighScoresScreen extends Screen {
             .join(''),
         )
         .join('');
-      this.el.innerHTML =
-        `<div class="screen-title">${esc(t('hs.title'))}</div>` +
-        `<div class="screen-panel hs-list all">${tabs}${rowsAll || `<div class="hs-empty">${esc(t('hs.empty'))}</div>`}</div>` +
-        `<div class="screen-hint"><button data-act="back">${hint}</button></div>`;
+      list.classList.add('all');
+      list.innerHTML = rowsAll || empty(this.boards.length > 0 && !!this.query.trim());
       return;
     }
-    const rows = Object.values(this.table)
-      .filter((s) => s.scores.length)
+    const all = Object.values(this.table).filter((s) => s.scores.length);
+    const rows = all
+      .filter((s) => this.matches(this.me ?? '', s.title, s.artist, instrumentLabel(s.instrument), difficultyLabel(s.difficulty)))
       .sort((a, b) => a.title.localeCompare(b.title) || a.instrument.localeCompare(b.instrument))
       .map((s) => {
         const b = s.scores[0];
@@ -308,10 +369,8 @@ export class HighScoresScreen extends Screen {
         );
       })
       .join('');
-    this.el.innerHTML =
-      `<div class="screen-title">${esc(t('hs.title'))}</div>` +
-      `<div class="screen-panel hs-list">${tabs}${rows || `<div class="hs-empty">${esc(t('hs.empty'))}</div>`}</div>` +
-      `<div class="screen-hint"><button data-act="back">${hint}</button></div>`;
+    list.classList.remove('all');
+    list.innerHTML = rows || empty(all.length > 0 && !!this.query.trim());
   }
 
   nav(n: Nav): void {

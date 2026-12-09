@@ -1774,3 +1774,120 @@ body.game-paused .hud-hint {
   font-weight: 400;
   font-size: 10px;
 }
+
+/* Najlepsze wyniki (autor 2026-12-09): grafika tytułu (PL/EN) zamiast napisu, pod nią w jednej linii zakładki
+   i szukanie (pikselowo), tabela trochę mniejsza, żeby zmieścić grafikę. */
+.hs-art {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  height: 64px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px rgba(122, 140, 255, 0.3));
+}
+.hs-bar {
+  position: absolute;
+  left: 62px;
+  right: 62px;
+  top: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.hs-bar .hs-tabs {
+  margin: 0;
+  gap: 6px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 10px;
+}
+.hs-bar .hs-tabs:empty {
+  display: none;
+}
+.hs-bar .hs-tabs span {
+  padding: 0 7px;
+  line-height: 13px;
+}
+.hs-search {
+  width: 200px;
+  height: 15px;
+  padding: 0 6px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  color: #eae6ff;
+  background: rgba(34, 26, 80, 0.55);
+  border: 1px solid #4a3d92;
+  border-radius: 4px;
+  outline: none;
+}
+.hs-search:focus {
+  border-color: #8a7cff;
+}
+.hs-search::placeholder {
+  color: #8f86c4;
+}
+.highscores .hs-list {
+  left: 62px;
+  right: 62px;
+  top: 90px;
+  bottom: 24px;
+}
+
+/* Pikselowe napisy (autor 2026-12-09): tytuły ekranów (ustawienia, informacje, jak grać, sterowanie, administrator)
+   i combo w grze czcionką Jersey 10 jak reszta HUD-u. */
+.screen-title {
+  font-family: 'Jersey 10', 'VT323', ui-monospace, monospace;
+  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: 1.5px;
+  padding: 1px 0 2px;
+}
+.hud-combo {
+  font-family: 'Jersey 10', 'VT323', ui-monospace, monospace;
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+/* Profile (autor 2026-12-09): „Wybierz profil domyślny” i komunikat „Profil główny: …” pikselowo. */
+.pf-info.pf-pix,
+.pf-notice {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 12px;
+}
+
+/* Wyciszenie F8: znaczek w prawym górnym rogu nad wszystkimi ekranami. */
+.mute-badge {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  z-index: 50;
+  padding: 0 5px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  color: #ff8a8a;
+  background: rgba(20, 12, 40, 0.75);
+  border: 1px solid #6a3a6a;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* Profile przy wielu zalogowanych: mniejsze logo, ramka wyżej i ciaśniej, przewijana zamiast nachodzić na podpowiedź. */
+.profiles .pf-box {
+  max-height: calc(100% - 146px - 26px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.profiles.pf-many .pf-logo {
+  height: 92px;
+}
+.profiles.pf-many .pf-box {
+  top: 100px;
+  max-height: calc(100% - 100px - 26px);
+}
+.profiles.pf-many .pf-box .menu-item {
+  line-height: 1.3;
+}
