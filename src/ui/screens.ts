@@ -97,7 +97,7 @@ export class ListMenu extends Screen {
 
   render(): void {
     this.el.innerHTML = this.frame(
-      `<div class="menu-box"><div class="menu-title">${esc(this.title())}</div>` +
+      `<div class="menu-box">${this.title() ? `<div class="menu-title">${esc(this.title())}</div>` : ''}` +
         this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
         `</div><div class="screen-hint">${esc(t(this.hintKey))}</div>`,
     );

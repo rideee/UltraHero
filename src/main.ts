@@ -422,7 +422,7 @@ function quickPlay(): void {
 const mainMenu = new MainMenu(
   ui.root,
   'mainmenu',
-  () => t('menu.pressStart'),
+  () => '',
   [
     { label: () => t('menu.play'), run: quickPlay },
     { label: () => t('menu.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },

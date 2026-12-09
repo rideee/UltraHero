@@ -4,11 +4,18 @@ body {
   height: 100%;
   overflow: hidden;
   background: #000;
+  /* Kursor: gitara autora (32 px, na ekranach HiDPI 64 px), gorący punkt na główce gryfu. */
+  cursor: url('../assets/ui/cursor-32.png') 2 2, auto;
+  cursor: image-set(url('../assets/ui/cursor-32.png') 1x, url('../assets/ui/cursor-64.png') 2x) 2 2, auto;
 }
 
 #app {
   position: fixed;
   inset: 0;
+}
+button,
+input[type='range'] {
+  cursor: inherit;
 }
 
 .rotate-hint {
@@ -408,14 +415,14 @@ body {
   background: #2a1d55;
   border: 1px solid #7a5cff;
   padding: 1px 4px;
-  cursor: pointer;
+  cursor: inherit;
 }
 .screen button:hover {
   background: #4a33a0;
 }
 .screen button[disabled] {
   opacity: 0.3;
-  cursor: default;
+  cursor: inherit;
 }
 .screen-title {
   position: absolute;
@@ -488,20 +495,6 @@ body {
 }
 .pausemenu .menu-box {
   top: 110px;
-  text-align: center;
-}
-.pausemenu .menu-item {
-  padding-left: 0;
-}
-.pausemenu .menu-item.sel::before {
-  position: static;
-  margin-right: 4px;
-}
-/* Niewidoczna strzałka z prawej, żeby zaznaczony napis został na środku. */
-.pausemenu .menu-item.sel::after {
-  content: '▶';
-  visibility: hidden;
-  margin-left: 4px;
 }
 .pause-dim {
   position: absolute;
@@ -521,23 +514,31 @@ body {
   padding-bottom: 3px;
   margin-bottom: 4px;
 }
+.menu-box {
+  text-align: center;
+}
 .menu-item {
   position: relative;
   font-size: 11px;
   font-weight: 700;
   line-height: 1.45;
-  padding-left: 14px;
-  cursor: pointer;
 }
 .menu-item.sel {
   color: #ffe36a;
 }
-.menu-item.sel::before {
-  content: '▶';
-  position: absolute;
-  left: 1px;
+/* Zaznaczenie: strzałki z obu stron napisu. */
+.menu-item.sel::before,
+.menu-item.sel::after {
   color: #ff7a2e;
   text-shadow: 0 0 4px #ff7a2e;
+}
+.menu-item.sel::before {
+  content: '▶';
+  margin-right: 5px;
+}
+.menu-item.sel::after {
+  content: '◀';
+  margin-left: 5px;
 }
 .menu-press {
   position: absolute;
@@ -628,7 +629,7 @@ body {
   padding: 0 5px;
   background: rgba(30, 40, 78, 0.9);
   border: 1px solid #3a4c88;
-  cursor: pointer;
+  cursor: inherit;
 }
 .ss-row.sel {
   background: linear-gradient(90deg, #d9a52e, #b78415);
@@ -875,7 +876,7 @@ body {
   border: 1px solid transparent;
   white-space: nowrap;
   overflow: hidden;
-  cursor: pointer;
+  cursor: inherit;
 }
 .set-row.sel {
   border-color: #6fd3ff;
@@ -926,7 +927,7 @@ body {
   font-weight: 700;
   padding: 2px 5px;
   border: 1px solid transparent;
-  cursor: pointer;
+  cursor: inherit;
 }
 .ctl-row.sel {
   border-color: #6fd3ff;
@@ -938,7 +939,7 @@ body {
 }
 .ctl-head {
   color: #8f88b8;
-  cursor: default;
+  cursor: inherit;
 }
 .ctl-reset {
   margin-top: 4px;

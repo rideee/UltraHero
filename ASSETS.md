@@ -34,3 +34,4 @@ Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich 
 | Plik | Opis |
 |---|---|
 | `assets/ui/logo.webp` | Logo ULTRA HERO (pixel art, przezroczyste tło), dostarczone przez autora 2026-12-09; przycięte do treści i zapisane jako WebP (jakość 92, pełna alfa). |
+| `assets/ui/cursor-32.png`, `cursor-64.png` | Kursor: gitara autora (2026-12-09), przycięta, wyśrodkowana w kwadracie i zmniejszona (Lanczos) do 32 i 64 px (HiDPI). |
