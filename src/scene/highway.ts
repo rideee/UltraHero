@@ -292,8 +292,9 @@ export class Highway {
           stm.opacity = fadeFor(z) * (0.7 + 0.3 * pulse);
           stm.color.setScalar(1 + 0.1 * pulse);
         }
+        // HOPO wyraźnie bielsza (autor: mnożenie koloru prawie nie było widać na nasyconych nutach), tap ciemna.
+        (sm.userData.white as { value: number }).value = state !== NoteState.Missed && n.kind === 'hopo' ? 0.5 : 0;
         if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
-        else if (n.kind === 'hopo') sm.color.setRGB(1.25, 1.25, 1.25);
         else if (n.kind === 'tap') sm.color.setRGB(0.5, 0.5, 0.55);
         else sm.color.setRGB(1, 1, 1);
         sm.opacity = fadeFor(z);
@@ -574,6 +575,21 @@ export class Highway {
     this.laneLean = dy !== 0 ? dx / dy : 0;
   }
 
+  /** Materiał nuty z mieszaniem do bieli (`userData.white.value` 0–1, dla HOPO); jeden program dla wszystkich. */
+  private static whitenableMaterial(): THREE.MeshBasicMaterial {
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false });
+    const white = { value: 0 };
+    mat.userData.white = white;
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uWhite = white;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', 'uniform float uWhite;\nvoid main() {')
+        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), uWhite);');
+    };
+    mat.customProgramCacheKey = () => 'note-whiten';
+    return mat;
+  }
+
   private buildNoteSprites(): void {
     const sheet = Highway.sheet(notesUrl);
     for (let lane = 0; lane < LANES; lane++) {
@@ -588,7 +604,7 @@ export class Highway {
     }
     const geo = new THREE.PlaneGeometry(NOTE_SPRITE_W, NOTE_SPRITE_W * (NOTE_SHEET.cellH / NOTE_SHEET.cellW));
     for (let i = 0; i < NOTE_POOL; i++) {
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }));
+      const m = new THREE.Mesh(geo, Highway.whitenableMaterial());
       m.visible = false;
       m.matrixAutoUpdate = false;
       m.renderOrder = 2.5;

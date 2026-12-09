@@ -56,7 +56,11 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/ui/howToScreen.ts`: „JAK GRAĆ” (prośba autora): przewijane sekcje z obrazkami z arkuszy gry (nuty, krążki, ogony jako wycinki CSS) i klawiszami z ustawień (`settings.bindings` dla ostatnio użytego urządzenia, pad bez whammy = prawa gałka), teksty zależne od trybu gry (`how.*.pad` / `how.*.strum`) i automatycznego Ultra. Przy nowej mechanice dopisać sekcję.
 - Czcionka New Rocker (OFL, wybór autora): pozycje i tytuły w `.menu-box`, tytuł na ekranie wyników, nagłówki „Jak grać”; lista utworów zostaje w Exo 2 (czytelność).
 - `src/ui/settingsScreen.ts`: `SettingsScreen` (kalibracja, głośności, prędkość, tryb gry, automatyczne Ultra, język, tło, daltoniści) i `ControlsScreen` (przechwytywanie klawisza/przycisku przez `input.captureNext`).
-- `src/ui/icons.ts`: pikselowe ikony 8×8 jako SVG z map znaków (pochodzenie utworu: metronom, kostka = wbudowany, dyskietka = zapisany, teczka = folder).
+- `src/ui/icons.ts`: ikony pochodzenia utworu z grafik autora (`assets/ui/origin-*.webp`: płyta z gitarą = wbudowany, nuta na tarczy = metronom, plik z plusem = dodany ręcznie, teczka = folder / serwer) i pikselowy robot 8×8 (SVG).
+- Grafiki z napisami mają wersję PL i EN: `pause.webp` / `pause-en.webp` (menu pauzy), `songselect.webp` / `songselect-en.webp` (wybór utworu). Każda nowa grafika z tekstem potrzebuje obu.
+- Zalogowani gracze: same nicki na samym dole menu głównego (`ListMenu.players`), każdy swoim kolorem (`playerColor` w `main.ts`: najpierw kolory nut, potem losowe odcienie daleko od użytych).
+- Wybór utworu (poprawki autora): tytuł w panelu New Rocker; wykonawca, partie, poziomy, GRAJ, szukanie i informacje w stopce VT323 (`.ss-pix`); Backspace w aktywnym polu szukania nie cofa ekranu; na serwerze „Utwory z serwera” bez nazwy folderu i przycisk „Skanuj bibliotekę serwera” w dolnym rzędzie.
+- HOPO w grze: materiał nuty miesza kolor z bielą (`whitenableMaterial`, `userData.white`), bo mnożenie koloru prawie nie było widać.
 - `src/audio/menuAudio.ts`: dźwięki menu (syntetyczne, własna głośność) i podgląd utworu.
 - `src/game/highScores.ts`: najlepsze wyniki w localStorage (utwór + instrument + poziom, 5 najlepszych).
 - `assets/songs/<utwór>/`: układ jak w Clone Hero (`song.ini`, `notes.chart`, `song.*`). Folder bez chartu jest pomijany (Megasong czeka na chart).
@@ -90,7 +94,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Został tylko skrót testowy P (autoplay, w grze, działa tylko przy włączonej nakładce F3; wyłącza się przy każdym starcie/restarcie utworu, w HUD napis AUTOPLAY) i F3 (debug); reszta jest w menu i ustawieniach. W testach z `?debug=0` najpierw F3, potem P.
-- Domyślna klawiatura (autor): progi A S D F G, strum Spacja / ↑ ↓ / Enter, Ultra X, whammy prawy Shift, pauza Esc; zmiana domyślnych = podbić `KEY_LAYOUT` w `settings.ts` i dopisać migrację.
+- Domyślna klawiatura (autor): progi A S D F G, strum Spacja / ↑ ↓ / Enter, Ultra X, whammy H, pauza Esc; zmiana domyślnych = podbić `KEY_LAYOUT` w `settings.ts` i dopisać migrację.
 - Domyślny pad (autor): progi LT LB RB RT A, krzyżak strum, Y/Back Ultra, prawa gałka whammy, Start pauza; zmiana domyślnego układu = podbić `PAD_LAYOUT` w `settings.ts` (resetuje zapisany układ pada). Podpowiedzi w menu zależą od ostatnio użytego urządzenia (`setDevice` w `i18n.ts`); Backspace i Esc cofają.
 - Gitary USB działają, jeśli przeglądarka widzi je jako pad; przyciski przypisuje się w ustawieniach (nawigacja menu z pada jest na stałych przyciskach standardowego układu).
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
@@ -102,8 +106,6 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - W trybie dev panel debugowania zasłania wynik w lewym górnym rogu (F3 chowa).
 - Chart Rock Theme Song jest wygenerowany automatycznie; do ręcznej poprawki, jeśli autor zechce.
 - Bez serwera wyniki są lokalne (w przeglądarce); z serwerem należą do profilu i są wspólne dla graczy tego serwera.
-- **Do zrobienia (autor 2026-12-09):** angielskie wersje grafik z napisami: „PAUSE” zamiast `assets/ui/pause.webp` i „SONG SELECT” zamiast `assets/ui/songselect.webp`; dopóki ich nie ma, po angielsku zostaje napis tekstem (`titleImage` w menu pauzy, `.ss-title.art` w wyborze utworu). Każda nowa grafika z tekstem potrzebuje wersji PL i EN.
-- Ikony pochodzenia utworu (`src/ui/icons.ts`, 8×8) są tymczasowe: decyzja autora 2026-12-09, przerobimy je na ikony wyższej jakości i rozdzielczości (razem z docelową grafiką).
 - Ekrany nie mają jeszcze grafik z makiet (miniatury okładek na liście, postać, konfetti): etap 8–9.
 - Okładki utworów z folderu: `loadArt` w `scan.ts` (folder `album.*`, wycinek .sng, plik z ZIP-a); wcześniej .sng i ZIP z folderu nie miały okładek.
 - Utwory w powiązanym folderze czytamy przy każdym starcie (skan z pamięcią po dacie zmiany chartu); ZIP-y w folderze są rozpakowywane przy każdym skanie.

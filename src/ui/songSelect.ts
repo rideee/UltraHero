@@ -7,6 +7,7 @@ import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
 import { originIcon, robotIcon } from './icons';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
+import songSelectArtEnUrl from '../../assets/ui/songselect-en.webp';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 
 /**
@@ -190,8 +191,9 @@ export class SongSelect extends Screen {
 
   key(e: KeyboardEvent): boolean {
     // Pisanie trafia do pola szukania (litery, cyfry, Backspace); nawigację mapuje wywołujący.
-    // Backspace przy pustym szukaniu to „wróć”.
-    if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+    // Backspace przy pustym szukaniu to „wróć”, ale nie gdy pole szukania ma fokus (autor: kasowanie
+    // ostatniej litery nie może wyrzucać z ekranu); wtedy wraca się Esc albo myszą.
+    if ((e.code === 'Backspace' && (this.search.value || document.activeElement === this.search)) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
       if (this.focus !== 'list') {
         this.focus = 'list';
@@ -412,13 +414,11 @@ export class SongSelect extends Screen {
   }
 
   render(): void {
-    // Po polsku grafika autora „WYBÓR UTWORU”, po angielsku napis.
+    // Grafika autora w języku gry: „WYBÓR UTWORU” albo „SONG SELECT”.
     const title = this.el.querySelector('.ss-title')!;
-    const art = language() === 'pl';
-    title.classList.toggle('art', art);
-    if (art) {
-      if (!title.querySelector('img')) title.innerHTML = `<img src="${songSelectArtUrl}" alt="${esc(t('ss.title'))}" draggable="false">`;
-    } else title.textContent = t('ss.title');
+    const src = language() === 'pl' ? songSelectArtUrl : songSelectArtEnUrl;
+    title.classList.add('art');
+    if (title.querySelector('img')?.getAttribute('src') !== src) title.innerHTML = `<img src="${src}" alt="${esc(t('ss.title'))}" draggable="false">`;
     this.search.placeholder = t('ss.search');
     const q = this.search.value.trim().toLocaleLowerCase();
     const all = this.library.entries;
@@ -520,8 +520,9 @@ export class SongSelect extends Screen {
         folder = `<button data-act="link">${esc(t('lib.link'))}</button> ${esc(t('lib.linkHint'))}`;
         break;
       case 'granted':
+        // Serwer domowy: sama informacja (bez nazwy folderu), skanowanie w dolnym rzędzie przycisków.
         folder = home
-          ? `${esc(t('lib.serverFolder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button>`
+          ? `<span class="ss-pix">${esc(t('lib.serverFolder'))}</span>`
           : `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
         break;
       default:
@@ -529,9 +530,10 @@ export class SongSelect extends Screen {
     }
     const busy = lib.busy ? `<span class="ss-busy">${esc(lib.busy)}</span>` : '';
     const errors = lib.lastErrors.length ? `<button data-act="errors" class="ss-errbtn">${esc(t('lib.errors', { n: lib.lastErrors.length }))}</button>` : '';
+    const rescanServer = home && lib.folderState === 'granted' ? `<button data-act="rescan">${esc(t('lib.rescanServer'))}</button>` : '';
     this.footer.innerHTML =
       `<div>${folder}</div>` +
-      `<div class="ss-actions"><button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${busy}${errors}<span class="ss-storage"></span></div>` +
+      `<div class="ss-actions">${rescanServer}<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${busy}${errors}<span class="ss-storage ss-pix"></span></div>` +
       `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint')) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');

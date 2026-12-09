@@ -26,7 +26,7 @@ const TAIL = { w: 13, h: 23.25, cols: 15 };
 function note(lane: number, opts: { star?: boolean; kind?: 'hopo' | 'tap'; y?: number; x?: number } = {}): string {
   const col = opts.star ? 1 : 0;
   const small = opts.kind ? 0.85 : 1;
-  const filter = opts.kind === 'hopo' ? 'brightness(1.25)' : opts.kind === 'tap' ? 'brightness(0.5)' : '';
+  const filter = opts.kind === 'hopo' ? 'saturate(0.45) brightness(1.45)' : opts.kind === 'tap' ? 'brightness(0.5)' : '';
   return (
     `<span class="ht-sprite" style="left:${opts.x ?? laneX(lane)}px;top:${opts.y ?? 4}px;width:${NOTE.w * small}px;height:${NOTE.h * small}px;` +
     `background-image:url(${notesUrl});background-size:${NOTE.w * NOTE.cols * small}px ${NOTE.h * NOTE.rows * small}px;` +

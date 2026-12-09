@@ -1,5 +1,6 @@
 // Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
 import pauseArtUrl from '../assets/ui/pause.webp';
+import pauseArtEnUrl from '../assets/ui/pause-en.webp';
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
 import '@fontsource/exo-2/latin-700.css';
@@ -482,7 +483,7 @@ const pauseMenu = new ListMenu(
 );
 pauseMenu.hintKey = 'pause.hint';
 // Grafika autora „PAUZA” (po polsku); po angielsku zostaje napis.
-pauseMenu.titleImage = () => (settings.language === 'pl' ? pauseArtUrl : null);
+pauseMenu.titleImage = () => (settings.language === 'pl' ? pauseArtUrl : pauseArtEnUrl);
 pauseMenu.onAdjust = (step) => {
   setMasterVolume(settings.masterVolume + step * 0.05);
   sfx('move');
@@ -588,8 +589,43 @@ const profileItems = [
   { label: () => t('menu.profiles'), run: () => (sfx('confirm'), openProfiles('manage')) },
   { label: () => t('menu.logout'), run: () => (sfx('confirm'), openProfiles('logout')) },
 ];
-// Zalogowani (pikselową czcionką nad podpowiedzią): profil główny pierwszy, kolejni po przecinku.
-mainMenu.playersLine = () => (profiles.sessions.length ? t('menu.players', { names: profiles.sessions.map((s) => s.profile.nick).join(', ') }) : '');
+// Zalogowani na samym dole ekranu (autor): same nicki po przecinku, profil główny pierwszy, każdy innym kolorem.
+mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id) }));
+
+// Kolory graczy: najpierw kolory nut (zielony, czerwony, żółty, niebieski, pomarańczowy), dalej losowe odcienie
+// w tej samej jasności i nasyceniu, odległe od już użytych. Kolor zostaje przy profilu do przeładowania strony.
+const playerColors = new Map<string, string>();
+// Stałe kolory nut (bez palety dla daltonistów, która podmienia LANE_COLORS).
+const NOTE_HEX = ['#3ddc5a', '#ff4a4a', '#ffd23f', '#3fa9ff', '#ff9a2e'];
+function playerColor(id: string): string {
+  const known = playerColors.get(id);
+  if (known) return known;
+  const used = new Set(playerColors.values());
+  let color = NOTE_HEX.find((c) => !used.has(c));
+  if (!color) {
+    const hues = [...used].map(hexHue);
+    let best = 0;
+    let bestGap = -1;
+    for (let k = 0; k < 24; k++) {
+      const h = Math.random() * 360;
+      const gap = Math.min(...hues.map((u) => Math.min(Math.abs(h - u), 360 - Math.abs(h - u))));
+      if (gap > bestGap) [best, bestGap] = [h, gap];
+    }
+    color = `hsl(${Math.round(best)} 85% 64%)`;
+  }
+  playerColors.set(id, color);
+  return color;
+}
+function hexHue(c: string): number {
+  const m = c.match(/^hsl\((\d+)/);
+  if (m) return Number(m[1]);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
 const profilesReady = profiles.init().then(applyProfile);
 const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
 const howTo = new HowToScreen(

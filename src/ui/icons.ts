@@ -1,54 +1,34 @@
 import type { Origin } from '../library/entry';
 
 /**
- * Małe pikselowe ikony 8×8 rysowane jako SVG z kwadratów (ostre krawędzie przy każdym powiększeniu).
- * Litery w mapie to kolory z palety ikony; kropka = przezroczyste.
+ * Ikony w interfejsie: pochodzenie utworu (grafiki autora) i robot (pikselowy 8×8 rysowany jako SVG z kwadratów;
+ * litery w mapie to kolory z palety, kropka = przezroczyste).
  */
+
+import builtinUrl from '../../assets/ui/origin-builtin.webp';
+import linkedUrl from '../../assets/ui/origin-linked.webp';
+import metronomeUrl from '../../assets/ui/origin-metronome.webp';
+import storedUrl from '../../assets/ui/origin-stored.webp';
 
 type Palette = Record<string, string>;
 
 const OUTLINE = '#120a24';
 
-const ICONS: Record<Origin, { map: string[]; colors: Palette }> = {
-  // Metronom: utwór testowy do kalibracji.
-  metronome: {
-    map: ['...XX...', '..XooX.w', '..XoowX.', '.XoowoX.', '.XowooX.', 'XoowoooX', 'XhhhhhhX', 'XXXXXXXX'],
-    colors: { X: OUTLINE, o: '#b9b3dc', h: '#7d74b8', w: '#ffe36a' },
-  },
-  // Kostka gitarowa: utwór dołączony do gry.
-  builtin: {
-    map: ['.XXXXXX.', 'XhhooooX', 'XhoooooX', 'XoooooOX', '.XoooOX.', '.XooOOX.', '..XoOX..', '...XX...'],
-    colors: { X: OUTLINE, h: '#fff2a8', o: '#ffd23f', O: '#c98f12' },
-  },
-  // Dyskietka: utwór zapisany w przeglądarce.
-  stored: {
-    map: ['XXXXXXX.', 'XoKKoKoX', 'XoKKoKoX', 'XooooooX', 'XowwwwoX', 'XowllloX', 'XowwwwoX', 'XXXXXXXX'],
-    colors: { X: OUTLINE, o: '#3ddc5a', K: '#145a2a', w: '#f2f0ff', l: '#9a96b8' },
-  },
-  // Teczka: utwór z powiązanego folderu na dysku.
-  linked: {
-    map: ['XXX.....', 'XhhXXXXX', 'XhhhhhhX', 'XooooooX', 'XooooooX', 'XooooooX', 'XOOOOOOX', 'XXXXXXXX'],
-    colors: { X: OUTLINE, h: '#9fd4ff', o: '#3fa9ff', O: '#1f6fc0' },
-  },
+/**
+ * Ikony pochodzenia utworu: grafiki autora (2026-12-09) zamiast tymczasowych 8×8. Płyta z gitarą = utwór
+ * dołączony do gry, nuta na tarczy = utwór testowy (metronom), plik z plusem = pliki dodane ręcznie
+ * (zapisane w przeglądarce), teczka z nutą = powiązany folder (i folder serwera).
+ */
+const ORIGIN_ART: Record<Origin, string> = {
+  builtin: builtinUrl,
+  metronome: metronomeUrl,
+  stored: storedUrl,
+  linked: linkedUrl,
 };
 
-const cache = new Map<Origin, string>();
-
-/** SVG ikony pochodzenia utworu (do wstawienia w HTML). */
+/** Ikona pochodzenia utworu (do wstawienia w HTML). */
 export function originIcon(origin: Origin): string {
-  let svg = cache.get(origin);
-  if (!svg) {
-    const { map, colors } = ICONS[origin];
-    let rects = '';
-    map.forEach((row, y) => {
-      [...row].forEach((c, x) => {
-        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`;
-      });
-    });
-    svg = `<svg class="px-icon" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-    cache.set(origin, svg);
-  }
-  return svg;
+  return `<img class="px-icon origin-icon" src="${ORIGIN_ART[origin]}" alt="" draggable="false">`;
 }
 
 /** Robot: poziom trudności wygenerowany przez grę (z trudniejszego), nie przez autora chartu. */

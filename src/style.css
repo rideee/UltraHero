@@ -1497,7 +1497,7 @@ body.game-paused .hud-hint {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 30px;
+  bottom: 3px;
   text-align: center;
   font-family: 'VT323', ui-monospace, Consolas, monospace;
   font-size: 12px;
@@ -1674,4 +1674,66 @@ body.game-paused .hud-hint {
   font-family: 'Jersey 10', 'VT323', monospace;
   font-size: 30px;
   line-height: 1;
+}
+
+/* Zalogowani na samym dole (autor 2026-12-09): podpowiedź i stopka przesuwają się nad nich. */
+.mainmenu:has(.menu-players) .screen-hint {
+  bottom: 28px;
+}
+.mainmenu:has(.menu-players) ~ .menu-footer,
+.mainmenu:has(.menu-players) .menu-footer {
+  bottom: 16px;
+}
+
+/* --- Wybór utworu, poprawki autora 2026-12-09: tytuł czcionką menu, wykonawca, partie, poziomy, GRAJ, szukanie
+   i informacje w stopce pikselową VT323 (lista utworów zostaje w Exo 2 dla czytelności). --- */
+.ss-d-title {
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-weight: 400;
+  font-size: 15px;
+}
+.ss-d-artist,
+.ss-tab,
+.ss-diff,
+.ss-play,
+.ss-search,
+.ss-pix {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+}
+.ss-d-artist {
+  font-size: 11px;
+}
+.screen .ss-tab,
+.screen .ss-diff {
+  font-size: 10px;
+}
+.screen .ss-play {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.ss-search {
+  font-size: 11px;
+  color: #eae6ff;
+  background: rgba(34, 26, 80, 0.55);
+  border-color: #4a3d92;
+}
+.ss-search::placeholder {
+  color: #8f88b8;
+}
+.ss-pix {
+  font-size: 10px;
+}
+/* Ikony pochodzenia utworu: grafiki autora, trochę większe niż dawne 8×8. */
+.ss-icon {
+  width: 15px;
+  height: 15px;
+}
+.origin-icon {
+  object-fit: contain;
+}
+
+/* Menu główne ma 8 pozycji: ramka trochę wyżej, żeby nie dotykała podpowiedzi. */
+.mainmenu .menu-box {
+  top: 160px;
 }

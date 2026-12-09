@@ -47,8 +47,8 @@ export function defaultBindings(): Bindings {
       strumUp: ['ArrowUp'],
       strumDown: ['ArrowDown', 'Enter', 'Space'],
       ultra: ['KeyX'],
-      // Whammy z klawiatury: prawy Shift (obok Entera i strzałek, pod prawą ręką).
-      whammy: ['ShiftRight'],
+      // Whammy z klawiatury: H (autor 2026-12-09, zaraz obok progów A S D F G).
+      whammy: ['KeyH'],
       pause: ['Escape'],
     },
     // Pad: palce wskazujące i środkowe na spustach i bumperach (LT LB RB RT), kciuk na A, krzyżak strumuje.

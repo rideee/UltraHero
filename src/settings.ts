@@ -43,8 +43,8 @@ export interface Settings {
   keyLayout: number;
 }
 
-/** 2: Spacja = strum, X = Ultra (wcześniej Spacja = Ultra). */
-const KEY_LAYOUT = 2;
+/** 2: Spacja = strum, X = Ultra (wcześniej Spacja = Ultra). 3: whammy H (wcześniej prawy Shift; autor 2026-12-09). */
+const KEY_LAYOUT = 3;
 
 /** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). */
 const PAD_LAYOUT = 2;
@@ -89,9 +89,13 @@ export function loadSettings(): Settings {
         // Przestawiamy tylko to, co się zmieniło; reszta własnych przypisań zostaje.
         const k = s.bindings.keyboard;
         const used = (code: string) => Object.values(k).some((list) => list.includes(code));
-        k.ultra = k.ultra.filter((c) => c !== 'Space');
-        if (!used('KeyX')) k.ultra.push('KeyX');
-        if (!used('Space')) k.strumDown.push('Space');
+        if ((saved.keyLayout ?? 1) < 2) {
+          k.ultra = k.ultra.filter((c) => c !== 'Space');
+          if (!used('KeyX')) k.ultra.push('KeyX');
+          if (!used('Space')) k.strumDown.push('Space');
+        }
+        // Whammy: domyślny prawy Shift zamieniamy na H (własne przypisanie zostaje).
+        if (k.whammy.length === 1 && k.whammy[0] === 'ShiftRight' && !used('KeyH')) k.whammy = ['KeyH'];
         s.keyLayout = KEY_LAYOUT;
       }
       if ((saved.padLayout ?? 1) < PAD_LAYOUT) {

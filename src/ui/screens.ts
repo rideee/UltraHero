@@ -103,11 +103,17 @@ export class ListMenu extends Screen {
     });
   }
 
-  /** Linia nad podpowiedzią (pikselową czcionką), np. zalogowani gracze; pusta = brak. */
-  playersLine: (() => string) | null = null;
+  /** Zalogowani gracze na samym dole ekranu (pikselową czcionką, każdy swoim kolorem); pusta lista = brak. */
+  players: (() => { nick: string; color: string }[]) | null = null;
 
   /** Grafika nad ramką zamiast tytułu (np. „PAUZA” w menu pauzy); `null` = zwykły tytuł tekstem. */
   titleImage: (() => string | null) | null = null;
+
+  private playersHtml(): string {
+    const list = this.players?.() ?? [];
+    if (!list.length) return '';
+    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${esc(p.nick)}</span>`).join(', ')}</div>`;
+  }
 
   render(): void {
     const img = this.titleImage?.() ?? null;
@@ -116,7 +122,7 @@ export class ListMenu extends Screen {
       (img ? `<img class="menu-art" src="${img}" alt="${esc(this.title())}" draggable="false">` : '') +
       `<div class="menu-box">${title ? `<div class="menu-title">${esc(title)}</div>` : ''}` +
         this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
-        `</div>${this.playersLine?.() ? `<div class="menu-players">${esc(this.playersLine())}</div>` : ''}<div class="screen-hint">${esc(t(this.hintKey))}</div>`,
+        `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>`,
     );
   }
 

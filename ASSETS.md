@@ -44,3 +44,5 @@ Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich 
 | `assets/ui/pause.webp` | Grafika „PAUZA” z gitarami (pixel art autora z 2026-12-09); czarne tło usunięte, poświata zamieniona na przezroczystość, 720 px szerokości. |
 | `assets/ui/star-on.webp`, `assets/ui/star-off.webp` | Gwiazdki złota i szara (pixel art autora z 2026-12-09), tło usunięte, 96×96. |
 | `assets/ui/songselect.webp` | Napis „WYBÓR UTWORU” z gitarami (pixel art autora z 2026-12-09), tło usunięte, 720 px. |
+| `assets/ui/pause-en.webp`, `assets/ui/songselect-en.webp` | Angielskie napisy PAUSE i SONG SELECT, grafiki autora 2026-12-09; wycięte tło, przeskalowane do 720 px. |
+| `assets/ui/origin-builtin.webp`, `origin-metronome.webp`, `origin-stored.webp`, `origin-linked.webp` | Ikony pochodzenia utworu, grafiki autora 2026-12-09; przycięte do 96×96. |
