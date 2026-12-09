@@ -11,8 +11,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 5 (pełne mechaniki): gotowy, autor potwierdził („jest dobrze”).
 - Etap 6 (import i biblioteka): gotowy (powiązany folder sprawdza autor w swoim Chrome/Edge).
 - Etap 7 (ekrany z makiet): gotowy (poprawki autora: Start na padzie, układ pada, podpowiedzi zależne od urządzenia, ikony, pasek przewijania).
-- Etap 8 (scena i grafika zastępcza): **gotowy**, czeka na sprawdzenie przez autora i wybór grafik z `docs/grafiki.md`.
-- Następny: etap 9 (szlif 0.1).
+- Etap 8 (scena i grafika zastępcza): gotowy, czeka na wybór grafik z `docs/grafiki.md`.
+- Etap 9 (szlif 0.1): **w toku** (wydajność i rozdzielczości sprawdzone, sekcje i solówki, SHA-1 w JS); czeka na testy autora w Firefoksie / Edge i jego poprawki.
+- Następnie: etap 10 (serwer i Docker; wymóg HTTPS).
 
 ## Uruchamianie
 
@@ -80,7 +81,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
 - Scena w grze chodzi w bitach utworu (`BeatClock` z linii taktu), zapał publiczności `energy` liczy `main.ts` (trafienia +, pudła −, powolny powrót do 0,45). Grafiki zastępcze do podmiany: `docs/grafiki.md`.
-- Solówki i sekcje są parsowane, ale gra ich jeszcze nie pokazuje (bonus za solówkę, nazwy sekcji: przy ekranach w etapie 7 albo szlifie).
+- Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik solówki i procent po niej (`updateSections` w `main.ts`); bonusu punktowego za solówkę nie ma (do decyzji autora).
+- Nakładka debugowa (F3) pokazuje czas JS klatki i najdłuższą przerwę między klatkami; `ultraHero.debug.stats` do pomiarów z konsoli.
+- Strona po http w sieci lokalnej nie ma `crypto.subtle`, File System Access ani (w części przeglądarek) pada: etap 10 musi dać HTTPS. ID utworów liczy `src/library/sha1.ts` (subtle albo JS, ten sam wynik).
 - W trybie dev panel debugowania zasłania wynik w lewym górnym rogu (F3 chowa).
 - Chart Rock Theme Song jest wygenerowany automatycznie; do ręcznej poprawki, jeśli autor zechce.
 - Wyniki są tylko lokalne (w przeglądarce); ranking między graczami dojdzie z serwerem (etap 10).

@@ -32,6 +32,8 @@ export class Hud {
       <div class="hud-status"></div>
       <div class="hud-hint"></div>
       <div class="hud-countdown"></div>
+      <div class="hud-section"></div>
+      <div class="hud-solo"></div>
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
@@ -128,6 +130,26 @@ export class Hud {
   setVolume(volume: number): void {
     this.volumeInput.value = String(Math.round(volume * 100));
     this.volumeValue.textContent = `${Math.round(volume * 100)}%`;
+  }
+
+  /** Nazwa sekcji utworu (np. „Refren”) na chwilę u góry ekranu. */
+  showSection(name: string): void {
+    const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-section')!;
+    el.textContent = name;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+  }
+
+  private lastSolo = '';
+  /** Licznik solówki (HTML); `null` chowa. */
+  setSolo(html: string | null): void {
+    const text = html ?? '';
+    if (text === this.lastSolo) return;
+    this.lastSolo = text;
+    const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-solo')!;
+    el.innerHTML = text;
+    el.style.display = text ? '' : 'none';
   }
 
   /** Odliczanie do następnych nut: sama liczba sekund; `null` chowa. */

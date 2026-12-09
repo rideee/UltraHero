@@ -11,7 +11,7 @@ import { AudioEngine } from './audio/audioEngine';
 import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
-import { Judge, type JudgeEvent } from './game/judge';
+import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { BeatClock, rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
@@ -43,6 +43,10 @@ const settings = loadSettings();
 settings.muted = false;
 setLanguage(settings.language);
 setColorblind(settings.colorblind);
+// Na ekranie pionowym (telefon) gra byłaby malutka: prosimy o obrócenie.
+const rotateHint = document.createElement('div');
+rotateHint.className = 'rotate-hint';
+app.appendChild(rotateHint);
 const audio = new AudioEngine();
 const menuAudio = new MenuAudio(audio.ctx, audio.master);
 const input = new InputManager(settings.bindings);
@@ -121,6 +125,7 @@ function applySettings(): void {
   if (settings.language !== appliedLanguage) {
     appliedLanguage = settings.language;
     setLanguage(settings.language);
+    rotateHint.textContent = t('rotate');
     songSelect.relabel();
     for (const sc of stack) sc.render();
   }
@@ -139,6 +144,37 @@ function setMusicVolume(v: number): void {
   applyAudioAndStatus();
 }
 hud.onVolume = setMusicVolume;
+
+/** Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik trafień w solówce. */
+let sectionIdx = -1;
+function sectionName(raw: string): string {
+  const s = raw.replace(/^section\s+/i, '').replace(/_/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function updateSections(): void {
+  if (mode !== 'play') return hud.setSolo(null);
+  const now = songTime;
+  const sections = chart.sections ?? [];
+  let i = sectionIdx;
+  while (i + 1 < sections.length && sections[i + 1].time <= now) i++;
+  if (i !== sectionIdx) {
+    // Po przewinięciu lub restarcie nie pokazujemy zaległych nazw.
+    if (i >= 0 && now - sections[i].time < 1) hud.showSection(sectionName(sections[i].name));
+    sectionIdx = i;
+  }
+  const solo = (chart.solos ?? []).find((s) => now >= s.time - 0.5 && now < s.end + 2.5);
+  if (!solo) return hud.setSolo(null);
+  const from = lowerBound(chart.notes, solo.time - 0.001);
+  const to = lowerBound(chart.notes, solo.end);
+  const total = to - from;
+  if (total === 0) return hud.setSolo(null);
+  let hit = 0;
+  for (let k = from; k < to; k++) if (judge.noteState[k] === NoteState.Hit) hit++;
+  if (now < solo.end) return hud.setSolo(now >= solo.time ? t('solo.live', { hit, total }) : t('solo.live', { hit: 0, total }));
+  const pct = Math.round((hit / total) * 100);
+  const word = pct === 100 ? 'solo.perfect' : pct >= 90 ? 'solo.great' : pct >= 75 ? 'solo.good' : 'solo.ok';
+  hud.setSolo(`${t('solo.done', { pct })}<small>${t(word)}</small>`);
+}
 
 /** Odliczanie, gdy do następnych nut zostało dużo czasu (przerwa w partii gitary). */
 const COUNTDOWN_MIN_GAP = 6;
@@ -225,6 +261,7 @@ function showResults(): void {
 }
 
 function restartSong(): void {
+  sectionIdx = -1;
   beatClock = new BeatClock(chart.beats);
   energy = 0.5;
   silentMisses = 0;
@@ -725,6 +762,7 @@ window.addEventListener('drop', (e) => {
 });
 
 setStack([mainMenu]);
+rotateHint.textContent = t('rotate');
 
 pixels.resize();
 applyViewport();
@@ -737,6 +775,7 @@ applyAudioAndStatus();
 const start = performance.now();
 let last = start;
 function frame(now: number): void {
+  const cpuStart = performance.now();
   if (pixels.resize()) applyViewport();
   const dt = (now - last) / 1000;
   last = now;
@@ -780,6 +819,7 @@ function frame(now: number): void {
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();
+  updateSections();
   pixels.render((gl) => {
     if (settings.background === 'dark') gl.render(darkScene, stage.camera);
     else gl.render(stage.scene, stage.camera);
@@ -787,7 +827,7 @@ function frame(now: number): void {
     if (inGame) gl.render(highway.scene, highway.camera);
     overlay.render(gl);
   });
-  debug.tick(now);
+  debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -823,4 +863,5 @@ requestAnimationFrame(frame);
   get chart() {
     return chart;
   },
+  debug,
 };

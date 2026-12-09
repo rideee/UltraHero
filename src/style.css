@@ -11,6 +11,26 @@ body {
   inset: 0;
 }
 
+.rotate-hint {
+  display: none;
+}
+@media (orientation: portrait) and (max-aspect-ratio: 3/4) {
+  .rotate-hint {
+    display: block;
+    position: absolute;
+    left: 8%;
+    right: 8%;
+    top: 12%;
+    z-index: 10;
+    padding: 12px;
+    text-align: center;
+    font: 700 16px/1.4 ui-monospace, Consolas, monospace;
+    color: #ffe36a;
+    background: rgba(10, 6, 24, 0.92);
+    border: 2px solid #7a8cff;
+  }
+}
+
 #game {
   display: block;
   width: 100%;
@@ -174,6 +194,44 @@ body {
 }
 .hud-countdown {
   font-size: 22px;
+  color: #ffe36a;
+}
+
+.hud-section {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #c8c2ee;
+  text-shadow: 1px 1px 0 #000;
+  opacity: 0;
+}
+.hud-section.show {
+  animation: section-in 2.6s ease-out;
+}
+@keyframes section-in {
+  0% { opacity: 0; transform: translateY(-4px); }
+  12%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+.hud-solo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 70px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ffb347;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #4a1a00;
+}
+.hud-solo small {
+  display: block;
+  font-size: 8px;
   color: #ffe36a;
 }
 

@@ -7,6 +7,14 @@ export class DebugPanel {
   extra: () => string[] = () => [];
 
   private frames = 0;
+  /** Czas obliczeń klatki w JS (ms): średnia i najgorsza z ostatniego okna 250 ms. */
+  private cpuSum = 0;
+  private cpuMax = 0;
+  private cpuAvg = 0;
+  private cpuPeak = 0;
+  private worstGap = 0;
+  private lastTick = 0;
+  private gapShown = 0;
   private lastFpsTime = 0;
   private fps = 0;
   private viewport: Viewport | null = null;
@@ -26,14 +34,30 @@ export class DebugPanel {
     this.draw();
   }
 
-  tick(now: number): void {
+  /** `cpuMs`: ile trwało liczenie tej klatki (bez czekania na GPU). */
+  tick(now: number, cpuMs = 0): void {
     this.frames++;
+    this.cpuSum += cpuMs;
+    this.cpuMax = Math.max(this.cpuMax, cpuMs);
+    if (this.lastTick) this.worstGap = Math.max(this.worstGap, now - this.lastTick);
+    this.lastTick = now;
     if (now - this.lastFpsTime >= 250) {
       this.fps = Math.round((this.frames * 1000) / (now - this.lastFpsTime));
+      this.cpuAvg = this.cpuSum / Math.max(1, this.frames);
+      this.cpuPeak = this.cpuMax;
+      this.gapShown = this.worstGap;
+      this.cpuSum = 0;
+      this.cpuMax = 0;
+      this.worstGap = 0;
       this.frames = 0;
       this.lastFpsTime = now;
       this.draw();
     }
+  }
+
+  /** Ostatnie pomiary (do testów z konsoli). */
+  get stats(): { fps: number; cpuAvg: number; cpuPeak: number; worstGap: number } {
+    return { fps: this.fps, cpuAvg: this.cpuAvg, cpuPeak: this.cpuPeak, worstGap: this.gapShown };
   }
 
   private draw(): void {
@@ -50,7 +74,7 @@ export class DebugPanel {
       `render ${v.renderW}×${v.renderH}, obszar gry 640×360`,
       `skala ×${v.scale.toFixed(3)} ${integer ? '(całkowita)' : '(ułamkowa, sharp pixel)'}`,
       `dodatkowo: ${extra}`,
-      `${this.fps} FPS · F3 ukrywa`,
+      `${this.fps} FPS · klatka JS ${this.cpuAvg.toFixed(2)} ms (max ${this.cpuPeak.toFixed(1)}) · najdłuższa przerwa ${this.gapShown.toFixed(0)} ms · F3 ukrywa`,
       ...this.extra(),
     ].join('\n');
   }

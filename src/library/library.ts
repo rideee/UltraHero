@@ -1,4 +1,5 @@
 import { t } from '../i18n';
+import { sha1Hex } from './sha1';
 import { packageFromFiles, loadSongs } from '../formats/songPackage';
 import { availableParts } from '../formats/model';
 import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
@@ -63,8 +64,7 @@ async function sha1(parts: Uint8Array[]): Promise<string> {
     all.set(p, pos);
     pos += p.length;
   }
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', all));
-  return [...digest].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return sha1Hex(all);
 }
 
 const sortKey = (e: LibraryEntry) => `${e.artist}\u0000${e.title}`.toLocaleLowerCase();
