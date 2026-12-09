@@ -5,10 +5,16 @@ import { Stage } from './scene/stage';
 import { Highway, NOTE_SPEEDS } from './scene/highway';
 import { UiLayer } from './ui/uiLayer';
 import { DebugPanel } from './ui/debugPanel';
+import { Hud } from './ui/hud';
 import { showStartPrompt } from './ui/startPrompt';
 import { AudioEngine } from './audio/audioEngine';
 import { SongPlayer } from './audio/songPlayer';
-import { createMetronomeBuffer, metronomeChart } from './audio/metronome';
+import { Sfx } from './audio/sfx';
+import { createMetronomeBuffer, metronomeChart, METRONOME_BPM } from './audio/metronome';
+import { InputManager, type InputEvent } from './input/input';
+import { Judge, type JudgeEvent } from './game/judge';
+import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
+import { loadSettings, saveSettings } from './settings';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -18,11 +24,25 @@ const stage = new Stage();
 const highway = new Highway();
 const overlay = new SafeAreaOverlay();
 const ui = new UiLayer(app);
+const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 
+const settings = loadSettings();
 const audio = new AudioEngine();
+const sfx = new Sfx(audio.ctx, audio.master);
 const player = new SongPlayer(audio, createMetronomeBuffer(audio.ctx));
-highway.setChart(metronomeChart());
+const input = new InputManager();
+
+const chart = metronomeChart();
+const judge = new Judge(chart.notes);
+highway.setChart(chart, judge.noteState);
+highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
+
+type Mode = 'start' | 'play' | 'paused' | 'calibrate';
+let mode: Mode = 'start';
+let autoplay = false;
+let calibrationTaps: number[] = [];
+let calibrationResult: number | null = null;
 
 const params = new URLSearchParams(location.search);
 let debugOn = params.has('debug') ? params.get('debug') !== '0' : import.meta.env.DEV;
@@ -42,18 +62,127 @@ function applyViewport(): void {
   debug.setViewport(v);
 }
 
-function changeSpeed(step: number): void {
-  const i = NOTE_SPEEDS.indexOf(highway.speed);
-  highway.speed = NOTE_SPEEDS[Math.min(NOTE_SPEEDS.length - 1, Math.max(0, i + step))];
+function setSpeed(speed: number): void {
+  highway.speed = speed;
+  settings.noteSpeed = speed;
+  saveSettings(settings);
 }
 
-debug.extra = () => [
-  `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${player.playing ? 'gra' : 'pauza'}`,
-  `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
-  `audio ${audio.ctx.sampleRate} Hz, opóźnienie wyjścia ${(audio.outputLatency * 1000).toFixed(0)} ms`,
-  'Spacja pauza · R od nowa · 1–4 / ↑↓ prędkość',
-];
+function changeSpeed(step: number): void {
+  const i = NOTE_SPEEDS.indexOf(highway.speed);
+  setSpeed(NOTE_SPEEDS[Math.min(NOTE_SPEEDS.length - 1, Math.max(0, i + step))]);
+}
 
+function restartSong(): void {
+  judge.reset();
+  highway.setChart(chart, judge.noteState);
+  player.restart();
+  hud.setStats(judge.stats);
+}
+
+function handleJudgeEvents(events: JudgeEvent[]): void {
+  for (const e of events) {
+    if (e.kind === 'hit') {
+      highway.flashHit(e.group.mask, songTime);
+      hud.showGrade(e.grade, Math.round(e.offset * 1000));
+    } else {
+      hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
+      sfx.miss();
+    }
+  }
+  if (events.length) hud.setStats(judge.stats);
+}
+
+// --- Tryby --------------------------------------------------------------
+
+function enterPlay(): void {
+  mode = 'play';
+  hud.setBanner('');
+  player.play();
+}
+
+function enterPause(): void {
+  mode = 'paused';
+  player.pause();
+  hud.setBanner('<div class="banner-title">PAUZA</div><div>Esc wznawia · R od nowa · C kalibracja</div>');
+}
+
+function enterCalibration(): void {
+  mode = 'calibrate';
+  calibrationTaps = [];
+  calibrationResult = null;
+  judge.reset();
+  highway.setChart({ notes: [], beats: [] }, null);
+  player.restart();
+  player.play();
+  drawCalibration();
+}
+
+function drawCalibration(): void {
+  if (calibrationResult !== null) {
+    hud.setBanner(
+      `<div class="banner-title">KALIBRACJA</div><div>Wynik: <b>${calibrationResult} ms</b> (obecnie ${settings.calibrationMs} ms)</div>` +
+        '<div>Enter zapisz · R powtórz · Esc anuluj</div>',
+    );
+    return;
+  }
+  hud.setBanner(
+    '<div class="banner-title">KALIBRACJA</div><div>Nie patrz na ekran. Uderzaj strum (↑ ↓ / Enter / krzyżak) w rytm klików.</div>' +
+      `<div>${calibrationTaps.length} / ${CALIBRATION_TAPS}</div><div class="banner-small">Esc anuluj</div>`,
+  );
+}
+
+function leaveCalibration(save: boolean): void {
+  if (save && calibrationResult !== null) {
+    settings.calibrationMs = calibrationResult;
+    saveSettings(settings);
+  }
+  restartSong();
+  player.pause();
+  enterPlay();
+}
+
+// --- Wejście -------------------------------------------------------------
+
+/** Czas utworu (bez kalibracji) w chwili zdarzenia wejścia. */
+function songTimeOf(e: InputEvent): number {
+  return player.clock.rawAgo((performance.now() - e.time) / 1000);
+}
+
+function onAction(e: InputEvent): void {
+  const strum = e.pressed && (e.action === 'strumUp' || e.action === 'strumDown');
+  switch (mode) {
+    case 'play':
+      if (e.pressed && e.action === 'pause') return enterPause();
+      if (strum && !autoplay) {
+        handleJudgeEvents(judge.strum(songTimeOf(e) - settings.calibrationMs / 1000, e.held));
+      }
+      return;
+    case 'paused':
+      if (e.pressed && (e.action === 'pause' || e.action === 'confirm')) enterPlay();
+      return;
+    case 'calibrate':
+      if (e.pressed && e.action === 'back') return leaveCalibration(false);
+      if (calibrationResult !== null) {
+        if (e.pressed && e.action === 'confirm') leaveCalibration(true);
+        return;
+      }
+      if (strum) {
+        const t = songTimeOf(e);
+        if (t < 0) return;
+        calibrationTaps.push(t);
+        if (calibrationTaps.length >= CALIBRATION_TAPS) {
+          calibrationResult = calibrationMs(calibrationTaps, 60 / METRONOME_BPM);
+          if (calibrationResult === null) calibrationTaps = [];
+          else player.pause();
+        }
+        drawCalibration();
+      }
+      return;
+  }
+}
+
+// Skróty testowe (nie są akcjami gry): F3 debug, R od nowa, C kalibracja, P autoplay, +/- prędkość.
 window.addEventListener('keydown', (e) => {
   if (e.code === 'F3') {
     e.preventDefault();
@@ -61,40 +190,56 @@ window.addEventListener('keydown', (e) => {
     applyDebug();
     return;
   }
-  if (!audio.unlocked || e.repeat) return;
+  if (mode === 'start' || e.repeat) return;
   switch (e.code) {
-    case 'Space':
-      e.preventDefault();
-      player.toggle();
-      break;
     case 'KeyR':
-      player.restart();
+      if (mode === 'calibrate') {
+        if (calibrationResult !== null) enterCalibration();
+      } else {
+        restartSong();
+        if (mode === 'paused') enterPlay();
+      }
       break;
-    case 'ArrowUp':
+    case 'KeyC':
+      if (mode !== 'calibrate') enterCalibration();
+      break;
+    case 'KeyP':
+      autoplay = !autoplay;
+      break;
+    case 'Equal':
+    case 'NumpadAdd':
       changeSpeed(1);
       break;
-    case 'ArrowDown':
+    case 'Minus':
+    case 'NumpadSubtract':
       changeSpeed(-1);
       break;
-    default: {
-      const digit = /^Digit([1-4])$/.exec(e.code);
-      if (digit) highway.speed = NOTE_SPEEDS[Number(digit[1]) - 1];
-    }
   }
 });
 
+debug.extra = () => [
+  `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${mode}${autoplay ? ' · AUTOPLAY' : ''}`,
+  `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
+  `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
+  `pad: ${input.padName() ?? 'brak'}`,
+  'Progi A S D F G · strum ↑ ↓ Enter · Esc pauza',
+  'R od nowa · C kalibracja · P autoplay · +/- prędkość',
+];
+
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) player.pause();
+  if (document.hidden && mode === 'play') enterPause();
 });
 
 showStartPrompt(ui.root, () => {
-  void audio.unlock().then(() => player.play());
+  void audio.unlock().then(() => enterPlay());
 });
 
 pixels.resize();
 applyViewport();
 applyDebug();
+hud.setStats(judge.stats);
+hud.setBanner('');
 
 const start = performance.now();
 let last = start;
@@ -104,9 +249,16 @@ function frame(now: number): void {
   last = now;
 
   songTime = player.clock.frame(dt);
-  // Po końcu utworu testowego zaczynamy od nowa.
-  if (player.playing && songTime > player.duration + 0.5) player.restart();
+  for (const e of input.drain()) onAction(e);
 
+  if (mode === 'play' && player.playing) {
+    handleJudgeEvents(autoplay ? judge.autoplay(songTime) : judge.advance(songTime - settings.calibrationMs / 1000));
+    // Po końcu utworu testowego zaczynamy od nowa.
+    if (songTime > player.duration + 0.5) restartSong();
+  }
+  if (mode === 'calibrate' && player.playing && songTime > player.duration) player.restart();
+
+  highway.held = input.held;
   stage.update((now - start) / 1000);
   highway.update(songTime);
   pixels.render((gl) => {
@@ -121,4 +273,4 @@ function frame(now: number): void {
 requestAnimationFrame(frame);
 
 // Dostęp do stanu z konsoli przy testach.
-(window as unknown as { ultraHero: unknown }).ultraHero = { pixels, stage, highway, audio, player };
+(window as unknown as { ultraHero: unknown }).ultraHero = { pixels, stage, highway, audio, player, judge, input, settings };

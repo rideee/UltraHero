@@ -5,8 +5,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Status
 
 - Etap 1 (szkielet i skalowanie): gotowy, sprawdzony przez autora (poprawki: kierunek nut, neutralne linie torów).
-- Etap 2 (zegar audio i tor): **gotowy**, czeka na sprawdzenie przez autora (ze słuchawkami/głośnikami).
-- Następny: etap 3 (wejście i trafienia, kalibracja).
+- Etap 2 (zegar audio i tor): gotowy, autor potwierdził równą synchronizację.
+- Etap 3 (wejście, trafienia, kalibracja): **gotowy**, czeka na sprawdzenie przez autora (klawiatura i pad).
+- Następny: etap 4 (parser Clone Hero: .sng, song.ini, .chart, .mid).
 
 ## Uruchamianie
 
@@ -29,6 +30,12 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/audio/songPlayer.ts`: odtwarzanie z rozbiegiem 2 s, pauza, restart.
 - `src/audio/metronome.ts`: utwór testowy (klik 120 BPM) i pasujący chart. Testy obok.
 - `src/game/chart.ts`: model nut w sekundach (`ChartNote`, `BeatLine`), `lowerBound`.
+- `src/game/judge.ts`: oceny trafień (okna Perfect ±35 / Good ±70 / OK ±110 ms), grupy-akordy, kotwiczenie, overstrum, combo, autoplay. Testy obok.
+- `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
+- `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
+- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut).
+- `src/audio/sfx.ts`: zastępczy dźwięk pudła.
+- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, baner pauzy/kalibracji).
 - `src/main.ts`: składanie wszystkiego i pętla klatek.
 
 ## Zasady, których pilnujemy
@@ -39,7 +46,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Testy (role)
 
-- Zmiana w `viewport.ts`, `songClock.ts`, `metronome.ts`, `chart.ts` → `npm test`.
+- Zmiana w `viewport.ts`, `songClock.ts`, `metronome.ts`, `chart.ts`, `judge.ts`, `calibration.ts` → `npm test`.
+- Zmiana w wejściu lub ocenach → w przeglądarce symulowane uderzenia (`KeyboardEvent` w czasie nut przez `window.ultraHero`) albo autoplay (P).
 - Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
 - Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd).
@@ -47,6 +55,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Sterowanie testowe (Spacja, R, 1–4, ↑↓) jest tymczasowe, do zastąpienia warstwą akcji w etapie 3.
+- Skróty testowe R, C, P, +/- są tymczasowe; docelowo w menu i ustawieniach (etap 7).
+- Mapowanie pada stałe (A B Y X LB, krzyżak = strum); zmiana przycisków i gitary USB w ustawieniach później.
+- Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
+- Brak dźwięku trafienia/wyciszania gitary (przy prawdziwych utworach z osobnymi ścieżkami, etap 6).
 - Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).
-- Brak kalibracji opóźnienia gracza (etap 3); na razie tylko opóźnienie raportowane przez przeglądarkę.

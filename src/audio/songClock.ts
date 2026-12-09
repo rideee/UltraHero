@@ -59,6 +59,12 @@ export class SongClock {
     return this.anchorSong + (this.source.audibleTime() - this.anchorCtx);
   }
 
+  /** Czas utworu w chwili sprzed `ageSec` sekund (np. moment wciśnięcia klawisza). */
+  rawAgo(ageSec: number): number {
+    if (!this.playing) return this.anchorSong;
+    return this.raw() - Math.max(0, ageSec);
+  }
+
   /**
    * Czas utworu do rysowania klatki: płynny i nigdy nie cofa się podczas grania.
    * `dt` to czas od poprzedniej klatki w sekundach.

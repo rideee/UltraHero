@@ -11,6 +11,8 @@ export function showStartPrompt(parent: HTMLElement, onStart: () => void): void 
   const go = (e: Event) => {
     if (e instanceof KeyboardEvent && (e.code === 'F3' || e.repeat)) return;
     e.preventDefault();
+    // Klawisz startu nie może trafić do gry jako strum.
+    e.stopImmediatePropagation();
     window.removeEventListener('keydown', go, true);
     window.removeEventListener('pointerdown', go, true);
     el.remove();

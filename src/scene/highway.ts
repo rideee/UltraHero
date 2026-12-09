@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
 import { lowerBound, type Chart } from '../game/chart';
+import { NoteState } from '../game/judge';
 
 /**
  * Tor z nutami. Rysowany własną kamerą na wierzchu sceny.
@@ -20,8 +21,10 @@ const NEAR_Z = 0.9;
 /** Koniec toru. Wyznacza, jak daleko widać nuty, niezależnie od ekranu. */
 const FAR_Z = -10;
 const FADE_FROM = -6;
-/** Jak długo nuta jest widoczna za linią trafień (s), zanim zniknie. */
-const PAST_VISIBLE = 0.06;
+/** Jak długo nieoceniona nuta jest widoczna za linią trafień (s): do końca okna trafienia. */
+const PAST_VISIBLE = 0.12;
+const MISSED_COLOR = 0x4a4658;
+const FLASH_TIME = 0.15;
 
 /** Prędkości nut z ustawień (jak na makiecie). 1× = 5 jednostek toru na sekundę, czyli 2 s widoczności. */
 export const NOTE_SPEEDS = [1, 1.5, 2, 2.5];
@@ -50,6 +53,13 @@ export class Highway {
   private beatPool: THREE.Mesh[] = [];
   private strikers: THREE.Mesh[] = [];
   private strikeLine!: THREE.Mesh;
+  private pressDiscs: THREE.Mesh[] = [];
+  /** Stan nut z oceniania (trafiona nuta znika, chybiona szarzeje). */
+  private noteState: Uint8Array | null = null;
+  /** Maska wciśniętych progów. */
+  held = 0;
+  /** Czas utworu ostatniego trafienia w każdym torze (do rozbłysku krążka). */
+  private lastHit = new Array<number>(LANES).fill(-Infinity);
 
   constructor() {
     this.camera.position.set(0, 1.8, 3);
@@ -65,8 +75,15 @@ export class Highway {
     return -FAR_Z / (UNITS_PER_SECOND * this.speed);
   }
 
-  setChart(chart: Chart): void {
+  setChart(chart: Chart, noteState: Uint8Array | null = null): void {
     this.chart = chart;
+    this.noteState = noteState;
+    this.lastHit.fill(-Infinity);
+  }
+
+  /** Rozbłysk krążków trafionych progów. */
+  flashHit(mask: number, t: number): void {
+    for (let lane = 0; lane < LANES; lane++) if (mask & (1 << lane)) this.lastHit[lane] = t;
   }
 
   setAspect(renderW: number, renderH: number): void {
@@ -98,27 +115,34 @@ export class Highway {
     // Nuty.
     const notes = this.chart.notes;
     used = 0;
-    const flash = new Array<number>(LANES).fill(0);
-    for (let i = lowerBound(notes, t - 0.15); i < notes.length && notes[i].time <= until; i++) {
+    const missedSpan = NEAR_Z / ups;
+    for (let i = lowerBound(notes, t - missedSpan); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
+      const state = this.noteState?.[i] ?? NoteState.Pending;
+      if (state === NoteState.Hit || used >= NOTE_POOL) continue;
       const since = t - n.time;
-      if (since >= 0 && since < 0.12) flash[n.lane] = Math.max(flash[n.lane], 1 - since / 0.12);
-      if (since > PAST_VISIBLE || used >= NOTE_POOL) continue;
+      if (state === NoteState.Pending && since > PAST_VISIBLE) continue;
       const mesh = this.notePool[used++];
       const z = zFor(n.time);
       mesh.visible = true;
       mesh.position.set(laneX(n.lane), 0.05, z);
       const mat = mesh.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(LANE_COLORS[n.lane]);
+      mat.color.setHex(state === NoteState.Missed ? MISSED_COLOR : LANE_COLORS[n.lane]);
       mat.opacity = fadeFor(z);
     }
     for (let i = used; i < NOTE_POOL; i++) this.notePool[i].visible = false;
 
-    // Krążki rozbłyskują, gdy nuta przecina linię: to wizualny znacznik do porównania z klikiem.
+    // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.
     this.strikers.forEach((s, lane) => {
+      const since = t - this.lastHit[lane];
+      const flash = since >= 0 && since < FLASH_TIME ? 1 - since / FLASH_TIME : 0;
       const mat = s.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(LANE_COLORS[lane]).multiplyScalar(0.8 + flash[lane] * 1.2);
-      s.scale.setScalar(1 + flash[lane] * 0.25);
+      mat.color.setHex(LANE_COLORS[lane]).multiplyScalar(0.8 + flash * 1.2);
+      s.scale.setScalar(1 + flash * 0.3);
+      const disc = this.pressDiscs[lane];
+      const pressed = (this.held & (1 << lane)) !== 0;
+      disc.visible = pressed || flash > 0;
+      (disc.material as THREE.MeshBasicMaterial).color.setHex(LANE_COLORS[lane]).multiplyScalar(pressed ? 0.7 : 0.4 + flash);
     });
 
     // Linia trafień błyska na każdy bit.
@@ -183,6 +207,16 @@ export class Highway {
       ring.position.set(laneX(lane), 0.006, 0);
       this.scene.add(ring);
       this.strikers.push(ring);
+
+      const disc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.15, 20),
+        new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane] }),
+      );
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(laneX(lane), 0.005, 0);
+      disc.visible = false;
+      this.scene.add(disc);
+      this.pressDiscs.push(disc);
     }
   }
 
