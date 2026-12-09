@@ -56,13 +56,14 @@ export class Highway {
 
     for (const fret of this.frets) {
       const base = fret.userData.base as number;
-      const z = NEAR_Z - ((((base + travel) % length) + length) % length);
+      // Wszystko na torze jedzie z oddali (FAR_Z) w stronę gracza (linia trafień w z = 0).
+      const z = FAR_Z + ((((base + travel) % length) + length) % length);
       fret.position.z = z;
       (fret.material as THREE.MeshBasicMaterial).opacity = 0.55 * fadeFor(z);
     }
 
     for (const n of this.notes) {
-      const z = NEAR_Z - ((((n.offset + travel) % length) + length) % length);
+      const z = FAR_Z + ((((n.offset + travel) % length) + length) % length);
       n.mesh.position.z = z;
       n.mesh.visible = z < 0.35;
       (n.mesh.material as THREE.MeshBasicMaterial).opacity = fadeFor(z);
@@ -108,7 +109,8 @@ export class Highway {
       m.position.set(x, 0.002, (NEAR_Z + FAR_Z) / 2);
       this.scene.add(m);
     };
-    for (let lane = 0; lane < LANES; lane++) strip(laneX(lane), 0.025, LANE_COLORS[lane], 0.5);
+    // Linie torów neutralne: kolor mają tylko nuty i krążki trafień, żeby nie mieszać sygnałów.
+    for (let lane = 0; lane < LANES; lane++) strip(laneX(lane), 0.02, 0x6e6a88, 0.45);
     strip(-HALF - 0.08, 0.06, 0x9a7aff, 0.9);
     strip(HALF + 0.08, 0.06, 0x9a7aff, 0.9);
 
