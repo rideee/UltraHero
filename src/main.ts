@@ -12,6 +12,7 @@ import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, InputManager, type InputEvent } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
+import { rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
@@ -50,8 +51,15 @@ let current = 0;
 let part: Part = partsOf(library[0])[0];
 let player = new SongPlayer(audio, []);
 let chart: Chart = chartFor(library[0], part);
-let judge = new Judge(chart.notes);
-highway.setChart(chart, judge.noteState);
+let judge = newJudge(chart);
+highway.setChart(chart, judge.noteState, judge.tailState);
+/** Wynik bazowy bieżącej partii (do gwiazdek) i czy pokazano już podsumowanie. */
+let baseScore = judge.baseScore();
+let resultShown = false;
+
+function newJudge(c: Chart): Judge {
+  return new Judge(c.notes, { ultra: c.ultra, beats: c.beats });
+}
 let loading: Promise<void> = Promise.resolve();
 highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
 
@@ -151,7 +159,6 @@ function loadEntry(index: number, wanted?: Part): Promise<void> {
     part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
     player = new SongPlayer(audio, stems);
     chart = chartFor(entry, part);
-    judge = new Judge(chart.notes);
     restartSong();
     if (wasPlaying && mode === 'play') player.play();
     hud.toast(`${entry.title} · ${entry.artist} · ${partLabel(part)}`);
@@ -170,12 +177,29 @@ function cyclePart(instrument: boolean): void {
   void loadEntry(current, candidates[(i + 1) % candidates.length]);
 }
 
+/** Podsumowanie po ostatniej nucie (pełny ekran wyników dochodzi w etapie 7). */
+function showResult(): void {
+  resultShown = true;
+  const s = judge.stats;
+  const stars = starsFor(s.score, baseScore);
+  const acc = judge.accuracy();
+  hud.setBanner(
+    `<div class="banner-title">KONIEC UTWORU</div>` +
+      `<div class="banner-result">${Math.floor(s.score)} pkt · ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} · ranga ${rankFor(acc)}</div>` +
+      `<div>trafione ${Math.round(acc * 100)}% · najdłuższe combo ${s.maxCombo} · frazy Ultra ${s.phrasesHit}/${judge.phraseCount}</div>` +
+      `<div class="banner-small">R od nowa · N następny utwór</div>`,
+  );
+}
+
 function restartSong(): void {
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
-  judge = new Judge(chart.notes);
-  highway.setChart(chart, judge.noteState);
+  judge = newJudge(chart);
+  baseScore = judge.baseScore();
+  resultShown = false;
+  if (mode === 'play') hud.setBanner('');
+  highway.setChart(chart, judge.noteState, judge.tailState);
   player.restart();
   hud.setStats(judge.stats);
 }
@@ -185,7 +209,11 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
     if (e.kind === 'hit') {
       highway.flashHit(e.group.mask, songTime);
       hud.showGrade(e.grade, Math.round(e.offset * 1000));
-    } else {
+    } else if (e.kind === 'phrase') {
+      hud.flashUltra();
+    } else if (e.kind === 'ultraOn') {
+      hud.flashUltra();
+    } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
       if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         hud.setHint(
@@ -276,12 +304,16 @@ function onAction(e: InputEvent): void {
   switch (mode) {
     case 'play': {
       if (e.pressed && e.action === 'pause') return enterPause();
+      if (e.pressed && e.action === 'ultra') return handleJudgeEvents(judge.activateUltra());
       if (autoplay) return;
       const t = songTimeOf(e) - settings.calibrationMs / 1000;
       if (settings.gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
           handleJudgeEvents(judge.tap(t, fret, e.held));
+        } else if (strum) {
+          // Strum w gamepad mode gra nuty open.
+          handleJudgeEvents(judge.openStrum(t));
         }
       } else if (strum) {
         noteInput();
@@ -378,6 +410,7 @@ debug.extra = () => [
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
   `Progi A S D F G · ${settings.gamepadMode ? 'gamepad mode: wciśnięcie = uderzenie' : 'strum ↑ ↓ Enter'} · Esc pauza`,
+  'Spacja Ultra · prawy Shift whammy · strum gra open (gamepad mode)',
   'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T gamepad mode / strum',
   '[ ] głośność · N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
 ];
@@ -442,13 +475,20 @@ function frame(now: number): void {
   for (const e of input.drain()) onAction(e);
 
   if (mode === 'play' && player.playing && player.duration > 0) {
-    handleJudgeEvents(autoplay ? judge.autoplay(songTime) : judge.advance(songTime - settings.calibrationMs / 1000));
+    const judgeTime = autoplay ? songTime : songTime - settings.calibrationMs / 1000;
+    handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
+    if (judge.finished && !resultShown && chart.notes.length > 0) showResult();
     // Po końcu utworu testowego zaczynamy od nowa.
     if (songTime > player.duration + 0.5) restartSong();
   }
   if (mode === 'calibrate' && player.playing && player.duration > 0 && songTime > player.duration) player.restart();
 
   highway.held = input.held;
+  highway.whammy = input.whammy;
+  highway.ultraActive = judge.ultraActive;
+  hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
+  hud.setStars(starsFor(judge.stats.score, baseScore));
+  hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   stage.update((now - start) / 1000);
   highway.update(songTime);
   updateCountdown();

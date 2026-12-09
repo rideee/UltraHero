@@ -5,7 +5,7 @@ Użycie:  python tools/midi_to_chart.py wejscie.mid wyjscie.chart [nazwa ścież
 
 Zasada: w każdym takcie wysokości dźwięków rozkładamy na wszystkie progi według kolejności
 (niższy dźwięk = próg bardziej na lewo), z zachowaniem kierunku melodii. Easy/Medium/Hard to uproszczenia Expert:
-mniej nut (tylko mocne części taktu) i mniej progów. Wynik jest punktem wyjścia; chart można
+mniej nut (tylko mocne części taktu) i mniej progów. Co 4 takty jeden takt to fraza Ultra. Wynik jest punktem wyjścia; chart można
 potem poprawić ręcznie w edytorze (np. Moonscraper).
 """
 import struct
@@ -119,6 +119,21 @@ def build_difficulty(notes, res, lane_count, keep, sustain_min, window_beats=4):
     return out
 
 
+def ultra_phrases(notes, res, every_bars=4, offset_bars=1):
+    """Frazy Ultra (star power): co `every_bars` taktów jeden takt, jeśli są w nim nuty."""
+    bar = res * 4
+    last = max((t for t, _, _ in notes), default=0)
+    phrases = []
+    b = offset_bars
+    while b * bar <= last:
+        start, end = b * bar, (b + 1) * bar
+        inside = [t for t, _, _ in notes if start <= t < end]
+        if inside:
+            phrases.append((min(inside), max(inside) - min(inside) + 1))
+        b += every_bars
+    return phrases
+
+
 def main():
     src, dst = sys.argv[1], sys.argv[2]
     wanted = sys.argv[3] if len(sys.argv) > 3 else 'Guitar'
@@ -130,7 +145,7 @@ def main():
 
     beat = res
     eighth = res // 2
-    sustain_min = res  # sustain dopiero od ćwierćnuty
+    sustain_min = res * 3 // 4  # sustain od 3/4 ćwierćnuty (krótsze dźwięki to zwykłe nuty)
     diffs = {
         'Expert': build_difficulty(notes, res, 5, lambda t: True, sustain_min),
         'Hard': build_difficulty(notes, res, 5, lambda t: t % eighth == 0, sustain_min),
@@ -154,6 +169,7 @@ def main():
         for diff in ('Expert', 'Hard', 'Medium', 'Easy'):
             lines += [f'[{diff}{name}]', '{']
             lines += [f'  {t} = N {lane} {length}' for t, lane, length in inst[diff]]
+            lines += [f'  {t} = S 2 {length}' for t, length in ultra_phrases(inst[diff], res)]
             lines += ['}']
     open(dst, 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
     print(f'{dst}: Expert {len(diffs["Expert"])} nut, Easy {len(diffs["Easy"])} nut')

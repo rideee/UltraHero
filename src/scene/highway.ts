@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
 import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
-import { NoteState } from '../game/judge';
+import { NoteState, TailState } from '../game/judge';
 
 /**
  * Tor z nutami. Rysowany własną kamerą na wierzchu sceny.
@@ -25,6 +25,11 @@ const FADE_FROM = -6;
 const PAST_VISIBLE = 0.12;
 const MISSED_COLOR = 0x4a4658;
 const OPEN_COLOR = 0xb45aff;
+/** Nuty z fraz Ultra (do zebrania) i kolor toru w trakcie Ultra. */
+const ULTRA_COLOR = 0x8ff0ff;
+const BOARD_COLOR = 0x15121f;
+const BOARD_ULTRA_COLOR = 0x0b2a48;
+const EDGE_COLOR = 0x9a7aff;
 const FLASH_TIME = 0.15;
 
 /** Prędkości nut z ustawień (jak na makiecie). 1× = 5 jednostek toru na sekundę, czyli 2 s widoczności. */
@@ -33,6 +38,10 @@ const UNITS_PER_SECOND = 5;
 
 const NOTE_POOL = 96;
 const BEAT_POOL = 32;
+const TAIL_POOL = 48;
+const TAIL_W = 0.09;
+
+const WHITE = new THREE.Color(0xffffff);
 
 function laneX(lane: number): number {
   return -HALF + LANE_W * (lane + 0.5);
@@ -57,6 +66,17 @@ export class Highway {
   private pressDiscs: THREE.Mesh[] = [];
   /** Stan nut z oceniania (trafiona nuta znika, chybiona szarzeje). */
   private noteState: Uint8Array | null = null;
+  /** Stan ogonów sustainów z oceniania (trzymany jasny, puszczony szary). */
+  private tailState: Uint8Array | null = null;
+  /** 1 = nuta należy do frazy Ultra. */
+  private inPhrase = new Uint8Array(0);
+  private tailPool: THREE.Mesh[] = [];
+  private board!: THREE.Mesh;
+  private edges: THREE.Mesh[] = [];
+  /** Tryb Ultra włączony (tor zmienia kolor). */
+  ultraActive = false;
+  /** Wychylenie whammy 0–1 (drganie trzymanego ogona). */
+  whammy = 0;
   /** Maska wciśniętych progów. */
   held = 0;
   /** Czas utworu ostatniego trafienia w każdym torze (do rozbłysku krążka). */
@@ -76,9 +96,15 @@ export class Highway {
     return -FAR_Z / (UNITS_PER_SECOND * this.speed);
   }
 
-  setChart(chart: Chart, noteState: Uint8Array | null = null): void {
+  setChart(chart: Chart, noteState: Uint8Array | null = null, tailState: Uint8Array | null = null): void {
     this.chart = chart;
     this.noteState = noteState;
+    this.tailState = tailState;
+    this.inPhrase = new Uint8Array(chart.notes.length);
+    const phrases = chart.ultra ?? [];
+    chart.notes.forEach((n, i) => {
+      if (phrases.some((p) => n.time >= p.time - 0.002 && n.time < p.end)) this.inPhrase[i] = 1;
+    });
     this.lastHit.fill(-Infinity);
   }
 
@@ -131,10 +157,48 @@ export class Highway {
       mesh.position.set(open ? 0 : laneX(n.lane), open ? 0.03 : 0.05, z);
       mesh.scale.set(open ? 6.6 : 1, open ? 0.5 : 1, 1);
       const mat = mesh.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(state === NoteState.Missed ? MISSED_COLOR : open ? OPEN_COLOR : LANE_COLORS[n.lane]);
+      mat.color.setHex(state === NoteState.Missed ? MISSED_COLOR : this.inPhrase[i] ? ULTRA_COLOR : open ? OPEN_COLOR : LANE_COLORS[n.lane]);
+      // HOPO: jaśniejsza i niższa; tap: ciemna i niska. Strum: pełna.
+      if (state !== NoteState.Missed && n.kind === 'hopo') mat.color.lerp(WHITE, 0.45);
+      if (state !== NoteState.Missed && n.kind === 'tap') mat.color.multiplyScalar(0.35);
+      if (n.kind === 'hopo' || n.kind === 'tap') mesh.scale.y *= 0.55;
       mat.opacity = fadeFor(z);
     }
     for (let i = used; i < NOTE_POOL; i++) this.notePool[i].visible = false;
+
+    // Ogony sustainów: od nuty (albo od linii trafień, gdy trzymany) do końca.
+    used = 0;
+    const longest = 30;
+    for (let i = lowerBound(notes, t - longest); i < notes.length && notes[i].time <= until; i++) {
+      const n = notes[i];
+      const len = n.length ?? 0;
+      if (len <= 0 || used >= TAIL_POOL) continue;
+      const state = this.noteState?.[i] ?? NoteState.Pending;
+      const tail = this.tailState?.[i] ?? TailState.None;
+      const end = n.time + len;
+      if (state === NoteState.Hit && tail === TailState.None) continue; // dograny do końca
+      const start = state === NoteState.Hit && tail === TailState.Holding ? Math.max(t, n.time) : n.time;
+      const zStart = Math.min(zFor(start), NEAR_Z);
+      const zEnd = Math.max(zFor(Math.min(end, until)), FAR_Z);
+      if (zStart - zEnd <= 0.01) continue;
+      const open = n.lane === OPEN_LANE;
+      const holding = state === NoteState.Hit && tail === TailState.Holding;
+      const grey = state === NoteState.Missed || tail === TailState.Dropped;
+      const mesh = this.tailPool[used++];
+      mesh.visible = true;
+      const wobble = holding ? 1 + 0.5 * this.whammy * Math.sin(t * 40) : 1;
+      mesh.scale.set((open ? LANE_W * LANES * 0.9 : TAIL_W) * wobble, 1, zStart - zEnd);
+      mesh.position.set(open ? 0 : laneX(n.lane), 0.01, (zStart + zEnd) / 2);
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(grey ? MISSED_COLOR : this.inPhrase[i] ? ULTRA_COLOR : open ? OPEN_COLOR : LANE_COLORS[n.lane]);
+      if (!grey) mat.color.multiplyScalar(holding ? 1.25 : 0.75);
+      mat.opacity = (open ? 0.35 : 0.95) * fadeFor(zEnd);
+    }
+    for (let i = used; i < TAIL_POOL; i++) this.tailPool[i].visible = false;
+
+    // Tryb Ultra: tor i krawędzie w kolorze Ultra.
+    (this.board.material as THREE.MeshBasicMaterial).color.setHex(this.ultraActive ? BOARD_ULTRA_COLOR : BOARD_COLOR);
+    for (const e of this.edges) (e.material as THREE.MeshBasicMaterial).color.setHex(this.ultraActive ? ULTRA_COLOR : EDGE_COLOR);
 
     // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.
     this.strikers.forEach((s, lane) => {
@@ -172,8 +236,9 @@ export class Highway {
 
     const board = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.2, NEAR_Z - FAR_Z),
-      new THREE.MeshBasicMaterial({ color: 0x15121f, transparent: true, alphaMap: alpha, opacity: 0.94 }),
+      new THREE.MeshBasicMaterial({ color: BOARD_COLOR, transparent: true, alphaMap: alpha, opacity: 0.94 }),
     );
+    this.board = board;
     board.rotation.x = -Math.PI / 2;
     board.position.z = (NEAR_Z + FAR_Z) / 2;
     this.scene.add(board);
@@ -186,13 +251,13 @@ export class Highway {
       m.rotation.x = -Math.PI / 2;
       m.position.set(x, 0.002, (NEAR_Z + FAR_Z) / 2);
       this.scene.add(m);
+      return m;
     };
     // Linie torów neutralne: kolor mają tylko nuty i krążki trafień, żeby nie mieszać sygnałów.
     // Linie (nie paski): GPU rysuje je zawsze na 1 piksel, więc nie znikają w oddali. Cienki pasek
     // przy środkowym progu wypadał między środkami pikseli (x = 0 to granica pikseli) i był „krótszy”.
     this.scene.add(this.laneLines());
-    strip(-HALF - 0.08, 0.06, 0x9a7aff, 0.9);
-    strip(HALF + 0.08, 0.06, 0x9a7aff, 0.9);
+    this.edges = [strip(-HALF - 0.08, 0.06, EDGE_COLOR, 0.9), strip(HALF + 0.08, 0.06, EDGE_COLOR, 0.9)];
   }
 
   /** Struny torów jako linie z zanikiem w oddali (jak gradient deski). */
@@ -260,6 +325,16 @@ export class Highway {
       mesh.renderOrder = 2;
       this.scene.add(mesh);
       this.notePool.push(mesh);
+    }
+    // Ogony: płaski prostokąt 1×1 skalowany do szerokości i długości.
+    const tailGeo = new THREE.PlaneGeometry(1, 1);
+    tailGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < TAIL_POOL; i++) {
+      const mesh = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ transparent: true }));
+      mesh.visible = false;
+      mesh.renderOrder = 1;
+      this.scene.add(mesh);
+      this.tailPool.push(mesh);
     }
     const beatGeo = new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.03);
     for (let i = 0; i < BEAT_POOL; i++) {

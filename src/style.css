@@ -122,7 +122,7 @@ body {
 .hud-counters {
   position: absolute;
   right: 6px;
-  top: 6px;
+  top: 22px;
   font-size: 7px;
   padding: 2px 4px;
   background: rgba(10, 6, 24, 0.7);
@@ -160,7 +160,7 @@ body {
 .hud-status {
   position: absolute;
   right: 6px;
-  top: 18px;
+  top: 34px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -227,4 +227,107 @@ body {
 .hud-volume span {
   width: 16px;
   text-align: right;
+}
+
+/* Wynik i mnożnik (lewy górny róg, jak na makiecie). */
+.hud-score {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+}
+.hud-score-value {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #fff;
+  background: rgba(10, 6, 24, 0.75);
+  border: 1px solid #6e6a88;
+}
+.hud-mult {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #ffb84a;
+  text-shadow: 1px 1px 0 #000;
+}
+.hud-mult.ultra {
+  color: #8ff0ff;
+}
+
+.hud-stars {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #4a4658;
+  text-shadow: 1px 1px 0 #000;
+}
+.hud-stars .on {
+  color: #ffe36a;
+}
+
+/* Wskaźnik Ultra (u dołu, nad oceną trafienia). */
+.hud-ultra {
+  position: absolute;
+  left: 250px;
+  width: 140px;
+  bottom: 24px;
+  height: 6px;
+  background: rgba(10, 6, 24, 0.85);
+  border: 1px solid #3a5a7a;
+}
+.hud-ultra-fill {
+  height: 100%;
+  width: 0;
+  background: #3fa9ff;
+}
+.hud-ultra-half {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.hud-ultra-label {
+  position: absolute;
+  right: 100%;
+  top: -2px;
+  margin-right: 4px;
+  font-size: 6px;
+  font-weight: 900;
+  color: #6e8aa8;
+}
+.hud-ultra.ready {
+  border-color: #8ff0ff;
+}
+.hud-ultra.ready .hud-ultra-fill {
+  background: #8ff0ff;
+  animation: ultra-ready 0.6s ease-in-out infinite alternate;
+}
+.hud-ultra.ready .hud-ultra-label,
+.hud-ultra.active .hud-ultra-label {
+  color: #8ff0ff;
+}
+.hud-ultra.active .hud-ultra-fill {
+  background: #ffffff;
+}
+.hud-ultra.flash {
+  animation: ultra-flash 0.4s ease-out;
+}
+@keyframes ultra-ready {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+@keyframes ultra-flash {
+  0% { box-shadow: 0 0 6px 2px #8ff0ff; }
+  100% { box-shadow: none; }
+}
+
+.banner-result {
+  font-size: 18px;
+  color: #ffe36a;
 }

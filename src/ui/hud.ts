@@ -31,6 +31,9 @@ export class Hud {
       <div class="hud-status"></div>
       <div class="hud-hint"></div>
       <div class="hud-countdown"></div>
+      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div></div>
+      <div class="hud-stars"></div>
+      <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
       <label class="hud-volume">MUZYKA <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
     this.judgement = root.querySelector('.hud-judgement')!;
@@ -40,6 +43,11 @@ export class Hud {
     this.status = root.querySelector('.hud-status')!;
     this.hint = root.querySelector('.hud-hint')!;
     this.countdown = root.querySelector('.hud-countdown')!;
+    this.scoreValue = root.querySelector('.hud-score-value')!;
+    this.mult = root.querySelector('.hud-mult')!;
+    this.stars = root.querySelector('.hud-stars')!;
+    this.ultra = root.querySelector('.hud-ultra')!;
+    this.ultraFill = root.querySelector('.hud-ultra-fill')!;
     this.volumeInput = root.querySelector('.hud-volume input')!;
     this.volumeValue = root.querySelector('.hud-volume span')!;
     this.volumeInput.addEventListener('input', () => {
@@ -53,6 +61,52 @@ export class Hud {
   }
 
   private countdown: HTMLDivElement;
+  private scoreValue: HTMLDivElement;
+  private mult: HTMLDivElement;
+  private stars: HTMLDivElement;
+  private ultra: HTMLDivElement;
+  private ultraFill: HTMLDivElement;
+  private shown = { score: -1, mult: -1, ultraOn: false, stars: -1, meter: -1, ready: false };
+
+  /** Wynik i mnożnik (woła się co klatkę; DOM zmienia się tylko przy zmianie wartości). */
+  setScore(score: number, multiplier: number, ultraActive: boolean): void {
+    const s = Math.floor(score);
+    if (s !== this.shown.score) {
+      this.shown.score = s;
+      this.scoreValue.textContent = String(s).padStart(7, '0');
+    }
+    if (multiplier !== this.shown.mult || ultraActive !== this.shown.ultraOn) {
+      this.shown.mult = multiplier;
+      this.shown.ultraOn = ultraActive;
+      this.mult.textContent = multiplier > 1 ? `×${multiplier}${ultraActive ? ' ULTRA!' : ''}` : '';
+      this.mult.classList.toggle('ultra', ultraActive);
+    }
+  }
+
+  /** Gwiazdki 0–5. */
+  setStars(count: number): void {
+    if (count === this.shown.stars) return;
+    this.shown.stars = count;
+    this.stars.innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < count ? 'on' : ''}">★</span>`).join('');
+  }
+
+  /** Wskaźnik Ultra 0–1; `ready` = można włączyć, `active` = trwa. */
+  setUltra(meter: number, ready: boolean, active: boolean): void {
+    const m = Math.round(meter * 200) / 200;
+    if (m === this.shown.meter && ready === this.shown.ready && active === this.shown.ultraOn) return;
+    this.shown.meter = m;
+    this.shown.ready = ready;
+    this.ultraFill.style.width = `${m * 100}%`;
+    this.ultra.classList.toggle('ready', ready && !active);
+    this.ultra.classList.toggle('active', active);
+  }
+
+  /** Krótki rozbłysk paska Ultra (ukończona fraza). */
+  flashUltra(): void {
+    this.ultra.classList.remove('flash');
+    void this.ultra.offsetWidth;
+    this.ultra.classList.add('flash');
+  }
   private volumeInput: HTMLInputElement;
   private volumeValue: HTMLSpanElement;
   private lastCountdown = '';

@@ -7,8 +7,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 1 (szkielet i skalowanie): gotowy, sprawdzony przez autora (poprawki: kierunek nut, neutralne linie torów).
 - Etap 2 (zegar audio i tor): gotowy, autor potwierdził równą synchronizację.
 - Etap 3 (wejście, trafienia, kalibracja): gotowy, autor gra w gamepad mode.
-- Etap 4 (parser Clone Hero): **gotowy**, czeka na sprawdzenie przez autora na jego paczkach.
-- Następny: etap 5 (pełne mechaniki).
+- Etap 4 (parser Clone Hero): gotowy, autor sprawdził na swoim utworze („mega dobrze”).
+- Etap 5 (pełne mechaniki): **gotowy**, czeka na sprawdzenie przez autora.
+- Następny: etap 6 (import i biblioteka, w tym powiązany folder z muzyką).
 
 ## Uruchamianie
 
@@ -22,7 +23,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/render/pixelRenderer.ts`: render do bufora w pikselach sztuki i powiększenie shaderem „sharp pixel” (sharp bilinear).
 - `src/render/safeAreaOverlay.ts`: debugowa ramka obszaru 16:9 i przyciemnienie pasów dekoracyjnych.
 - `src/scene/stage.ts`: zastępcza scena (kratownice, głośniki, reflektory, zespół, publiczność), szeroka na 32:9.
-- `src/scene/highway.ts`: tor z 5 progami, własna kamera na wierzchu sceny; nuty i linie taktu liczone z czasu utworu, pule siatek, prędkości `NOTE_SPEEDS`.
+- `src/scene/highway.ts`: tor z 5 progami, własna kamera na wierzchu sceny; nuty, ogony sustainów i linie taktu liczone z czasu utworu, pule siatek, prędkości `NOTE_SPEEDS`. HOPO jaśniejsze i niższe, tap ciemne, nuty z fraz Ultra błękitne, open fioletowa belka; w Ultra tor niebieski.
 - `src/ui/uiLayer.ts`: warstwa HTML w stałych współrzędnych 640×360, przyklejona do obszaru 16:9.
 - `src/ui/debugPanel.ts`: tekst debugowy (ekran, render, skala, FPS, stan utworu przez `extra`).
 - `src/ui/startPrompt.ts`: ekran „kliknij, żeby włączyć dźwięk” (wymóg przeglądarek); zastąpi go menu w etapie 7.
@@ -35,11 +36,12 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/songs/library.ts`: biblioteka sesji (metronom, utwory wbudowane z `assets/songs/*` przez `import.meta.glob`, przeciągnięte paczki), dekodowanie stemów, partie, odczyt przeciągniętych folderów.
 - `assets/songs/<utwór>/`: układ jak w Clone Hero (`song.ini`, `notes.chart`, `song.*`). Folder bez chartu jest pomijany (Megasong czeka na chart).
 - `tools/midi_to_chart.py`: robi `notes.chart` z muzycznego MIDI (wysokości w takcie → progi, uproszczone poziomy).
-- `src/game/judge.ts`: oceny trafień (okna Perfect ±45 / Good ±90 / OK ±140 ms), grupy-akordy, kotwiczenie, tolerancja strumu 60 ms (próg dociśnięty po strumie), gamepad mode (`tap`: wciśnięcie progu = uderzenie), overstrum, combo, autoplay. Testy obok.
+- `src/game/judge.ts`: cała ocena gry. Okna Perfect ±45 / Good ±90 / OK ±140 ms, grupy-akordy, kotwiczenie, tolerancja strumu 60 ms, gamepad mode (`tap`, `openStrum`), HOPO/tap samym progiem (`fretChange`, HOPO tylko przy combo, nie przeskakują nut), overstrum, combo, sustainy (`frame` co klatkę: trzymanie, punkty, `tailState` do rysowania), frazy i wskaźnik Ultra, `activateUltra`, wynik, autoplay. Testy: `judge.test.ts`, `mechanics.test.ts`.
+- `src/game/scoring.ts`: stałe punktacji i Ultra, `BeatClock` (sekundy → bity z linii taktu), mnożnik, gwiazdki, ranga.
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
 - `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
 - `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode` domyślnie włączony, wyciszenie, głośność muzyki).
-- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut (sama liczba sekund) przy przerwie ≥ 6 s, ocena trafienia przy dolnej krawędzi, suwak głośności muzyki).
+- `src/ui/hud.ts`: tymczasowy HUD (wynik i mnożnik w lewym górnym rogu, gwiazdki w prawym, pasek Ultra nad oceną, ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut (sama liczba sekund) przy przerwie ≥ 6 s, ocena trafienia przy dolnej krawędzi, suwak głośności muzyki).
 - `src/main.ts`: składanie wszystkiego i pętla klatek.
 
 ## Zasady, których pilnujemy
@@ -61,11 +63,12 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Skróty testowe R, C, P, M, T, +/-, [ ] (głośność), N (utwór), I (instrument), L (poziom) są tymczasowe; docelowo w menu i ustawieniach (etap 7).
+- Skróty testowe R, C, P, M, T, +/-, [ ] (głośność), N (utwór), I (instrument), L (poziom) są tymczasowe (Spacja = Ultra i prawy Shift = whammy zostają); docelowo w menu i ustawieniach (etap 7).
 - Mapowanie pada stałe (A B Y X LB, krzyżak = strum); zmiana przycisków i gitary USB w ustawieniach później.
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
 - Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).
-- Open note rysowany jako fioletowa belka i trafiany strumem bez progów; w gamepad mode nie ma jak go zagrać (etap 5).
-- Sustain, Ultra, solówki i sekcje są parsowane, ale gra ich jeszcze nie używa (etap 5).
+- Solówki i sekcje są parsowane, ale gra ich jeszcze nie pokazuje (bonus za solówkę, nazwy sekcji: przy ekranach w etapie 7 albo szlifie).
+- Podsumowanie utworu to na razie baner; pełny ekran wyników w etapie 7.
+- W trybie dev panel debugowania zasłania wynik w lewym górnym rogu (F3 chowa).
 - Chart Rock Theme Song jest wygenerowany automatycznie; do ręcznej poprawki, jeśli autor zechce.

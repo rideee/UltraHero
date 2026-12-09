@@ -15,6 +15,7 @@ export type Action =
   | 'strumUp'
   | 'strumDown'
   | 'ultra'
+  | 'whammy'
   | 'pause'
   | 'up'
   | 'down'
@@ -48,6 +49,8 @@ export const DEFAULT_KEYBOARD: Record<string, Action[]> = {
   ArrowRight: ['right'],
   Enter: ['strumDown', 'confirm'],
   Space: ['ultra'],
+  // Whammy z klawiatury: prawy Shift (obok Entera i strzałek, pod prawą ręką).
+  ShiftRight: ['whammy'],
   Escape: ['pause', 'back'],
 };
 
@@ -71,8 +74,12 @@ const WHAMMY_BUTTON = 7; // RT / R2 (analogowy)
 export class InputManager {
   /** Maska wciśniętych progów (bit 0 = zielony). */
   held = 0;
-  /** Wychylenie whammy 0–1 (na razie tylko z pada). */
-  whammy = 0;
+  /** Wychylenie whammy 0–1: analogowy spust pada albo klawisz (wtedy 1). */
+  get whammy(): number {
+    return Math.max(this.padWhammy, this.keyWhammy ? 1 : 0);
+  }
+  private padWhammy = 0;
+  private keyWhammy = false;
 
   private queue: InputEvent[] = [];
   private keysDown = new Set<string>();
@@ -136,11 +143,12 @@ export class InputManager {
         for (const action of this.gamepad[i] ?? []) this.emit(action, pressed, time, 'gamepad');
       });
       this.padButtons.set(gp.index, now);
-      this.whammy = gp.buttons[WHAMMY_BUTTON]?.value ?? 0;
+      this.padWhammy = gp.buttons[WHAMMY_BUTTON]?.value ?? 0;
     }
   }
 
   private emit(action: Action, pressed: boolean, time: number, source: InputEvent['source']): void {
+    if (action === 'whammy') this.keyWhammy = pressed;
     const fret = FRET_ACTIONS.indexOf(action);
     if (fret >= 0) {
       this.fretCount[fret] = Math.max(0, this.fretCount[fret] + (pressed ? 1 : -1));
