@@ -449,7 +449,7 @@ const mainMenu = new MainMenu(
     // INFORMACJE, a z serwerem jeszcze PROFILE i WYLOGUJ (dokłada `applyProfile`).
     { label: () => t('menu.play'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
     {
-      label: () => `${t('menu.multi')} (${t('menu.soon')})`,
+      label: () => t('menu.multi'),
       cls: () => 'off',
       run: () => (sfx('error'), hud.toast(t('menu.soonToast'), 3000)),
     },
@@ -947,8 +947,12 @@ function frame(now: number): void {
       resultAt ??= songTime + 1.5;
       if (songTime >= resultAt) showResults();
     }
-    // Utwór bez nut (albo po końcu): od nowa.
-    if (mode === 'play' && songTime > player.duration + 0.5) restartSong();
+    // Koniec muzyki: po zagranym utworze wynik od razu (muzyka bywa krótsza niż 1,5 s po ostatniej nucie,
+    // wtedy gra zaczynała utwór od nowa bez wyniku); utwór bez nut leci od nowa.
+    if (mode === 'play' && songTime > player.duration + 0.5) {
+      if (!resultShown && chart.notes.length > 0) showResults();
+      else restartSong();
+    }
   }
   if (mode === 'calibrate' && player.playing && player.duration > 0 && songTime > player.duration) player.restart();
 
