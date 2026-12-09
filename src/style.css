@@ -85,8 +85,8 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  /* Pod krążkami trafień, żeby nie zasłaniać nadjeżdżających nut. */
-  top: 314px;
+  /* Na samym dole ekranu, pod krążkami: nie zasłania nadjeżdżających nut. */
+  bottom: 4px;
   text-align: center;
   font-size: 14px;
   font-weight: 900;
