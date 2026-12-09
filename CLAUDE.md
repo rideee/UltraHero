@@ -39,6 +39,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/ui/screens.ts`: baza `Screen` (`render`, `nav`, `key`), `ListMenu`, `MainMenu` (z „naciśnij dowolny klawisz” przed gestem), `ResultsScreen`, `HighScoresScreen`, `CreditsScreen`.
 - `src/ui/songSelect.ts`: wybór utworu (szukanie, okładka, instrument Tab/X, poziom ←/→, najlepszy wynik, długość, podgląd audio po 450 ms, folder, dodawanie, usuwanie Del/Y).
 - `src/ui/settingsScreen.ts`: `SettingsScreen` (kalibracja, głośności, prędkość, tryb gry, język, tło, daltoniści) i `ControlsScreen` (przechwytywanie klawisza/przycisku przez `input.captureNext`).
+- `src/ui/icons.ts`: pikselowe ikony 8×8 jako SVG z map znaków (pochodzenie utworu: metronom, kostka = wbudowany, dyskietka = zapisany, teczka = folder).
 - `src/audio/menuAudio.ts`: dźwięki menu (syntetyczne, własna głośność) i podgląd utworu.
 - `src/game/highScores.ts`: najlepsze wyniki w localStorage (utwór + instrument + poziom, 5 najlepszych).
 - `assets/songs/<utwór>/`: układ jak w Clone Hero (`song.ini`, `notes.chart`, `song.*`). Folder bez chartu jest pomijany (Megasong czeka na chart).

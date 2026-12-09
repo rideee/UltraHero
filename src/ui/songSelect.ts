@@ -4,6 +4,7 @@ import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import { currentDevice, t, type TKey } from '../i18n';
+import { originIcon } from './icons';
 import { esc, formatScore, formatTime, Screen, type Nav } from './screens';
 
 /**
@@ -345,7 +346,7 @@ export class SongSelect extends Screen {
         const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
         return (
           `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}">` +
-          `<span class="ss-badge o-${e.origin}">${esc(t(`origin.${e.origin}` as TKey))}</span>` +
+          `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
           `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
           `<span class="ss-meta">${intensityStars(e.intensity[part.instrument])}${best ? `<span class="ss-rank rank-${best.rank}">${best.rank}</span>` : ''}</span></div>`
         );

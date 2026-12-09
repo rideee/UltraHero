@@ -509,6 +509,7 @@ body {
   flex: 1.25;
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
   padding: 2px;
 }
 .ss-row {
@@ -531,6 +532,19 @@ body {
 .ss-row.bad .ss-name {
   opacity: 0.45;
   text-decoration: line-through;
+}
+.ss-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+.px-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ss-row.sel .ss-icon {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7));
 }
 .ss-badge {
   font-size: 5px;
@@ -913,6 +927,7 @@ body {
   padding: 5px;
   overflow-y: auto;
   scrollbar-width: thin;
+  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
 }
 .hs-row {
   display: grid;
