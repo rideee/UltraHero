@@ -1272,27 +1272,29 @@ body.game-paused .hud-hint {
   overflow: hidden;
 }
 
-/* --- Pikselowa czcionka w HUD (decyzja autora 2026-12-09): wynik, liczniki trafień, „ULTRA GOTOWE”.
-   VT323 rysuje się mniejsza niż Exo 2, stąd większe rozmiary. --- */
+/* --- Pikselowa czcionka w HUD: Jersey 10 (wybór autora z podglądu 2026-12-09) — wynik, mnożnik,
+   liczniki trafień, „ULTRA GOTOWE”. Rysuje się mniejsza niż Exo 2, stąd większe rozmiary. --- */
 .hud-score-value,
 .hud-mult,
 .hud-status,
 .hud-ultra-ready {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
   font-weight: 400;
 }
 .hud-score-value {
-  font-size: 22px;
-  line-height: 0.9;
+  font-size: 20px;
+  line-height: 0.95;
+  letter-spacing: 0.5px;
 }
 .hud-mult {
-  font-size: 14px;
+  font-size: 15px;
 }
 .hud-status {
-  font-size: 10px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
 }
 .hud-ultra-ready {
-  font-size: 15px;
+  font-size: 14px;
   letter-spacing: 1px;
 }
 

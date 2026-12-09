@@ -26,6 +26,7 @@ Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez z
 |---|---|---|---|
 | Exo 2 (400, 700; łacina i łacina rozszerzona): menu, HUD | Natanael Gama | paczka npm `@fontsource/exo-2` (Google Fonts) | SIL Open Font License 1.1 |
 | VT323 (400): stopka, podpowiedzi | Peter Hull | paczka npm `@fontsource/vt323` (Google Fonts) | SIL Open Font License 1.1 |
+| Jersey 10 (400): wynik, mnożnik, liczniki trafień, „ULTRA GOTOWE” w HUD | Sarah Cadigan-Fried | paczka npm `@fontsource/jersey-10` (Google Fonts) | SIL Open Font License 1.1 |
 
 Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich z sieci). Licencja OFL pozwala ją rozpowszechniać z grą, także w grze na GPL.
 

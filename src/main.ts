@@ -6,6 +6,9 @@ import '@fontsource/exo-2/latin-700.css';
 import '@fontsource/exo-2/latin-ext-700.css';
 import '@fontsource/vt323/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
+// Jersey 10: liczby i napisy w HUD (wybór autora z podglądu 2026-12-09).
+import '@fontsource/jersey-10/latin-400.css';
+import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
