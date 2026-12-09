@@ -1472,3 +1472,38 @@ body.game-paused .hud-hint {
   white-space: nowrap;
 }
 
+/* Profile, część 2: logo nad ekranem profili, zalogowani nad podpowiedzią, wyszarzona pozycja menu. */
+.pf-logo {
+  height: 130px;
+}
+.profiles .pf-box {
+  top: 146px;
+}
+.menu-players {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 30px;
+  text-align: center;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  color: #9fd4ff;
+  text-shadow: 1px 1px 0 #120a24;
+}
+.menu-item.off {
+  color: #6f6a92;
+}
+.menu-item.off.sel {
+  color: #a8a2cc;
+}
+.playerpick .menu-box {
+  top: 120px;
+}
+/* Tablica wszystkich graczy: kolejne wiersze utworu bez linii, nowy utwór z linią nad. */
+.hs-list.all .hs-row {
+  border-bottom: none;
+}
+.hs-list.all .hs-row.first {
+  border-top: 1px solid #3a3470;
+}
+

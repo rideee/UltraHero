@@ -1,7 +1,7 @@
 import type { ScoreRecord, ScoreTable, SongScores } from './game/highScores';
 
 /**
- * Profile graczy na serwerze gry (etap 10): nick + hasło, sesja zapamiętana na urządzeniu do wylogowania,
+ * Profile graczy na serwerze gry (etap 10): nick + hasło, kilka profili zalogowanych naraz (lista w przeglądarce),
  * wyniki gracza na serwerze i tabela wszystkich graczy. Bez serwera (np. `npm run dev`) profile są
  * wyłączone, a wyniki zostają lokalnie jak dotąd.
  */
@@ -40,18 +40,60 @@ export class ProfileError extends Error {
   }
 }
 
-const SESSION_KEY = 'ultrahero.session';
+const SESSIONS_KEY = 'ultrahero.sessions';
+const MAIN_KEY = 'ultrahero.mainProfile';
+/** Stary zapis (jedna sesja), przenoszony do listy. */
+const OLD_SESSION_KEY = 'ultrahero.session';
+
+/** Zalogowany na tym urządzeniu profil: token sesji, profil i jego wyniki. */
+export interface Session {
+  token: string;
+  profile: Profile;
+  scores: ScoreTable;
+}
+
+function readStorage(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string | null): void {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* bez pamięci: sesje do zamknięcia karty */
+  }
+}
 
 export class ProfileClient {
   available = false;
   admin: AdminState = 'off';
-  profile: Profile | null = null;
-  /** Wyniki zalogowanego gracza (z serwera). */
-  scores: ScoreTable = {};
-  private token: string | null = null;
+  /**
+   * Profile zalogowane na tym urządzeniu (decyzja autora: kilka naraz, pod lokalną grę wieloosobową;
+   * lista zapamiętana w przeglądarce). Pierwszy to profil główny: gra nim solo i jest zawsze pierwszy.
+   */
+  sessions: Session[] = [];
   private adminToken: string | null = null;
 
-  /** Sprawdza, czy serwer ma profile, i przywraca zapamiętaną sesję. */
+  /** Profil główny (albo null, gdy nikt nie jest zalogowany). */
+  get profile(): Profile | null {
+    return this.sessions[0]?.profile ?? null;
+  }
+
+  /** Wyniki profilu głównego. */
+  get scores(): ScoreTable {
+    return this.sessions[0]?.scores ?? {};
+  }
+
+  session(id: string): Session | undefined {
+    return this.sessions.find((s) => s.profile.id === id);
+  }
+
+  /** Sprawdza, czy serwer ma profile, i przywraca zapamiętane sesje. */
   async init(): Promise<void> {
     try {
       const info = await (await fetch('/api/info', { cache: 'no-store' })).json();
@@ -61,23 +103,41 @@ export class ProfileClient {
     } catch {
       return;
     }
+    let tokens: string[] = [];
     try {
-      this.token = localStorage.getItem(SESSION_KEY);
+      tokens = JSON.parse(readStorage(SESSIONS_KEY) ?? '[]');
     } catch {
-      this.token = null;
+      tokens = [];
     }
-    if (!this.token) return;
-    try {
-      const me = await this.call<{ profile: Profile; scores: ScoreTable }>('GET', '/api/me');
-      this.profile = me.profile;
-      this.scores = me.scores ?? {};
-    } catch (e) {
-      // Wygasła albo usunięta sesja (np. administrator zmienił hasło): trzeba się zalogować.
-      if ((e as ProfileError).code === 'session') this.forget();
-    }
+    const old = readStorage(OLD_SESSION_KEY);
+    if (old && !tokens.includes(old)) tokens.unshift(old);
+    writeStorage(OLD_SESSION_KEY, null);
+    const results = await Promise.all(
+      tokens.map(async (token) => {
+        try {
+          const me = await this.call<{ profile: Profile; scores: ScoreTable }>('GET', '/api/me', undefined, token);
+          return { token, profile: me.profile, scores: me.scores ?? {} } as Session;
+        } catch (e) {
+          // Sesja wygasła albo profil usunięto (np. administrator zmienił hasło): wypada z listy.
+          // Przy braku sieci zostawiamy token na później.
+          return (e as ProfileError).code === 'network' ? token : null;
+        }
+      }),
+    );
+    this.sessions = results.filter((r): r is Session => !!r && typeof r === 'object');
+    const main = readStorage(MAIN_KEY);
+    const i = this.sessions.findIndex((s) => s.profile.id === main);
+    if (i > 0) this.sessions.unshift(...this.sessions.splice(i, 1));
+    const offline = results.filter((r): r is string => typeof r === 'string');
+    this.persist(offline);
   }
 
-  private async call<T>(method: string, path: string, body?: unknown, token = this.token): Promise<T> {
+  private persist(extraTokens: string[] = []): void {
+    writeStorage(SESSIONS_KEY, JSON.stringify([...this.sessions.map((s) => s.token), ...extraTokens]));
+    writeStorage(MAIN_KEY, this.profile?.id ?? null);
+  }
+
+  private async call<T>(method: string, path: string, body?: unknown, token: string | null = null): Promise<T> {
     let res: Response;
     try {
       res = await fetch(path, {
@@ -94,61 +154,58 @@ export class ProfileClient {
     return data;
   }
 
-  private remember(token: string, profile: Profile, scores: ScoreTable = {}): Profile {
-    this.token = token;
-    this.profile = profile;
-    this.scores = scores;
-    try {
-      localStorage.setItem(SESSION_KEY, token);
-    } catch {
-      /* bez pamięci: sesja do zamknięcia karty */
-    }
+  /** Dokłada sesję (ten sam profil zalogowany ponownie zastępuje starą). Pierwszy zalogowany zostaje główny. */
+  private async add(token: string, profile: Profile): Promise<Profile> {
+    const me = await this.call<{ scores: ScoreTable }>('GET', '/api/me', undefined, token).catch(() => ({ scores: {} }));
+    const old = this.session(profile.id);
+    if (old) {
+      await this.call('POST', '/api/logout', {}, old.token).catch(() => undefined);
+      Object.assign(old, { token, profile, scores: me.scores ?? {} });
+    } else this.sessions.push({ token, profile, scores: me.scores ?? {} });
+    this.persist();
     return profile;
   }
 
-  private forget(): void {
-    this.token = null;
-    this.profile = null;
-    this.scores = {};
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      /* nic */
-    }
-  }
-
-  async list(): Promise<Profile[]> {
-    return (await this.call<{ profiles: Profile[] }>('GET', '/api/profiles')).profiles;
-  }
-
   async create(nick: string, password: string): Promise<Profile> {
-    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/profiles', { nick, password }, null);
-    await this.endOldSession();
-    return this.remember(r.token, r.profile);
+    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/profiles', { nick, password });
+    return this.add(r.token, r.profile);
   }
 
   async login(nick: string, password: string): Promise<Profile> {
-    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/login', { nick, password }, null);
-    await this.endOldSession();
-    this.remember(r.token, r.profile);
-    const me = await this.call<{ scores: ScoreTable }>('GET', '/api/me');
-    this.scores = me.scores ?? {};
-    return r.profile;
+    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/login', { nick, password });
+    return this.add(r.token, r.profile);
   }
 
-  private async endOldSession(): Promise<void> {
-    if (this.token) await this.call('POST', '/api/logout', {}).catch(() => undefined);
+  /** Ustawia profil główny (gra nim solo, jest zawsze pierwszy na liście). */
+  setMain(id: string): void {
+    const i = this.sessions.findIndex((s) => s.profile.id === id);
+    if (i > 0) this.sessions.unshift(...this.sessions.splice(i, 1));
+    this.persist();
   }
 
-  async logout(): Promise<void> {
-    await this.endOldSession();
-    this.forget();
+  /** Wylogowuje jeden profil z tego urządzenia (na serwerze profil zostaje). */
+  async logout(id: string): Promise<void> {
+    const s = this.session(id);
+    if (!s) return;
+    this.sessions = this.sessions.filter((x) => x !== s);
+    this.persist();
+    await this.call('POST', '/api/logout', {}, s.token).catch(() => undefined);
   }
 
-  /** Wysyła wynik zalogowanego gracza (tabela lokalna jest już zaktualizowana przez grę). */
-  async submit(key: string, info: Omit<SongScores, 'scores'>, rec: ScoreRecord): Promise<void> {
-    if (!this.profile) return;
-    await this.call('POST', '/api/scores', { key, info, rec });
+  /** Wylogowuje wszystkich i czyści pamięć przeglądarki o profilach. */
+  async logoutAll(): Promise<void> {
+    const all = this.sessions;
+    this.sessions = [];
+    writeStorage(SESSIONS_KEY, null);
+    writeStorage(MAIN_KEY, null);
+    await Promise.all(all.map((s) => this.call('POST', '/api/logout', {}, s.token).catch(() => undefined)));
+  }
+
+  /** Wysyła wynik profilu (tabela lokalna jest już zaktualizowana przez grę). */
+  async submit(profileId: string, key: string, info: Omit<SongScores, 'scores'>, rec: ScoreRecord): Promise<void> {
+    const s = this.session(profileId);
+    if (!s) return;
+    await this.call('POST', '/api/scores', { key, info, rec }, s.token);
   }
 
   async board(key: string): Promise<BoardRow[]> {
@@ -167,7 +224,7 @@ export class ProfileClient {
 
   async adminLogin(password: string): Promise<void> {
     const path = this.admin === 'setup' ? '/api/admin/setup' : '/api/admin/login';
-    this.adminToken = (await this.call<{ token: string }>('POST', path, { password }, null)).token;
+    this.adminToken = (await this.call<{ token: string }>('POST', path, { password })).token;
     if (this.admin === 'setup') this.admin = 'ready';
   }
 
@@ -186,11 +243,17 @@ export class ProfileClient {
 
   async adminDelete(id: string): Promise<void> {
     await this.call('DELETE', `/api/admin/profiles/${encodeURIComponent(id)}`, undefined, this.adminToken);
-    if (this.profile?.id === id) this.forget();
+    this.dropLocal(id);
   }
 
   async adminSetPassword(id: string, password: string): Promise<void> {
     await this.call('POST', `/api/admin/profiles/${encodeURIComponent(id)}/password`, { password }, this.adminToken);
-    if (this.profile?.id === id) this.forget();
+    this.dropLocal(id);
+  }
+
+  /** Serwer unieważnił sesje profilu (usunięty albo nowe hasło): znika z tego urządzenia. */
+  private dropLocal(id: string): void {
+    this.sessions = this.sessions.filter((s) => s.profile.id !== id);
+    this.persist();
   }
 }

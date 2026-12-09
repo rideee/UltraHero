@@ -164,7 +164,7 @@ export class Store {
   }
 
   /** Wszystkie partie z najlepszymi graczami (do ekranu najlepszych wyników). */
-  allBoards(perPart = 3) {
+  allBoards(perPart = Infinity) {
     const parts = new Map();
     for (const p of this.data.profiles) {
       for (const [key, entry] of Object.entries(this.data.scores[p.id] ?? {})) {

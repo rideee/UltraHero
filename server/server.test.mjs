@@ -127,7 +127,8 @@ describe('profile, wyniki i administrator', () => {
     expect((await post('/api/login', { nick: 'Michał', password: 'gitara1' })).status).toBe(401);
     expect((await post('/api/login', { nick: 'Michał', password: 'nowe1' })).status).toBe(200);
     await fetch(`${base}/api/admin/profiles/${michal.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
-    expect((await (await get('/api/profiles')).json()).profiles.map((p) => p.nick)).toEqual(['Ola']);
+    expect((await (await get('/api/admin/profiles', t)).json()).profiles.map((p) => p.nick)).toEqual(['Ola']);
+    expect((await get('/api/profiles')).status).toBe(404);
     expect((await (await get('/api/info')).json()).admin).toBe('env');
   });
 });

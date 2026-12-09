@@ -207,7 +207,7 @@ export function startServer(opts) {
   async function api(req, res, path, method) {
     if (!store) return false;
     const ip = req.socket.remoteAddress ?? '';
-    if (path === '/api/profiles' && method === 'GET') return sendJson(res, 200, { profiles: store.profiles() });
+    // Listy wszystkich profili nie podajemy (decyzja autora): logowanie przez wpisanie nicku, listę widzi administrator.
     if (path === '/api/profiles' && method === 'POST') {
       const { nick, password } = await readJson(req);
       const p = await store.createProfile(nick, password);

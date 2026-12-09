@@ -4,6 +4,7 @@ import logoUrl from '../../assets/ui/logo.webp';
 import type { ScoreRecord, ScoreTable } from '../game/highScores';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
+import { DIFFICULTIES } from '../formats/model';
 
 /**
  * Ekrany menu (HTML w warstwie 640×360). Każdy ekran dostaje nawigację z jednego miejsca
@@ -66,6 +67,8 @@ export abstract class Screen {
 export interface MenuItem {
   label: () => string;
   run: () => void;
+  /** Dodatkowa klasa pozycji (np. `off` = wyszarzona, jeszcze niedostępna). */
+  cls?: () => string;
 }
 
 /** Prosta lista pozycji (menu główne, pauza). */
@@ -100,6 +103,9 @@ export class ListMenu extends Screen {
     });
   }
 
+  /** Linia nad podpowiedzią (pikselową czcionką), np. zalogowani gracze; pusta = brak. */
+  playersLine: (() => string) | null = null;
+
   /** Grafika nad ramką zamiast tytułu (np. „PAUZA” w menu pauzy); `null` = zwykły tytuł tekstem. */
   titleImage: (() => string | null) | null = null;
 
@@ -109,8 +115,8 @@ export class ListMenu extends Screen {
     this.el.innerHTML = this.frame(
       (img ? `<img class="menu-art" src="${img}" alt="${esc(this.title())}" draggable="false">` : '') +
       `<div class="menu-box">${title ? `<div class="menu-title">${esc(title)}</div>` : ''}` +
-        this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
-        `</div><div class="screen-hint">${esc(t(this.hintKey))}</div>`,
+        this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
+        `</div>${this.playersLine?.() ? `<div class="menu-players">${esc(this.playersLine())}</div>` : ''}<div class="screen-hint">${esc(t(this.hintKey))}</div>`,
     );
   }
 
@@ -246,22 +252,36 @@ export class HighScoresScreen extends Screen {
   }
 
   render(): void {
-    if (!this.boards) this.tab = 'mine';
     const tabs = this.boards
       ? `<div class="hs-tabs"><span class="${this.tab === 'mine' ? 'on' : ''}" data-tab="mine">${esc(t('hs.mine'))}</span><span class="${this.tab === 'all' ? 'on' : ''}" data-tab="all">${esc(t('hs.all'))}</span></div>`
       : '';
     const hint = esc(t('hs.hint')) + (this.boards ? ` · ${esc(t('hs.tabsHint'))}` : '');
     if (this.tab === 'all' && this.boards) {
-      const rowsAll = [...this.boards]
-        .sort((a, b) => a.title.localeCompare(b.title) || a.instrument.localeCompare(b.instrument) || a.difficulty.localeCompare(b.difficulty))
-        .map((p) => {
-          const b = p.best[0];
-          return (
-            `<div class="hs-row${b.nick === this.me ? ' me' : ''}"><span class="hs-song">${esc(p.title)}<small>${esc(p.artist)}</small></span>` +
-            `<span class="hs-part">${esc(instrumentLabel(p.instrument))} ${esc(difficultyLabel(p.difficulty))}</span>` +
-            `<span class="hs-nick">${esc(b.nick)}</span><span class="hs-score">${formatScore(b.score)}</span><span class="hs-rank rank-${b.rank}">${b.rank}</span></div>`
-          );
-        })
+      // Wszyscy gracze, pogrupowani po utworze (autor): w utworze wyżej trudniejszy poziom, potem wyższy wynik.
+      const level = (d: string) => {
+        const i = DIFFICULTIES.indexOf(d as (typeof DIFFICULTIES)[number]);
+        return i < 0 ? 99 : i;
+      };
+      const songs = new Map<string, { title: string; artist: string; rows: (BoardRow & { instrument: string; difficulty: string })[] }>();
+      for (const p of this.boards) {
+        const id = `${p.title} | ${p.artist}`;
+        const song = songs.get(id) ?? { title: p.title, artist: p.artist, rows: [] };
+        for (const b of p.best) song.rows.push({ ...b, instrument: p.instrument, difficulty: p.difficulty });
+        songs.set(id, song);
+      }
+      const rowsAll = [...songs.values()]
+        .sort((a, b) => a.title.localeCompare(b.title) || a.artist.localeCompare(b.artist))
+        .map((song) =>
+          song.rows
+            .sort((a, b) => level(a.difficulty) - level(b.difficulty) || b.score - a.score || a.instrument.localeCompare(b.instrument))
+            .map(
+              (r, i) =>
+                `<div class="hs-row${r.nick === this.me ? ' me' : ''}${i === 0 ? ' first' : ''}"><span class="hs-song">${i === 0 ? `${esc(song.title)}<small>${esc(song.artist)}</small>` : ''}</span>` +
+                `<span class="hs-part">${esc(instrumentLabel(r.instrument))} ${esc(difficultyLabel(r.difficulty))}</span>` +
+                `<span class="hs-nick">${esc(r.nick)}</span><span class="hs-score">${formatScore(r.score)}</span><span class="hs-rank rank-${r.rank}">${r.rank}</span></div>`,
+            )
+            .join(''),
+        )
         .join('');
       this.el.innerHTML =
         `<div class="screen-title">${esc(t('hs.title'))}</div>` +
