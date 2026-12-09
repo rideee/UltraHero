@@ -39,7 +39,7 @@ const UNITS_PER_SECOND = 5;
 const NOTE_POOL = 96;
 const BEAT_POOL = 32;
 const TAIL_POOL = 48;
-const TAIL_W = 0.09;
+const TAIL_W = 0.14;
 
 const WHITE = new THREE.Color(0xffffff);
 
@@ -191,8 +191,9 @@ export class Highway {
       mesh.position.set(open ? 0 : laneX(n.lane), 0.01, (zStart + zEnd) / 2);
       const mat = mesh.material as THREE.MeshBasicMaterial;
       mat.color.setHex(grey ? MISSED_COLOR : this.inPhrase[i] ? ULTRA_COLOR : open ? OPEN_COLOR : LANE_COLORS[n.lane]);
-      if (!grey) mat.color.multiplyScalar(holding ? 1.25 : 0.75);
-      mat.opacity = (open ? 0.35 : 0.95) * fadeFor(zEnd);
+      if (!grey) mat.color.multiplyScalar(holding ? 1.3 : 0.95);
+      // Przezroczystość jak u nuty (od początku ogona): ogon widać od razu razem z nutą.
+      mat.opacity = (open ? 0.35 : 0.95) * fadeFor(zStart);
     }
     for (let i = used; i < TAIL_POOL; i++) this.tailPool[i].visible = false;
 
