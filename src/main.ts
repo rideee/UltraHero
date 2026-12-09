@@ -8,6 +8,9 @@ import '@fontsource/vt323/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 // Jersey 10: liczby i napisy w HUD (wybór autora z podglądu 2026-12-09).
 import '@fontsource/jersey-10/latin-400.css';
+// New Rocker (OFL-1.1, wybór autora 2026-12-09): menu i tytuł utworu na ekranie wyników.
+import '@fontsource/new-rocker/latin-400.css';
+import '@fontsource/new-rocker/latin-ext-400.css';
 import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
 import * as THREE from 'three';
@@ -35,6 +38,7 @@ import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
 import { ProfileClient } from './profiles';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
+import { HowToScreen } from './ui/howToScreen';
 import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type Nav, type Screen } from './ui/screens';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
@@ -455,6 +459,7 @@ const mainMenu = new MainMenu(
     },
     { label: () => t('menu.highScores'), run: () => (sfx('confirm'), openHighScores()) },
     { label: () => t('menu.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
+    { label: () => t('menu.howto'), run: () => (sfx('confirm'), pushScreen(howTo)) },
     { label: () => t('menu.credits'), run: () => (sfx('confirm'), pushScreen(credits)) },
   ],
   null,
@@ -587,6 +592,11 @@ const profileItems = [
 mainMenu.playersLine = () => (profiles.sessions.length ? t('menu.players', { names: profiles.sessions.map((s) => s.profile.nick).join(', ') }) : '');
 const profilesReady = profiles.init().then(applyProfile);
 const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
+const howTo = new HowToScreen(
+  ui.root,
+  () => ({ bindings: settings.bindings, gamepadMode: settings.gamepadMode, autoUltra: settings.autoUltra }),
+  () => (sfx('back'), popScreen()),
+);
 const results = new ResultsScreen(
   ui.root,
   () => {

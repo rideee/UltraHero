@@ -1521,3 +1521,157 @@ body.game-paused .hud-hint {
   border-top: 1px solid #3a3470;
 }
 
+/* --- New Rocker (OFL-1.1, wybór autora 2026-12-09): menu (pozycje i tytuły ramek) i tytuł na ekranie wyników.
+   Lista utworów zostaje w Exo 2, bo ma być czytelna. Czcionka ma jedną grubość, więc bez pogrubienia. --- */
+.menu-box .menu-item,
+.menu-box .menu-title,
+.res-title {
+  font-family: 'New Rocker', 'Exo 2', system-ui, serif;
+  font-weight: 400;
+  letter-spacing: 0.3px;
+}
+.menu-box .menu-item {
+  font-size: 12px;
+}
+.menu-box .menu-title {
+  font-size: 14px;
+}
+.res-title {
+  font-size: 16px;
+}
+
+
+/* --- JAK GRAĆ (prośba autora 2026-12-09): sekcje z grafiką po lewej i opisem po prawej. --- */
+.howto-body .ht-intro {
+  color: #9fd4ff;
+  margin-bottom: 8px;
+}
+.ht-sec {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid #2c2760;
+}
+.ht-art {
+  flex: 0 0 168px;
+  display: flex;
+  justify-content: center;
+}
+.ht-text {
+  flex: 1;
+}
+.ht-text p {
+  margin: 0;
+}
+.ht-title {
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 11px;
+  color: #ffb347;
+  margin-bottom: 2px;
+}
+.ht-board {
+  position: relative;
+  width: 166px;
+  background: linear-gradient(#0c0a22, #1a1540);
+  border: 1px solid #3a3470;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ht-sprite {
+  position: absolute;
+  background-repeat: no-repeat;
+  image-rendering: auto;
+}
+.ht-tail {
+  background-repeat: repeat-y;
+}
+.ht-open {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background: #b45aff;
+  box-shadow: 0 0 6px #b45aff;
+}
+.ht-keys,
+.ht-labels {
+  position: relative;
+  width: 166px;
+  height: 11px;
+}
+.ht-keys span,
+.ht-labels span {
+  position: absolute;
+  width: 30px;
+  top: 1px;
+  text-align: center;
+  font-family: 'VT323', ui-monospace, monospace;
+  font-size: 9px;
+  color: #bdb6e6;
+}
+.ht-art {
+  flex-direction: column;
+  align-items: center;
+}
+.howto-body kbd {
+  font-family: 'VT323', ui-monospace, monospace;
+  font-size: 9px;
+  color: #ffe36a;
+  background: #241a4e;
+  border: 1px solid #5a4ab0;
+  border-radius: 3px;
+  padding: 0 3px;
+}
+.ht-ultra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ht-meter {
+  width: 90px;
+  height: 7px;
+  border: 1px solid #8ff0ff;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ht-meter span {
+  display: block;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(90deg, #3aa8ff, #8ff0ff);
+}
+.ht-ultra-key kbd {
+  font-size: 11px;
+}
+.ht-big {
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 28px;
+  color: #ffe36a;
+  text-shadow: 2px 2px 0 #120a24;
+  line-height: 1;
+}
+.ht-big small {
+  display: block;
+  font-size: 14px;
+  color: #9fd4ff;
+  text-align: center;
+}
+.ht-miss {
+  color: #ff5a6e;
+}
+.ht-solo {
+  color: #ff6ad5;
+}
+.ht-stars {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ht-rank {
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 30px;
+  line-height: 1;
+}
