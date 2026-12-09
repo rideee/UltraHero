@@ -371,14 +371,14 @@ input[type='range']::-moz-range-thumb {
 }
 
 /* Gwiazdki z grafik autora (pixel art): złota i szara; rozmiar = font-size rodzica. */
-.star {
+.star-run {
   display: inline-block;
-  width: 1.1em;
+  width: calc(var(--n) * 1.1em);
   height: 1.1em;
   vertical-align: -0.2em;
-  background: url('../assets/ui/star-on.webp') center / contain no-repeat;
+  background: url('../assets/ui/star-on.webp') 0 0 / 1.1em 1.1em repeat-x;
 }
-.star.off {
+.star-run.off {
   background-image: url('../assets/ui/star-off.webp');
 }
 .stars {

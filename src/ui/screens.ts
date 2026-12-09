@@ -27,7 +27,9 @@ export function formatTime(sec: number): string {
 /** Gwiazdki z grafik autora (pixel art, `.star` w style.css): `n` złotych z `total`. */
 export function starsHtml(n: number, total = 5): string {
   const on = Math.max(0, Math.min(total, n));
-  return `<span class="stars">${'<i class="star"></i>'.repeat(on)}${'<i class="star off"></i>'.repeat(total - on)}</span>`;
+  // Jeden pas na kolor z powtarzanym tłem: przy skalowaniu warstwy UI każda gwiazdka ma ten sam rozmiar
+  // (osobne elementy w ułamkowych pozycjach zaokrąglały się różnie i gwiazdki wychodziły nierówne).
+  return `<span class="stars"><i class="star-run" style="--n:${on}"></i><i class="star-run off" style="--n:${total - on}"></i></span>`;
 }
 
 export abstract class Screen {

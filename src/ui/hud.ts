@@ -1,5 +1,6 @@
 import type { Grade, JudgeStats } from '../game/judge';
 import { t } from '../i18n';
+import { starsHtml } from './screens';
 
 const LABELS: Record<Grade | 'overstrum', string> = {
   perfect: 'PERFECT!',
@@ -92,7 +93,7 @@ export class Hud {
   setStars(count: number): void {
     if (count === this.shown.stars) return;
     this.shown.stars = count;
-    this.stars.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="star${i < count ? '' : ' off'}"></i>`).join('');
+    this.stars.innerHTML = starsHtml(count);
   }
 
   /** Wskaźnik Ultra 0–1; `ready` = można włączyć, `active` = trwa. */
