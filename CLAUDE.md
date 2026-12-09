@@ -99,7 +99,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Znane braki
 
-- Został tylko skrót testowy P (autoplay, w grze, działa tylko przy włączonej nakładce F3; wyłącza się przy każdym starcie/restarcie utworu, w HUD napis AUTOPLAY) i F3 (debug); reszta jest w menu i ustawieniach. W testach z `?debug=0` najpierw F3, potem P.
+- Nakładka debugowa F3 zostaje w grze na stałe (decyzja autora 2026-12-09), zawsze na wierzchu (`z-index` 1000). Został tylko skrót testowy P (autoplay, w grze, działa tylko przy włączonej nakładce F3; wyłącza się przy każdym starcie/restarcie utworu, w HUD napis AUTOPLAY) i F3 (debug); reszta jest w menu i ustawieniach. W testach z `?debug=0` najpierw F3, potem P.
 - Domyślna klawiatura (autor): progi A S D F G, strum ↑ ↓ / Enter / Q, Ultra X, whammy Spacja, pauza Esc; zmiana domyślnych = podbić `KEY_LAYOUT` w `settings.ts` i dopisać migrację.
 - Domyślny pad (autor): progi LT LB RB RT A, krzyżak strum, Y/Back Ultra, prawa gałka whammy, Start pauza; zmiana domyślnego układu = podbić `PAD_LAYOUT` w `settings.ts` (resetuje zapisany układ pada). Podpowiedzi w menu zależą od ostatnio użytego urządzenia (`setDevice` w `i18n.ts`); Backspace i Esc cofają.
 - Gitary USB działają, jeśli przeglądarka widzi je jako pad; przyciski przypisuje się w ustawieniach (nawigacja menu z pada jest na stałych przyciskach standardowego układu).

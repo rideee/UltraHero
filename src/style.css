@@ -1891,3 +1891,9 @@ body.game-paused .hud-hint {
 .profiles.pf-many .pf-box .menu-item {
   line-height: 1.3;
 }
+
+/* Nakładka debugowa (F3) zawsze na wierzchu, nad ekranami menu i znaczkiem wyciszenia (autor 2026-12-09: zostaje
+   w grze na stałe jako narzędzie). */
+.debug-panel {
+  z-index: 1000;
+}
