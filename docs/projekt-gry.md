@@ -74,7 +74,7 @@ Cel: pierwsza grywalna wersja, testowana lokalnie (serwer deweloperski Vite).
 
 **Na samym końcu, przed wydaniem release**: serwer (wspólny folder utworów, tablica wyników, profile nick + PIN) i obraz Dockera z `docker-compose.yml` dla ZimaOS.
 
-Później (0.2+): gitara USB z mapowaniem, multiplayer 2–4 tory, docelowa grafika.
+Później (0.2+): gitara USB z mapowaniem, multiplayer 2–4 tory (w tym **dwóch graczy na jednej klawiaturze**: jeden lewą częścią, drugi prawą, z osobnymi przypisaniami klawiszy; pomysł autora 2026-12-09), docelowa grafika.
 
 ## Etapy budowy 0.1 (P)
 

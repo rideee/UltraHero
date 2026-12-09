@@ -32,7 +32,10 @@ export interface Bindings {
   gamepad: Record<GameAction, number[]>;
 }
 
-/** Domyślne: lewa ręka na progach A S D F G, prawa strumuje strzałkami lub Enterem; pad w układzie Xbox/PlayStation. */
+/**
+ * Domyślne: lewa ręka na progach A S D F G, strum Spacją (kciuk), strzałkami lub Enterem, Ultra pod X
+ * (blisko progów, żeby zdążyć zareagować); pad w układzie Xbox/PlayStation.
+ */
 export function defaultBindings(): Bindings {
   return {
     keyboard: {
@@ -42,8 +45,8 @@ export function defaultBindings(): Bindings {
       fret3: ['KeyF'],
       fret4: ['KeyG'],
       strumUp: ['ArrowUp'],
-      strumDown: ['ArrowDown', 'Enter'],
-      ultra: ['Space'],
+      strumDown: ['ArrowDown', 'Enter', 'Space'],
+      ultra: ['KeyX'],
       // Whammy z klawiatury: prawy Shift (obok Entera i strzałek, pod prawą ręką).
       whammy: ['ShiftRight'],
       pause: ['Escape'],
@@ -89,7 +92,7 @@ const MENU_GAMEPAD: Record<number, NavAction> = { 0: 'confirm', 1: 'back', 2: 'a
 /** Czytelna nazwa klawisza do ekranu sterowania. */
 export function keyLabel(code: string): string {
   const named: Record<string, string> = {
-    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Spacja', Enter: 'Enter', Escape: 'Esc',
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space', Enter: 'Enter', Escape: 'Esc',
     ShiftLeft: 'L Shift', ShiftRight: 'P Shift', ControlLeft: 'L Ctrl', ControlRight: 'P Ctrl', AltLeft: 'L Alt', AltRight: 'P Alt',
     Backspace: '⌫', Tab: 'Tab', NumpadEnter: 'Num Enter',
   };

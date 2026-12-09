@@ -35,7 +35,12 @@ export interface Settings {
   lastDifficulty: string;
   /** Wersja domyślnych przypisań pada (zmiana układu resetuje zapisany układ pada). */
   padLayout: number;
+  /** Wersja domyślnych przypisań klawiatury. */
+  keyLayout: number;
 }
+
+/** 2: Spacja = strum, X = Ultra (wcześniej Spacja = Ultra). */
+const KEY_LAYOUT = 2;
 
 /** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). */
 const PAD_LAYOUT = 2;
@@ -57,6 +62,7 @@ function defaults(): Settings {
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',
     padLayout: PAD_LAYOUT,
+    keyLayout: KEY_LAYOUT,
   };
 }
 
@@ -73,6 +79,15 @@ export function loadSettings(): Settings {
       const s = { ...defaults(), ...saved, bindings: normalizeBindings(saved.bindings) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
+      if ((saved.keyLayout ?? 1) < KEY_LAYOUT) {
+        // Przestawiamy tylko to, co się zmieniło; reszta własnych przypisań zostaje.
+        const k = s.bindings.keyboard;
+        const used = (code: string) => Object.values(k).some((list) => list.includes(code));
+        k.ultra = k.ultra.filter((c) => c !== 'Space');
+        if (!used('KeyX')) k.ultra.push('KeyX');
+        if (!used('Space')) k.strumDown.push('Space');
+        s.keyLayout = KEY_LAYOUT;
+      }
       if ((saved.padLayout ?? 1) < PAD_LAYOUT) {
         s.bindings.gamepad = normalizeBindings(undefined).gamepad;
         s.padLayout = PAD_LAYOUT;

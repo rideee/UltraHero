@@ -263,7 +263,7 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
           pad ? settings.bindings.gamepad[a].map(padLabel) : settings.bindings.keyboard[a].map(keyLabel);
         const keys = FRET_ACTIONS.map((a) => label(a as GameAction)[0] ?? '?').join(' ');
         const strum = [...label('strumUp'), ...label('strumDown')].join(' / ');
-        hud.setHint(settings.gamepadMode ? t('hint.gamepad', { keys }) : t('hint.strum', { keys, strum }));
+        hud.setHint(settings.gamepadMode ? t('hint.gamepad', { keys, strum }) : t('hint.strum', { keys, strum }));
       }
     }
   }
