@@ -1,8 +1,11 @@
 import type { Viewport } from '../render/viewport';
 
-/** Tekst debugowy w rogu obszaru gry: rozmiar okna, rozdzielczość renderu, skala, FPS. */
+/** Tekst debugowy w rogu obszaru gry: ekran, render, skala, FPS i dodatkowe linie (np. zegar utworu). */
 export class DebugPanel {
   readonly el: HTMLDivElement;
+  /** Dodatkowe linie dopisywane przy każdym odświeżeniu (np. stan odtwarzania). */
+  extra: () => string[] = () => [];
+
   private frames = 0;
   private lastFpsTime = 0;
   private fps = 0;
@@ -25,7 +28,7 @@ export class DebugPanel {
 
   tick(now: number): void {
     this.frames++;
-    if (now - this.lastFpsTime >= 500) {
+    if (now - this.lastFpsTime >= 250) {
       this.fps = Math.round((this.frames * 1000) / (now - this.lastFpsTime));
       this.frames = 0;
       this.lastFpsTime = now;
@@ -48,6 +51,7 @@ export class DebugPanel {
       `skala ×${v.scale.toFixed(3)} ${integer ? '(całkowita)' : '(ułamkowa, sharp pixel)'}`,
       `dodatkowo: ${extra}`,
       `${this.fps} FPS · F3 ukrywa`,
+      ...this.extra(),
     ].join('\n');
   }
 }

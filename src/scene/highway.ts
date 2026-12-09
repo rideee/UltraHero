@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
+import { lowerBound, type Chart } from '../game/chart';
 
 /**
- * Tor z nutami (zastępczy). Rysowany własną kamerą na wierzchu sceny.
+ * Tor z nutami. Rysowany własną kamerą na wierzchu sceny.
  * Kamera ma stałe pionowe pole widzenia, więc na każdym ekranie tor wygląda tak samo
  * i zawsze mieści się w środkowym obszarze 16:9: szerszy monitor nie widzi nut wcześniej.
+ *
+ * Pozycja każdej nuty wynika wyłącznie z czasu utworu: z = -(czas nuty − czas utworu) × prędkość.
+ * Nuta przecina linię trafień (z = 0) dokładnie w chwili, w której powinna zabrzmieć.
  */
 
 const BASE_FOV = 45;
@@ -13,10 +17,18 @@ const LANE_W = 0.5;
 const LANES = 5;
 const HALF = (LANE_W * LANES) / 2;
 const NEAR_Z = 0.9;
+/** Koniec toru. Wyznacza, jak daleko widać nuty, niezależnie od ekranu. */
 const FAR_Z = -10;
-/** Prędkość przewijania w jednostkach toru na sekundę (później z ustawień i tempa utworu). */
-const SPEED = 7;
 const FADE_FROM = -6;
+/** Jak długo nuta jest widoczna za linią trafień (s), zanim zniknie. */
+const PAST_VISIBLE = 0.06;
+
+/** Prędkości nut z ustawień (jak na makiecie). 1× = 5 jednostek toru na sekundę, czyli 2 s widoczności. */
+export const NOTE_SPEEDS = [1, 1.5, 2, 2.5];
+const UNITS_PER_SECOND = 5;
+
+const NOTE_POOL = 96;
+const BEAT_POOL = 32;
 
 function laneX(lane: number): number {
   return -HALF + LANE_W * (lane + 0.5);
@@ -30,10 +42,14 @@ function fadeFor(z: number): number {
 export class Highway {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 16 / 9, 0.1, 100);
+  /** Mnożnik prędkości nut (jeden z NOTE_SPEEDS). */
+  speed = 1.5;
 
-  private frets: THREE.Mesh[] = [];
-  private notes: { mesh: THREE.Mesh; lane: number; offset: number }[] = [];
+  private chart: Chart = { notes: [], beats: [] };
+  private notePool: THREE.Mesh[] = [];
+  private beatPool: THREE.Mesh[] = [];
   private strikers: THREE.Mesh[] = [];
+  private strikeLine!: THREE.Mesh;
 
   constructor() {
     this.camera.position.set(0, 1.8, 3);
@@ -41,7 +57,16 @@ export class Highway {
 
     this.buildBoard();
     this.buildStrikers();
-    this.buildTestNotes();
+    this.buildPools();
+  }
+
+  /** Ile sekund nuta jedzie od końca toru do linii trafień przy bieżącej prędkości. */
+  get lookahead(): number {
+    return -FAR_Z / (UNITS_PER_SECOND * this.speed);
+  }
+
+  setChart(chart: Chart): void {
+    this.chart = chart;
   }
 
   setAspect(renderW: number, renderH: number): void {
@@ -50,32 +75,57 @@ export class Highway {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Ustawia tor dla czasu utworu `t` (sekundy). */
   update(t: number): void {
-    const travel = t * SPEED;
-    const length = NEAR_Z - FAR_Z;
+    const ups = UNITS_PER_SECOND * this.speed;
+    const zFor = (time: number) => -(time - t) * ups;
+    const until = t + this.lookahead;
 
-    for (const fret of this.frets) {
-      const base = fret.userData.base as number;
-      // Wszystko na torze jedzie z oddali (FAR_Z) w stronę gracza (linia trafień w z = 0).
-      const z = FAR_Z + ((((base + travel) % length) + length) % length);
-      fret.position.z = z;
-      (fret.material as THREE.MeshBasicMaterial).opacity = 0.55 * fadeFor(z);
+    // Linie taktu.
+    const beats = this.chart.beats;
+    let used = 0;
+    for (let i = lowerBound(beats, t - 0.2); i < beats.length && beats[i].time <= until && used < BEAT_POOL; i++) {
+      const z = zFor(beats[i].time);
+      if (z > NEAR_Z) continue;
+      const line = this.beatPool[used++];
+      line.visible = true;
+      line.position.z = z;
+      line.scale.y = beats[i].downbeat ? 2.2 : 1;
+      (line.material as THREE.MeshBasicMaterial).opacity = (beats[i].downbeat ? 0.8 : 0.4) * fadeFor(z);
     }
+    for (let i = used; i < BEAT_POOL; i++) this.beatPool[i].visible = false;
 
-    for (const n of this.notes) {
-      const z = FAR_Z + ((((n.offset + travel) % length) + length) % length);
-      n.mesh.position.z = z;
-      n.mesh.visible = z < 0.35;
-      (n.mesh.material as THREE.MeshBasicMaterial).opacity = fadeFor(z);
+    // Nuty.
+    const notes = this.chart.notes;
+    used = 0;
+    const flash = new Array<number>(LANES).fill(0);
+    for (let i = lowerBound(notes, t - 0.15); i < notes.length && notes[i].time <= until; i++) {
+      const n = notes[i];
+      const since = t - n.time;
+      if (since >= 0 && since < 0.12) flash[n.lane] = Math.max(flash[n.lane], 1 - since / 0.12);
+      if (since > PAST_VISIBLE || used >= NOTE_POOL) continue;
+      const mesh = this.notePool[used++];
+      const z = zFor(n.time);
+      mesh.visible = true;
+      mesh.position.set(laneX(n.lane), 0.05, z);
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(LANE_COLORS[n.lane]);
+      mat.opacity = fadeFor(z);
     }
+    for (let i = used; i < NOTE_POOL; i++) this.notePool[i].visible = false;
 
-    // Krążki trafień pulsują, gdy nuta przechodzi przez linię.
+    // Krążki rozbłyskują, gdy nuta przecina linię: to wizualny znacznik do porównania z klikiem.
     this.strikers.forEach((s, lane) => {
-      const near = this.notes.some((n) => n.lane === lane && Math.abs(n.mesh.position.z) < 0.25);
       const mat = s.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(LANE_COLORS[lane]).multiplyScalar(near ? 1.6 : 0.85);
-      s.scale.setScalar(near ? 1.12 : 1);
+      mat.color.setHex(LANE_COLORS[lane]).multiplyScalar(0.8 + flash[lane] * 1.2);
+      s.scale.setScalar(1 + flash[lane] * 0.25);
     });
+
+    // Linia trafień błyska na każdy bit.
+    const lastBeat = lowerBound(beats, t + 1e-6) - 1;
+    const beatFlash = lastBeat >= 0 ? Math.max(0, 1 - (t - beats[lastBeat].time) / 0.12) : 0;
+    (this.strikeLine.material as THREE.MeshBasicMaterial).color.setScalar(0.55 + beatFlash * 0.45);
+    this.strikeLine.scale.y = 1 + beatFlash * 1.5;
   }
 
   private buildBoard(): void {
@@ -113,29 +163,16 @@ export class Highway {
     for (let lane = 0; lane < LANES; lane++) strip(laneX(lane), 0.02, 0x6e6a88, 0.45);
     strip(-HALF - 0.08, 0.06, 0x9a7aff, 0.9);
     strip(HALF + 0.08, 0.06, 0x9a7aff, 0.9);
-
-    const fretCount = 14;
-    for (let i = 0; i < fretCount; i++) {
-      const fret = new THREE.Mesh(
-        new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.04),
-        new THREE.MeshBasicMaterial({ color: 0x8a86a8, transparent: true }),
-      );
-      fret.rotation.x = -Math.PI / 2;
-      fret.position.y = 0.003;
-      fret.userData.base = (i * (NEAR_Z - FAR_Z)) / fretCount;
-      this.scene.add(fret);
-      this.frets.push(fret);
-    }
   }
 
   private buildStrikers(): void {
-    const line = new THREE.Mesh(
+    this.strikeLine = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.05),
-      new THREE.MeshBasicMaterial({ color: 0xeae6ff }),
+      new THREE.MeshBasicMaterial({ color: 0xffffff }),
     );
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(0, 0.004, 0);
-    this.scene.add(line);
+    this.strikeLine.rotation.x = -Math.PI / 2;
+    this.strikeLine.position.set(0, 0.004, 0);
+    this.scene.add(this.strikeLine);
 
     for (let lane = 0; lane < LANES; lane++) {
       const ring = new THREE.Mesh(
@@ -149,18 +186,23 @@ export class Highway {
     }
   }
 
-  private buildTestNotes(): void {
-    // Stały wzór testowy: pokazuje ruch i perspektywę; prawdziwe nuty przyjdą z chartu (etap 4).
-    const pattern = [0, 1, 2, 3, 4, 2, 0, 4, 1, 3, 2, 2, 0, 1, 3, 4];
-    const gap = (NEAR_Z - FAR_Z) / pattern.length;
-    pattern.forEach((lane, i) => {
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.36, 0.08, 0.16),
-        new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane], transparent: true }),
-      );
-      mesh.position.set(laneX(lane), 0.05, 0);
+  private buildPools(): void {
+    const noteGeo = new THREE.BoxGeometry(0.36, 0.08, 0.16);
+    for (let i = 0; i < NOTE_POOL; i++) {
+      const mesh = new THREE.Mesh(noteGeo, new THREE.MeshBasicMaterial({ transparent: true }));
+      mesh.visible = false;
+      mesh.renderOrder = 2;
       this.scene.add(mesh);
-      this.notes.push({ mesh, lane, offset: i * gap });
-    });
+      this.notePool.push(mesh);
+    }
+    const beatGeo = new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.03);
+    for (let i = 0; i < BEAT_POOL; i++) {
+      const line = new THREE.Mesh(beatGeo, new THREE.MeshBasicMaterial({ color: 0x9a96b8, transparent: true }));
+      line.rotation.x = -Math.PI / 2;
+      line.position.y = 0.003;
+      line.visible = false;
+      this.scene.add(line);
+      this.beatPool.push(line);
+    }
   }
 }

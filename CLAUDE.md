@@ -4,8 +4,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Status
 
-- Etap 1 (szkielet i skalowanie): **gotowy**, czeka na sprawdzenie przez autora.
-- Następny: etap 2 (zegar audio i tor).
+- Etap 1 (szkielet i skalowanie): gotowy, sprawdzony przez autora (poprawki: kierunek nut, neutralne linie torów).
+- Etap 2 (zegar audio i tor): **gotowy**, czeka na sprawdzenie przez autora (ze słuchawkami/głośnikami).
+- Następny: etap 3 (wejście i trafienia, kalibracja).
 
 ## Uruchamianie
 
@@ -19,9 +20,15 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/render/pixelRenderer.ts`: render do bufora w pikselach sztuki i powiększenie shaderem „sharp pixel” (sharp bilinear).
 - `src/render/safeAreaOverlay.ts`: debugowa ramka obszaru 16:9 i przyciemnienie pasów dekoracyjnych.
 - `src/scene/stage.ts`: zastępcza scena (kratownice, głośniki, reflektory, zespół, publiczność), szeroka na 32:9.
-- `src/scene/highway.ts`: tor z 5 progami, własna kamera na wierzchu sceny, testowe nuty.
+- `src/scene/highway.ts`: tor z 5 progami, własna kamera na wierzchu sceny; nuty i linie taktu liczone z czasu utworu, pule siatek, prędkości `NOTE_SPEEDS`.
 - `src/ui/uiLayer.ts`: warstwa HTML w stałych współrzędnych 640×360, przyklejona do obszaru 16:9.
-- `src/ui/debugPanel.ts`: tekst debugowy (ekran, render, skala, FPS).
+- `src/ui/debugPanel.ts`: tekst debugowy (ekran, render, skala, FPS, stan utworu przez `extra`).
+- `src/ui/startPrompt.ts`: ekran „kliknij, żeby włączyć dźwięk” (wymóg przeglądarek); zastąpi go menu w etapie 7.
+- `src/audio/songClock.ts`: zegar utworu z zegara dźwięku, pauza/wznowienie, płynny czas klatek. Testy obok.
+- `src/audio/audioEngine.ts`: AudioContext, `audibleTime()` (getOutputTimestamp, z opóźnieniem wyjścia).
+- `src/audio/songPlayer.ts`: odtwarzanie z rozbiegiem 2 s, pauza, restart.
+- `src/audio/metronome.ts`: utwór testowy (klik 120 BPM) i pasujący chart. Testy obok.
+- `src/game/chart.ts`: model nut w sekundach (`ChartNote`, `BeatLine`), `lowerBound`.
 - `src/main.ts`: składanie wszystkiego i pętla klatek.
 
 ## Zasady, których pilnujemy
@@ -32,11 +39,14 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Testy (role)
 
-- Zmiana w `viewport.ts` → `npm test`.
+- Zmiana w `viewport.ts`, `songClock.ts`, `metronome.ts`, `chart.ts` → `npm test`.
+- Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
 - Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd).
 
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Nuty testowe przewijają się według zegara `performance.now()`; w etapie 2 przechodzimy na zegar Web Audio.
+- Sterowanie testowe (Spacja, R, 1–4, ↑↓) jest tymczasowe, do zastąpienia warstwą akcji w etapie 3.
+- Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).
+- Brak kalibracji opóźnienia gracza (etap 3); na razie tylko opóźnienie raportowane przez przeglądarkę.
