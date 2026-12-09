@@ -120,6 +120,8 @@ export class InputManager {
   private onKey(e: KeyboardEvent, pressed: boolean): void {
     const actions = this.keyboard[e.code];
     if (!actions) return;
+    // Pisanie w polu tekstowym (np. szukanie w bibliotece) to nie gra; puszczenie klawisza przepuszczamy.
+    if (pressed && (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) return;
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (pressed) {
       if (e.repeat || this.keysDown.has(e.code)) return;

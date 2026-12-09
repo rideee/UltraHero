@@ -16,19 +16,11 @@ import { rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
-import { loadSongs } from './formats/songPackage';
-import {
-  chartFor,
-  decodeStems,
-  entryFromPackage,
-  loadBuiltInSongs,
-  metronomeEntry,
-  partLabel,
-  partsOf,
-  readDrop,
-  type LibraryEntry,
-  type Part,
-} from './songs/library';
+import { chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
+import { Library } from './library/library';
+import { fetchBuiltInFiles, readDrop } from './library/drop';
+import { memoryFiles, type ScanFile } from './library/scan';
+import { LibraryPanel } from './ui/libraryPanel';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -45,12 +37,12 @@ const settings = loadSettings();
 const audio = new AudioEngine();
 const input = new InputManager();
 
-// Bieżący utwór. Zaczynamy od metronomu; utwory wbudowane dochodzą po wczytaniu.
-const library: LibraryEntry[] = [metronomeEntry()];
-let current = 0;
-let part: Part = partsOf(library[0])[0];
+// Bieżący utwór. Zaczynamy od metronomu; biblioteka (wbudowane, zapisane, folder) dochodzi w tle.
+const library = new Library();
+let currentEntry: LibraryEntry = library.entries[0];
+let part: Part = currentEntry.parts[0];
 let player = new SongPlayer(audio, []);
-let chart: Chart = chartFor(library[0], part);
+let chart: Chart = chartFor(currentEntry, part);
 let judge = newJudge(chart);
 highway.setChart(chart, judge.noteState, judge.tailState);
 /** Wynik bazowy bieżącej partii (do gwiazdek) i czy pokazano już podsumowanie. */
@@ -63,7 +55,7 @@ function newJudge(c: Chart): Judge {
 let loading: Promise<void> = Promise.resolve();
 highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
 
-type Mode = 'start' | 'play' | 'paused' | 'calibrate';
+type Mode = 'start' | 'play' | 'paused' | 'calibrate' | 'library';
 let mode: Mode = 'start';
 let autoplay = false;
 let calibrationTaps: number[] = [];
@@ -142,20 +134,21 @@ function toggleSetting(key: 'muted' | 'gamepadMode'): void {
 }
 
 /** Ładuje utwór z biblioteki (i partię); zachowuje tryb gry. */
-function loadEntry(index: number, wanted?: Part): Promise<void> {
+function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
   loading = loading.then(async () => {
-    const entry = library[index];
+    if (entry.origin !== 'metronome' && !entry.stems) hud.toast(`Wczytuję „${entry.title}”…`, 10000);
     let stems;
     try {
-      stems = await decodeStems(audio.ctx, entry);
+      stems = await prepareEntry(audio.ctx, entry);
     } catch (e) {
       hud.toast(`Nie można wczytać „${entry.title}”: ${(e as Error).message}`);
       return;
     }
     const wasPlaying = player.playing || mode === 'play';
     player.dispose();
-    current = index;
-    const parts = partsOf(entry);
+    if (currentEntry !== entry) releaseEntry(currentEntry);
+    currentEntry = entry;
+    const parts = entry.parts;
     part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
     player = new SongPlayer(audio, stems);
     chart = chartFor(entry, part);
@@ -168,13 +161,13 @@ function loadEntry(index: number, wanted?: Part): Promise<void> {
 
 /** Następna partia: `instrument` zmienia instrument, w przeciwnym razie poziom trudności. */
 function cyclePart(instrument: boolean): void {
-  const parts = partsOf(library[current]);
+  const parts = currentEntry.parts;
   const same = (p: Part) => (instrument ? p.difficulty === part.difficulty : p.instrument === part.instrument);
   let candidates = parts.filter(same);
   if (instrument && candidates.length <= 1) candidates = parts.filter((p, i, all) => all.findIndex((q) => q.instrument === p.instrument) === i);
   if (candidates.length <= 1) return;
   const i = candidates.findIndex((p) => p.instrument === part.instrument && p.difficulty === part.difficulty);
-  void loadEntry(current, candidates[(i + 1) % candidates.length]);
+  void loadEntry(currentEntry, candidates[(i + 1) % candidates.length]);
 }
 
 /** Podsumowanie po ostatniej nucie (pełny ekran wyników dochodzi w etapie 7). */
@@ -187,7 +180,7 @@ function showResult(): void {
     `<div class="banner-title">KONIEC UTWORU</div>` +
       `<div class="banner-result">${Math.floor(s.score)} pkt · ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} · ranga ${rankFor(acc)}</div>` +
       `<div>trafione ${Math.round(acc * 100)}% · najdłuższe combo ${s.maxCombo} · frazy Ultra ${s.phrasesHit}/${judge.phraseCount}</div>` +
-      `<div class="banner-small">R od nowa · N następny utwór</div>`,
+      `<div class="banner-small">R od nowa · B biblioteka · N następny utwór</div>`,
   );
 }
 
@@ -239,19 +232,62 @@ function enterPlay(): void {
 function enterPause(): void {
   mode = 'paused';
   player.pause();
-  hud.setBanner('<div class="banner-title">PAUZA</div><div>Esc wznawia · R od nowa · C kalibracja</div>');
+  hud.setBanner('<div class="banner-title">PAUZA</div><div>Esc wznawia · R od nowa · B biblioteka · C kalibracja</div>');
+}
+
+// --- Biblioteka ------------------------------------------------------------
+
+const panel = new LibraryPanel(ui.root, library, {
+  play: (entry) => {
+    panel.close();
+    mode = 'play';
+    hud.setBanner('');
+    void loadEntry(entry);
+  },
+  close: () => {
+    panel.close();
+    enterPause();
+  },
+  importFiles: (files) => void importFiles(files),
+  message: (text) => hud.toast(text),
+});
+
+function openLibrary(): void {
+  if (mode === 'start' || mode === 'calibrate' || panel.isOpen) return;
+  player.pause();
+  mode = 'library';
+  hud.setBanner('');
+  panel.open(currentEntry.id);
+}
+
+/** Zapisuje utwory z plików w przeglądarce; jeśli coś doszło i nie ma otwartej biblioteki, gra pierwszy nowy. */
+async function importFiles(files: ScanFile[]): Promise<void> {
+  hud.toast('Szukam utworów…', 60000);
+  const before = new Set(library.entries.map((e) => e.id));
+  const r = await library.importFiles(files);
+  if (r.errors.length) console.warn('Błędy importu:', r.errors);
+  const parts = [`Zapisano ${r.added} utw.`];
+  if (r.duplicates) parts.push(`już były: ${r.duplicates}`);
+  if (r.errors.length) parts.push(`błędy: ${r.errors.length} (konsola)`);
+  hud.toast(r.added || r.duplicates || r.errors.length ? parts.join(' · ') : 'Nie znaleziono utworów (notes.chart / notes.mid / .sng).');
+  const added = library.entries.find((e) => !before.has(e.id));
+  if (added && mode !== 'calibrate' && !panel.isOpen) {
+    mode = 'play';
+    hud.setBanner('');
+    void loadEntry(added);
+  }
 }
 
 /** Utwór i partia sprzed kalibracji (kalibracja zawsze gra metronom). */
-let beforeCalibration: { index: number; part: Part } | null = null;
+let beforeCalibration: { entry: LibraryEntry; part: Part } | null = null;
 
 function enterCalibration(): void {
-  if (mode !== 'calibrate') beforeCalibration = { index: current, part };
+  if (mode !== 'calibrate') beforeCalibration = { entry: currentEntry, part };
   mode = 'calibrate';
   calibrationTaps = [];
   calibrationResult = null;
   drawCalibration();
-  void loadEntry(0).then(() => {
+  void loadEntry(library.entries[0]).then(() => {
     if (mode !== 'calibrate') return;
     highway.setChart({ notes: [], beats: [] }, null);
     player.restart();
@@ -278,11 +314,11 @@ function leaveCalibration(save: boolean): void {
     settings.calibrationMs = calibrationResult;
     saveSettings(settings);
   }
-  const prev = beforeCalibration ?? { index: 0, part };
+  const prev = beforeCalibration ?? { entry: library.entries[0], part };
   beforeCalibration = null;
   mode = 'play';
   hud.setBanner('');
-  void loadEntry(prev.index, prev.part);
+  void loadEntry(prev.entry, prev.part);
 }
 
 // --- Wejście -------------------------------------------------------------
@@ -326,6 +362,14 @@ function onAction(e: InputEvent): void {
     case 'paused':
       if (e.pressed && (e.action === 'pause' || e.action === 'confirm')) enterPlay();
       return;
+    case 'library':
+      // Klawiaturę obsługuje sam panel; tu tylko pad.
+      if (!e.pressed || e.source !== 'gamepad') return;
+      if (e.action === 'up') panel.move(-1);
+      else if (e.action === 'down') panel.move(1);
+      else if (e.action === 'confirm' || e.action === 'fret0') panel.confirm();
+      else if (e.action === 'back' || e.action === 'pause' || e.action === 'fret1') panel.back();
+      return;
     case 'calibrate':
       if (e.pressed && e.action === 'back') return leaveCalibration(false);
       if (calibrationResult !== null) {
@@ -355,8 +399,12 @@ window.addEventListener('keydown', (e) => {
     applyDebug();
     return;
   }
-  if (mode === 'start' || e.repeat) return;
+  if (mode === 'start' || e.repeat || panel.isOpen) return;
+  if (e.target instanceof HTMLInputElement) return;
   switch (e.code) {
+    case 'KeyB':
+      openLibrary();
+      break;
     case 'KeyR':
       if (mode === 'calibrate') {
         if (calibrationResult !== null) enterCalibration();
@@ -372,7 +420,10 @@ window.addEventListener('keydown', (e) => {
       autoplay = !autoplay;
       break;
     case 'KeyN':
-      if (mode !== 'calibrate') void loadEntry((current + 1) % library.length);
+      if (mode !== 'calibrate') {
+        const list = library.entries;
+        void loadEntry(list[(list.indexOf(currentEntry) + 1) % list.length]);
+      }
       break;
     case 'KeyI':
       if (mode !== 'calibrate') cyclePart(true);
@@ -404,7 +455,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 debug.extra = () => [
-  `${library[current].title} (${current + 1}/${library.length}) · ${partLabel(part)}`,
+  `${currentEntry.title} (${library.entries.indexOf(currentEntry) + 1}/${library.entries.length}) · ${partLabel(part)}`,
   `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${mode}${autoplay ? ' · AUTOPLAY' : ''}`,
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
@@ -412,7 +463,7 @@ debug.extra = () => [
   `Progi A S D F G · ${settings.gamepadMode ? 'gamepad mode: wciśnięcie = uderzenie' : 'strum ↑ ↓ Enter'} · Esc pauza`,
   'Spacja Ultra · prawy Shift whammy · strum gra open (gamepad mode)',
   'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T gamepad mode / strum',
-  '[ ] głośność · N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
+  'B biblioteka · [ ] głośność · N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.
@@ -420,16 +471,19 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') enterPause();
 });
 
-// Metronom od razu, utwory wbudowane w tle.
-void loadEntry(0);
-void loadBuiltInSongs()
-  .then((songs) => {
-    library.push(...songs);
-    if (songs.length) hud.toast(`Utwory wbudowane: ${songs.map((s) => s.title).join(', ')} (N przełącza)`);
-  })
-  .catch((e) => hud.toast(`Nie udało się wczytać utworów wbudowanych: ${(e as Error).message}`));
+// Metronom od razu, biblioteka w tle.
+void loadEntry(library.entries[0]);
+void fetchBuiltInFiles()
+  .catch(() => new Map<string, Uint8Array>())
+  .then((files) => library.init(files))
+  .then(() => {
+    const n = library.entries.length - 1;
+    const folder =
+      library.folderState === 'prompt' ? ' · folder z muzyką czeka na zgodę (B → Przywróć dostęp)' : library.folderName ? ` · folder: ${library.folderName}` : '';
+    hud.toast(`Biblioteka: ${n} utw. (B otwiera)${folder}`, 6000);
+  });
 
-// Przeciąganie paczek (folder, ZIP, .sng) na okno gry.
+// Przeciąganie paczek (folder, ZIP, .sng) na okno gry: zapisują się w przeglądarce.
 window.addEventListener('dragover', (e) => {
   e.preventDefault();
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
@@ -437,22 +491,13 @@ window.addEventListener('dragover', (e) => {
 window.addEventListener('drop', (e) => {
   e.preventDefault();
   if (!e.dataTransfer) return;
-  hud.toast('Wczytuję paczki…');
-  void readDrop(e.dataTransfer).then((files) => {
-    const { songs, errors } = loadSongs(files);
-    if (errors.length) console.warn('Błędy wczytywania paczek:', errors);
-    if (!songs.length) {
-      hud.toast(errors.length ? `Nie wczytano: ${errors[0]}` : 'Nie znaleziono utworów (notes.chart / notes.mid / .sng).');
-      return;
-    }
-    const first = library.length;
-    library.push(...songs.map(entryFromPackage));
-    hud.toast(`Wczytano ${songs.length} utw.${errors.length ? `, błędy: ${errors.length} (konsola)` : ''}`);
-    if (mode !== 'calibrate') void loadEntry(first);
-  });
+  hud.toast('Czytam pliki…', 60000);
+  void readDrop(e.dataTransfer).then((files) => importFiles(memoryFiles(files, Date.now())));
 });
 
 showStartPrompt(ui.root, () => {
+  // Kliknięcie to gest gracza: dobry moment, żeby poprosić o dostęp do zapamiętanego folderu.
+  if (library.folderState === 'prompt') void library.restoreAccess();
   void audio.unlock().then(() => enterPlay());
 });
 
@@ -512,7 +557,11 @@ requestAnimationFrame(frame);
   input,
   settings,
   library,
+  panel,
   loadEntry,
+  get currentEntry() {
+    return currentEntry;
+  },
   get player() {
     return player;
   },

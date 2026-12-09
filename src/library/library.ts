@@ -1,0 +1,296 @@
+import { packageFromFiles, loadSongs } from '../formats/songPackage';
+import { availableParts } from '../formats/model';
+import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
+import { entryFromPackage, metronomeEntry, type LibraryEntry } from './entry';
+import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
+import { FileIndex, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
+
+/**
+ * Biblioteka gracza:
+ * - metronom testowy i utwory wbudowane (assets/songs),
+ * - utwory zapisane w przeglądarce (IndexedDB): przeciągnięte albo dodane z okna wyboru plików,
+ * - powiązany folder z dysku (Chrome, Edge): skanowany przy starcie, pliki czytane prosto z dysku.
+ */
+
+interface StoredSong {
+  id: string;
+  summary: SongSummary;
+  addedAt: number;
+  art?: { data: Uint8Array; mime: string };
+}
+
+interface StoredFiles {
+  id: string;
+  files: Record<string, Uint8Array>;
+  sngMeta?: Record<string, string>;
+}
+
+export type FolderState = 'none' | 'granted' | 'prompt' | 'denied' | 'unsupported';
+
+export interface ImportResult {
+  added: number;
+  duplicates: number;
+  errors: string[];
+}
+
+const FOLDER_KEY = 'linkedFolder';
+
+function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummary, load: LibraryEntry['load'], art?: LibraryEntry['art']): LibraryEntry {
+  const m = s.meta;
+  return {
+    id,
+    title: m.name,
+    artist: m.artist,
+    album: m.album,
+    year: m.year,
+    genre: m.genre,
+    charter: m.charter,
+    origin,
+    parts: s.parts,
+    audioNames: s.audio.map((a) => a.fileName),
+    load,
+    art,
+  };
+}
+
+async function sha1(parts: Uint8Array[]): Promise<string> {
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const all = new Uint8Array(total);
+  let pos = 0;
+  for (const p of parts) {
+    all.set(p, pos);
+    pos += p.length;
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-1', all));
+  return [...digest].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const sortKey = (e: LibraryEntry) => `${e.artist}\u0000${e.title}`.toLocaleLowerCase();
+const ORIGIN_ORDER: Record<LibraryEntry['origin'], number> = { metronome: 0, builtin: 1, stored: 2, linked: 2 };
+
+export class Library {
+  entries: LibraryEntry[] = [metronomeEntry()];
+  folderName: string | null = null;
+  folderState: FolderState = folderLinkSupported() ? 'none' : 'unsupported';
+  /** Postęp trwającego skanu/importu (do wyświetlenia) albo null. */
+  busy: string | null = null;
+  /** Błędy ostatniego skanu lub importu. */
+  lastErrors: string[] = [];
+  /** Wołane po każdej zmianie listy lub stanu. */
+  onChange?: () => void;
+
+  private builtin: LibraryEntry[] = [];
+  private stored: LibraryEntry[] = [];
+  private linked: LibraryEntry[] = [];
+  private handle: FsDirHandle | null = null;
+
+  /** Wczytuje utwory wbudowane, zapisane i (jeśli jest dostęp) powiązany folder. */
+  async init(builtinFiles: Map<string, Uint8Array>): Promise<void> {
+    const { songs } = loadSongs(builtinFiles);
+    this.builtin = songs.map((pkg) => entryFromPackage(`builtin:${pkg.source}`, 'builtin', pkg, availableParts(pkg.chart)));
+    this.rebuild();
+    if (!dbAvailable()) return;
+    try {
+      const stored = await dbGetAll<StoredSong>('songs');
+      this.stored = stored.map((s) => this.storedEntry(s));
+      this.rebuild();
+      const handle = await dbGet<FsDirHandle>('kv', FOLDER_KEY);
+      if (handle && this.folderState !== 'unsupported') {
+        this.handle = handle;
+        this.folderName = handle.name;
+        this.folderState = await handle.queryPermission({ mode: 'read' });
+        this.changed();
+        if (this.folderState === 'granted') await this.scanFolder();
+      }
+    } catch (e) {
+      this.lastErrors = [`Biblioteka w przeglądarce niedostępna: ${(e as Error).message}`];
+      this.changed();
+    }
+  }
+
+  find(id: string): LibraryEntry | undefined {
+    return this.entries.find((e) => e.id === id);
+  }
+
+  // --- Powiązany folder -------------------------------------------------------
+
+  /** Okno wyboru folderu (wymaga gestu gracza). */
+  async linkFolder(): Promise<void> {
+    const handle = await pickFolder();
+    this.handle = handle;
+    this.folderName = handle.name;
+    this.folderState = 'granted';
+    await dbPut('kv', handle, FOLDER_KEY);
+    await dbReplaceAll('scanCache', []);
+    await this.scanFolder();
+  }
+
+  /** Prośba o ponowny dostęp do zapamiętanego folderu (wymaga gestu gracza). */
+  async restoreAccess(): Promise<boolean> {
+    if (!this.handle) return false;
+    let state: FsPermission;
+    try {
+      state = await this.handle.requestPermission({ mode: 'read' });
+    } catch {
+      return false; // bez gestu przeglądarka odmawia
+    }
+    this.folderState = state;
+    this.changed();
+    if (state === 'granted') await this.scanFolder();
+    return state === 'granted';
+  }
+
+  async unlinkFolder(): Promise<void> {
+    this.handle = null;
+    this.folderName = null;
+    this.folderState = folderLinkSupported() ? 'none' : 'unsupported';
+    this.linked = [];
+    await dbDelete('kv', FOLDER_KEY);
+    await dbReplaceAll('scanCache', []);
+    this.rebuild();
+  }
+
+  async scanFolder(): Promise<void> {
+    if (!this.handle || this.busy) return;
+    try {
+      this.setBusy('Przeglądam folder…');
+      const files = await walkFolder(this.handle, (n) => n % 25 === 0 && this.setBusy(`Przeglądam folder… (${n} folderów)`));
+      const cache = new Map((await dbGetAll<SongSummary>('scanCache')).map((s) => [s.key, s]));
+      const index = new FileIndex(files);
+      const { songs, errors } = await scanIndex(index, {
+        cached: (k) => cache.get(k),
+        onProgress: (done, total) => done % 10 === 0 && this.setBusy(`Czytam utwory… ${done} / ${total}`),
+      });
+      await dbReplaceAll('scanCache', songs);
+      this.linked = songs.map((s) =>
+        entryFromSummary(
+          `linked:${s.key}`,
+          'linked',
+          s,
+          () => loadPackage(s, index),
+          s.art ? async () => this.artFromIndex(s, index) : undefined,
+        ),
+      );
+      this.lastErrors = errors;
+    } catch (e) {
+      this.lastErrors = [`Skan folderu nie udał się: ${(e as Error).message}`];
+      // Odebrany dostęp (np. folder usunięty albo zmienione uprawnienia).
+      if ((e as Error).name === 'NotAllowedError') this.folderState = 'prompt';
+    } finally {
+      this.busy = null;
+      this.rebuild();
+    }
+  }
+
+  private async artFromIndex(s: SongSummary, index: FileIndex): Promise<Blob | null> {
+    if (s.kind !== 'folder' || !s.art) return null;
+    const f = index.folders.get(s.key)?.get(s.art);
+    if (!f) return null;
+    return new Blob([(await f.read()).slice()], { type: s.art.endsWith('png') ? 'image/png' : 'image/jpeg' });
+  }
+
+  // --- Utwory zapisane w przeglądarce ---------------------------------------------
+
+  /** Zapisuje w przeglądarce utwory z podanych plików (przeciągniętych lub wybranych w oknie). */
+  async importFiles(files: ScanFile[]): Promise<ImportResult> {
+    const result: ImportResult = { added: 0, duplicates: 0, errors: [] };
+    if (this.busy) return { ...result, errors: ['Trwa inny import lub skan.'] };
+    try {
+      this.setBusy('Szukam utworów…');
+      const index = new FileIndex(files);
+      const { songs, errors } = await scanIndex(index);
+      result.errors.push(...errors);
+      // Prośba, żeby przeglądarka nie czyściła biblioteki przy braku miejsca.
+      void navigator.storage?.persist?.();
+      let done = 0;
+      for (const summary of songs) {
+        this.setBusy(`Zapisuję utwory… ${++done} / ${songs.length}`);
+        try {
+          const { files: songFiles, sngMeta } = await loadSongFiles(summary, index);
+          const chartBytes = songFiles.get(summary.chartFile) ?? new Uint8Array();
+          const id = `stored:${await sha1([chartBytes, new TextEncoder().encode(`${summary.meta.name}\u0000${summary.meta.artist}`)])}`;
+          if (this.stored.some((e) => e.id === id)) {
+            result.duplicates++;
+            continue;
+          }
+          const artData = summary.art ? songFiles.get(summary.art) : undefined;
+          const record: StoredSong = {
+            id,
+            summary,
+            addedAt: Date.now(),
+            art: artData ? { data: artData, mime: summary.art!.endsWith('png') ? 'image/png' : 'image/jpeg' } : undefined,
+          };
+          await dbPut('songFiles', { id, files: Object.fromEntries(songFiles), sngMeta } satisfies StoredFiles);
+          await dbPut('songs', record);
+          this.stored.push(this.storedEntry(record));
+          result.added++;
+        } catch (e) {
+          result.errors.push(`${summary.meta.name}: ${(e as Error).message}`);
+        }
+      }
+    } finally {
+      this.busy = null;
+      this.lastErrors = result.errors;
+      this.rebuild();
+    }
+    return result;
+  }
+
+  /** Usuwa zapisany utwór z przeglądarki (pliki na dysku i utwory wbudowane zostają). */
+  async remove(id: string): Promise<boolean> {
+    const entry = this.stored.find((e) => e.id === id);
+    if (!entry) return false;
+    await dbDelete('songFiles', id);
+    await dbDelete('songs', id);
+    this.stored = this.stored.filter((e) => e !== entry);
+    this.rebuild();
+    return true;
+  }
+
+  /** Ile miejsca zajmują dane gry (jeśli przeglądarka podaje). */
+  async storageEstimate(): Promise<{ usage: number; quota: number } | null> {
+    const est = await navigator.storage?.estimate?.();
+    return est?.usage !== undefined && est.quota !== undefined ? { usage: est.usage, quota: est.quota } : null;
+  }
+
+  private storedEntry(s: StoredSong): LibraryEntry {
+    return entryFromSummary(
+      s.id,
+      'stored',
+      s.summary,
+      async () => {
+        const rec = await dbGet<StoredFiles>('songFiles', s.id);
+        if (!rec) throw new Error('pliki utworu zniknęły z przeglądarki');
+        return packageFromFiles(s.summary.meta.name, new Map(Object.entries(rec.files)), rec.sngMeta);
+      },
+      s.art ? async () => new Blob([s.art!.data.slice()], { type: s.art!.mime }) : undefined,
+    );
+  }
+
+  private setBusy(text: string): void {
+    this.busy = text;
+    this.changed();
+  }
+
+  private changed(): void {
+    this.onChange?.();
+  }
+
+  private rebuild(): void {
+    const others = [...this.stored, ...this.linked].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const metronome = this.entries.find((e) => e.origin === 'metronome') ?? metronomeEntry();
+    // Zachowujemy obiekty wpisów (z wczytaną paczką), jeśli id się nie zmieniło.
+    const old = new Map(this.entries.map((e) => [e.id, e]));
+    const next = [metronome, ...this.builtin, ...others].map((e) => {
+      const prev = old.get(e.id);
+      if (prev && prev !== e && prev.pkg && e.origin !== 'builtin') {
+        e.pkg = prev.pkg;
+        e.stems = prev.stems;
+      }
+      return e;
+    });
+    next.sort((a, b) => ORIGIN_ORDER[a.origin] - ORIGIN_ORDER[b.origin]);
+    this.entries = next;
+    this.changed();
+  }
+}

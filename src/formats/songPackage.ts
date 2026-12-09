@@ -60,52 +60,43 @@ function dirName(path: string): string {
   return parts.join('/');
 }
 
-/** Buduje paczkę z plików jednego utworu (klucze = nazwy plików, bez folderów). */
-export function packageFromFiles(source: string, files: Map<string, Uint8Array>, sngMeta?: Record<string, string>): SongPackage {
-  const iniFile = files.get('song.ini');
-  const ini: SongIni = sngMeta ?? (iniFile ? parseSongIni(utf8.decode(iniFile)) : {});
-
-  let chart: RawChart;
-  let chartFile: string;
-  let chartSong: Record<string, string> = {};
-  if (files.has('notes.mid')) {
-    chart = parseMidiChart(files.get('notes.mid')!);
-    chartFile = 'notes.mid';
-  } else if (files.has('notes.chart')) {
-    const parsed = parseChartFile(utf8.decode(files.get('notes.chart')!));
-    chart = parsed.chart;
-    chartSong = parsed.song;
-    chartFile = 'notes.chart';
-  } else {
-    throw new SongPackageError(`${source}: brak notes.chart ani notes.mid.`);
-  }
-
-  const audio: AudioStem[] = [];
-  for (const [name, data] of files) {
+/** Nazwy plików audio do grania: najlepszy format każdego stemu (kolejność AUDIO_EXT). */
+export function pickAudio(names: Iterable<string>): { stem: string; fileName: string }[] {
+  const out: { stem: string; fileName: string }[] = [];
+  for (const name of names) {
     const m = /^(.+)\.([a-z0-9]+)$/.exec(name);
     if (!m || !AUDIO_EXT.includes(m[2]) || !PLAYBACK_STEM.test(m[1])) continue;
-    // Ten sam stem w kilku formatach: bierzemy pierwszy według kolejności AUDIO_EXT.
-    const existing = audio.findIndex((a) => a.stem === m[1]);
+    const existing = out.findIndex((a) => a.stem === m[1]);
     if (existing >= 0) {
-      const oldExt = audio[existing].fileName.split('.').pop()!;
-      if (AUDIO_EXT.indexOf(m[2]) < AUDIO_EXT.indexOf(oldExt)) audio[existing] = { stem: m[1], fileName: name, data };
+      const oldExt = out[existing].fileName.split('.').pop()!;
+      if (AUDIO_EXT.indexOf(m[2]) < AUDIO_EXT.indexOf(oldExt)) out[existing] = { stem: m[1], fileName: name };
       continue;
     }
-    audio.push({ stem: m[1], fileName: name, data });
+    out.push({ stem: m[1], fileName: name });
   }
-  if (audio.length === 0) throw new SongPackageError(`${source}: brak plików audio (song.ogg, guitar.ogg…).`);
+  return out;
+}
 
-  let albumArt: SongPackage['albumArt'];
-  for (const ext of ['png', 'jpg', 'jpeg']) {
-    const data = files.get(`album.${ext}`);
-    if (data) {
-      albumArt = { data, mime: ext === 'png' ? 'image/png' : 'image/jpeg' };
-      break;
-    }
+/** Nazwa pliku okładki, jeśli jest. */
+export function pickAlbumArt(names: Iterable<string>): string | undefined {
+  const set = new Set(names);
+  return ['album.png', 'album.jpg', 'album.jpeg'].find((n) => set.has(n));
+}
+
+/** Chart z plików utworu (notes.mid ma pierwszeństwo, jak w Clone Hero). */
+export function parseChartFrom(source: string, files: Map<string, Uint8Array>): { chart: RawChart; chartFile: string; chartSong: Record<string, string> } {
+  if (files.has('notes.mid')) return { chart: parseMidiChart(files.get('notes.mid')!), chartFile: 'notes.mid', chartSong: {} };
+  if (files.has('notes.chart')) {
+    const parsed = parseChartFile(utf8.decode(files.get('notes.chart')!));
+    return { chart: parsed.chart, chartFile: 'notes.chart', chartSong: parsed.song };
   }
+  throw new SongPackageError(`${source}: brak notes.chart ani notes.mid.`);
+}
 
+/** Metadane z song.ini (albo metadanych .sng) i sekcji [Song] chartu. */
+export function metaFrom(source: string, ini: SongIni, chartSong: Record<string, string> = {}): SongMeta {
   const text = (key: string, fallback = '') => stripTags(ini[key] ?? chartSong[key] ?? fallback);
-  const meta: SongMeta = {
+  return {
     name: text('name', source),
     artist: text('artist', 'Unknown'),
     album: text('album'),
@@ -119,7 +110,22 @@ export function packageFromFiles(source: string, files: Map<string, Uint8Array>,
     eighthNoteHopo: iniBool(ini, 'eighthnote_hopo'),
     raw: ini,
   };
-  return { source, meta, chart, chartFile, audio, albumArt };
+}
+
+export function iniFrom(files: Map<string, Uint8Array>, sngMeta?: Record<string, string>): SongIni {
+  const iniFile = files.get('song.ini');
+  return sngMeta ?? (iniFile ? parseSongIni(utf8.decode(iniFile)) : {});
+}
+
+/** Buduje paczkę z plików jednego utworu (klucze = nazwy plików, bez folderów). */
+export function packageFromFiles(source: string, files: Map<string, Uint8Array>, sngMeta?: Record<string, string>): SongPackage {
+  const ini = iniFrom(files, sngMeta);
+  const { chart, chartFile, chartSong } = parseChartFrom(source, files);
+  const audio: AudioStem[] = pickAudio(files.keys()).map((a) => ({ ...a, data: files.get(a.fileName)! }));
+  if (audio.length === 0) throw new SongPackageError(`${source}: brak plików audio (song.ogg, guitar.ogg…).`);
+  const artName = pickAlbumArt(files.keys());
+  const albumArt = artName ? { data: files.get(artName)!, mime: artName.endsWith('png') ? 'image/png' : 'image/jpeg' } : undefined;
+  return { source, meta: metaFrom(source, ini, chartSong), chart, chartFile, audio, albumArt };
 }
 
 /** Jeden plik .sng → paczka. */
