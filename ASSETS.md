@@ -6,10 +6,16 @@ Spis cudzych plików w repozytorium: skąd są i na jakiej licencji. Licencje sp
 
 | Plik | Utwór | Autor | Źródło | Licencja |
 |---|---|---|---|---|
-| `assets/songs/megasong/megasong.mp3` | Megasong | Emma_MA | https://opengameart.org/content/megasong | CC0 1.0 |
-| `assets/songs/rock-theme-song/rock_theme_song.wav` | Rock Theme Song | Umplix | https://opengameart.org/content/rock-theme-song | CC0 1.0 |
-| `assets/songs/rock-theme-song/rock_theme_song.mid` | Rock Theme Song (MIDI) | Umplix | https://opengameart.org/content/rock-theme-song | CC0 1.0 |
+| `assets/songs/megasong/song.mp3` | Megasong | Emma_MA | https://opengameart.org/content/megasong | CC0 1.0 |
+| `assets/songs/rock-theme-song/song.wav` | Rock Theme Song | Umplix | https://opengameart.org/content/rock-theme-song | CC0 1.0 |
+| `assets/songs/rock-theme-song/source/rock_theme_song.mid` | Rock Theme Song (MIDI) | Umplix | https://opengameart.org/content/rock-theme-song | CC0 1.0 |
 
 CC0 nie wymaga podawania autorów; podajemy ich z grzeczności (również w napisach w grze).
 
-Własne charty do tych utworów (gdy powstaną): CC BY-SA 4.0.
+Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez zmian.
+
+## Charty (własne, CC BY-SA 4.0)
+
+| Plik | Opis |
+|---|---|
+| `assets/songs/rock-theme-song/notes.chart`, `song.ini` | Wygenerowane z MIDI autora narzędziem `tools/midi_to_chart.py` (gitara i bas, 4 poziomy). |

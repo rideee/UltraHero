@@ -6,31 +6,47 @@ export const LEAD_IN = 2;
 /** Zapas na zaplanowanie startu dźwięku, żeby nie spóźnić się względem `currentTime`. */
 const SCHEDULE_AHEAD = 0.05;
 
+/** Jedna ścieżka utworu (song, guitar, bass…), każda z własną głośnością. */
+export interface Stem {
+  name: string;
+  buffer: AudioBuffer;
+}
+
 /**
- * Odtwarzanie jednego utworu: start z rozbiegiem, pauza, wznowienie, restart.
- * Czas utworu (`time`) liczy `SongClock` z zegara dźwięku.
+ * Odtwarzanie jednego utworu złożonego z kilku ścieżek granych idealnie razem:
+ * start z rozbiegiem, pauza, wznowienie, restart. Czas utworu liczy `SongClock` z zegara dźwięku.
  */
 export class SongPlayer {
   readonly clock: SongClock;
-  private source: AudioBufferSourceNode | null = null;
-  private gain: GainNode;
+  readonly duration: number;
+  private sources: AudioBufferSourceNode[] = [];
+  private gains = new Map<string, GainNode>();
+  private output: GainNode;
 
   constructor(
     private engine: AudioEngine,
-    readonly buffer: AudioBuffer,
+    readonly stems: Stem[],
   ) {
     this.clock = new SongClock(engine);
     this.clock.set(-LEAD_IN);
-    this.gain = engine.ctx.createGain();
-    this.gain.connect(engine.master);
-  }
-
-  get duration(): number {
-    return this.buffer.duration;
+    this.output = engine.ctx.createGain();
+    this.output.connect(engine.master);
+    for (const s of stems) {
+      const g = engine.ctx.createGain();
+      g.connect(this.output);
+      this.gains.set(s.name, g);
+    }
+    this.duration = Math.max(0, ...stems.map((s) => s.buffer.duration));
   }
 
   get playing(): boolean {
     return this.clock.isPlaying;
+  }
+
+  /** Głośność jednej ścieżki (np. wyciszenie gitary przy pudle w kolejnych etapach). */
+  setStemVolume(name: string, volume: number): void {
+    const g = this.gains.get(name);
+    if (g) g.gain.setTargetAtTime(volume, this.engine.ctx.currentTime, 0.02);
   }
 
   /** Startuje lub wznawia od bieżącego czasu utworu. */
@@ -39,14 +55,15 @@ export class SongPlayer {
     const ctx = this.engine.ctx;
     const songTime = this.clock.raw();
     const startCtx = ctx.currentTime + SCHEDULE_AHEAD;
-    this.source = ctx.createBufferSource();
-    this.source.buffer = this.buffer;
-    this.source.connect(this.gain);
-    if (songTime < 0) {
-      // Rozbieg: dźwięk startuje od zera za |songTime| sekund.
-      this.source.start(startCtx - songTime, 0);
-    } else if (songTime < this.buffer.duration) {
-      this.source.start(startCtx, songTime);
+    for (const stem of this.stems) {
+      if (songTime >= stem.buffer.duration) continue;
+      const src = ctx.createBufferSource();
+      src.buffer = stem.buffer;
+      src.connect(this.gains.get(stem.name)!);
+      // Rozbieg: przy ujemnym czasie dźwięk startuje od zera za |songTime| sekund.
+      if (songTime < 0) src.start(startCtx - songTime, 0);
+      else src.start(startCtx, songTime);
+      this.sources.push(src);
     }
     this.clock.start(songTime, startCtx);
   }
@@ -54,7 +71,7 @@ export class SongPlayer {
   pause(): void {
     if (!this.playing) return;
     this.clock.pause();
-    this.stopSource();
+    this.stopSources();
   }
 
   toggle(): void {
@@ -65,19 +82,27 @@ export class SongPlayer {
   /** Wraca na początek (z rozbiegiem); gra dalej, jeśli grało. */
   restart(): void {
     const wasPlaying = this.playing;
-    this.stopSource();
+    this.stopSources();
     this.clock.set(-LEAD_IN);
     if (wasPlaying) this.play();
   }
 
-  private stopSource(): void {
-    if (!this.source) return;
-    try {
-      this.source.stop();
-    } catch {
-      // Źródło mogło jeszcze nie wystartować; nic nie szkodzi.
+  /** Zatrzymuje dźwięk i odłącza węzły (przy zmianie utworu). */
+  dispose(): void {
+    this.pause();
+    this.stopSources();
+    this.output.disconnect();
+  }
+
+  private stopSources(): void {
+    for (const src of this.sources) {
+      try {
+        src.stop();
+      } catch {
+        // Źródło mogło jeszcze nie wystartować; nic nie szkodzi.
+      }
+      src.disconnect();
     }
-    this.source.disconnect();
-    this.source = null;
+    this.sources = [];
   }
 }

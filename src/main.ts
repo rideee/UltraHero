@@ -9,11 +9,25 @@ import { Hud } from './ui/hud';
 import { showStartPrompt } from './ui/startPrompt';
 import { AudioEngine } from './audio/audioEngine';
 import { SongPlayer } from './audio/songPlayer';
-import { createMetronomeBuffer, metronomeChart, METRONOME_BPM } from './audio/metronome';
+import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, InputManager, type InputEvent } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
+import type { Chart } from './game/chart';
+import { loadSongs } from './formats/songPackage';
+import {
+  chartFor,
+  decodeStems,
+  entryFromPackage,
+  loadBuiltInSongs,
+  metronomeEntry,
+  partLabel,
+  partsOf,
+  readDrop,
+  type LibraryEntry,
+  type Part,
+} from './songs/library';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -28,12 +42,17 @@ const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
 const audio = new AudioEngine();
-const player = new SongPlayer(audio, createMetronomeBuffer(audio.ctx));
 const input = new InputManager();
 
-const chart = metronomeChart();
-const judge = new Judge(chart.notes);
+// Bieżący utwór. Zaczynamy od metronomu; utwory wbudowane dochodzą po wczytaniu.
+const library: LibraryEntry[] = [metronomeEntry()];
+let current = 0;
+let part: Part = partsOf(library[0])[0];
+let player = new SongPlayer(audio, []);
+let chart: Chart = chartFor(library[0], part);
+let judge = new Judge(chart.notes);
 highway.setChart(chart, judge.noteState);
+let loading: Promise<void> = Promise.resolve();
 highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
 
 type Mode = 'start' | 'play' | 'paused' | 'calibrate';
@@ -89,11 +108,48 @@ function toggleSetting(key: 'muted' | 'gamepadMode'): void {
   if (key === 'gamepadMode') hud.setHint('');
 }
 
+/** Ładuje utwór z biblioteki (i partię); zachowuje tryb gry. */
+function loadEntry(index: number, wanted?: Part): Promise<void> {
+  loading = loading.then(async () => {
+    const entry = library[index];
+    let stems;
+    try {
+      stems = await decodeStems(audio.ctx, entry);
+    } catch (e) {
+      hud.toast(`Nie można wczytać „${entry.title}”: ${(e as Error).message}`);
+      return;
+    }
+    const wasPlaying = player.playing || mode === 'play';
+    player.dispose();
+    current = index;
+    const parts = partsOf(entry);
+    part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
+    player = new SongPlayer(audio, stems);
+    chart = chartFor(entry, part);
+    judge = new Judge(chart.notes);
+    restartSong();
+    if (wasPlaying && mode === 'play') player.play();
+    hud.toast(`${entry.title} · ${entry.artist} · ${partLabel(part)}`);
+  });
+  return loading;
+}
+
+/** Następna partia: `instrument` zmienia instrument, w przeciwnym razie poziom trudności. */
+function cyclePart(instrument: boolean): void {
+  const parts = partsOf(library[current]);
+  const same = (p: Part) => (instrument ? p.difficulty === part.difficulty : p.instrument === part.instrument);
+  let candidates = parts.filter(same);
+  if (instrument && candidates.length <= 1) candidates = parts.filter((p, i, all) => all.findIndex((q) => q.instrument === p.instrument) === i);
+  if (candidates.length <= 1) return;
+  const i = candidates.findIndex((p) => p.instrument === part.instrument && p.difficulty === part.difficulty);
+  void loadEntry(current, candidates[(i + 1) % candidates.length]);
+}
+
 function restartSong(): void {
-  judge.reset();
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
+  judge = new Judge(chart.notes);
   highway.setChart(chart, judge.noteState);
   player.restart();
   hud.setStats(judge.stats);
@@ -133,15 +189,21 @@ function enterPause(): void {
   hud.setBanner('<div class="banner-title">PAUZA</div><div>Esc wznawia · R od nowa · C kalibracja</div>');
 }
 
+/** Utwór i partia sprzed kalibracji (kalibracja zawsze gra metronom). */
+let beforeCalibration: { index: number; part: Part } | null = null;
+
 function enterCalibration(): void {
+  if (mode !== 'calibrate') beforeCalibration = { index: current, part };
   mode = 'calibrate';
   calibrationTaps = [];
   calibrationResult = null;
-  judge.reset();
-  highway.setChart({ notes: [], beats: [] }, null);
-  player.restart();
-  player.play();
   drawCalibration();
+  void loadEntry(0).then(() => {
+    if (mode !== 'calibrate') return;
+    highway.setChart({ notes: [], beats: [] }, null);
+    player.restart();
+    player.play();
+  });
 }
 
 function drawCalibration(): void {
@@ -163,9 +225,11 @@ function leaveCalibration(save: boolean): void {
     settings.calibrationMs = calibrationResult;
     saveSettings(settings);
   }
-  restartSong();
-  player.pause();
-  enterPlay();
+  const prev = beforeCalibration ?? { index: 0, part };
+  beforeCalibration = null;
+  mode = 'play';
+  hud.setBanner('');
+  void loadEntry(prev.index, prev.part);
 }
 
 // --- Wejście -------------------------------------------------------------
@@ -250,6 +314,15 @@ window.addEventListener('keydown', (e) => {
     case 'KeyP':
       autoplay = !autoplay;
       break;
+    case 'KeyN':
+      if (mode !== 'calibrate') void loadEntry((current + 1) % library.length);
+      break;
+    case 'KeyI':
+      if (mode !== 'calibrate') cyclePart(true);
+      break;
+    case 'KeyL':
+      if (mode !== 'calibrate') cyclePart(false);
+      break;
     case 'KeyM':
       toggleSetting('muted');
       break;
@@ -268,17 +341,51 @@ window.addEventListener('keydown', (e) => {
 });
 
 debug.extra = () => [
+  `${library[current].title} (${current + 1}/${library.length}) · ${partLabel(part)}`,
   `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${mode}${autoplay ? ' · AUTOPLAY' : ''}`,
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
   `Progi A S D F G · ${settings.gamepadMode ? 'gamepad mode: wciśnięcie = uderzenie' : 'strum ↑ ↓ Enter'} · Esc pauza`,
   'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T gamepad mode / strum',
+  'N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') enterPause();
+});
+
+// Metronom od razu, utwory wbudowane w tle.
+void loadEntry(0);
+void loadBuiltInSongs()
+  .then((songs) => {
+    library.push(...songs);
+    if (songs.length) hud.toast(`Utwory wbudowane: ${songs.map((s) => s.title).join(', ')} (N przełącza)`);
+  })
+  .catch((e) => hud.toast(`Nie udało się wczytać utworów wbudowanych: ${(e as Error).message}`));
+
+// Przeciąganie paczek (folder, ZIP, .sng) na okno gry.
+window.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (!e.dataTransfer) return;
+  hud.toast('Wczytuję paczki…');
+  void readDrop(e.dataTransfer).then((files) => {
+    const { songs, errors } = loadSongs(files);
+    if (errors.length) console.warn('Błędy wczytywania paczek:', errors);
+    if (!songs.length) {
+      hud.toast(errors.length ? `Nie wczytano: ${errors[0]}` : 'Nie znaleziono utworów (notes.chart / notes.mid / .sng).');
+      return;
+    }
+    const first = library.length;
+    library.push(...songs.map(entryFromPackage));
+    hud.toast(`Wczytano ${songs.length} utw.${errors.length ? `, błędy: ${errors.length} (konsola)` : ''}`);
+    if (mode !== 'calibrate') void loadEntry(first);
+  });
 });
 
 showStartPrompt(ui.root, () => {
@@ -303,12 +410,12 @@ function frame(now: number): void {
   songTime = player.clock.frame(dt);
   for (const e of input.drain()) onAction(e);
 
-  if (mode === 'play' && player.playing) {
+  if (mode === 'play' && player.playing && player.duration > 0) {
     handleJudgeEvents(autoplay ? judge.autoplay(songTime) : judge.advance(songTime - settings.calibrationMs / 1000));
     // Po końcu utworu testowego zaczynamy od nowa.
     if (songTime > player.duration + 0.5) restartSong();
   }
-  if (mode === 'calibrate' && player.playing && songTime > player.duration) player.restart();
+  if (mode === 'calibrate' && player.playing && player.duration > 0 && songTime > player.duration) player.restart();
 
   highway.held = input.held;
   stage.update((now - start) / 1000);
@@ -325,4 +432,22 @@ function frame(now: number): void {
 requestAnimationFrame(frame);
 
 // Dostęp do stanu z konsoli przy testach.
-(window as unknown as { ultraHero: unknown }).ultraHero = { pixels, stage, highway, audio, player, judge, input, settings };
+(window as unknown as { ultraHero: unknown }).ultraHero = {
+  pixels,
+  stage,
+  highway,
+  audio,
+  input,
+  settings,
+  library,
+  loadEntry,
+  get player() {
+    return player;
+  },
+  get judge() {
+    return judge;
+  },
+  get chart() {
+    return chart;
+  },
+};

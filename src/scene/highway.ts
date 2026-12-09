@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
-import { lowerBound, type Chart } from '../game/chart';
+import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
 import { NoteState } from '../game/judge';
 
 /**
@@ -24,6 +24,7 @@ const FADE_FROM = -6;
 /** Jak długo nieoceniona nuta jest widoczna za linią trafień (s): do końca okna trafienia. */
 const PAST_VISIBLE = 0.12;
 const MISSED_COLOR = 0x4a4658;
+const OPEN_COLOR = 0xb45aff;
 const FLASH_TIME = 0.15;
 
 /** Prędkości nut z ustawień (jak na makiecie). 1× = 5 jednostek toru na sekundę, czyli 2 s widoczności. */
@@ -125,9 +126,12 @@ export class Highway {
       const mesh = this.notePool[used++];
       const z = zFor(n.time);
       mesh.visible = true;
-      mesh.position.set(laneX(n.lane), 0.05, z);
+      const open = n.lane === OPEN_LANE;
+      // Open (bez progów) to belka przez cały tor.
+      mesh.position.set(open ? 0 : laneX(n.lane), open ? 0.03 : 0.05, z);
+      mesh.scale.set(open ? 6.6 : 1, open ? 0.5 : 1, 1);
       const mat = mesh.material as THREE.MeshBasicMaterial;
-      mat.color.setHex(state === NoteState.Missed ? MISSED_COLOR : LANE_COLORS[n.lane]);
+      mat.color.setHex(state === NoteState.Missed ? MISSED_COLOR : open ? OPEN_COLOR : LANE_COLORS[n.lane]);
       mat.opacity = fadeFor(z);
     }
     for (let i = used; i < NOTE_POOL; i++) this.notePool[i].visible = false;

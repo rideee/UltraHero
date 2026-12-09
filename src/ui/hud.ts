@@ -68,6 +68,15 @@ export class Hud {
     this.hint.style.display = html ? '' : 'none';
   }
 
+  private toastTimer = 0;
+
+  /** Krótki komunikat u dołu ekranu (znika sam). */
+  toast(text: string, ms = 3500): void {
+    this.setHint(text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!));
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => this.setHint(''), ms);
+  }
+
   /** Duży napis na środku (pauza, kalibracja); pusty tekst chowa. */
   setBanner(html: string): void {
     this.banner.innerHTML = html;

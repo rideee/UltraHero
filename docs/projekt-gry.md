@@ -86,7 +86,7 @@ Każdy etap kończy się czymś, co autor uruchamia i sprawdza (`npm run dev` w 
    *Sprawdzasz:* nuty trafiają w linię dokładnie w rytm klików, także po pauzie i przy różnych prędkościach.
 3. **Wejście i trafienia.** Klawiatura i pad przez wspólną warstwę akcji (progi, strum, whammy, Ultra, nawigacja). Okna trafień Perfect/Good/OK/Miss. Kalibracja opóźnienia audio i wejścia.
    *Sprawdzasz:* grasz testowy utwór klawiaturą i padem, kalibracja ustawia się sensownie.
-4. **Parser Clone Hero.** Kontener `.sng`, `song.ini`, `notes.chart` i `notes.mid`: tempo, metrum, poziomy, gitara i bas, sekcje, frazy Ultra. Testy na własnych chartach testowych.
+4. **Parser Clone Hero.** Kontener `.sng`, `song.ini`, `notes.chart` i `notes.mid`: tempo, metrum, poziomy, gitara i bas, sekcje, frazy Ultra. Testy na własnych chartach testowych. *Zrobione:* parsery w `src/formats/`, wczytywanie paczek przeciągnięciem (folder, ZIP, `.sng`) już w tym etapie (trwała biblioteka w etapie 6), odtwarzanie wielu ścieżek naraz, Rock Theme Song z chartem wygenerowanym z MIDI autora (`tools/midi_to_chart.py`).
    *Sprawdzasz:* wrzucasz swoje paczki; nuty pokrywają się z tym, co znasz z Clone Hero.
 5. **Pełne mechaniki.** Sustain z whammy, akordy, HOPO, tap, open note, tryb Ultra (zbieranie i aktywacja), mnożnik, punktacja, gwiazdki, ranga.
    *Sprawdzasz:* grasz trudniejsze utwory; HOPO i tap działają jak oczekujesz, wynik się zgadza.

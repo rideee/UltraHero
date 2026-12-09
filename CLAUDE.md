@@ -6,8 +6,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 - Etap 1 (szkielet i skalowanie): gotowy, sprawdzony przez autora (poprawki: kierunek nut, neutralne linie torów).
 - Etap 2 (zegar audio i tor): gotowy, autor potwierdził równą synchronizację.
-- Etap 3 (wejście, trafienia, kalibracja): **gotowy**, czeka na sprawdzenie przez autora (klawiatura i pad).
-- Następny: etap 4 (parser Clone Hero: .sng, song.ini, .chart, .mid).
+- Etap 3 (wejście, trafienia, kalibracja): gotowy, autor gra w gamepad mode.
+- Etap 4 (parser Clone Hero): **gotowy**, czeka na sprawdzenie przez autora na jego paczkach.
+- Następny: etap 5 (pełne mechaniki).
 
 ## Uruchamianie
 
@@ -27,9 +28,13 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/ui/startPrompt.ts`: ekran „kliknij, żeby włączyć dźwięk” (wymóg przeglądarek); zastąpi go menu w etapie 7.
 - `src/audio/songClock.ts`: zegar utworu z zegara dźwięku, pauza/wznowienie, płynny czas klatek. Testy obok.
 - `src/audio/audioEngine.ts`: AudioContext, `audibleTime()` (getOutputTimestamp, z opóźnieniem wyjścia).
-- `src/audio/songPlayer.ts`: odtwarzanie z rozbiegiem 2 s, pauza, restart.
+- `src/audio/songPlayer.ts`: odtwarzanie wielu ścieżek (stemów) naraz z rozbiegiem 2 s, głośność ścieżki, pauza, restart, `dispose`.
 - `src/audio/metronome.ts`: utwór testowy (klik 120 BPM) i pasujący chart. Testy obok.
-- `src/game/chart.ts`: model nut w sekundach (`ChartNote`, `BeatLine`), `lowerBound`.
+- `src/game/chart.ts`: model nut w sekundach (`ChartNote` z `kind` strum/hopo/tap, tor 5 = open, `BeatLine`, Ultra, solówki, sekcje), `lowerBound`.
+- `src/formats/`: Clone Hero. `model.ts` (wspólny model w tickach), `tempoMap.ts` (tick → sekundy, linie taktu), `songIni.ts`, `chartFile.ts` (.chart), `midiFile.ts` + `midiChart.ts` (.mid), `sng.ts` (kontener .sng), `playable.ts` (partia → `Chart`: reguły HOPO/force/tap/open, sustain), `songPackage.ts` (folder/ZIP/.sng → `SongPackage`: metadane, chart, stemy audio, okładka). Testy obok, charty i .sng budowane w testach.
+- `src/songs/library.ts`: biblioteka sesji (metronom, utwory wbudowane z `assets/songs/*` przez `import.meta.glob`, przeciągnięte paczki), dekodowanie stemów, partie, odczyt przeciągniętych folderów.
+- `assets/songs/<utwór>/`: układ jak w Clone Hero (`song.ini`, `notes.chart`, `song.*`). Folder bez chartu jest pomijany (Megasong czeka na chart).
+- `tools/midi_to_chart.py`: robi `notes.chart` z muzycznego MIDI (wysokości w takcie → progi, uproszczone poziomy).
 - `src/game/judge.ts`: oceny trafień (okna Perfect ±45 / Good ±90 / OK ±140 ms), grupy-akordy, kotwiczenie, tolerancja strumu 60 ms (próg dociśnięty po strumie), gamepad mode (`tap`: wciśnięcie progu = uderzenie), overstrum, combo, autoplay. Testy obok.
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
 - `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
@@ -45,7 +50,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Testy (role)
 
-- Zmiana w `viewport.ts`, `songClock.ts`, `metronome.ts`, `chart.ts`, `judge.ts`, `calibration.ts` → `npm test`.
+- Zmiana w `viewport.ts`, `songClock.ts`, `metronome.ts`, `chart.ts`, `judge.ts`, `calibration.ts`, `src/formats/*` → `npm test`.
+- Zmiana w bibliotece lub wczytywaniu → w przeglądarce `window.ultraHero.library` / `loadEntry(i)`, sprawdzić nuty i stemy.
 - Zmiana w wejściu lub ocenach → w przeglądarce symulowane uderzenia (`KeyboardEvent` w czasie nut przez `window.ultraHero`) albo autoplay (P).
 - Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
@@ -54,8 +60,11 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Skróty testowe R, C, P, M, T, +/- są tymczasowe; docelowo w menu i ustawieniach (etap 7).
+- Skróty testowe R, C, P, M, T, +/-, N (utwór), I (instrument), L (poziom) są tymczasowe; docelowo w menu i ustawieniach (etap 7).
 - Mapowanie pada stałe (A B Y X LB, krzyżak = strum); zmiana przycisków i gitary USB w ustawieniach później.
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
 - Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).
+- Open note rysowany jako fioletowa belka i trafiany strumem bez progów; w gamepad mode nie ma jak go zagrać (etap 5).
+- Sustain, Ultra, solówki i sekcje są parsowane, ale gra ich jeszcze nie używa (etap 5).
+- Chart Rock Theme Song jest wygenerowany automatycznie; do ręcznej poprawki, jeśli autor zechce.

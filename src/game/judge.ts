@@ -66,6 +66,8 @@ function highestBit(mask: number): number {
  * niższe mogą być trzymane („kotwiczenie”). Akord: dokładnie te progi.
  */
 export function fretsMatch(groupMask: number, held: number): boolean {
+  // Open (tor 5): strum bez żadnego wciśniętego progu.
+  if (groupMask === 1 << 5) return held === 0;
   if ((groupMask & (groupMask - 1)) === 0) return highestBit(held) === highestBit(groupMask);
   return held === groupMask;
 }
