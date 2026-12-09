@@ -39,7 +39,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
 - `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
 - `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode` domyślnie włączony, wyciszenie, głośność muzyki).
-- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut przy przerwie ≥ 6 s, suwak głośności muzyki).
+- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut (sama liczba sekund) przy przerwie ≥ 6 s, ocena trafienia pod krążkami, suwak głośności muzyki).
 - `src/main.ts`: składanie wszystkiego i pętla klatek.
 
 ## Zasady, których pilnujemy

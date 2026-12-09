@@ -85,7 +85,8 @@ body {
   position: absolute;
   left: 0;
   right: 0;
-  top: 238px;
+  /* Pod krążkami trafień, żeby nie zasłaniać nadjeżdżających nut. */
+  top: 314px;
   text-align: center;
   font-size: 14px;
   font-weight: 900;
@@ -176,7 +177,8 @@ body {
   position: absolute;
   left: 110px;
   right: 110px;
-  bottom: 8px;
+  /* U góry: dół ekranu (pod krążkami) zajmuje ocena trafienia. */
+  top: 30px;
   padding: 4px 6px;
   text-align: center;
   font-size: 8px;
@@ -198,8 +200,8 @@ body {
   color: #eae6ff;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
 }
-.hud-countdown b {
-  font-size: 18px;
+.hud-countdown {
+  font-size: 22px;
   color: #ffe36a;
 }
 

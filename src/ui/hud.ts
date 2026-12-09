@@ -64,9 +64,9 @@ export class Hud {
     this.volumeValue.textContent = `${Math.round(volume * 100)}%`;
   }
 
-  /** Odliczanie do następnych nut (sekundy); `null` chowa. */
+  /** Odliczanie do następnych nut: sama liczba sekund; `null` chowa. */
   setCountdown(seconds: number | null): void {
-    const text = seconds === null ? '' : `NASTĘPNE NUTY ZA <b>${seconds}</b> s`;
+    const text = seconds === null ? '' : String(seconds);
     if (text === this.lastCountdown) return;
     this.lastCountdown = text;
     this.countdown.innerHTML = text;
