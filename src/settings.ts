@@ -15,10 +15,12 @@ export interface Settings {
   gamepadMode: boolean;
   /** Wyciszony cały dźwięk gry. */
   muted: boolean;
+  /** Głośność muzyki 0…1. */
+  musicVolume: number;
 }
 
 const KEY = 'ultrahero.settings';
-const DEFAULTS: Settings = { calibrationMs: 0, noteSpeed: 1.5, gamepadMode: true, muted: false };
+const DEFAULTS: Settings = { calibrationMs: 0, noteSpeed: 1.5, gamepadMode: true, muted: false, musicVolume: 0.8 };
 
 export function loadSettings(): Settings {
   try {

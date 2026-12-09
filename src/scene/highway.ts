@@ -188,9 +188,37 @@ export class Highway {
       this.scene.add(m);
     };
     // Linie torów neutralne: kolor mają tylko nuty i krążki trafień, żeby nie mieszać sygnałów.
-    for (let lane = 0; lane < LANES; lane++) strip(laneX(lane), 0.02, 0x6e6a88, 0.45);
+    // Linie (nie paski): GPU rysuje je zawsze na 1 piksel, więc nie znikają w oddali. Cienki pasek
+    // przy środkowym progu wypadał między środkami pikseli (x = 0 to granica pikseli) i był „krótszy”.
+    this.scene.add(this.laneLines());
     strip(-HALF - 0.08, 0.06, 0x9a7aff, 0.9);
     strip(HALF + 0.08, 0.06, 0x9a7aff, 0.9);
+  }
+
+  /** Struny torów jako linie z zanikiem w oddali (jak gradient deski). */
+  private laneLines(): THREE.LineSegments {
+    const SEGMENTS = 24;
+    const color = new THREE.Color(0x6e6a88);
+    const pos: number[] = [];
+    const col: number[] = [];
+    const alphaAt = (z: number) => {
+      const t = (NEAR_Z - z) / (NEAR_Z - FAR_Z); // 0 przy graczu, 1 na końcu toru
+      return 0.55 * (t <= 0.55 ? 1 : (1 - t) / 0.45);
+    };
+    for (let lane = 0; lane < LANES; lane++) {
+      const x = laneX(lane);
+      for (let i = 0; i < SEGMENTS; i++) {
+        for (const k of [i, i + 1]) {
+          const z = NEAR_Z + ((FAR_Z - NEAR_Z) * k) / SEGMENTS;
+          pos.push(x, 0.002, z);
+          col.push(color.r, color.g, color.b, alphaAt(z));
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true }));
   }
 
   private buildStrikers(): void {

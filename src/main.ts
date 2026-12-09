@@ -8,13 +8,13 @@ import { DebugPanel } from './ui/debugPanel';
 import { Hud } from './ui/hud';
 import { showStartPrompt } from './ui/startPrompt';
 import { AudioEngine } from './audio/audioEngine';
-import { SongPlayer } from './audio/songPlayer';
+import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, InputManager, type InputEvent } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
-import type { Chart } from './game/chart';
+import { lowerBound, type Chart } from './game/chart';
 import { loadSongs } from './formats/songPackage';
 import {
   chartFor,
@@ -94,11 +94,36 @@ function changeSpeed(step: number): void {
 }
 
 function applyAudioAndStatus(): void {
-  audio.setMuted(settings.muted);
+  audio.setVolume(settings.musicVolume, settings.muted);
+  hud.setVolume(settings.musicVolume);
   hud.setStatus([
     settings.muted ? 'DŹWIĘK WYŁ. (M)' : '',
     settings.gamepadMode ? 'GAMEPAD MODE (T)' : 'TRYB ZE STRUMEM (T)',
   ].filter(Boolean));
+}
+
+function setMusicVolume(v: number): void {
+  settings.musicVolume = Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
+  if (settings.musicVolume > 0) settings.muted = false;
+  saveSettings(settings);
+  applyAudioAndStatus();
+}
+hud.onVolume = setMusicVolume;
+
+/** Odliczanie, gdy do następnych nut zostało dużo czasu (przerwa w partii gitary). */
+const COUNTDOWN_MIN_GAP = 6;
+function updateCountdown(): void {
+  if (mode !== 'play' || chart.notes.length === 0) return hud.setCountdown(null);
+  const t = songTime;
+  const i = lowerBound(chart.notes, t);
+  if (i >= chart.notes.length) return hud.setCountdown(null);
+  const next = chart.notes[i].time;
+  // Koniec poprzedniej nuty (z sustainem); przed pierwszą nutą przerwa liczy się od początku.
+  let prevEnd = -LEAD_IN;
+  for (let j = i - 1; j >= 0 && j >= i - 8; j--) prevEnd = Math.max(prevEnd, chart.notes[j].time + (chart.notes[j].length ?? 0));
+  const remaining = next - t;
+  if (next - prevEnd < COUNTDOWN_MIN_GAP || remaining <= 0.5 || t < prevEnd) return hud.setCountdown(null);
+  hud.setCountdown(Math.ceil(remaining));
 }
 
 function toggleSetting(key: 'muted' | 'gamepadMode'): void {
@@ -323,6 +348,12 @@ window.addEventListener('keydown', (e) => {
     case 'KeyL':
       if (mode !== 'calibrate') cyclePart(false);
       break;
+    case 'BracketLeft':
+      setMusicVolume(settings.musicVolume - 0.1);
+      break;
+    case 'BracketRight':
+      setMusicVolume(settings.musicVolume + 0.1);
+      break;
     case 'KeyM':
       toggleSetting('muted');
       break;
@@ -348,7 +379,7 @@ debug.extra = () => [
   `pad: ${input.padName() ?? 'brak'}`,
   `Progi A S D F G · ${settings.gamepadMode ? 'gamepad mode: wciśnięcie = uderzenie' : 'strum ↑ ↓ Enter'} · Esc pauza`,
   'R od nowa · C kalibracja · P autoplay · +/- prędkość · M dźwięk · T gamepad mode / strum',
-  'N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
+  '[ ] głośność · N następny utwór · I instrument · L poziom · przeciągnij folder / ZIP / .sng na okno',
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.
@@ -420,6 +451,7 @@ function frame(now: number): void {
   highway.held = input.held;
   stage.update((now - start) / 1000);
   highway.update(songTime);
+  updateCountdown();
   pixels.render((gl) => {
     gl.render(stage.scene, stage.camera);
     gl.clearDepth();

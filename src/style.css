@@ -185,3 +185,44 @@ body {
   background: rgba(60, 20, 110, 0.9);
   border: 1px solid #ffe36a;
 }
+
+.hud-countdown {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 120px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #eae6ff;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
+}
+.hud-countdown b {
+  font-size: 18px;
+  color: #ffe36a;
+}
+
+.hud-volume {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 4px;
+  font-size: 6px;
+  color: #eae6ff;
+  background: rgba(10, 6, 24, 0.7);
+  pointer-events: auto;
+}
+.hud-volume input {
+  width: 50px;
+  height: 6px;
+  margin: 0;
+  accent-color: #9a7aff;
+}
+.hud-volume span {
+  width: 16px;
+  text-align: right;
+}

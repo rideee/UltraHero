@@ -29,7 +29,9 @@ export class Hud {
       <div class="hud-counters"></div>
       <div class="hud-banner"></div>
       <div class="hud-status"></div>
-      <div class="hud-hint"></div>`;
+      <div class="hud-hint"></div>
+      <div class="hud-countdown"></div>
+      <label class="hud-volume">MUZYKA <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
     this.judgement = root.querySelector('.hud-judgement')!;
     this.combo = root.querySelector('.hud-combo')!;
@@ -37,6 +39,38 @@ export class Hud {
     this.banner = root.querySelector('.hud-banner')!;
     this.status = root.querySelector('.hud-status')!;
     this.hint = root.querySelector('.hud-hint')!;
+    this.countdown = root.querySelector('.hud-countdown')!;
+    this.volumeInput = root.querySelector('.hud-volume input')!;
+    this.volumeValue = root.querySelector('.hud-volume span')!;
+    this.volumeInput.addEventListener('input', () => {
+      const v = Number(this.volumeInput.value) / 100;
+      this.volumeValue.textContent = `${Math.round(v * 100)}%`;
+      this.onVolume?.(v);
+    });
+    // Strzałki to strum: suwak nie może zatrzymać fokusu klawiatury.
+    this.volumeInput.addEventListener('change', () => this.volumeInput.blur());
+    this.volumeInput.addEventListener('pointerup', () => this.volumeInput.blur());
+  }
+
+  private countdown: HTMLDivElement;
+  private volumeInput: HTMLInputElement;
+  private volumeValue: HTMLSpanElement;
+  private lastCountdown = '';
+  /** Wołane przy przesuwaniu suwaka głośności (0…1). */
+  onVolume?: (volume: number) => void;
+
+  setVolume(volume: number): void {
+    this.volumeInput.value = String(Math.round(volume * 100));
+    this.volumeValue.textContent = `${Math.round(volume * 100)}%`;
+  }
+
+  /** Odliczanie do następnych nut (sekundy); `null` chowa. */
+  setCountdown(seconds: number | null): void {
+    const text = seconds === null ? '' : `NASTĘPNE NUTY ZA <b>${seconds}</b> s`;
+    if (text === this.lastCountdown) return;
+    this.lastCountdown = text;
+    this.countdown.innerHTML = text;
+    this.countdown.style.display = text ? '' : 'none';
   }
 
   showGrade(grade: Grade | 'overstrum', offsetMs?: number): void {

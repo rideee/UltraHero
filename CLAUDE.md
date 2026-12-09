@@ -38,14 +38,15 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/game/judge.ts`: oceny trafień (okna Perfect ±45 / Good ±90 / OK ±140 ms), grupy-akordy, kotwiczenie, tolerancja strumu 60 ms (próg dociśnięty po strumie), gamepad mode (`tap`: wciśnięcie progu = uderzenie), overstrum, combo, autoplay. Testy obok.
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
 - `src/input/input.ts`: warstwa akcji (klawiatura + pad standardowy), czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms.
-- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode` domyślnie włączony, wyciszenie).
-- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji).
+- `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode` domyślnie włączony, wyciszenie, głośność muzyki).
+- `src/ui/hud.ts`: tymczasowy HUD (ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut przy przerwie ≥ 6 s, suwak głośności muzyki).
 - `src/main.ts`: składanie wszystkiego i pętla klatek.
 
 ## Zasady, których pilnujemy
 
 - Wszystko, co wpływa na grę (tor, nuty, wynik, napisy), jest tylko w środkowym 16:9. Boki i pasy u góry/dołu to wyłącznie dekoracja.
 - Zasięg widoczności nut wyznacza `FAR_Z` toru, nie rozmiar ekranu.
+- Cienkie linie na torze rysujemy jako `LineSegments` (zawsze 1 piksel), nie jako wąskie paski: pasek węższy niż piksel renderu znika w oddali (tak „skróciła się” środkowa struna).
 - Kamery mają stałe pionowe FOV na 16:9 i szerszych; na węższych `verticalFovFor` zachowuje poziomy kadr.
 
 ## Testy (role)
@@ -60,7 +61,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 ## Znane braki
 
 - Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
-- Skróty testowe R, C, P, M, T, +/-, N (utwór), I (instrument), L (poziom) są tymczasowe; docelowo w menu i ustawieniach (etap 7).
+- Skróty testowe R, C, P, M, T, +/-, [ ] (głośność), N (utwór), I (instrument), L (poziom) są tymczasowe; docelowo w menu i ustawieniach (etap 7).
 - Mapowanie pada stałe (A B Y X LB, krzyżak = strum); zmiana przycisków i gitary USB w ustawieniach później.
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.

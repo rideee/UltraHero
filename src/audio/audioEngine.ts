@@ -14,9 +14,11 @@ export class AudioEngine implements AudioTimeSource {
     this.master.connect(this.ctx.destination);
   }
 
-  /** Wycisza lub przywraca cały dźwięk gry (płynnie, bez trzasku). */
-  setMuted(muted: boolean): void {
-    this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.015);
+  /** Głośność całego dźwięku gry 0…1, wyciszenie ma pierwszeństwo (płynnie, bez trzasku). */
+  setVolume(volume: number, muted = false): void {
+    // Kwadrat: suwak bliższy temu, jak słyszymy głośność.
+    const gain = muted ? 0 : Math.max(0, Math.min(1, volume)) ** 2;
+    this.master.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.015);
   }
 
   get unlocked(): boolean {
