@@ -376,7 +376,10 @@ input[type='range']::-moz-range-thumb {
   width: calc(var(--n) * 1.1em);
   height: 1.1em;
   vertical-align: -0.2em;
-  background: url('../assets/ui/star-on.webp') 0 0 / 1.1em 1.1em repeat-x;
+  /* round: zawsze całkowita liczba gwiazdek na szerokość pasa (przy repeat-x ułamek szerokości
+     pokazywał 1–2 piksele następnej gwiazdki). */
+  background: url('../assets/ui/star-on.webp') 0 0 / 1.1em 1.1em;
+  background-repeat: round no-repeat;
 }
 .star-run.off {
   background-image: url('../assets/ui/star-off.webp');
