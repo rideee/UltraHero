@@ -12,7 +12,7 @@ import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
 import { Judge, type JudgeEvent } from './game/judge';
-import { rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
+import { BeatClock, rankFor, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { loadSettings, saveSettings } from './settings';
@@ -85,6 +85,11 @@ let playerInputSeen = false;
 const params = new URLSearchParams(location.search);
 let debugOn = params.has('debug') ? params.get('debug') !== '0' : import.meta.env.DEV;
 let songTime = player.clock.raw();
+/** Bity utworu dla sceny (publiczność, światła) i zapał publiczności 0–1. */
+let beatClock = new BeatClock(chart.beats);
+let energy = 0.5;
+/** Bit sceny poza grą (menu, pauza): 120 BPM z zegara klatek. */
+let freeBeat = 0;
 
 function applyDebug(): void {
   overlay.visible = debugOn;
@@ -214,10 +219,14 @@ function showResults(): void {
   };
   mode = 'results';
   setStack([results]);
+  energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
+  if (rank === 'S' || rank === 'A') stage.celebrate(rank === 'S' ? 6 : 3);
   sfx('confirm');
 }
 
 function restartSong(): void {
+  beatClock = new BeatClock(chart.beats);
+  energy = 0.5;
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
@@ -235,14 +244,19 @@ function restartSong(): void {
 function handleJudgeEvents(events: JudgeEvent[]): void {
   for (const e of events) {
     if (e.kind === 'hit') {
-      highway.flashHit(e.group.mask, songTime);
+      highway.flashHit(e.group.mask, songTime, e.grade === 'perfect');
       hud.showGrade(e.grade, Math.round(e.offset * 1000));
+      energy = Math.min(1, energy + (e.grade === 'perfect' ? 0.035 : 0.02));
+      const combo = judge.stats.combo;
+      if (combo > 0 && combo % 50 === 0) stage.cheer();
     } else if (e.kind === 'phrase') {
       hud.flashUltra();
     } else if (e.kind === 'ultraOn') {
       hud.flashUltra();
+      stage.ultraBurst();
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
+      energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05));
       if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         const pad = currentDevice() === 'gamepad';
         const label = (a: GameAction) =>
@@ -748,11 +762,23 @@ function frame(now: number): void {
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
   hud.setStars(starsFor(judge.stats.score, baseScore));
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
-  if (settings.background === 'stage') stage.update((now - start) / 1000);
+  freeBeat += dt * 2;
+  if (settings.background === 'stage') {
+    // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
+    const playing = (mode === 'play' || mode === 'results') && player.playing;
+    if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
+    const sceneEnergy = playing ? energy : mode === 'paused' ? 0.15 : 0.55;
+    stage.update((now - start) / 1000, Math.min(dt, 0.1), {
+      beat: playing ? beatClock.pos(songTime) : freeBeat,
+      energy: sceneEnergy,
+      ultra: mode === 'play' && judge.ultraActive,
+    });
+  }
   const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
   hud.setVisible(inGame);
   hud.showVolume(mode === 'paused' && top() === pauseMenu);
   if (inGame) highway.update(songTime);
+  highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();
   pixels.render((gl) => {
     if (settings.background === 'dark') gl.render(darkScene, stage.camera);

@@ -10,8 +10,9 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 4 (parser Clone Hero): gotowy, autor sprawdził na swoim utworze („mega dobrze”).
 - Etap 5 (pełne mechaniki): gotowy, autor potwierdził („jest dobrze”).
 - Etap 6 (import i biblioteka): gotowy (powiązany folder sprawdza autor w swoim Chrome/Edge).
-- Etap 7 (ekrany z makiet): **gotowy**, czeka na sprawdzenie przez autora.
-- Następny: etap 8 (scena i grafiki zastępcze).
+- Etap 7 (ekrany z makiet): gotowy (poprawki autora: Start na padzie, układ pada, podpowiedzi zależne od urządzenia, ikony, pasek przewijania).
+- Etap 8 (scena i grafika zastępcza): **gotowy**, czeka na sprawdzenie przez autora i wybór grafik z `docs/grafiki.md`.
+- Następny: etap 9 (szlif 0.1).
 
 ## Uruchamianie
 
@@ -24,7 +25,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/render/viewport.ts`: czysta matematyka ekranu (skala, rozmiar renderu 640×360…1280×360 / 640×480, pozycja obszaru 16:9, pionowe FOV). Testy obok.
 - `src/render/pixelRenderer.ts`: render do bufora w pikselach sztuki i powiększenie shaderem „sharp pixel” (sharp bilinear).
 - `src/render/safeAreaOverlay.ts`: debugowa ramka obszaru 16:9 i przyciemnienie pasów dekoracyjnych.
-- `src/scene/stage.ts`: zastępcza scena (kratownice, głośniki, reflektory, zespół, publiczność), szeroka na 32:9.
+- `src/scene/stage.ts`: zastępcza scena szeroka na 32:9 (kratownice, głośniki, reflektory, zespół po bokach toru, publiczność z rękami, dym, konfetti). `update(t, dt, {beat, energy, ultra})` co klatkę; `ultraBurst`, `cheer`, `celebrate`.
+- `src/scene/particles.ts`: cząstki na `THREE.Points` ze stałą pulą (konfetti, iskry w pikselach renderu; dym miękki).
 - `src/scene/highway.ts`: tor z 5 progami, własna kamera na wierzchu sceny; nuty, ogony sustainów i linie taktu liczone z czasu utworu, pule siatek, prędkości `NOTE_SPEEDS`. HOPO jaśniejsze i niższe, tap ciemne, nuty z fraz Ultra błękitne, open fioletowa belka; w Ultra tor niebieski.
 - `src/ui/uiLayer.ts`: warstwa HTML w stałych współrzędnych 640×360, przyklejona do obszaru 16:9.
 - `src/ui/debugPanel.ts`: tekst debugowy (ekran, render, skala, FPS, stan utworu przez `extra`).
@@ -71,16 +73,16 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Znane braki
 
-- Zespół częściowo zasłonięty torem (poprawimy przy scenie w etapie 8).
 - Został tylko skrót testowy P (autoplay, w grze) i F3 (debug); reszta jest w menu i ustawieniach.
 - Domyślny pad (autor): progi LT LB RB RT A, krzyżak strum, Y/Back Ultra, prawa gałka whammy, Start pauza; zmiana domyślnego układu = podbić `PAD_LAYOUT` w `settings.ts` (resetuje zapisany układ pada). Podpowiedzi w menu zależą od ostatnio użytego urządzenia (`setDevice` w `i18n.ts`); Backspace i Esc cofają.
 - Gitary USB działają, jeśli przeglądarka widzi je jako pad; przyciski przypisuje się w ustawieniach (nawigacja menu z pada jest na stałych przyciskach standardowego układu).
 - Kalibracja jest jedna (oceny); osobne przesunięcie obrazu dodamy, jeśli będzie potrzebne.
 - Dźwięk pudła usunięty na prośbę autora (był nieprzyjemny); przy pudle tylko napis. Wyciszanie ścieżki gitary przy pudle wróci z prawdziwymi utworami (etap 6), do decyzji autora.
-- Publiczność podskakuje według zegara klatek, nie utworu (zsynchronizujemy w etapie 8).
+- Scena w grze chodzi w bitach utworu (`BeatClock` z linii taktu), zapał publiczności `energy` liczy `main.ts` (trafienia +, pudła −, powolny powrót do 0,45). Grafiki zastępcze do podmiany: `docs/grafiki.md`.
 - Solówki i sekcje są parsowane, ale gra ich jeszcze nie pokazuje (bonus za solówkę, nazwy sekcji: przy ekranach w etapie 7 albo szlifie).
 - W trybie dev panel debugowania zasłania wynik w lewym górnym rogu (F3 chowa).
 - Chart Rock Theme Song jest wygenerowany automatycznie; do ręcznej poprawki, jeśli autor zechce.
 - Wyniki są tylko lokalne (w przeglądarce); ranking między graczami dojdzie z serwerem (etap 10).
+- Ikony pochodzenia utworu (`src/ui/icons.ts`, 8×8) są tymczasowe: decyzja autora 2026-12-09, przerobimy je na ikony wyższej jakości i rozdzielczości (razem z docelową grafiką).
 - Ekrany nie mają jeszcze grafik z makiet (miniatury okładek na liście, postać, konfetti): etap 8–9.
 - Utwory w powiązanym folderze czytamy przy każdym starcie (skan z pamięcią po dacie zmiany chartu); ZIP-y w folderze są rozpakowywane przy każdym skanie.

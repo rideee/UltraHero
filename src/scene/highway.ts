@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
 import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
 import { NoteState, TailState } from '../game/judge';
+import { Particles } from './particles';
 
 /**
  * Tor z nutami. Rysowany własną kamerą na wierzchu sceny.
@@ -116,9 +117,38 @@ export class Highway {
     this.lastHit.fill(-Infinity);
   }
 
-  /** Rozbłysk krążków trafionych progów. */
-  flashHit(mask: number, t: number): void {
-    for (let lane = 0; lane < LANES; lane++) if (mask & (1 << lane)) this.lastHit[lane] = t;
+  /** Iskry przy krążkach (efekt trafienia); stały rozmiar w pikselach. */
+  private sparks = new Particles({ capacity: 600, size: 2, additive: true, gravity: -9, drag: 1.5, fade: true });
+  private sparkColor = new THREE.Color();
+
+  /** Rozbłysk krążków trafionych progów i iskry (więcej przy Perfect i w Ultra). */
+  flashHit(mask: number, t: number, perfect = false): void {
+    if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
+    for (let lane = 0; lane < LANES; lane++) {
+      if (!(mask & (1 << lane))) continue;
+      this.lastHit[lane] = t;
+      const n = (perfect ? 14 : 7) * (this.ultraActive ? 2 : 1);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI;
+        const v = 1.5 + Math.random() * 2.5;
+        this.sparkColor.setHex(this.ultraActive ? ULTRA_COLOR : LANE_COLORS[lane]).lerp(WHITE, Math.random() * 0.6);
+        this.sparks.emit({
+          x: laneX(lane) + (Math.random() - 0.5) * 0.2,
+          y: 0.08,
+          z: (Math.random() - 0.5) * 0.15,
+          vx: Math.cos(a) * v * 0.6,
+          vy: Math.sin(a) * v,
+          vz: -Math.random() * 0.8,
+          life: 0.25 + Math.random() * 0.25,
+          color: this.sparkColor,
+        });
+      }
+    }
+  }
+
+  /** Efekty w czasie rzeczywistym (iskry), niezależnie od czasu utworu. */
+  tick(dt: number, t: number): void {
+    this.sparks.update(dt, t);
   }
 
   setAspect(renderW: number, renderH: number): void {

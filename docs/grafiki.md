@@ -1,0 +1,94 @@
+# Grafiki do podmiany
+
+Lista grafik, które dziś gra rysuje kodem (placeholdery z etapu 8), z wymiarami w **pikselach sztuki**.
+Gra renderuje obraz 640×360 (16:9) i powiększa go ostrym filtrem; na ekranach 32:9 obraz ma 1280×360, na 4:3 640×480.
+Dlatego grafiki rysujemy 1:1 w tych pikselach, bez wygładzania.
+
+## Zasady
+
+- Format PNG, przezroczystość tam, gdzie obiekt nie wypełnia prostokąta. Paleta dowolna (najlepiej ograniczona, spójna z makietami).
+- Wymiary poniżej to propozycja; mogą być inne, byle stałe w obrębie jednej grupy (np. wszyscy członkowie zespołu w tej samej klatce).
+- Animacje jako arkusz klatek w jednym rzędzie (klatki tej samej szerokości, od lewej).
+- Licencja własnych grafik: CC BY-SA 4.0. Cudze tylko z wpisem w `ASSETS.md`.
+- Pliki wrzucamy do `assets/art/<grupa>/`. Podmiana w kodzie jest po mojej stronie.
+
+## 1. Scena (tło rozgrywki i menu)
+
+| Plik | Wymiary | Klatki | Co to jest | Dziś w kodzie |
+|---|---|---|---|---|
+| `stage/back.png` | 1280×240 | 1 | Tylna ściana sceny z kratownicą górną; środek 640 px to kadr 16:9, boki widać tylko na ultrawide | ciemny prostopadłościan + linie |
+| `stage/deck.png` | 1280×48 | 1 | Przód podestu sceny (krawędź z neonem) | pudełko + fioletowa listwa |
+| `stage/truss.png` | 24×200 | 1 | Pionowa wieża kratownicy (powtarzana co ~90 px) | linie |
+| `stage/speakers.png` | 40×96 | 1 | Kolumna głośników (3 skrzynie) | pudełka + koła |
+| `stage/lamp.png` | 16×12 | 2 | Reflektor na belce: zgaszony i zapalony | kostka świecąca |
+| `stage/beam.png` | 64×256 | 1 | Snop światła (biały, gradient do przezroczystości; kolor nadaje gra) | stożek addytywny |
+| `stage/riser.png` | 96×40 | 1 | Podest perkusji | pudełko |
+
+## 2. Zespół
+
+Każda postać w tej samej klatce **48×64** (perkusista 80×64, bo z zestawem). Gra przesuwa i podbija postacie w rytm; klatki mają pokazać ruch rąk i głowy.
+
+| Plik | Klatki | Animacje (kolejno w rzędzie) |
+|---|---|---|
+| `band/guitar.png` | 12 | stoi (2), gra na ósemki (4), headbang (4), skok w Ultra (2) |
+| `band/bass.png` | 10 | stoi (2), gra (4), headbang (4) |
+| `band/vocals.png` | 8 | śpiewa przy statywie (4), ręka w górę przy dużym zapale (4) |
+| `band/keys.png` | 8 | gra (4), kiwa głową (4) |
+| `band/drums.png` | 8 | rytm (4), uderzenie w talerze (4) |
+
+## 3. Publiczność
+
+Postacie widziane od tyłu, sylwetki z kolorowymi koszulkami. Gra rozstawia około 470 osób w 5 rzędach, więc warianty powtarzają się, a kolory koszulek może zmieniać kod.
+
+| Plik | Wymiary | Klatki | Co to jest |
+|---|---|---|---|
+| `crowd/people.png` | 24×40 | 6 wariantów × 3 pozy = 18 | stoi, w skoku, ręce w górę (rząd: wariant 1 stoi/skok/ręce, wariant 2…) |
+| `crowd/props.png` | 8×8 | 4 | telefon z latarką, zapalniczka, „rogi” z dłoni, szalik (opcjonalnie) |
+
+## 4. Tor i nuty
+
+| Plik | Wymiary | Klatki | Co to jest | Dziś w kodzie |
+|---|---|---|---|---|
+| `highway/board.png` | 128×256 | 1 | Powtarzalna tekstura toru (powtarza się w głąb) | ciemny prostokąt + linie |
+| `highway/note.png` | 24×12 | 5 kolorów × 4 rodzaje = 20 | zwykła, HOPO (jaśniejsza, niższa), tap (ciemna), nuta z frazy Ultra | prostopadłościany |
+| `highway/open.png` | 160×10 | 2 | Belka nuty open: zwykła i z frazy Ultra | fioletowa belka |
+| `highway/striker.png` | 32×16 | 5 kolorów × 3 stany = 15 | krążek: spoczynek, wciśnięty, rozbłysk trafienia | pierścień + dysk |
+| `highway/tail.png` | 8×32 | 5 kolorów × 2 = 10 | ogon sustainu (powtarzalny w pionie): trzymany i upuszczony | pasek |
+| `highway/hit.png` | 32×32 | 4 | Rozbłysk trafienia nad krążkiem | sam rozbłysk krążka + iskry |
+
+Kolory progów: zielony, czerwony, żółty, niebieski, pomarańczowy. Tryb dla daltonistów zmienia odcienie. Jeśli grafiki mają być kolorowane przez kod, wystarczy wersja w odcieniach szarości.
+
+## 5. Efekty
+
+| Plik | Wymiary | Klatki | Co to jest |
+|---|---|---|---|
+| `fx/spark.png` | 3×3 | 2 | iskra trafienia (dziś piksel 2×2) |
+| `fx/confetti.png` | 4×4 | 6 | kawałki konfetti w różnych obrotach (dziś piksel 2×2 z „mruganiem”) |
+| `fx/smoke.png` | 64×64 | 1 | kłąb dymu, biały na przezroczystym (kolor z świateł nadaje gra) |
+| `fx/ultra.png` | 128×64 | 4 | napis/rozbłysk przy włączeniu Ultra (opcjonalnie) |
+
+## 6. Interfejs
+
+| Plik | Wymiary | Co to jest | Dziś |
+|---|---|---|---|
+| `ui/logo.png` | 320×110 | logo ULTRA HERO z makiety menu (gitary, błyskawice) | tekst z gradientem CSS |
+| `ui/frame.png` | 24×24 (9-slice, rogi 8×8) | ramka okien menu | ramka CSS |
+| `ui/panel.png` | 24×24 (9-slice) | panel szczegółów / wyników | ramka CSS |
+| `ui/row.png` | 24×22 (9-slice) | wiersz listy utworów: zwykły i zaznaczony (2 klatki) | gradient CSS |
+| `ui/origin.png` | 32×32 × 4 | ikony pochodzenia utworu: metronom (test), kostka (wbudowany), dyskietka (zapisany), teczka (folder). **Autor chce tu wyższą jakość i rozdzielczość niż obecne 8×8.** | SVG 8×8 z kodu |
+| `ui/buttons.png` | 12×12 × 12 | przyciski w podpowiedziach: A, B, X, Y, krzyżak ↑↓←→, Start, Enter, Backspace, Tab, Del | znaki Ⓐ Ⓑ i nazwy klawiszy |
+| `ui/ranks.png` | 96×96 × 5 | litery rang S A B C D na ekran wyników | tekst CSS |
+| `ui/stars.png` | 12×12 × 2 | gwiazdka pełna i pusta | znaki ★ ☆ |
+| `ui/ultra-bar.png` | 140×10 × 2 | pasek Ultra: pusty i pełny | CSS |
+| `ui/art-empty.png` | 84×84 | okładka zastępcza dla utworów bez okładki | paski CSS |
+| `ui/results-hero.png` | 64×96 | postać z gitarą na ekranie wyników (z makiety) | brak |
+| `ui/font.png` | 6×10 na znak | czcionka pikselowa z polskimi znakami (ąćęłńóśźż ĄĆĘŁŃÓŚŹŻ), cyframi i interpunkcją | systemowa monospace |
+
+## Propozycja kolejności
+
+1. **Tor i nuty** (sekcja 4): na nie gracz patrzy cały czas.
+2. **Interfejs**: logo, ramki, czcionka, ikony pochodzenia.
+3. **Zespół i publiczność**: najwięcej pracy, ale daje klimat makiet.
+4. **Scena i efekty**.
+
+Kolejność wybiera autor.
