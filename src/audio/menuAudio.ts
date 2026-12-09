@@ -5,6 +5,11 @@ import type { Stem } from './songPlayer';
  * Efekty mają własną głośność; podgląd idzie przez główną głośność muzyki.
  */
 
+/** Długość fragmentu podglądu, wyciszenie na końcu i cisza przed powtórką (s). */
+const PREVIEW_LENGTH = 30;
+const PREVIEW_FADE_OUT = 3;
+const PREVIEW_GAP = 0.8;
+
 export type Sfx = 'move' | 'confirm' | 'back' | 'error';
 
 const SFX: Record<Sfx, { freq: number[]; dur: number; type: OscillatorType }> = {
@@ -16,7 +21,7 @@ const SFX: Record<Sfx, { freq: number[]; dur: number; type: OscillatorType }> = 
 
 export class MenuAudio {
   private sfxGain: GainNode;
-  private preview: { sources: AudioBufferSourceNode[]; gain: GainNode } | null = null;
+  private preview: { sources: AudioBufferSourceNode[]; gain: GainNode; timer: number } | null = null;
   /** Do zgrubnego ograniczenia: bez lawiny dźwięków przy szybkim przewijaniu. */
   private lastSfx = 0;
 
@@ -53,38 +58,56 @@ export class MenuAudio {
     });
   }
 
-  /** Gra wszystkie ścieżki od `start` sekund z łagodnym wejściem i zapętleniem fragmentu 30 s. */
+  /**
+   * Gra wszystkie ścieżki od `start` sekund: fragment do 30 s z łagodnym wejściem i wyciszeniem
+   * na końcu, potem krótka cisza i fragment od nowa.
+   */
   startPreview(stems: Stem[], start: number): void {
     this.stopPreview();
     const ctx = this.ctx;
+    const duration = Math.max(...stems.map((s) => s.buffer.duration));
+    const from = Math.max(0, Math.min(start, duration - 4));
+    const len = Math.max(2, Math.min(PREVIEW_LENGTH, duration - from));
     const gain = ctx.createGain();
     gain.connect(this.music);
     const t0 = ctx.currentTime + 0.05;
+    const fadeIn = Math.min(0.8, len / 4);
+    const fadeOut = Math.min(PREVIEW_FADE_OUT, len / 3);
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(0.9, t0 + 0.8);
+    gain.gain.linearRampToValueAtTime(0.9, t0 + fadeIn);
+    gain.gain.setValueAtTime(0.9, t0 + len - fadeOut);
+    gain.gain.linearRampToValueAtTime(0, t0 + len);
     const sources = stems.map((s) => {
       const src = ctx.createBufferSource();
       src.buffer = s.buffer;
-      const from = Math.max(0, Math.min(start, s.buffer.duration - 1));
-      src.loop = true;
-      src.loopStart = from;
-      src.loopEnd = Math.min(s.buffer.duration, from + 30);
       src.connect(gain);
-      src.start(t0, from);
+      src.start(t0, Math.min(from, Math.max(0, s.buffer.duration - 0.01)), len);
       return src;
     });
-    this.preview = { sources, gain };
+    const preview = { sources, gain, timer: 0 };
+    preview.timer = window.setTimeout(() => {
+      if (this.preview !== preview) return;
+      this.startPreview(stems, start);
+    }, (len + PREVIEW_GAP) * 1000);
+    this.preview = preview;
   }
 
   stopPreview(): void {
     const p = this.preview;
     if (!p) return;
     this.preview = null;
+    window.clearTimeout(p.timer);
     const now = this.ctx.currentTime;
     p.gain.gain.cancelScheduledValues(now);
     p.gain.gain.setValueAtTime(p.gain.gain.value, now);
     p.gain.gain.linearRampToValueAtTime(0, now + 0.25);
-    for (const s of p.sources) s.stop(now + 0.3);
+    for (const s of p.sources) {
+      try {
+        s.stop(now + 0.3);
+      } catch {
+        // już zatrzymane
+      }
+    }
     setTimeout(() => p.gain.disconnect(), 400);
   }
 

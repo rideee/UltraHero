@@ -53,6 +53,10 @@ export class SongSelect extends Screen {
   /** Długości poznane z wczytanego audio (gdy song.ini ich nie podaje). */
   private lengths = new Map<string, number>();
   scores: ScoreTable = {};
+  /** Gdzie jest zaznaczenie: lista utworów albo panel partii po prawej (instrument, poziom, GRAJ). */
+  private focus: 'list' | 'details' = 'list';
+  /** Wiersz w panelu partii: 0 instrument, 1 poziom, 2 GRAJ. */
+  private row = 1;
   /** Preferowana partia (przenosi się między utworami). */
   instrument = 'guitar';
   difficulty = 'expert';
@@ -118,6 +122,7 @@ export class SongSelect extends Screen {
   /** Otwiera ekran z zaznaczonym utworem `currentId`. */
   open(currentId?: string): void {
     this.confirmDelete = null;
+    this.focus = 'list';
     this.show();
     const i = this.filtered.findIndex((e) => e.id === currentId);
     if (i >= 0) this.select(i, true);
@@ -162,6 +167,10 @@ export class SongSelect extends Screen {
     // Backspace przy pustym szukaniu to „wróć”.
     if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
+      if (this.focus !== 'list') {
+        this.focus = 'list';
+        this.render();
+      }
       return true;
     }
     return false;
@@ -177,28 +186,32 @@ export class SongSelect extends Screen {
       }
       return;
     }
+    if (this.focus === 'details') return this.navDetails(n);
     switch (n) {
       case 'up':
       case 'down':
       case 'pageUp':
       case 'pageDown':
+        // Przewijanie listy jest ciche: słychać tylko zmieniający się podgląd muzyki.
         this.select(this.selected + { up: -1, down: 1, pageUp: -8, pageDown: 8 }[n]);
         return;
-      case 'left':
-      case 'right':
-        return this.changeDifficulty(n === 'left' ? -1 : 1);
       case 'alt':
-        return this.changeInstrument();
+        return this.changeInstrument(1);
       case 'del':
         return void this.act('delete');
+      case 'right':
       case 'confirm': {
+        // Pierwszy Enter wybiera utwór: zaznaczenie przechodzi na panel partii.
         const e = this.current;
-        if (!e) return this.actions.sfx('error');
-        if (audioUnsupported(e)) return this.actions.sfx('error');
+        if (!e || audioUnsupported(e)) return this.actions.sfx('error');
         this.actions.sfx('confirm');
-        this.actions.play(e, this.partFor(e));
+        this.focus = 'details';
+        this.row = 1;
+        this.render();
         return;
       }
+      case 'left':
+        return;
       case 'back':
         if (this.search.value) {
           this.search.value = '';
@@ -211,6 +224,43 @@ export class SongSelect extends Screen {
         this.actions.back();
         return;
     }
+  }
+
+  /** Nawigacja w panelu partii: ↑ ↓ wiersz, ← → zmiana, Enter gra, Wróć wraca do listy. */
+  private navDetails(n: Nav): void {
+    switch (n) {
+      case 'up':
+      case 'down': {
+        const next = Math.max(0, Math.min(2, this.row + (n === 'up' ? -1 : 1)));
+        if (next === this.row) return;
+        this.row = next;
+        this.actions.sfx('move');
+        return this.renderDetails();
+      }
+      case 'left':
+      case 'right': {
+        const step = n === 'left' ? -1 : 1;
+        if (this.row === 0) return this.changeInstrument(step);
+        if (this.row === 1) return this.changeDifficulty(step);
+        return;
+      }
+      case 'alt':
+        return this.changeInstrument(1);
+      case 'confirm':
+        return this.play();
+      case 'back':
+        this.focus = 'list';
+        this.actions.sfx('back');
+        this.render();
+        return;
+    }
+  }
+
+  private play(): void {
+    const e = this.current;
+    if (!e || audioUnsupported(e)) return this.actions.sfx('error');
+    this.actions.sfx('confirm');
+    this.actions.play(e, this.partFor(e));
   }
 
   private changeDifficulty(step: number): void {
@@ -227,13 +277,13 @@ export class SongSelect extends Screen {
     this.renderDetails();
   }
 
-  private changeInstrument(): void {
+  private changeInstrument(step: number): void {
     const e = this.current;
     if (!e) return;
     const insts = INSTRUMENTS.filter((i) => e.parts.some((p) => p.instrument === i));
     if (insts.length < 2) return this.actions.sfx('error');
     const part = this.partFor(e);
-    this.instrument = insts[(insts.indexOf(part.instrument) + 1) % insts.length];
+    this.instrument = insts[(insts.indexOf(part.instrument) + step + insts.length) % insts.length];
     this.actions.sfx('move');
     this.actions.partChanged(this.partFor(e));
     this.render();
@@ -245,7 +295,7 @@ export class SongSelect extends Screen {
     if (next === this.selected && !silent) return;
     this.selected = next;
     this.confirmDelete = null;
-    if (!silent) this.actions.sfx('move');
+    this.focus = 'list';
     this.render();
     this.list.querySelector<HTMLElement>(`[data-i="${this.selected}"]`)?.scrollIntoView({ block: 'nearest' });
     this.schedulePreview();
@@ -267,10 +317,12 @@ export class SongSelect extends Screen {
     try {
       switch (act) {
         case 'play':
-          return this.nav('confirm');
+          return this.play();
         case 'inst':
           if (arg && entry) {
             this.instrument = arg;
+            this.focus = 'details';
+            this.row = 0;
             this.actions.partChanged(this.partFor(entry));
             this.render();
           }
@@ -278,6 +330,8 @@ export class SongSelect extends Screen {
         case 'diff':
           if (arg && entry) {
             this.difficulty = arg;
+            this.focus = 'details';
+            this.row = 1;
             this.instrument = this.partFor(entry).instrument;
             this.actions.partChanged(this.partFor(entry));
             this.render();
@@ -365,6 +419,8 @@ export class SongSelect extends Screen {
     }
     const part = this.partFor(e);
     const insts = INSTRUMENTS.filter((i) => e.parts.some((p) => p.instrument === i));
+    const on = (r: number) => (this.focus === 'details' && this.row === r ? ' on' : '');
+    this.el.classList.toggle('focus-details', this.focus === 'details');
     const instTabs = insts
       .map((i) => `<button class="ss-tab${i === part.instrument ? ' on' : ''}" data-act="inst" data-arg="${i}">${esc(instrumentLabel(i))}</button>`)
       .join('');
@@ -383,8 +439,9 @@ export class SongSelect extends Screen {
     this.details.innerHTML =
       `<div class="ss-d-title">${esc(e.title)}</div><div class="ss-d-artist">${esc(e.artist)}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
-      `<div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div>` +
-      `<div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div>` +
+      `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
+      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
+      `<button class="ss-play${on(2)}" data-act="play">▶ ${esc(t('ss.play'))}</button>` +
       `</div></div>` +
       `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +
       `<div class="ss-stat"><span>${esc(t('ss.length'))}</span><span>${len ? formatTime(len) : esc(t('ss.none'))}</span></div>` +
@@ -432,7 +489,7 @@ export class SongSelect extends Screen {
     this.footer.innerHTML =
       `<div>${folder}</div>` +
       `<div><button data-act="add-files">${esc(t('lib.addFiles'))}</button> <button data-act="add-dir">${esc(t('lib.addDir'))}</button> ${busy} ${errors} <span class="ss-storage"></span></div>` +
-      `<div class="screen-hint-inline">${esc(t('ss.hint'))}${currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : ''}</div>`;
+      `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint')) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');
       if (el && est) el.textContent = t('lib.storage', { used: mb(est.usage), quota: mb(est.quota) });

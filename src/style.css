@@ -673,6 +673,37 @@ body {
   color: #120a24;
   font-weight: 700;
 }
+.ss-pick {
+  padding: 1px 3px;
+  margin: 0 -3px 1px;
+  border: 1px solid transparent;
+}
+.ss-pick.on {
+  border-color: #6fd3ff;
+  background: rgba(60, 120, 180, 0.25);
+  box-shadow: 0 0 5px rgba(111, 211, 255, 0.4);
+}
+.ss-details .ss-play {
+  display: block;
+  width: 100%;
+  margin: 2px 0 4px;
+  font-size: 8px;
+  font-weight: 900;
+  padding: 2px 0;
+}
+.ss-details .ss-play.on {
+  background: linear-gradient(90deg, #d9a52e, #b78415);
+  border-color: #ffe9a0;
+  color: #fff;
+  box-shadow: 0 0 6px rgba(255, 210, 63, 0.6);
+}
+/* Zaznaczenie w panelu partii: wybrany utwór na liście przygasa. */
+.songselect.focus-details .ss-row.sel {
+  background: rgba(70, 52, 16, 0.92);
+  border-color: #d9a52e;
+  box-shadow: none;
+  color: #e8dcb0;
+}
 .ss-stat {
   display: flex;
   justify-content: space-between;
