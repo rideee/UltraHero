@@ -4,6 +4,8 @@ import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
 import { NoteState, TailState } from '../game/judge';
 import { Particles } from './particles';
 import fretsUrl from '../../assets/ui/frets.webp';
+import notesUrl from '../../assets/ui/notes.webp';
+import tailsUrl from '../../assets/ui/tails.webp';
 
 /**
  * Tor z nutami. Rysowany własną kamerą na wierzchu sceny.
@@ -34,6 +36,19 @@ const FRET_SHEET = { cols: 3, rows: 5 };
 const FRET_SPRITE_W = 0.42 * (256 / 168);
 /** Jak długo widać efekt trafienia (s). */
 const HIT_FX_TIME = 0.28;
+
+/** Nuty z grafik (assets/ui/notes.webp): kolumny zwykła i gwiazdkowa (fraza Ultra) × 5 progów, komórka 192×112. */
+const NOTE_SHEET = { cols: 2, rows: 5, cellW: 192, cellH: 112, bodyW: 130 };
+const NOTE_SPRITE_W = 0.4 * (NOTE_SHEET.cellW / NOTE_SHEET.bodyW);
+/**
+ * Ogony z grafik (assets/ui/tails.webp): 15 kolumn (próg × [zwykły, trzymany, trzymany z whammy]),
+ * kolumna 104 px (96 px treści + 8 px odstępu), korpus 64 px w środku; kafel 186 px zapętla się w pionie.
+ * Krawędzie wyprostowane i wygładzone przy wycinaniu (schodki z pixel artu męczyły oko).
+ */
+const TAIL_SHEET = { cols: 15, colW: 104, gutter: 4, contentW: 96, bodyW: 64, tileH: 186, width: 1560 };
+const TAIL_BODY_W = 0.2;
+const TAIL_SPRITE_W = TAIL_BODY_W * (TAIL_SHEET.contentW / TAIL_SHEET.bodyW);
+const TAIL_TILE_LEN = TAIL_SPRITE_W * (TAIL_SHEET.tileH / TAIL_SHEET.contentW);
 const LANE_W = 0.5;
 const LANES = 5;
 const HALF = (LANE_W * LANES) / 2;
@@ -110,6 +125,7 @@ export class Highway {
     this.buildBoard();
     this.buildStrikers();
     this.buildFretSprites();
+    this.buildNoteSprites();
     this.buildPools();
   }
 
@@ -199,17 +215,38 @@ export class Highway {
     // Nuty.
     const notes = this.chart.notes;
     used = 0;
+    let usedSprites = 0;
+    const cam = this.camera.position;
     const missedSpan = NEAR_Z / ups;
     for (let i = lowerBound(notes, t - missedSpan); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
       const state = this.noteState?.[i] ?? NoteState.Pending;
-      if (state === NoteState.Hit || used >= NOTE_POOL) continue;
+      if (state === NoteState.Hit) continue;
       const since = t - n.time;
       if (state === NoteState.Pending && since > PAST_VISIBLE) continue;
-      const mesh = this.notePool[used++];
       const z = zFor(n.time);
-      mesh.visible = true;
       const open = n.lane === OPEN_LANE;
+      if (!open && !colorblindOn) {
+        // Nuta z grafiki, zwrócona do kamery; HOPO jaśniejsza, tap ciemniejsza, pudło szare.
+        if (usedSprites >= NOTE_POOL) continue;
+        const sp = this.noteSprites[usedSprites++];
+        sp.visible = true;
+        const small = n.kind === 'hopo' || n.kind === 'tap';
+        sp.position.set(laneX(n.lane), small ? 0.035 : 0.05, z);
+        sp.lookAt(sp.position.x, cam.y, cam.z);
+        sp.scale.setScalar(small ? 0.85 : 1);
+        const sm = sp.material as THREE.MeshBasicMaterial;
+        sm.map = this.noteTex[n.lane][this.inPhrase[i] && state !== NoteState.Missed ? 1 : 0];
+        if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
+        else if (n.kind === 'hopo') sm.color.setRGB(1.25, 1.25, 1.25);
+        else if (n.kind === 'tap') sm.color.setRGB(0.5, 0.5, 0.55);
+        else sm.color.setRGB(1, 1, 1);
+        sm.opacity = fadeFor(z);
+        continue;
+      }
+      if (used >= NOTE_POOL) continue;
+      const mesh = this.notePool[used++];
+      mesh.visible = true;
       // Open (bez progów) to belka przez cały tor.
       mesh.position.set(open ? 0 : laneX(n.lane), open ? 0.03 : 0.05, z);
       mesh.scale.set(open ? 6.6 : 1, open ? 0.5 : 1, 1);
@@ -230,14 +267,16 @@ export class Highway {
       this.notePool[i].visible = false;
       this.noteShadows[i].visible = false;
     }
+    for (let i = usedSprites; i < NOTE_POOL; i++) this.noteSprites[i].visible = false;
 
     // Ogony sustainów: od nuty (albo od linii trafień, gdy trzymany) do końca.
     used = 0;
+    let usedTailSprites = 0;
     const longest = 30;
     for (let i = lowerBound(notes, t - longest); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
       const len = n.length ?? 0;
-      if (len <= 0 || used >= TAIL_POOL) continue;
+      if (len <= 0) continue;
       const state = this.noteState?.[i] ?? NoteState.Pending;
       const tail = this.tailState?.[i] ?? TailState.None;
       const end = n.time + len;
@@ -249,6 +288,29 @@ export class Highway {
       const open = n.lane === OPEN_LANE;
       const holding = state === NoteState.Hit && tail === TailState.Holding;
       const grey = state === NoteState.Missed || tail === TailState.Dropped;
+      if (!open && !colorblindOn) {
+        // Ogon z grafiki: zwykły; trzymany = z błyskawicami, z whammy = fala. Wzór jedzie razem z torem.
+        if (usedTailSprites >= TAIL_POOL) continue;
+        const sp = this.tailSprites[usedTailSprites++];
+        sp.visible = true;
+        const wob = holding ? 1 + 0.35 * this.whammy * Math.sin(t * 40) : 1;
+        const length = zStart - zEnd;
+        sp.scale.set(TAIL_SPRITE_W * wob, 1, length);
+        sp.position.set(laneX(n.lane), 0.01, (zStart + zEnd) / 2);
+        const kind = holding ? (this.whammy > 0.1 ? 2 : 1) : 0;
+        const map = (sp.material as THREE.MeshBasicMaterial).map!;
+        map.offset.x = ((n.lane * 3 + kind) * TAIL_SHEET.colW + TAIL_SHEET.gutter) / TAIL_SHEET.width;
+        map.repeat.y = length / TAIL_TILE_LEN;
+        // Zjedzona część ogona (trzymany) + płynięcie efektu.
+        map.offset.y = ((start - n.time) * ups) / TAIL_TILE_LEN + (kind ? t * 1.5 : 0);
+        const tm = sp.material as THREE.MeshBasicMaterial;
+        if (grey) tm.color.setRGB(0.4, 0.38, 0.45);
+        else if (this.inPhrase[i]) tm.color.setRGB(0.85, 1.05, 1.15);
+        else tm.color.setRGB(1, 1, 1);
+        tm.opacity = 0.95 * fadeFor(zStart);
+        continue;
+      }
+      if (used >= TAIL_POOL) continue;
       const mesh = this.tailPool[used++];
       mesh.visible = true;
       const wobble = holding ? 1 + 0.5 * this.whammy * Math.sin(t * 40) : 1;
@@ -261,6 +323,7 @@ export class Highway {
       mat.opacity = (open ? 0.35 : 0.95) * fadeFor(zStart);
     }
     for (let i = used; i < TAIL_POOL; i++) this.tailPool[i].visible = false;
+    for (let i = usedTailSprites; i < TAIL_POOL; i++) this.tailSprites[i].visible = false;
 
     // Tryb Ultra: tor i krawędzie w kolorze Ultra.
     (this.board.material as THREE.MeshBasicMaterial).color.setHex(this.ultraActive ? BOARD_ULTRA_COLOR : BOARD_COLOR);
@@ -389,6 +452,56 @@ export class Highway {
   /** Elementy krążków rysowanych w kodzie (dla daltonistów). */
   private procFrets: THREE.Object3D[] = [];
 
+  /** Nuty i ogony z grafik (zwykła paleta; open i tryb dla daltonistów zostają w kodzie). */
+  private noteSprites: THREE.Mesh[] = [];
+  private noteTex: THREE.Texture[][] = [];
+  private tailSprites: THREE.Mesh[] = [];
+  private tailSheet!: THREE.Texture;
+
+  private static sheet(url: string, wrapY = false): THREE.Texture {
+    const t = new THREE.TextureLoader().load(url);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.anisotropy = 8;
+    if (wrapY) t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+
+  private buildNoteSprites(): void {
+    const sheet = Highway.sheet(notesUrl);
+    for (let lane = 0; lane < LANES; lane++) {
+      this.noteTex.push(
+        [0, 1].map((col) => {
+          const t = sheet.clone();
+          t.repeat.set(1 / NOTE_SHEET.cols, 1 / NOTE_SHEET.rows);
+          t.offset.set(col / NOTE_SHEET.cols, 1 - (lane + 1) / NOTE_SHEET.rows);
+          return t;
+        }),
+      );
+    }
+    const geo = new THREE.PlaneGeometry(NOTE_SPRITE_W, NOTE_SPRITE_W * (NOTE_SHEET.cellH / NOTE_SHEET.cellW));
+    for (let i = 0; i < NOTE_POOL; i++) {
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }));
+      m.visible = false;
+      m.renderOrder = 2.5;
+      this.scene.add(m);
+      this.noteSprites.push(m);
+    }
+    this.tailSheet = Highway.sheet(tailsUrl, true);
+    const tailGeo = new THREE.PlaneGeometry(1, 1);
+    tailGeo.rotateX(-Math.PI / 2);
+    for (let i = 0; i < TAIL_POOL; i++) {
+      const map = this.tailSheet.clone();
+      map.repeat.x = TAIL_SHEET.contentW / TAIL_SHEET.width;
+      const m = new THREE.Mesh(tailGeo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+      m.visible = false;
+      m.renderOrder = 1;
+      this.scene.add(m);
+      this.tailSprites.push(m);
+    }
+  }
+
   private buildFretSprites(): void {
     const sheet = new THREE.TextureLoader().load(fretsUrl);
     sheet.colorSpace = THREE.SRGBColorSpace;
@@ -404,18 +517,19 @@ export class Highway {
     const geo = new THREE.PlaneGeometry(FRET_SPRITE_W, FRET_SPRITE_W / 2);
     for (let lane = 0; lane < LANES; lane++) {
       this.fretTex.push([cell(0, lane), cell(1, lane), cell(2, lane)]);
-      const mat = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+      // Krążki zawsze na wierzchu (bez testu głębi): tor nie przecina dolnej połowy grafiki.
+      const mat = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, depthTest: false });
       const base = new THREE.Mesh(geo, mat(this.fretTex[lane][0]));
       base.position.set(laneX(lane), 0.04, 0);
       // Zwrócony do kamery (bez skrętu w bok): grafika jest już narysowana w perspektywie z góry.
       base.lookAt(laneX(lane), this.camera.position.y, this.camera.position.z);
-      base.renderOrder = 1.8;
+      base.renderOrder = 3;
       this.scene.add(base);
       this.fretBase.push(base);
       const hit = new THREE.Mesh(geo, mat(this.fretTex[lane][2]));
       hit.position.copy(base.position);
       hit.quaternion.copy(base.quaternion);
-      hit.renderOrder = 1.9;
+      hit.renderOrder = 3.1;
       hit.visible = false;
       this.scene.add(hit);
       this.fretHit.push(hit);

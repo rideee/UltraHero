@@ -19,8 +19,17 @@ body.hide-cursor * {
   inset: 0;
 }
 button,
-input[type='range'] {
-  cursor: inherit;
+input[type='range'],
+input[type='range']::-webkit-slider-thumb,
+input[type='range']::-webkit-slider-runnable-track,
+input[type='range']::-moz-range-thumb {
+  cursor: inherit !important;
+}
+/* Suwak głośności siedzi w HUD (pointer-events: none), więc kursor podajemy wprost. */
+.hud-volume,
+.hud-volume * {
+  cursor: url('../assets/ui/cursor-64.png') 4 4, auto !important;
+  cursor: image-set(url('../assets/ui/cursor-64.png') 1x, url('../assets/ui/cursor-128.png') 2x) 4 4, auto !important;
 }
 
 .rotate-hint {
