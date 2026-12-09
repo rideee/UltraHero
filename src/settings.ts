@@ -30,6 +30,8 @@ export interface Settings {
   language: Language;
   background: Background;
   colorblind: boolean;
+  /** Ultra włącza się samo, gdy pasek się zapełni (domyślnie tak, decyzja autora); wyłączone = przycisk. */
+  autoUltra: boolean;
   bindings: Bindings;
   /** Ostatnio grany utwór i partia (GRAJ w menu głównym, domyślna partia w wyborze utworu). */
   lastSong: string | null;
@@ -60,6 +62,7 @@ function defaults(): Settings {
     language: defaultLanguage(),
     background: 'stage',
     colorblind: false,
+    autoUltra: true,
     bindings: normalizeBindings(undefined),
     lastSong: null,
     lastInstrument: 'guitar',

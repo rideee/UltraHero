@@ -1347,14 +1347,14 @@ body.game-paused .hud-hint {
   left: 0;
   width: auto;
   right: 0;
-  top: 33px;
-  font-size: 74px;
-  line-height: 0.85;
+  top: 30px;
+  font-size: 104px;
+  line-height: 0.82;
   text-shadow: 2px 2px 0 #7a4a00, 4px 4px 0 #2a0a50, 0 0 18px currentColor;
 }
 .res-panel {
   right: auto;
   left: 205px;
-  top: 100px;
+  top: 118px;
 }
 

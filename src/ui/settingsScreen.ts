@@ -100,6 +100,13 @@ export class SettingsScreen extends Screen {
         reset: () => (s.gamepadMode = d.gamepadMode),
       },
       {
+        label: 'set.autoUltra',
+        desc: 'set.desc.autoUltra',
+        value: () => `[ ${esc(t(s.autoUltra ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (s.autoUltra = !s.autoUltra),
+        reset: () => (s.autoUltra = d.autoUltra),
+      },
+      {
         label: 'set.controls',
         desc: 'set.desc.controls',
         value: () => `<span class="set-btn">[ ${esc(t('set.controls.value'))} ]</span>`,
