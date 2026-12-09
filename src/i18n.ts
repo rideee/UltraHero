@@ -19,6 +19,7 @@ const pl = {
   'menu.credits': 'AUTORZY',
   'menu.footer': 'Ultra Hero · gra open source (GPL-3.0)',
   'menu.hint': '{nav} wybór · {confirm} zatwierdź',
+  'pause.hint': '{nav} wybór · {adjust} głośność · {confirm} zatwierdź · {back} wznów',
 
   'nav.back': 'Wróć',
 
@@ -85,6 +86,7 @@ const pl = {
 
   'set.title': 'USTAWIENIA GRY',
   'set.calibration': 'KALIBRACJA DŹWIĘKU',
+  'set.master': 'GŁOŚNOŚĆ OGÓLNA',
   'set.music': 'GŁOŚNOŚĆ MUZYKI',
   'set.sfx': 'GŁOŚNOŚĆ EFEKTÓW',
   'set.speed': 'PRĘDKOŚĆ NUT',
@@ -103,6 +105,7 @@ const pl = {
   'set.off': 'WYŁ.',
   'set.hint': '{nav} wybór · {adjust} zmiana · {confirm} otwórz · {del} domyślne · {back} zapisz i wyjdź',
   'set.desc.calibration': 'Przesunięcie ocen względem dźwięku. ← → zmienia o 5 ms, Enter uruchamia automatyczną kalibrację (uderzasz w rytm klików).',
+  'set.desc.master': 'Głośność całej gry (muzyka i dźwięki menu). Zmienisz ją też strzałkami ← → w menu pauzy.',
   'set.desc.music': 'Głośność utworów i podglądu w wyborze utworu.',
   'set.desc.sfx': 'Głośność dźwięków menu.',
   'set.desc.speed': 'Jak szybko jadą nuty. Większa prędkość = mniej nut naraz na torze, więcej czasu na odczyt odstępów.',
@@ -169,7 +172,7 @@ const pl = {
   'hud.muted': 'DŹWIĘK WYŁ. (M)',
   'hud.mode.gamepad': 'GAMEPAD MODE (T)',
   'hud.mode.strum': 'TRYB ZE STRUMEM (T)',
-  'hud.music': 'MUZYKA',
+  'hud.music': 'GŁOŚNOŚĆ',
   'solo.live': 'SOLO {hit} / {total}',
   'solo.done': 'SOLO {pct}%',
   'solo.perfect': 'BEZBŁĘDNIE!',
@@ -190,7 +193,7 @@ const pl = {
   'calib.resultHint': '{confirm} zapisz · {alt} powtórz · {back} anuluj',
 };
 
-type Key = keyof typeof pl;
+export type Key = keyof typeof pl;
 
 const en: Partial<Record<Key, string>> = {
   'lang.name': 'English',
@@ -205,6 +208,7 @@ const en: Partial<Record<Key, string>> = {
   'menu.credits': 'CREDITS',
   'menu.footer': 'Ultra Hero · open source game (GPL-3.0)',
   'menu.hint': '{nav} select · {confirm} confirm',
+  'pause.hint': '{nav} select · {adjust} volume · {confirm} confirm · {back} resume',
 
   'nav.back': 'Back',
 
@@ -268,6 +272,7 @@ const en: Partial<Record<Key, string>> = {
 
   'set.title': 'GAME SETTINGS',
   'set.calibration': 'AUDIO CALIBRATION',
+  'set.master': 'MASTER VOLUME',
   'set.music': 'MUSIC VOLUME',
   'set.sfx': 'SFX VOLUME',
   'set.speed': 'NOTE SPEED',
@@ -286,6 +291,7 @@ const en: Partial<Record<Key, string>> = {
   'set.off': 'OFF',
   'set.hint': '{nav} navigate · {adjust} adjust · {confirm} open · {del} default · {back} save & exit',
   'set.desc.calibration': 'Offset of judging against the audio. ← → changes by 5 ms, Enter runs automatic calibration (tap along with the clicks).',
+  'set.desc.master': 'Volume of the whole game (music and menu sounds). Also adjustable with ← → in the pause menu.',
   'set.desc.music': 'Volume of songs and of the song select preview.',
   'set.desc.sfx': 'Volume of menu sounds.',
   'set.desc.speed': 'How fast notes travel. Faster = fewer notes on the highway at once, easier to read gaps.',
@@ -346,7 +352,7 @@ const en: Partial<Record<Key, string>> = {
 
   'hud.muted': 'SOUND OFF (M)',
   'hud.mode.strum': 'STRUM MODE (T)',
-  'hud.music': 'MUSIC',
+  'hud.music': 'VOLUME',
   'solo.live': 'SOLO {hit} / {total}',
   'solo.done': 'SOLO {pct}%',
   'solo.perfect': 'PERFECT SOLO!',

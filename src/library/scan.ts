@@ -244,6 +244,31 @@ export async function loadSongFiles(summary: SongSummary, index: FileIndex): Pro
   return { files };
 }
 
+/**
+ * Sama okładka utworu znalezionego skanem (do listy, bez czytania audio):
+ * z folderu plik `album.*`, z .sng wycinek kontenera, z ZIP-a plik z archiwum.
+ */
+export async function loadArt(summary: SongSummary, index: FileIndex): Promise<Blob | null> {
+  const name = summary.art;
+  if (!name) return null;
+  const mime = name.endsWith('png') ? 'image/png' : 'image/jpeg';
+  let data: Uint8Array | undefined;
+  if (summary.kind === 'folder') {
+    data = await index.folders.get(summary.key)?.get(name)?.read();
+  } else if (summary.kind === 'sng') {
+    const file = index.byPath.get(summary.key);
+    if (!file) return null;
+    const header = await readSngHeader(file);
+    const entry = header.entries.find((e) => e.name === name);
+    if (entry) data = unmaskSngFile(await file.readRange(entry.offset, entry.offset + entry.size), header.mask);
+  } else {
+    const [zipPath, dir] = summary.key.split(ZIP_SEP);
+    const file = index.byPath.get(zipPath);
+    if (file) data = zipFolders(await file.read()).get(dir)?.get(name);
+  }
+  return data ? new Blob([data.slice()], { type: mime }) : null;
+}
+
 /** Pełna paczka (z audio) dla utworu znalezionego skanem. */
 export async function loadPackage(summary: SongSummary, index: FileIndex): Promise<SongPackage> {
   const { files, sngMeta } = await loadSongFiles(summary, index);

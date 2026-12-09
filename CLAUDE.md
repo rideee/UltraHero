@@ -52,7 +52,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/game/calibration.ts`: mediana przesunięć uderzeń względem bitu. Testy obok.
 - `src/input/input.ts`: warstwa akcji: akcje gry (`GameAction`, przypisania `Bindings` z ustawień, `rebind`) i nawigacja menu z pada na stałych przyciskach; czasy zdarzeń w skali `performance.now()`, maska progów w chwili zdarzenia, pad odpytywany co 4 ms. Klawiaturę w menu obsługuje nasłuch w `main.ts` (faza przechwytywania, stałe strzałki/Enter/Esc/Tab/Del).
 - `src/settings.ts`: ustawienia w localStorage (kalibracja, prędkość nut, `gamepadMode`, głośności muzyki i efektów, język, tło, daltoniści, przypisania klawiszy, ostatni utwór i partia).
-- `src/ui/hud.ts`: tymczasowy HUD (wynik i mnożnik w lewym górnym rogu, gwiazdki w prawym, pasek Ultra nad oceną, ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut (sama liczba sekund) przy przerwie ≥ 6 s, ocena trafienia przy dolnej krawędzi, suwak głośności muzyki).
+- `src/ui/hud.ts`: tymczasowy HUD (wynik i mnożnik w lewym górnym rogu, gwiazdki w prawym, pasek Ultra nad oceną, ocena, combo, liczniki, stan M/T, podpowiedź po 6 pudłach bez gry, baner pauzy/kalibracji, odliczanie do następnych nut (sama liczba sekund) przy przerwie ≥ 6 s, ocena trafienia przy dolnej krawędzi, suwak głośności ogólnej pod oknem pauzy).
+- Głośność ogólna `masterVolume` (decyzja autora: zawsze pod ręką): mnoży muzykę i efekty; w menu pauzy ← → i suwak, w ustawieniach pierwszy wiersz głośności. `ListMenu.onAdjust` / `hintKey` do ← → w menu.
 - `src/main.ts`: składanie wszystkiego, tryby (`start`, `menu`, `play`, `paused`, `results`, `calibrate`), stos ekranów (`pushScreen`/`popScreen`), pętla klatek. W menu tor i HUD są schowane.
 
 ## Zasady, których pilnujemy
@@ -74,7 +75,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Znane braki
 
-- Został tylko skrót testowy P (autoplay, w grze) i F3 (debug); reszta jest w menu i ustawieniach.
+- Został tylko skrót testowy P (autoplay, w grze, działa tylko przy włączonej nakładce F3; wyłącza się przy każdym starcie/restarcie utworu, w HUD napis AUTOPLAY) i F3 (debug); reszta jest w menu i ustawieniach. W testach z `?debug=0` najpierw F3, potem P.
 - Domyślna klawiatura (autor): progi A S D F G, strum Spacja / ↑ ↓ / Enter, Ultra X, whammy prawy Shift, pauza Esc; zmiana domyślnych = podbić `KEY_LAYOUT` w `settings.ts` i dopisać migrację.
 - Domyślny pad (autor): progi LT LB RB RT A, krzyżak strum, Y/Back Ultra, prawa gałka whammy, Start pauza; zmiana domyślnego układu = podbić `PAD_LAYOUT` w `settings.ts` (resetuje zapisany układ pada). Podpowiedzi w menu zależą od ostatnio użytego urządzenia (`setDevice` w `i18n.ts`); Backspace i Esc cofają.
 - Gitary USB działają, jeśli przeglądarka widzi je jako pad; przyciski przypisuje się w ustawieniach (nawigacja menu z pada jest na stałych przyciskach standardowego układu).
@@ -89,4 +90,5 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Wyniki są tylko lokalne (w przeglądarce); ranking między graczami dojdzie z serwerem (etap 10).
 - Ikony pochodzenia utworu (`src/ui/icons.ts`, 8×8) są tymczasowe: decyzja autora 2026-12-09, przerobimy je na ikony wyższej jakości i rozdzielczości (razem z docelową grafiką).
 - Ekrany nie mają jeszcze grafik z makiet (miniatury okładek na liście, postać, konfetti): etap 8–9.
+- Okładki utworów z folderu: `loadArt` w `scan.ts` (folder `album.*`, wycinek .sng, plik z ZIP-a); wcześniej .sng i ZIP z folderu nie miały okładek.
 - Utwory w powiązanym folderze czytamy przy każdym starcie (skan z pamięcią po dacie zmiany chartu); ZIP-y w folderze są rozpakowywane przy każdym skanie.

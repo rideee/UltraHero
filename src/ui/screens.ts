@@ -1,5 +1,5 @@
 import type { NavAction } from '../input/input';
-import { btn, t } from '../i18n';
+import { btn, t, type Key } from '../i18n';
 import type { ScoreRecord, ScoreTable } from '../game/highScores';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 
@@ -65,6 +65,10 @@ export interface MenuItem {
 /** Prosta lista pozycji (menu główne, pauza). */
 export class ListMenu extends Screen {
   selected = 0;
+  /** Podpowiedź na dole (klucz tekstu). */
+  hintKey: Key = 'menu.hint';
+  /** ← → w tym menu (np. głośność w menu pauzy). */
+  onAdjust: ((step: number) => void) | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -94,7 +98,7 @@ export class ListMenu extends Screen {
     this.el.innerHTML = this.frame(
       `<div class="menu-box"><div class="menu-title">${esc(this.title())}</div>` +
         this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
-        `</div><div class="screen-hint">${esc(t('menu.hint'))}</div>`,
+        `</div><div class="screen-hint">${esc(t(this.hintKey))}</div>`,
     );
   }
 
@@ -108,7 +112,8 @@ export class ListMenu extends Screen {
       this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.items.length) % this.items.length;
       this.onMove();
       this.render();
-    } else if (n === 'confirm') this.items[this.selected].run();
+    } else if ((n === 'left' || n === 'right') && this.onAdjust) this.onAdjust(n === 'left' ? -1 : 1);
+    else if (n === 'confirm') this.items[this.selected].run();
     else if (n === 'back' && this.onBack) this.onBack();
   }
 }

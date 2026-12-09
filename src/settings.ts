@@ -22,6 +22,8 @@ export interface Settings {
   /** Wyciszony cały dźwięk gry. */
   muted: boolean;
   /** Głośność muzyki 0…1. */
+  /** Głośność ogólna 0–1 (mnoży muzykę i efekty); pod ręką w menu pauzy. */
+  masterVolume: number;
   musicVolume: number;
   /** Głośność dźwięków menu 0…1. */
   sfxVolume: number;
@@ -52,6 +54,7 @@ function defaults(): Settings {
     noteSpeed: 1.5,
     gamepadMode: true,
     muted: false,
+    masterVolume: 1,
     musicVolume: 0.8,
     sfxVolume: 0.6,
     language: defaultLanguage(),

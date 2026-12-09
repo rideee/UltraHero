@@ -110,10 +110,10 @@ function applyViewport(): void {
 }
 
 function applyAudioAndStatus(): void {
-  audio.setVolume(settings.musicVolume, settings.muted);
-  menuAudio.setSfxVolume(settings.sfxVolume, settings.muted);
-  hud.setVolume(settings.musicVolume);
-  hud.setStatus([]);
+  audio.setVolume(settings.masterVolume * settings.musicVolume, settings.muted);
+  menuAudio.setSfxVolume(settings.masterVolume * settings.sfxVolume, settings.muted);
+  hud.setVolume(settings.masterVolume);
+  hud.setStatus(autoplay ? ['AUTOPLAY'] : []);
 }
 
 /** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
@@ -137,13 +137,14 @@ function sfx(kind: Sfx): void {
   menuAudio.play(kind);
 }
 
-function setMusicVolume(v: number): void {
-  settings.musicVolume = Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
-  if (settings.musicVolume > 0) settings.muted = false;
+/** Głośność ogólna (suwak i ← → w menu pauzy, wiersz w ustawieniach). */
+function setMasterVolume(v: number): void {
+  settings.masterVolume = Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
+  if (settings.masterVolume > 0) settings.muted = false;
   saveSettings(settings);
   applyAudioAndStatus();
 }
-hud.onVolume = setMusicVolume;
+hud.onVolume = setMasterVolume;
 
 /** Sekcje i solówki: nazwa sekcji na chwilę u góry, licznik trafień w solówce. */
 let sectionIdx = -1;
@@ -271,7 +272,10 @@ function restartSong(): void {
   baseScore = judge.baseScore();
   resultShown = false;
   resultAt = null;
-  autoplayUsed = autoplay;
+  // Autoplay nie przechodzi na kolejne podejście ani utwór.
+  autoplay = false;
+  autoplayUsed = false;
+  applyAudioAndStatus();
   if (mode === 'play') hud.setBanner('');
   highway.setChart(chart, judge.noteState, judge.tailState);
   player.restart();
@@ -425,6 +429,11 @@ const pauseMenu = new ListMenu(
   () => (sfx('back'), enterPlay()),
   () => sfx('move'),
 );
+pauseMenu.hintKey = 'pause.hint';
+pauseMenu.onAdjust = (step) => {
+  setMasterVolume(settings.masterVolume + step * 0.05);
+  sfx('move');
+};
 
 const songSelect = new SongSelect(ui.root, library, {
   play: (entry, p) => playSong(entry, p),
@@ -717,12 +726,13 @@ window.addEventListener(
 );
 window.addEventListener('pointerdown', () => wake(), true);
 
-// Skrót testowy (tylko w grze): P włącza autoplay.
+// Skrót testowy (tylko w grze i przy włączonej nakładce debugowej F3): P włącza autoplay.
 window.addEventListener('keydown', (e) => {
-  if (mode !== 'play' || e.repeat || e.code !== 'KeyP' || top()) return;
+  if (!debugOn || mode !== 'play' || e.repeat || e.code !== 'KeyP' || top()) return;
   if (settings.bindings.keyboard && GAME_ACTIONS.some((a) => settings.bindings.keyboard[a].includes('KeyP'))) return;
   autoplay = !autoplay;
   if (autoplay) autoplayUsed = true;
+  applyAudioAndStatus();
 });
 
 debug.extra = () => [

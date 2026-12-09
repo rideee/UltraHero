@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zipSync } from 'fflate';
 import { buildSng } from '../formats/sngTestUtil';
-import { loadPackage, FileIndex, memoryFiles, scanFiles, type ScanFile } from './scan';
+import { loadArt, loadPackage, FileIndex, memoryFiles, scanFiles, type ScanFile } from './scan';
 
 const enc = new TextEncoder();
 const chart = (lane: number) => `[Song]
@@ -107,5 +107,26 @@ describe('skan', () => {
     const { songs, errors } = await scanFiles(files);
     expect(songs.map((s) => s.key)).toEqual(['Good']);
     expect(errors).toHaveLength(2);
+  });
+
+  it('okładka bez audio: folder, .sng i ZIP', async () => {
+    const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+    const files = memoryFiles(
+      new Map<string, Uint8Array>([
+        ['A/notes.chart', enc.encode(chart(2))],
+        ['A/song.ogg', new Uint8Array(4)],
+        ['A/album.png', png],
+        ['b.sng', buildSng({ name: 'B' }, { 'song.opus': new Uint8Array(8), 'notes.chart': enc.encode(chart(2)), 'album.png': png })],
+        ['c.zip', zipSync({ 'C/notes.chart': enc.encode(chart(2)), 'C/song.ogg': new Uint8Array(4), 'C/album.png': png })],
+      ]),
+    );
+    const index = new FileIndex(files);
+    const { songs } = await scanFiles(files);
+    expect(songs.map((s) => s.kind).sort()).toEqual(['folder', 'sng', 'zip']);
+    for (const s of songs) {
+      const blob = await loadArt(s, index);
+      expect(blob?.type).toBe('image/png');
+      expect(new Uint8Array(await blob!.arrayBuffer())).toEqual(png);
+    }
   });
 });

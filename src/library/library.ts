@@ -5,7 +5,7 @@ import { availableParts } from '../formats/model';
 import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
 import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras } from './entry';
 import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
-import { FileIndex, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
+import { FileIndex, loadArt, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
 
 /**
  * Biblioteka gracza:
@@ -170,7 +170,7 @@ export class Library {
           'linked',
           s,
           () => loadPackage(s, index),
-          s.art ? async () => this.artFromIndex(s, index) : undefined,
+          s.art ? () => loadArt(s, index) : undefined,
         ),
       );
       this.lastErrors = errors;
@@ -182,13 +182,6 @@ export class Library {
       this.busy = null;
       this.rebuild();
     }
-  }
-
-  private async artFromIndex(s: SongSummary, index: FileIndex): Promise<Blob | null> {
-    if (s.kind !== 'folder' || !s.art) return null;
-    const f = index.folders.get(s.key)?.get(s.art);
-    if (!f) return null;
-    return new Blob([(await f.read()).slice()], { type: s.art.endsWith('png') ? 'image/png' : 'image/jpeg' });
   }
 
   // --- Utwory zapisane w przeglądarce ---------------------------------------------

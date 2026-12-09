@@ -56,6 +56,16 @@ export class SettingsScreen extends Screen {
         reset: () => (s.calibrationMs = d.calibrationMs),
       },
       {
+        label: 'set.master',
+        desc: 'set.desc.master',
+        value: () => bar(s.masterVolume),
+        adjust: (st) => {
+          s.masterVolume = clamp(s.masterVolume + st * 0.1);
+          if (s.masterVolume > 0) s.muted = false;
+        },
+        reset: () => (s.masterVolume = d.masterVolume),
+      },
+      {
         label: 'set.music',
         desc: 'set.desc.music',
         value: () => bar(s.musicVolume),
