@@ -83,7 +83,9 @@ darkScene.background = new THREE.Color(0x0b0a1a);
 
 // Bieżący utwór. Zaczynamy od metronomu; biblioteka (wbudowane, zapisane, folder) dochodzi w tle.
 const library = new Library();
-let currentEntry: LibraryEntry = library.entries[0];
+/** Metronom (utwór testowy i kalibracja); na liście jest na końcu, więc szukamy go po pochodzeniu. */
+const metronomeOf = (): LibraryEntry => library.entries.find((e) => e.origin === 'metronome') ?? library.entries[0];
+let currentEntry: LibraryEntry = metronomeOf();
 let part: Part = currentEntry.parts[0];
 let player = new SongPlayer(audio, []);
 let chart: Chart = chartFor(currentEntry, part);
@@ -690,7 +692,7 @@ function enterCalibration(): void {
   calibrationTaps = [];
   calibrationResult = null;
   drawCalibration();
-  void loadEntry(library.entries[0]).then(() => {
+  void loadEntry(metronomeOf()).then(() => {
     if (mode !== 'calibrate') return;
     highway.setChart({ notes: [], beats: [] }, null);
     player.restart();
@@ -735,7 +737,7 @@ function leaveCalibration(save: boolean): void {
     saveSettings(settings);
     sfx('confirm');
   } else sfx('back');
-  const prev = beforeCalibration ?? { entry: library.entries[0], part, mode: 'menu' as Mode, stack: [mainMenu, settingsScreen] };
+  const prev = beforeCalibration ?? { entry: metronomeOf(), part, mode: 'menu' as Mode, stack: [mainMenu, settingsScreen] };
   beforeCalibration = null;
   hud.setBanner('');
   // Gra po kalibracji wraca do ekranu, z którego ją uruchomiono (utwór od początku, zatrzymany).
@@ -944,7 +946,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Metronom od razu, biblioteka w tle.
-void loadEntry(library.entries[0]);
+void loadEntry(metronomeOf());
 void fetchBuiltInFiles()
   .catch(() => new Map<string, Uint8Array>())
   .then((files) => library.init(files))

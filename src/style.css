@@ -1708,13 +1708,26 @@ body.game-paused .hud-hint {
 .ss-d-artist {
   font-size: 11px;
 }
+/* `.screen button` ustawia `font: inherit`, więc czcionkę przycisków trzeba podać z tą samą wagą selektora. */
+.screen .ss-tab,
+.screen .ss-diff,
+.screen .ss-play {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+}
 .screen .ss-tab,
 .screen .ss-diff {
-  font-size: 10px;
+  font-size: 9px;
+  white-space: nowrap;
 }
 .screen .ss-play {
-  font-size: 14px;
+  font-size: 12px;
   letter-spacing: 1px;
+  padding: 1px 0;
+}
+/* Poziomy trudności zawsze w jednej linii (także z ikonką robota). */
+.ss-diffs {
+  flex-wrap: nowrap;
 }
 .ss-search {
   font-size: 11px;

@@ -151,7 +151,9 @@ export class SongSelect extends Screen {
     this.confirmDelete = null;
     this.focus = 'list';
     this.show();
-    const i = this.filtered.findIndex((e) => e.id === currentId);
+    // Metronomu nie zaznaczamy przy wejściu (autor: od razu tykał w podglądzie); wtedy pierwszy prawdziwy utwór.
+    let i = this.filtered.findIndex((e) => e.id === currentId && e.origin !== 'metronome');
+    if (i < 0) i = this.filtered.findIndex((e) => e.origin !== 'metronome');
     if (i >= 0) this.select(i, true);
     this.search.focus({ preventScroll: true });
     this.schedulePreview();
@@ -520,9 +522,10 @@ export class SongSelect extends Screen {
         folder = `<button data-act="link">${esc(t('lib.link'))}</button> ${esc(t('lib.linkHint'))}`;
         break;
       case 'granted':
-        // Serwer domowy: sama informacja (bez nazwy folderu), skanowanie w dolnym rzędzie przycisków.
+        // Serwer domowy: skąd jest zaznaczony utwór (autor: serwer albo pamięć przeglądarki), skanowanie
+        // w dolnym rzędzie przycisków.
         folder = home
-          ? `<span class="ss-pix">${esc(t('lib.serverFolder'))}</span>`
+          ? `<span class="ss-pix">${esc(t(`lib.from.${this.current?.origin ?? 'linked'}` as TKey))}</span>`
           : `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
         break;
       default:

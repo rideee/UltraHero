@@ -161,7 +161,10 @@ const pl = {
 
   'lib.unsupported': 'Stały folder z muzyką działa w Chrome i Edge. Tutaj dodaj pliki albo folder: zapiszą się w przeglądarce.',
   'lib.link': 'Połącz folder z muzyką…',
-  'lib.serverFolder': 'Utwory z serwera',
+  'lib.from.linked': 'Utwór z serwera',
+  'lib.from.stored': 'Utwór z pamięci przeglądarki',
+  'lib.from.builtin': 'Utwór wbudowany w grę',
+  'lib.from.metronome': 'Utwór testowy (metronom)',
   'lib.rescanServer': 'Skanuj bibliotekę serwera',
   'lib.serverNoFolder': 'Serwer nie ma folderu z utworami (SONGS_DIR w docker-compose). Możesz dodać pliki do przeglądarki.',
   'lib.linkHint': '(np. Songs z Clone Hero; gra go zapamięta)',
@@ -277,18 +280,19 @@ const pl = {
   'cr.title': 'INFORMACJE O PROJEKCIE',
   'cr.body':
     '<h3>Czym jest Ultra Hero</h3>' +
-    '<p>Otwarta (open source) gra rytmiczna z gitarą w przeglądarce: nuty spadają po torze, a Ty grasz je w rytm muzyki. Bez instalacji, na komputerze z klawiaturą, padem albo gitarą USB widzianą jako pad.</p>' +
+    '<p>Otwarta (open source) gra rytmiczna z gitarą: nuty jadą po torze, a Ty grasz je w rytm muzyki. Działa w przeglądarce bez instalacji, jako aplikacja na komputer (przenośny .exe) albo na własnym serwerze domowym (Docker). Grasz na klawiaturze, padzie albo gitarze USB widzianej jako pad. Wszystkie mechaniki i klawisze opisuje ekran JAK GRAĆ w menu.</p>' +
     '<h3>Założenia</h3>' +
     '<ul>' +
-    '<li><b>Twoja muzyka:</b> gra czyta utwory w formacie Clone Hero (folder z notes.chart / notes.mid i song.ini, ZIP, .sng). Możesz powiązać folder z muzyką albo dodać utwory do przeglądarki.</li>' +
+    '<li><b>Twoja muzyka:</b> gra czyta utwory w formacie Clone Hero (folder z notes.chart / notes.mid i song.ini, ZIP, .sng). Możesz powiązać folder z muzyką, dodać utwory do przeglądarki, a na serwerze domowym gra bierze je ze wspólnego folderu serwera. Gdy utwór ma tylko trudny poziom, łatwiejsze gra wylicza sama (oznaczone robotem).</li>' +
     '<li><b>Dwa tryby gry:</b> same przyciski (gamepad mode, nutę gra wciśnięcie progu) albo ze strumem jak na gitarze (progi + uderzenie).</li>' +
     '<li><b>Pełne mechaniki:</b> akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty po naładowaniu frazami), solówki z bonusem.</li>' +
     '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia, oceny Perfect / Good / OK.</li>' +
     '<li><b>Styl graficzny mieszany:</b> scena i logo w pixel arcie, tor i interfejs gładkie i czytelne. Szerokie monitory (21:9, 32:9) pokazują więcej sceny.</li>' +
-    '<li><b>Wyniki lokalne</b> w przeglądarce; w planach serwer (np. na ZimaOS w Dockerze) ze wspólną biblioteką i rankingiem, gra wieloosobowa, także dwie osoby na jednej klawiaturze.</li>' +
+    '<li><b>Profile i wspólne wyniki:</b> na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Administrator zakłada i usuwa profile. Bez serwera wyniki zostają w przeglądarce.</li>' +
+    '<li><b>W planach:</b> gra wieloosobowa (2–4 tory, także dwie osoby na jednej klawiaturze), wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
-    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js.</p>' +
+    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony i grafiki interfejsu: autor gry (CC BY-SA 4.0). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
     '<p>Kod i pełna lista zasobów (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'DŹWIĘK WYŁ. (M)',
@@ -471,7 +475,10 @@ const en: Partial<Record<Key, string>> = {
 
   'lib.unsupported': 'A linked music folder works in Chrome and Edge. Here, add files or a folder: they are saved in the browser.',
   'lib.link': 'Link music folder…',
-  'lib.serverFolder': 'Songs from the server',
+  'lib.from.linked': 'Song from the server',
+  'lib.from.stored': 'Song from browser storage',
+  'lib.from.builtin': 'Song built into the game',
+  'lib.from.metronome': 'Test song (metronome)',
   'lib.rescanServer': 'Rescan the server library',
   'lib.serverNoFolder': 'The server has no songs folder (SONGS_DIR in docker-compose). You can add files to the browser.',
   'lib.linkHint': '(e.g. Clone Hero Songs; the game remembers it)',
@@ -582,18 +589,19 @@ const en: Partial<Record<Key, string>> = {
   'cr.title': 'ABOUT THE PROJECT',
   'cr.body':
     '<h3>What Ultra Hero is</h3>' +
-    '<p>An open source rhythm guitar game in the browser: notes fall down the highway and you play them to the music. No install; play on a computer with a keyboard, a gamepad or a USB guitar seen as a gamepad.</p>' +
+    '<p>An open source rhythm guitar game: notes travel down the highway and you play them to the music. It runs in the browser with no install, as a desktop app (portable .exe) or on your own home server (Docker). Play on a keyboard, a gamepad or a USB guitar seen as a gamepad. The HOW TO PLAY screen in the menu explains every mechanic and key.</p>' +
     '<h3>Principles</h3>' +
     '<ul>' +
-    '<li><b>Your music:</b> the game reads Clone Hero songs (folder with notes.chart / notes.mid and song.ini, ZIP, .sng). Link your music folder or add songs to the browser.</li>' +
+    '<li><b>Your music:</b> the game reads Clone Hero songs (folder with notes.chart / notes.mid and song.ini, ZIP, .sng). Link your music folder, add songs to the browser, or on a home server play them from the server’s shared folder. When a song only has a hard chart, the game works out the easier levels itself (marked with a robot).</li>' +
     '<li><b>Two play modes:</b> buttons only (gamepad mode, a fret press plays the note) or guitar-style strum (frets + strum).</li>' +
     '<li><b>Full mechanics:</b> chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points once charged by phrases), solos with a bonus.</li>' +
     '<li><b>Honest timing:</b> time comes from the audio clock, latency calibration, Perfect / Good / OK grades.</li>' +
     '<li><b>Mixed art style:</b> stage and logo in pixel art, highway and interface smooth and readable. Wide screens (21:9, 32:9) show more of the stage.</li>' +
-    '<li><b>Local scores</b> in the browser; planned: a server (e.g. on ZimaOS in Docker) with a shared library and leaderboard, multiplayer, including two players on one keyboard.</li>' +
+    '<li><b>Profiles and shared scores:</b> on a server every player has a password-protected profile, several players can be logged in on one device, and everyone’s scores show in the leaderboard. An administrator creates and deletes profiles. Without a server, scores stay in the browser.</li>' +
+    '<li><b>Planned:</b> multiplayer (2–4 highways, including two players on one keyboard), easy USB guitar mapping, final stage and band art.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +
-    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js.</p>' +
+    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons and interface art: the game’s author (CC BY-SA 4.0). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +
     '<p>Code and full asset list (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'SOUND OFF (M)',

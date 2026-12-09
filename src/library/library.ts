@@ -71,7 +71,8 @@ async function sha1(parts: Uint8Array[]): Promise<string> {
 }
 
 const sortKey = (e: LibraryEntry) => `${e.artist}\u0000${e.title}`.toLocaleLowerCase();
-const ORIGIN_ORDER: Record<LibraryEntry['origin'], number> = { metronome: 0, builtin: 1, stored: 2, linked: 2 };
+// Metronom (utwór testowy) zawsze na końcu listy (autor: na początku od razu tykał w podglądzie).
+const ORIGIN_ORDER: Record<LibraryEntry['origin'], number> = { builtin: 1, stored: 2, linked: 2, metronome: 9 };
 
 export class Library {
   entries: LibraryEntry[] = [metronomeEntry()];

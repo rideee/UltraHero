@@ -59,7 +59,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - `src/ui/icons.ts`: ikony pochodzenia utworu z grafik autora (`assets/ui/origin-*.webp`: płyta z gitarą = wbudowany, nuta na tarczy = metronom, plik z plusem = dodany ręcznie, teczka = folder / serwer) i pikselowy robot 8×8 (SVG).
 - Grafiki z napisami mają wersję PL i EN: `pause.webp` / `pause-en.webp` (menu pauzy), `songselect.webp` / `songselect-en.webp` (wybór utworu). Każda nowa grafika z tekstem potrzebuje obu.
 - Zalogowani gracze: same nicki na samym dole menu głównego (`ListMenu.players`), każdy swoim kolorem (`playerColor` w `main.ts`: najpierw kolory nut, potem losowe odcienie daleko od użytych).
-- Wybór utworu (poprawki autora): tytuł w panelu New Rocker; wykonawca, partie, poziomy, GRAJ, szukanie i informacje w stopce VT323 (`.ss-pix`); Backspace w aktywnym polu szukania nie cofa ekranu; na serwerze „Utwory z serwera” bez nazwy folderu i przycisk „Skanuj bibliotekę serwera” w dolnym rzędzie.
+- Wybór utworu (poprawki autora): tytuł w panelu New Rocker; wykonawca, partie, poziomy, GRAJ, szukanie i informacje w stopce VT323 (`.ss-pix`); Backspace w aktywnym polu szukania nie cofa ekranu; na serwerze w stopce pochodzenie zaznaczonego utworu (`lib.from.*`: z serwera, z pamięci przeglądarki, wbudowany, testowy) i przycisk „Skanuj bibliotekę serwera” w dolnym rzędzie. Metronom jest zawsze na końcu listy (`ORIGIN_ORDER` w `library.ts`) i nie jest zaznaczany przy wejściu; kalibracja szuka go po pochodzeniu (`metronomeOf` w `main.ts`), nie po indeksie. Przyciski w panelu (partia, poziomy, GRAJ) VT323, poziomy zawsze w jednej linii.
 - HOPO w grze: materiał nuty miesza kolor z bielą (`whitenableMaterial`, `userData.white`), bo mnożenie koloru prawie nie było widać.
 - `src/audio/menuAudio.ts`: dźwięki menu (syntetyczne, własna głośność) i podgląd utworu.
 - `src/game/highScores.ts`: najlepsze wyniki w localStorage (utwór + instrument + poziom, 5 najlepszych).
@@ -89,7 +89,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Zmiana w wejściu lub ocenach → w przeglądarce symulowane uderzenia (`KeyboardEvent` w czasie nut przez `window.ultraHero`) albo autoplay (P).
 - Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
-- Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd), testy w Firefoksie i Edge oraz **przegląd ekranu „Informacje o projekcie”** (`cr.body` w `src/i18n.ts`, PL i EN): zaktualizować założenia, jeśli coś się zmieniło (prośba autora 2026-12-09).
+- Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd), testy w Firefoksie i Edge oraz **przegląd ekranu „Informacje o projekcie”** (`cr.body` w `src/i18n.ts`, PL i EN): zaktualizować założenia, jeśli coś się zmieniło (prośba autora 2026-12-09). Ostatni przegląd: 2026-12-09 (wersje na komputer i serwer, profile i wspólne wyniki, JAK GRAĆ, plany na 0.2).
 
 ## Znane braki
 
