@@ -113,7 +113,7 @@ Każdy etap kończy się czymś, co autor uruchamia i sprawdza (`npm run dev` w 
 
 Potem wydanie 0.1, zawsze po Twojej zgodzie.
 
-**Stan 2026-12-09:** etapy 1–10 gotowe, wersja 0.1.0 przygotowana: testy (104), Edge, nowy przenośny .exe, instrukcja po angielsku (`README.md`) i polsku (`README.pl.md`) ze zrzutami ekranu (`docs/screenshots/`, zrobione na czystym serwerze z przykładowymi graczami). Zostało: wydanie na GitHubie po zgodzie autora.
+**Stan 2026-12-09:** etapy 1–10 gotowe, wersja 0.1.0 przygotowana: testy (104), Edge, nowy przenośny .exe, instrukcja po angielsku (`README.md`) i polsku (`README.pl.md`) ze zrzutami ekranu (`docs/screenshots/`, zrobione na czystym serwerze z przykładowymi graczami). **Wydane 2026-12-09 jako v0.1.0** (GitHub Releases, przenośny .exe; autor sprawdził też Firefoksa). Następny: 0.2.
 
 ## Otwarte pytania
 
