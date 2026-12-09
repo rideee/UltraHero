@@ -36,7 +36,7 @@ Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich 
 | Plik | Opis |
 |---|---|
 | `assets/ui/logo.webp` | Logo ULTRA HERO (pixel art, przezroczyste tło), dostarczone przez autora 2026-12-09; przycięte do treści i zapisane jako WebP (jakość 92, pełna alfa). |
-| `electron/icon.png`, `public/icon.png`, `public/favicon.png` | Ikona aplikacji „UH” (okrągła, pixel art), grafika autora 2026-12-09; przycięta i przeskalowana do 512 / 256 / 64 px, przezroczyste tło. Ikona `.exe`, karty przeglądarki i aplikacji na pulpicie ZimaOS. |
+| `electron/icon.png`, `public/icon.png`, `public/favicon.png` | Ikona aplikacji „UH” (okrągła, pixel art), grafika autora 2026-12-09; przycięta i przeskalowana do 512 / 256 / 64 px, przezroczyste tło. Ikona `.exe`, karty przeglądarki i skrótu aplikacji. |
 | `assets/ui/cursor-64.png`, `cursor-128.png` | Kursor: gitara autora (2026-12-09), przycięta, wyśrodkowana w kwadracie i zmniejszona (Lanczos) do 64 i 128 px (HiDPI). |
 | `assets/ui/frets.webp` | Krążki progów (spoczynek, wciśnięty, trafienie × 5 kolorów), arkusz autora z 2026-12-09; wycięte z arkusza, wyśrodkowane w komórkach 256×128 (atlas 768×640), WebP 95. |
 | `assets/ui/notes.webp` | Nuty (zwykła, gwiazdkowa z frazy Ultra × 5 kolorów), arkusz autora z 2026-12-09; komórki 192×112. |

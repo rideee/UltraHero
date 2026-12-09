@@ -44,8 +44,6 @@ Bez HTTPS gra jest też pod `http://ULTRAHERO_HOST:8080`.
 
 Sam serwer bez Dockera: `npm run build`, potem `SONGS_DIR=/ścieżka/do/utworów npm run server`.
 
-Wdrożenie na serwer domowy (przez SSH, host SSH): `bash tools/deploy-zima.sh`. Utwory z `/srv/muzyka`.
-
 ### Profile i administrator
 
 Na serwerze gra wymaga profilu: po „naciśnij dowolny klawisz” wybierasz gracza i wpisujesz hasło albo zakładasz

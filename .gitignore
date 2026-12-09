@@ -7,3 +7,5 @@ docker/caddy/
 docker/songs/
 docker/.env
 data/
+local/
+CLAUDE.local.md
