@@ -279,7 +279,7 @@ export class LobbyScreen extends Screen {
     const playIdx = rows.findIndex((r) => r.kind === 'play');
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('mp.title'))}</div>` +
-      `<div class="lb-song">${esc(this.entry.title)} · ${esc(this.entry.artist)}</div>` +
+      `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>` +
       `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}</div>` +
       `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       `<div class="lb-cards">${cards.join('')}</div>` +

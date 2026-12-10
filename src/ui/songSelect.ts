@@ -489,7 +489,7 @@ export class SongSelect extends Screen {
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
       `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div>${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}</div>` +
-      `<button class="ss-play${on(2)}" data-act="play">▶ ${esc(t('ss.play'))}</button>` +
+      `<button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       `</div></div>` +
       `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +
       this.recordHtml(scoreKey(e.id, part.instrument, part.difficulty)) +

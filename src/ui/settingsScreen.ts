@@ -246,6 +246,8 @@ export class SettingsScreen extends Screen {
 
   render(): void {
     const sel = this.rows[this.selected];
+    // Lista przewija się, gdy opcji jest więcej niż miejsca (autor 2026-12-10); pozycja przewinięcia zostaje.
+    const scroll = this.el.querySelector('.set-list')?.scrollTop ?? 0;
     this.el.innerHTML =
       `<div class="screen-title">⚙ ${esc(t('set.title'))}</div>` +
       '<div class="set-body"><div class="screen-panel set-list">' +
@@ -254,6 +256,9 @@ export class SettingsScreen extends Screen {
         .join('') +
       `</div><div class="screen-panel set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div>${esc(t(sel.desc))}</div></div>` +
       `<div class="screen-hint"><button data-act="back">${esc(t('set.hint'))}</button></div>`;
+    const list = this.el.querySelector<HTMLElement>('.set-list')!;
+    list.scrollTop = scroll;
+    list.querySelector('.set-row.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
   nav(n: Nav): void {

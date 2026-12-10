@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.10 (2026-12-10)
+
+- Settings: the option list scrolls when it does not fit (16:9), with the same dark scrollbar as other lists; the selected option always stays visible.
+- High scores open on ALL PLAYERS by default (before, the tab fell back to MINE because the server scores arrived a moment later).
+- Song select: the focused search field is a slightly lighter purple instead of yellow; PLAY has no triangle icon; the buttons at the bottom (scan the server library, add files, add folder) use the pixel font.
+- Multiplayer lobby: the song title uses the main menu font (New Rocker), the artist stays in the pixel font.
+
 ## 0.2.9 (2026-12-10)
 
 - Administrator panel: a menu with PROFILES (n), NEW PROFILE, EVENT LOG and LOG OUT. The profile list looks like the event log (nick, created, last seen, parts with a score). Enter on a profile opens its options: CHANGE PASSWORD, DELETE PROFILE, BACK (Del on the list deletes too).
@@ -92,6 +99,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.10 (2026-12-10)
+
+- Ustawienia: lista opcji przewija się, gdy się nie mieści (16:9), z ciemnym paskiem jak inne listy; zaznaczona opcja jest zawsze widoczna.
+- Najlepsze wyniki otwierają się domyślnie na WSZYSCY GRACZE (wcześniej zakładka wracała na MOJE, bo wyniki z serwera przychodziły chwilę później).
+- Wybór utworu: pole szukania z fokusem jest trochę jaśniej fioletowe zamiast żółtego; GRAJ bez ikony trójkąta; przyciski na dole (skanuj bibliotekę serwera, dodaj pliki, dodaj folder) pikselową czcionką.
+- Lobby gry wieloosobowej: tytuł utworu czcionką menu głównego (New Rocker), wykonawca dalej pikselowo.
 
 ## 0.2.9 (2026-12-10)
 

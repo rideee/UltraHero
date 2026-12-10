@@ -706,13 +706,20 @@ const settingsScreen = new SettingsScreen(ui.root, settings, {
 });
 const controlsScreen = new ControlsScreen(ui.root, settings, input, { changed: applySettings, back: () => popScreen(), sfx });
 const highScores = new HighScoresScreen(ui.root, () => (sfx('back'), popScreen()));
-highScores.onTab = () => sfx('move');
+// Domyślnie WSZYSCY GRACZE (autor 2026-12-10); wyniki serwera przychodzą po otwarciu ekranu, więc zakładka
+// przełącza się na nie po ich nadejściu, chyba że gracz sam już zmienił zakładkę.
+let hsTabChosen = false;
+highScores.onTab = () => {
+  hsTabChosen = true;
+  sfx('move');
+};
 
 function openHighScores(): void {
   highScores.table = scores;
   highScores.boards = null;
   highScores.teams = profiles.available ? null : Object.values(teams);
-  if (highScores.tab !== 'coop') highScores.tab = 'all';
+  highScores.tab = 'all';
+  hsTabChosen = false;
   highScores.me = profiles.profile?.nick ?? null;
   pushScreen(highScores);
   if (!profiles.available) return;
@@ -720,6 +727,7 @@ function openHighScores(): void {
     .allBoards()
     .then((b) => {
       highScores.boards = b;
+      if (!hsTabChosen) highScores.tab = 'all';
       if (top() === highScores) highScores.render();
     })
     .catch(() => undefined);

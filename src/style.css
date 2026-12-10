@@ -715,7 +715,8 @@ body.game-paused .hud-hint {
   outline: none;
 }
 .ss-search:focus {
-  border-color: #ffe36a;
+  /* Fiolet trochę jaśniejszy niż bez fokusu (autor 2026-12-10: żółty raził). */
+  border-color: #7a66d6;
 }
 .ss-count {
   font-size: 7px;
@@ -994,6 +995,9 @@ body.game-paused .hud-hint {
 .set-list {
   flex: 1.7;
   padding: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
 }
 .set-row {
   font-size: 9px;
@@ -1741,6 +1745,15 @@ body.game-paused .hud-hint {
 .ss-search::placeholder {
   color: #8f88b8;
 }
+.ss-search:focus {
+  background: rgba(52, 40, 116, 0.65);
+}
+/* Przyciski w stopce wyboru utworu (skanuj, dodaj, folder) pikselową czcionką jak reszta stopki. */
+.screen .ss-footer button {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 10px;
+}
 .ss-pix {
   font-size: 10px;
 }
@@ -2069,13 +2082,23 @@ body.mp .hud-countdown {
 /* Lobby gry wieloosobowej */
 .lobby .lb-song {
   position: absolute;
-  top: 50px;
+  top: 48px;
   left: 0;
   right: 0;
   text-align: center;
   font-family: 'VT323', monospace;
   font-size: 12px;
+  line-height: 13px;
   color: #c9c3e6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Tytuł utworu czcionką menu głównego (New Rocker), wykonawca dalej pikselowy (autor 2026-12-10). */
+.lobby .lb-stitle {
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 12px;
+  color: #ffe36a;
 }
 .lobby .lb-mode {
   position: absolute;
