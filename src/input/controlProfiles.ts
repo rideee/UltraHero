@@ -6,8 +6,11 @@
 import { GAME_ACTIONS, defaultBindings, keyLabel, normalizeBindings, padLabel, type Bindings, type GameAction } from './input';
 import { t, type Key } from '../i18n';
 
-/** Wzór, z którego profil powstał: od niego zależą domyślne przypisania i nazwa (gdy gracz jej nie zmienił). */
-export type ControlTemplate = 'kb1' | 'kb2' | 'numpad' | 'pad' | 'custom';
+/**
+ * Wzór, z którego profil powstał: od niego zależą domyślne przypisania i nazwa (gdy gracz jej nie zmienił).
+ * Autor 2026-12-10: dwa profile klawiatury (Klawiatura 1 = główna, Klawiatura 2 = klawiatura numeryczna) i dwa pada.
+ */
+export type ControlTemplate = 'kb1' | 'kb2' | 'pad1' | 'pad2' | 'custom';
 
 export interface ControlProfile {
   id: string;
@@ -35,18 +38,6 @@ export function templateBindings(template: ControlTemplate): Bindings {
   const pad = defaultBindings().gamepad;
   switch (template) {
     case 'kb2':
-      // Drugi gracz po prawej stronie klawiatury (działa też na laptopie bez klawiatury numerycznej).
-      return {
-        keyboard: keys(['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'], {
-          strumUp: ['ArrowUp'],
-          strumDown: ['ArrowDown'],
-          ultra: ['Slash'],
-          whammy: ['ShiftRight'],
-          pause: ['Escape'],
-        }),
-        gamepad: pad,
-      };
-    case 'numpad':
       // Klawiatura numeryczna: progi 7 8 9 − +, strum kciukiem na 0.
       return {
         keyboard: keys(['Numpad7', 'Numpad8', 'Numpad9', 'NumpadSubtract', 'NumpadAdd'], {
@@ -58,7 +49,8 @@ export function templateBindings(template: ControlTemplate): Bindings {
         }),
         gamepad: pad,
       };
-    case 'pad':
+    case 'pad1':
+    case 'pad2':
       return { keyboard: keys([], { pause: ['Escape'] }), gamepad: pad };
     default:
       return defaultBindings();
@@ -69,18 +61,38 @@ export function newControlProfile(template: ControlTemplate, id = `cp-${Date.now
   return { id, template, name: null, gamepadMode: true, bindings: templateBindings(template) };
 }
 
-/** Cztery profile na start: klawiatura, prawa strona klawiatury, numpad, pad. */
+/** Cztery profile na start: Klawiatura 1, Klawiatura 2 (numeryczna), Pad 1, Pad 2. */
 export function defaultControlProfiles(): ControlProfile[] {
-  return (['kb1', 'kb2', 'numpad', 'pad'] as const).map((tpl) => newControlProfile(tpl, tpl));
+  return (['kb1', 'kb2', 'pad1', 'pad2'] as const).map((tpl) => newControlProfile(tpl, tpl));
 }
 
-const TEMPLATES: ControlTemplate[] = ['kb1', 'kb2', 'numpad', 'pad', 'custom'];
+const TEMPLATES: ControlTemplate[] = ['kb1', 'kb2', 'pad1', 'pad2', 'custom'];
+
+/**
+ * Pierwsza wersja profili (kb1, kb2 = prawa strona klawiatury, numpad, pad) → obecna: nieprzemianowana „prawa
+ * strona” znika, numpad staje się Klawiaturą 2, pad Padem 1 (własne przypisania zostają).
+ */
+function migrateFirstLayout(list: Partial<ControlProfile>[]): Partial<ControlProfile>[] {
+  if (!list.some((p) => (p?.template as string) === 'numpad' || (p?.template as string) === 'pad')) return list;
+  const out: Partial<ControlProfile>[] = [];
+  for (const p of list) {
+    if (!p) continue;
+    const tpl = p.template as string;
+    if (tpl === 'kb2') {
+      if (p.name) out.push({ ...p, id: `cp-${p.id}`, template: 'custom' });
+    } else if (tpl === 'numpad') out.push({ ...p, id: p.id === 'numpad' ? 'kb2' : p.id, template: 'kb2' });
+    else if (tpl === 'pad') out.push({ ...p, id: p.id === 'pad' ? 'pad1' : p.id, template: 'pad1' });
+    else out.push(p);
+  }
+  const order = ['kb1', 'kb2', 'pad1'];
+  return out.sort((a, b) => (order.indexOf(a.id!) + 1 || 99) - (order.indexOf(b.id!) + 1 || 99));
+}
 
 /** Sprawdza zapisane profile i uzupełnia brakujące (co najmniej `MIN_CONTROL_PROFILES`). */
 export function normalizeControlProfiles(saved: unknown): ControlProfile[] {
   const list: ControlProfile[] = [];
   if (Array.isArray(saved)) {
-    for (const p of saved as Partial<ControlProfile>[]) {
+    for (const p of migrateFirstLayout(saved as Partial<ControlProfile>[])) {
       if (!p || typeof p.id !== 'string' || list.some((q) => q.id === p.id)) continue;
       const template = TEMPLATES.includes(p.template as ControlTemplate) ? (p.template as ControlTemplate) : 'custom';
       list.push({

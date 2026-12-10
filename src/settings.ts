@@ -104,6 +104,10 @@ export function loadSettings(): Settings {
       if ((saved.padLayout ?? 1) < PAD_LAYOUT) {
         for (const p of s.controlProfiles) p.bindings.gamepad = normalizeBindings(undefined).gamepad;
       }
+      // Identyfikatory z pierwszej wersji profili (numpad → Klawiatura 2, pad → Pad 1).
+      const renamed: Record<string, string> = { numpad: 'kb2', pad: 'pad1' };
+      s.controlProfile = renamed[s.controlProfile] ?? s.controlProfile;
+      for (const [k, v] of Object.entries(s.playerControls)) s.playerControls[k] = renamed[v] ?? v;
       if (!s.controlProfiles.some((p) => p.id === s.controlProfile)) s.controlProfile = s.controlProfiles[0].id;
       s.keyLayout = KEY_LAYOUT;
       s.padLayout = PAD_LAYOUT;

@@ -5,12 +5,27 @@ import { loadSettings } from '../settings';
 describe('profile sterowania', () => {
   it('domyślnie są 4 profile, pierwszy: strum Spacja, whammy Q', () => {
     const list = defaultControlProfiles();
-    expect(list.map((p) => p.id)).toEqual(['kb1', 'kb2', 'numpad', 'pad']);
+    expect(list.map((p) => p.id)).toEqual(['kb1', 'kb2', 'pad1', 'pad2']);
+    expect(list[1].bindings.keyboard.fret0).toEqual(['Numpad7']);
     expect(list[0].bindings.keyboard.strumDown).toEqual(['Space']);
     expect(list[0].bindings.keyboard.whammy).toEqual(['KeyQ']);
     // Profile klawiatury nie dzielą klawiszy progów.
     const frets = (i: number) => list[i].bindings.keyboard.fret0.concat(list[i].bindings.keyboard.fret4);
-    expect(frets(0).some((k) => frets(1).includes(k) || frets(2).includes(k))).toBe(false);
+    expect(frets(0).some((k) => frets(1).includes(k))).toBe(false);
+  });
+
+  it('pierwsza wersja profili: numpad = Klawiatura 2, prawa strona znika, pad = Pad 1', () => {
+    const old = defaultControlProfiles().map((p) => ({ ...p }));
+    const first = [
+      { ...old[0] },
+      { ...old[0], id: 'kb2', template: 'kb2' },
+      { ...old[1], id: 'numpad', template: 'numpad', gamepadMode: false },
+      { ...old[2], id: 'pad', template: 'pad' },
+    ];
+    const list = normalizeControlProfiles(first);
+    expect(list.map((p) => p.id)).toEqual(['kb1', 'kb2', 'pad1', 'pad2']);
+    expect(list[1].gamepadMode).toBe(false);
+    expect(list[1].bindings.keyboard.fret0).toEqual(['Numpad7']);
   });
 
   it('uzupełnia brakujące profile do minimum', () => {

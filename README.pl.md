@@ -193,10 +193,9 @@ Sterowanie jest zapisane w **profilach sterowania**: każdy profil ma swoje klaw
 
 | Profil | Progi | Strum | Ultra | Whammy |
 |---|---|---|---|---|
-| Klawiatura | `A` `S` `D` `F` `G` | `Spacja` | `X` | `Q` |
-| Klawiatura: prawa strona | `H` `J` `K` `L` `;` | `↑` `↓` | `/` | `Prawy Shift` |
-| Klawiatura numeryczna | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
-| Pad | `LT` `LB` `RB` `RT` `A` | Krzyżak góra / dół | `Y` / `Back` | Prawa gałka |
+| Klawiatura 1 | `A` `S` `D` `F` `G` | `Spacja` | `X` | `Q` |
+| Klawiatura 2 (numeryczna) | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
+| Pad 1, Pad 2 | `LT` `LB` `RB` `RT` `A` | Krzyżak góra / dół | `Y` / `Back` | Prawa gałka |
 
 Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
 

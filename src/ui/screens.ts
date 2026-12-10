@@ -152,7 +152,7 @@ export class MainMenu extends ListMenu {
   protected frame(box: string): string {
     const logo = `<img class="logo" src="${logoUrl}" alt="Ultra Hero" draggable="false">`;
     const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
-    return `${logo}${body}<div class="menu-footer">${esc(t('menu.footer'))}</div>`;
+    return `${logo}${body}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))}</div>`;
   }
 }
 

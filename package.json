@@ -12,6 +12,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "server": "node server/main.mjs",
+    "dev:server": "node server/dev.mjs",
     "desktop": "vite build && electron .",
     "dist:win": "tsc --noEmit && vite build && electron-builder --win portable"
   },
