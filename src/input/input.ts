@@ -59,6 +59,38 @@ export interface Bindings {
 }
 
 /**
+ * Gałki pada jako wirtualne przyciski (numery od 100): wychylenie w jedną stronę to „wciśnięcie”, a stopień
+ * wychylenia to wartość 0–1 (whammy). Przypisuje się je jak zwykłe przyciski.
+ */
+export const STICK = {
+  lsUp: 100,
+  lsDown: 101,
+  lsLeft: 102,
+  lsRight: 103,
+  rsUp: 104,
+  rsDown: 105,
+  rsLeft: 106,
+  rsRight: 107,
+} as const;
+const STICK_FIRST = 100;
+const STICK_COUNT = 8;
+const STICK_NAMES = ['LS↑', 'LS↓', 'LS←', 'LS→', 'RS↑', 'RS↓', 'RS←', 'RS→'];
+
+/** Wychylenie gałki w kierunku wirtualnego przycisku `v` (0–1, z martwą strefą). */
+function stickValue(gp: Gamepad, v: number): number {
+  const i = v - STICK_FIRST;
+  const ax = gp.axes[(i < 4 ? 0 : 2)] ?? 0;
+  const ay = gp.axes[(i < 4 ? 1 : 3)] ?? 0;
+  const raw = [-ay, ay, -ax, ax][i % 4];
+  return Math.max(0, Math.min(1, (raw - 0.25) / 0.65));
+}
+
+/** Wartość przycisku (spust analogowy) albo wirtualnego przycisku gałki. */
+function buttonValue(gp: Gamepad, b: number): number {
+  return b >= STICK_FIRST ? stickValue(gp, b) : (gp.buttons[b]?.value ?? 0);
+}
+
+/**
  * Domyślne (autor 2026-12-10): lewa ręka na progach A S D F G, strum Spacją (kciuk), whammy Q, Ultra X
  * (blisko progów, żeby zdążyć zareagować); pad w układzie Xbox/PlayStation. Strzałki zostają wolne dla
  * drugiego profilu klawiatury (prawa strona), żeby dwie osoby mogły grać na jednej klawiaturze.
@@ -84,10 +116,11 @@ export function defaultBindings(): Bindings {
       fret2: [5], // RB / R1
       fret3: [7], // RT / R2
       fret4: [0], // A / ✕
-      strumUp: [12],
-      strumDown: [13],
+      // Autor 2026-12-10: strum także obiema gałkami w górę i w dół, whammy wychyleniem gałek w lewo i w prawo.
+      strumUp: [12, STICK.lsUp, STICK.rsUp],
+      strumDown: [13, STICK.lsDown, STICK.rsDown],
       ultra: [3, 8], // Y / △, Back / Share
-      whammy: [], // domyślnie prawa gałka (oś); można przypisać przycisk
+      whammy: [STICK.lsLeft, STICK.lsRight, STICK.rsLeft, STICK.rsRight],
       pause: [9], // Start / Options
     },
   };
@@ -113,7 +146,26 @@ export function rebind<D extends 'keyboard' | 'gamepad'>(b: Bindings, device: D,
 }
 
 /** Stała nawigacja menu z pada (standardowy układ). */
-const MENU_GAMEPAD: Record<number, NavAction> = { 0: 'confirm', 1: 'back', 2: 'alt', 3: 'del', 9: 'confirm', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+const MENU_GAMEPAD: Record<number, NavAction> = {
+  0: 'confirm',
+  1: 'back',
+  2: 'alt',
+  3: 'del',
+  9: 'confirm',
+  12: 'up',
+  13: 'down',
+  14: 'left',
+  15: 'right',
+  // Gałki poruszają po menu jak krzyżak (autor 2026-12-10).
+  100: 'up',
+  101: 'down',
+  102: 'left',
+  103: 'right',
+  104: 'up',
+  105: 'down',
+  106: 'left',
+  107: 'right',
+};
 
 /** Czytelna nazwa klawisza do ekranu sterowania. */
 export function keyLabel(code: string): string {
@@ -134,6 +186,7 @@ export function keyLabel(code: string): string {
 
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'];
 export function padLabel(button: number): string {
+  if (button >= STICK_FIRST && button < STICK_FIRST + STICK_COUNT) return STICK_NAMES[button - STICK_FIRST];
   return PAD_NAMES[button] ?? `#${button}`;
 }
 
@@ -264,7 +317,14 @@ export class InputManager {
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       const prev = this.padButtons.get(gp.index) ?? [];
-      const now = gp.buttons.map((b) => b.pressed);
+      // Przyciski i wirtualne przyciski gałek (z histerezą: wciśnięcie od 0,5, puszczenie poniżej 0,35).
+      const now: boolean[] = new Array(STICK_FIRST + STICK_COUNT).fill(false);
+      gp.buttons.forEach((b, i) => (now[i] = b.pressed));
+      for (let v = STICK_FIRST; v < STICK_FIRST + STICK_COUNT; v++) {
+        const i = v - STICK_FIRST;
+        const raw = [-(gp.axes[i < 4 ? 1 : 3] ?? 0), gp.axes[i < 4 ? 1 : 3] ?? 0, -(gp.axes[i < 4 ? 0 : 2] ?? 0), gp.axes[i < 4 ? 0 : 2] ?? 0][i % 4];
+        now[v] = prev[v] ? raw > 0.35 : raw > 0.5;
+      }
       // Znacznik czasu pada mówi, kiedy urządzenie zgłosiło zmianę; lepszy niż chwila odczytu.
       const time = gp.timestamp > 0 && gp.timestamp <= performance.now() ? gp.timestamp : performance.now();
       now.forEach((pressed, i) => {
@@ -286,12 +346,10 @@ export class InputManager {
         if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held, slot: 0 });
       });
       this.padButtons.set(gp.index, now);
-      // Whammy: przypisane przyciski (analogowe spusty dają wartość 0–1) albo wychylenie prawej gałki.
-      const stick = Math.hypot(gp.axes[2] ?? 0, gp.axes[3] ?? 0);
-      const fromStick = stick > 0.25 ? Math.min(1, (stick - 0.25) / 0.65) : 0;
+      // Whammy: przypisane przyciski i gałki (spusty i gałki dają wartość 0–1).
       this.slots.forEach((sl, slot) => {
         if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
-        this.state[slot].padWhammy = Math.max(fromStick, ...sl.gamepad.whammy.map((b) => gp.buttons[b]?.value ?? 0));
+        this.state[slot].padWhammy = Math.max(0, ...sl.gamepad.whammy.map((b) => buttonValue(gp, b)));
       });
     }
   }

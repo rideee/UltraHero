@@ -264,19 +264,20 @@ export class Highway {
   }
 
   /**
-   * Gra wieloosobowa: tor na ekranie ze środkiem w `center` (0–1 szerokości obrazu) i w skali `scale`. Linia krążków
-   * zostaje na tej samej wysokości, tor zmniejsza się wokół niej (to, co pod nią, przycina pas gracza).
-   * Obraz toru się nie zmienia (ta sama perspektywa), tylko przesuwa i zmniejsza.
+   * Gra wieloosobowa: tor na ekranie ze środkiem w `center` (0–1 szerokości obrazu), linią krążków na wysokości
+   * `strike` (0–1, bez podania: jak w pełnym kadrze) i w skali `scale`. Obraz toru się nie zmienia (ta sama
+   * perspektywa), tylko przesuwa i zmniejsza; to, co wychodzi poza pas gracza, przycina `drawHighways`.
    */
-  place(center: number, scale: number): void {
-    if (Math.abs(center - 0.5) < 1e-6 && scale >= 1 - 1e-6) {
+  place(center: number, scale: number, strike?: number): void {
+    const ys = this.strikeY();
+    const sy = strike ?? ys;
+    if (Math.abs(center - 0.5) < 1e-6 && scale >= 1 - 1e-6 && Math.abs(sy - ys) < 1e-6) {
       this.camera.clearViewOffset();
     } else {
       // Pełny kadr w proporcjach obrazu (setViewOffset ustawia aspect = fullWidth / fullHeight).
       const k = 1 / scale;
       const w = this.aspect;
-      const ys = this.strikeY();
-      this.camera.setViewOffset(w, 1, (0.5 - center * k) * w, ys * (1 - k), k * w, k);
+      this.camera.setViewOffset(w, 1, (0.5 - center * k) * w, ys - sy * k, k * w, k);
     }
     this.camera.updateProjectionMatrix();
   }

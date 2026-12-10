@@ -52,6 +52,12 @@ export function templateBindings(template: ControlTemplate): Bindings {
     case 'pad1':
     case 'pad2':
       return { keyboard: keys([], { pause: ['Escape'] }), gamepad: pad };
+    case 'custom': {
+      // Nowy profil jest pusty (autor 2026-12-10): gracz sam przypisuje klawisze i przyciski.
+      const empty = {} as Record<GameAction, number[]>;
+      for (const a of GAME_ACTIONS) empty[a] = [];
+      return { keyboard: keys([], {}), gamepad: empty };
+    }
     default:
       return defaultBindings();
   }

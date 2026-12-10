@@ -57,8 +57,8 @@ export interface Settings {
  */
 const KEY_LAYOUT = 5;
 
-/** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). */
-const PAD_LAYOUT = 2;
+/** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). 3: strum i whammy na gałkach (autor 2026-12-10). */
+const PAD_LAYOUT = 3;
 
 const KEY = 'ultrahero.settings';
 function defaults(): Settings {
@@ -106,7 +106,8 @@ export function loadSettings(): Settings {
         first.gamepadMode = saved.gamepadMode !== false;
       }
       if ((saved.padLayout ?? 1) < PAD_LAYOUT) {
-        for (const p of s.controlProfiles) p.bindings.gamepad = normalizeBindings(undefined).gamepad;
+        // Nowy domyślny układ pada w profilach z wzoru (własne profile zostają).
+        for (const p of s.controlProfiles) if (p.template !== 'custom') p.bindings.gamepad = normalizeBindings(undefined).gamepad;
       }
       // Identyfikatory z pierwszej wersji profili (numpad → Klawiatura 2, pad → Pad 1).
       const renamed: Record<string, string> = { numpad: 'kb2', pad: 'pad1' };

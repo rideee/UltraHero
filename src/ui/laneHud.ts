@@ -5,6 +5,7 @@
  */
 import type { Grade, JudgeStats } from '../game/judge';
 import type { Viewport } from '../render/viewport';
+import type { LaneSlot } from '../render/laneLayout';
 import { t } from '../i18n';
 import { esc, starsHtml } from './screens';
 
@@ -24,7 +25,10 @@ export class LaneLayer {
 }
 
 export class LaneHud {
+  /** Część jadąca ze skalą toru: Ultra, combo, ocena. */
   readonly el: HTMLDivElement;
+  /** Wynik, nick i gwiazdki w czytelnym rozmiarze u góry pasa gracza (autor 2026-12-10). */
+  private info: HTMLDivElement;
   private nameEl: HTMLDivElement;
   private scoreEl: HTMLSpanElement;
   private multEl: HTMLSpanElement;
@@ -40,14 +44,19 @@ export class LaneHud {
     this.el = document.createElement('div');
     this.el.className = 'lane-hud';
     this.el.innerHTML =
-      `<div class="lh-top"><div class="lh-name"></div><div class="lh-score"><span class="lh-value">0000000</span> <span class="lh-mult"></span></div>` +
-      `<div class="lh-ultra"><div class="lh-ultra-fill"></div><div class="lh-ultra-half"></div></div></div>` +
-      `<div class="lh-stars"></div><div class="lh-ready"></div><div class="lh-combo"></div><div class="lh-grade"></div>`;
+      `<div class="lh-ultra"><div class="lh-ultra-fill"></div><div class="lh-ultra-half"></div></div>` +
+      `<div class="lh-ready"></div><div class="lh-combo"></div><div class="lh-grade"></div>`;
+    this.info = document.createElement('div');
+    this.info.className = 'lane-info';
+    this.info.innerHTML =
+      `<div class="lh-name"></div><div class="lh-score"><span class="lh-value">0000000</span><span class="lh-mult"></span></div>` +
+      `<div class="lh-stars"></div>`;
     layer.root.appendChild(this.el);
-    this.nameEl = this.el.querySelector('.lh-name')!;
-    this.scoreEl = this.el.querySelector('.lh-value')!;
-    this.multEl = this.el.querySelector('.lh-mult')!;
-    this.starsEl = this.el.querySelector('.lh-stars')!;
+    layer.root.appendChild(this.info);
+    this.nameEl = this.info.querySelector('.lh-name')!;
+    this.scoreEl = this.info.querySelector('.lh-value')!;
+    this.multEl = this.info.querySelector('.lh-mult')!;
+    this.starsEl = this.info.querySelector('.lh-stars')!;
     this.ultraEl = this.el.querySelector('.lh-ultra')!;
     this.ultraFill = this.el.querySelector('.lh-ultra-fill')!;
     this.readyEl = this.el.querySelector('.lh-ready')!;
@@ -57,6 +66,7 @@ export class LaneHud {
 
   dispose(): void {
     this.el.remove();
+    this.info.remove();
   }
 
   setName(name: string, color: string): void {
@@ -65,14 +75,20 @@ export class LaneHud {
   }
 
   /**
-   * Ustawia HUD nad torem: `center` (0–1 szerokości renderu), `scale` toru, `laneWidth` (ułamek renderu w pełnym
-   * rozmiarze), `strikeY` (wysokość linii krążków 0–1): HUD skaluje się wokół niej, jak tor.
+   * Ustawia HUD toru: pas gracza `slot`, `scale` toru, `laneWidth` (ułamek renderu w pełnym rozmiarze), `strikeY`
+   * (linia krążków w pełnym kadrze 0–1). Część toru skaluje się wokół linii krążków jak tor; wynik i gwiazdki
+   * stoją u góry pasa w rozmiarze HUD solo.
    */
-  place(v: Viewport, center: number, scale: number, laneWidth: number, strikeY: number): void {
+  place(v: Viewport, slot: LaneSlot, scale: number, laneWidth: number, strikeY: number): void {
     const dpr = window.devicePixelRatio || 1;
     const k = (v.scale * scale) / dpr;
-    const x = (v.offsetX + center * v.renderW * v.scale) / dpr;
-    const y = (v.offsetY + strikeY * v.renderH * v.scale) / dpr;
+    const x = (v.offsetX + slot.center * v.renderW * v.scale) / dpr;
+    const y = (v.offsetY + slot.strike * v.renderH * v.scale) / dpr;
+    const bandW = (slot.right - slot.left) * v.renderW;
+    this.info.style.width = `${Math.min(bandW - 8, 300)}px`;
+    this.info.style.left = `${x}px`;
+    this.info.style.top = `${(v.offsetY + slot.top * v.renderH * v.scale) / dpr}px`;
+    this.info.style.transform = `translateX(-50%) scale(${v.scale / dpr})`;
     const pct = `${(strikeY * 100).toFixed(3)}%`;
     this.el.style.width = `${laneWidth * v.renderW}px`;
     this.el.style.height = `${v.renderH}px`;

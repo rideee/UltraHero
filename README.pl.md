@@ -195,26 +195,28 @@ Sterowanie jest zapisane w **profilach sterowania**: każdy profil ma swoje klaw
 |---|---|---|---|---|
 | Klawiatura 1 | `A` `S` `D` `F` `G` | `Spacja` | `X` | `Q` |
 | Klawiatura 2 (numeryczna) | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
-| Pad 1, Pad 2 | `LT` `LB` `RB` `RT` `A` | Krzyżak góra / dół | `Y` / `Back` | Prawa gałka |
+| Pad 1, Pad 2 | `LT` `LB` `RB` `RT` `A` | Krzyżak albo dowolna gałka góra / dół | `Y` / `Back` | Dowolna gałka w lewo / prawo |
 
 Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
 
 ### Wielu graczy (lokalnie, 2–4 osoby)
+
+Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania są puste: wszystkie klawisze przypisujesz sam.
 
 **Wielu graczy** w menu głównym otwiera listę utworów; po wyborze utworu otwiera się lobby:
 
 - Każdy gracz dołącza, naciskając próg lub strum na swoim urządzeniu: padzie albo klawiszach profilu klawiatury. Klawiatura 1 i Klawiatura 2 (numeryczna) liczą się jako dwa urządzenia, więc dwie osoby zagrają na jednej klawiaturze.
 - Każdy wybiera swój profil (gdy jest zalogowany), profil sterowania, tryb, partię i poziom. `Del` usuwa gracza.
 - **Rywalizacja**: każdy gra na siebie, wygrywa najwyższy wynik. **Kooperacja**: liczy się wspólny wynik zespołu.
-- Tory stoją obok siebie: na ekranach ultrawide w pełnym rozmiarze, na 16:9 mniejsze. Układ zmienia się w locie przy zmianie okna.
+- Tory stoją obok siebie: na ekranach ultrawide w pełnym rozmiarze, na 16:9 mniejsze. Czterech graczy na 16:9 gra w siatce 2×2 (każdy tor w ćwiartce ekranu). Nicki, wyniki i gwiazdki są czytelne u góry pasa każdego gracza. Układ zmienia się w locie przy zmianie okna.
 - Gra pamięta lobby (gracze, urządzenia, partie, tryb) na kolejną sesję.
 
 | Akcja | Klawiatura (pierwszy profil) | Pad |
 |---|---|---|
 | Progi (zielony, czerwony, żółty, niebieski, pomarańczowy) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |
-| Strum (tryb ze strumem) | `Spacja` | Krzyżak góra / dół |
+| Strum (tryb ze strumem) | `Spacja` | Krzyżak albo dowolna gałka góra / dół |
 | Ultra | `X` | `Y` / `Back` |
-| Whammy | `Q` | Prawa gałka |
+| Whammy | `Q` | Dowolna gałka w lewo / prawo |
 | Pauza | `Esc` | `Start` |
 
 | Wszędzie | |

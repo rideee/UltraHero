@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultControlProfiles, MIN_CONTROL_PROFILES, normalizeControlProfiles, toggleBinding } from './controlProfiles';
+import { defaultControlProfiles, MIN_CONTROL_PROFILES, newControlProfile, normalizeControlProfiles, toggleBinding } from './controlProfiles';
+import { GAME_ACTIONS, STICK } from './input';
 import { loadSettings } from '../settings';
 
 describe('profile sterowania', () => {
@@ -26,6 +27,14 @@ describe('profile sterowania', () => {
     expect(list.map((p) => p.id)).toEqual(['kb1', 'kb2', 'pad1', 'pad2']);
     expect(list[1].gamepadMode).toBe(false);
     expect(list[1].bindings.keyboard.fret0).toEqual(['Numpad7']);
+  });
+
+  it('nowy profil jest pusty, pad domyślnie ma strum i whammy na gałkach', () => {
+    const p = newControlProfile('custom');
+    expect(GAME_ACTIONS.every((a) => p.bindings.keyboard[a].length === 0 && p.bindings.gamepad[a].length === 0)).toBe(true);
+    const pad = defaultControlProfiles()[2].bindings.gamepad;
+    expect(pad.strumUp).toEqual([12, STICK.lsUp, STICK.rsUp]);
+    expect(pad.whammy).toEqual([STICK.lsLeft, STICK.lsRight, STICK.rsLeft, STICK.rsRight]);
   });
 
   it('uzupełnia brakujące profile do minimum', () => {

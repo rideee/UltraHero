@@ -77,7 +77,6 @@ export class HowToScreen extends Screen {
     const o = this.options();
     const pad = currentDevice() === 'gamepad';
     const labels = pad ? o.bindings.gamepad[action].map(padLabel) : o.bindings.keyboard[action].map(keyLabel);
-    if (!labels.length && action === 'whammy' && pad) labels.push(t('how.rightStick'));
     if (!labels.length) labels.push(t('how.unbound'));
     return labels.map((l) => `<kbd>${esc(l)}</kbd>`).join(' / ');
   }

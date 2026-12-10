@@ -195,26 +195,28 @@ Controls live in **control profiles**: each profile has its own keys, pad button
 |---|---|---|---|---|
 | Keyboard 1 | `A` `S` `D` `F` `G` | `Space` | `X` | `Q` |
 | Keyboard 2 (numpad) | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
-| Gamepad 1, Gamepad 2 | `LT` `LB` `RB` `RT` `A` | D-pad up / down | `Y` / `Back` | Right stick |
+| Gamepad 1, Gamepad 2 | `LT` `LB` `RB` `RT` `A` | D-pad or either stick up / down | `Y` / `Back` | Either stick left / right |
 
 Every profile also works with a pad. Before each song (solo too) the **Who is playing?** box lets you pick the player, the control profile and the mode, so someone else can play on their own keys without opening the options. The game remembers the last profile of each player. Manage profiles in **Options → Controls**: rename, change the mode, add keys (one action can have several keys or buttons: press a key to add it, press it again to remove it), add new profiles (at least four always stay). The *How to play* screen always shows the keys of the profile in use.
 
 ### Multiplayer (local, 2–4 players)
+
+On a gamepad the sticks move through menus like the D-pad. New control profiles start empty: you assign every key yourself.
 
 **Multiplayer** in the main menu opens the song list; after choosing a song the lobby opens:
 
 - Each player joins by pressing a fret or strum on their own device: a pad, or the keys of a keyboard profile. Keyboard 1 and Keyboard 2 (numpad) count as two devices, so two people can share one keyboard.
 - Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player.
 - **Versus**: everyone plays for themselves and the highest score wins. **Co-op**: the band score counts.
-- The highways stand side by side: full size on ultrawide screens, smaller on 16:9. The layout adapts live when the window changes.
+- The highways stand side by side: full size on ultrawide screens, smaller on 16:9. Four players on 16:9 get a 2×2 grid (each highway in a quarter of the screen). Names, scores and stars stay readable at the top of each player's area. The layout adapts live when the window changes.
 - The game remembers the lobby (players, devices, parts, mode) for the next session.
 
 | Action | Keyboard (first profile) | Gamepad |
 |---|---|---|
 | Frets (green, red, yellow, blue, orange) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |
-| Strum (strum mode) | `Space` | D-pad up / down |
+| Strum (strum mode) | `Space` | D-pad or either stick up / down |
 | Ultra | `X` | `Y` / `Back` |
-| Whammy | `Q` | Right stick |
+| Whammy | `Q` | Either stick left / right |
 | Pause | `Esc` | `Start` |
 
 | Anywhere | |

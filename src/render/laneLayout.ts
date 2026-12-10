@@ -1,13 +1,27 @@
 /**
- * Układ torów w grze wieloosobowej (decyzja autora 2026-12-09): tory stoją obok siebie w pełnym rozmiarze,
- * wyśrodkowane; gdy się nie mieszczą (np. 4 graczy na 16:9), wszystkie zmniejszają się tak samo.
- * Liczone w ułamkach szerokości renderu, więc układ zmienia się w locie przy zmianie okna.
+ * Układ torów w grze wieloosobowej (decyzje autora 2026-12-09 i 2026-12-10): tory stoją obok siebie w pełnym
+ * rozmiarze, wyśrodkowane; gdy się nie mieszczą, wszystkie zmniejszają się tak samo. Czterech graczy na węższym
+ * ekranie (16:9): siatka 2×2, każdy tor w ćwiartce ekranu (dwa u góry, dwa na dole); na szerokim ekranie,
+ * gdzie w rzędzie wychodzą co najmniej tak duże, cztery obok siebie.
+ * Wszystko w ułamkach obrazu (0–1), więc układ zmienia się w locie przy zmianie okna.
  */
+export interface LaneSlot {
+  /** Środek toru (0–1 szerokości). */
+  center: number;
+  /** Wysokość linii krążków na ekranie (0 = góra, 1 = dół). */
+  strike: number;
+  /** Pas gracza (przycięcie toru, miejsce na wynik). */
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 export interface LaneLayout {
-  /** Środki torów (0–1 szerokości renderu), od lewej. */
-  centers: number[];
+  slots: LaneSlot[];
   /** Skala torów (1 = pełny rozmiar). */
   scale: number;
+  grid: boolean;
 }
 
 /** Odstęp między torami względem szerokości toru. */
@@ -17,13 +31,28 @@ const EDGE = 0.01;
 
 /**
  * @param count liczba torów
- * @param laneWidth szerokość jednego toru w pełnym rozmiarze (ułamek szerokości renderu)
+ * @param laneWidth szerokość jednego toru w pełnym rozmiarze (ułamek szerokości obrazu)
+ * @param strikeY wysokość linii krążków w pełnym rozmiarze (0–1)
  */
-export function laneLayout(count: number, laneWidth: number): LaneLayout {
+export function laneLayout(count: number, laneWidth: number, strikeY: number): LaneLayout {
   const n = Math.max(1, Math.floor(count));
   const pitch = laneWidth * (1 + LANE_GAP);
   const total = n * laneWidth + (n - 1) * laneWidth * LANE_GAP;
-  const scale = Math.min(1, (1 - 2 * EDGE) / total);
-  const centers = Array.from({ length: n }, (_, i) => 0.5 + (i - (n - 1) / 2) * pitch * scale);
-  return { centers, scale };
+  const rowScale = Math.min(1, (1 - 2 * EDGE) / total);
+  // Siatka 2×2: tor w połowie wysokości (i szerokości, jeśli trzeba).
+  const gridScale = Math.min(0.5, 0.5 / (laneWidth * (1 + LANE_GAP)));
+  if (n === 4 && gridScale > rowScale) {
+    const slots = [0, 1, 2, 3].map((i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      return { center: 0.25 + col * 0.5, strike: row * 0.5 + strikeY * 0.5, left: col * 0.5, right: col * 0.5 + 0.5, top: row * 0.5, bottom: row * 0.5 + 0.5 };
+    });
+    return { slots, scale: gridScale, grid: true };
+  }
+  const slots = Array.from({ length: n }, (_, i) => {
+    const center = 0.5 + (i - (n - 1) / 2) * pitch * rowScale;
+    const half = (pitch * rowScale) / 2;
+    return { center, strike: strikeY, left: Math.max(0, center - half), right: Math.min(1, center + half), top: 0, bottom: 1 };
+  });
+  return { slots, scale: rowScale, grid: false };
 }

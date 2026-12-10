@@ -43,7 +43,7 @@ import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
 import { controlName, type ControlProfile } from './input/controlProfiles';
-import { LANE_GAP, laneLayout } from './render/laneLayout';
+import { laneLayout, type LaneLayout } from './render/laneLayout';
 import { LaneHud, LaneLayer } from './ui/laneHud';
 import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
 import { MpResultsScreen } from './ui/mpResults';
@@ -129,7 +129,7 @@ interface Lane {
   baseScore: number;
 }
 /** Gra wieloosobowa (autor 2026-12-10: 2–4 tory, rywalizacja albo kooperacja); null = solo. */
-let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: { centers: number[]; scale: number; width: number } } | null = null;
+let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: LaneLayout } | null = null;
 /** Tory graczy 2–4 (tworzone raz, potem używane ponownie). */
 const extraHighways: Highway[] = [];
 /** Wybór utworu otwarty z WIELU GRACZY: GRAJ prowadzi do lobby. */
@@ -187,11 +187,12 @@ function layoutLanes(): void {
   // Szerokość na linii krążków z zapasem; dół toru szerszy od pasa gracza przycina `drawHighways`.
   const w = highway.widthFraction() * 1.1;
   const ys = highway.strikeY();
-  const lay = laneLayout(mp.lanes.length, w);
-  mp.layout = { ...lay, width: w };
+  const lay = laneLayout(mp.lanes.length, w, ys);
+  mp.layout = lay;
   mp.lanes.forEach((L, i) => {
-    L.highway.place(lay.centers[i], lay.scale);
-    L.hud.place(v, lay.centers[i], lay.scale, w, ys);
+    const s = lay.slots[i];
+    L.highway.place(s.center, lay.scale, s.strike);
+    L.hud.place(v, s, lay.scale, w, ys);
   });
 }
 
@@ -1339,11 +1340,12 @@ function drawHighways(gl: THREE.WebGLRenderer): void {
   const rt = gl.getRenderTarget();
   if (!mp?.layout || !rt) return gl.render(highway.scene, highway.camera);
   // Każdy tor przycięty do swojego pasa (dół toru jest szerszy niż odstęp między torami).
-  const { centers, scale, width } = mp.layout;
-  const half = (width * (1 + LANE_GAP) * scale * rt.width) / 2;
+  const { slots } = mp.layout;
   mp.lanes.forEach((L, i) => {
-    const cx = centers[i] * rt.width;
-    rt.scissor.set(Math.max(0, Math.round(cx - half)), 0, Math.round(half * 2), rt.height);
+    const s = slots[i];
+    const x = Math.round(s.left * rt.width);
+    const y = Math.round((1 - s.bottom) * rt.height);
+    rt.scissor.set(x, y, Math.round(s.right * rt.width) - x, Math.round((1 - s.top) * rt.height) - y);
     rt.scissorTest = true;
     gl.setRenderTarget(rt);
     gl.clearDepth();
