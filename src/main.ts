@@ -849,6 +849,23 @@ function setLaneCharts(entry: LibraryEntry): void {
   }
 }
 
+/**
+ * Podpis klawiszy gracza przy torze (autor 2026-12-10): profil, progi, strum (w trybie ze strumem) i Ultra
+ * z jego urządzenia. Wspólny przedrostek „Num” piszemy raz.
+ */
+function laneKeysHtml(c: ControlProfile, device: 'keyboard' | 'gamepad'): string {
+  const list = (a: GameAction) => (device === 'keyboard' ? c.bindings.keyboard[a].map(keyLabel) : c.bindings.gamepad[a].map(padLabel));
+  const frets = (FRET_ACTIONS as GameAction[]).map((a) => list(a)[0] ?? '—');
+  const num = frets.every((f) => f.startsWith('Num '));
+  const fretText = num ? `Num ${frets.map((f) => f.slice(4)).join(' ')}` : frets.join(' ');
+  const parts = [`<b>${esc(fretText)}</b>`];
+  const strum = [...new Set([...list('strumUp'), ...list('strumDown')])].slice(0, 2);
+  if (!c.gamepadMode && strum.length) parts.push(`strum ${esc(strum.join(' / '))}`);
+  const ultra = list('ultra')[0];
+  if (ultra) parts.push(`Ultra ${esc(ultra)}`);
+  return `<span class="lk-name">${esc(controlName(c, settings.controlProfiles))}</span> ${parts.join(' · ')}`;
+}
+
 /** Start gry wieloosobowej z lobby. */
 function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
   disposeMp();
@@ -864,6 +881,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     const color = laneColor(i, p.playerId);
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
+    laneHud.setKeys(laneKeysHtml(c, p.device));
     return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, name, color, baseScore: 0 };
   });
   mp = { mode: memory.mode, lanes, memory };
@@ -1462,6 +1480,8 @@ function drawHighways(gl: THREE.WebGLRenderer): void {
  * graczy ma Ultra włączone naraz. Wzrost ogłasza napis u góry ekranu.
  */
 let teamFactorShown = ULTRA_FACTOR;
+/** Przez tyle sekund od startu utworu przy torach widać klawisze graczy (potem tylko w pauzie). */
+const KEYS_HINT_SECONDS = 6;
 function updateTeamUltra(): void {
   if (!mp || mp.mode !== 'coop') return;
   const active = mp.lanes.filter((L) => L.judge.ultraActive).length;
@@ -1546,6 +1566,7 @@ function frame(now: number): void {
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
       if (mode === 'play' && settings.autoUltra && full) handleJudgeEvents(L.judge.activateUltra(), L);
       L.hud.setUltraReady(mode === 'play' && full);
+      L.hud.showKeys(mode === 'paused' || (mode === 'play' && songTime < KEYS_HINT_SECONDS));
       if (L.highway !== highway) {
         if (inGame) L.highway.update(songTime);
         L.highway.tick(Math.min(dt, 0.1), now / 1000);

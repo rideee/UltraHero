@@ -33,6 +33,9 @@ export class LaneHud {
   private scoreEl: HTMLSpanElement;
   private multEl: HTMLSpanElement;
   private starsEl: HTMLDivElement;
+  /** Podpis klawiszy gracza pod wynikiem (autor 2026-12-10: każdy widzi swoje klawisze). */
+  private keysEl: HTMLDivElement;
+  private keysOn = false;
   private ultraEl: HTMLDivElement;
   private ultraFill: HTMLDivElement;
   private readyEl: HTMLDivElement;
@@ -50,13 +53,14 @@ export class LaneHud {
     this.info.className = 'lane-info';
     this.info.innerHTML =
       `<div class="lh-name"></div><div class="lh-score"><span class="lh-value">0000000</span><span class="lh-mult"></span></div>` +
-      `<div class="lh-stars"></div>`;
+      `<div class="lh-stars"></div><div class="lh-keys"></div>`;
     layer.root.appendChild(this.el);
     layer.root.appendChild(this.info);
     this.nameEl = this.info.querySelector('.lh-name')!;
     this.scoreEl = this.info.querySelector('.lh-value')!;
     this.multEl = this.info.querySelector('.lh-mult')!;
     this.starsEl = this.info.querySelector('.lh-stars')!;
+    this.keysEl = this.info.querySelector('.lh-keys')!;
     this.ultraEl = this.el.querySelector('.lh-ultra')!;
     this.ultraFill = this.el.querySelector('.lh-ultra-fill')!;
     this.readyEl = this.el.querySelector('.lh-ready')!;
@@ -67,6 +71,17 @@ export class LaneHud {
   dispose(): void {
     this.el.remove();
     this.info.remove();
+  }
+
+  /** Podpis klawiszy (HTML) pokazywany na początku utworu i w pauzie. */
+  setKeys(html: string): void {
+    this.keysEl.innerHTML = html;
+  }
+
+  showKeys(on: boolean): void {
+    if (on === this.keysOn) return;
+    this.keysOn = on;
+    this.keysEl.classList.toggle('on', on);
   }
 
   setName(name: string, color: string): void {

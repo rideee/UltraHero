@@ -2378,3 +2378,33 @@ body.muted .menu-keys {
   color: #ffe08a;
   text-shadow: 1px 1px 0 #000, 0 0 8px #5fe4ff;
 }
+
+/* Klawisze gracza pod jego wynikiem (początek utworu i pauza), drobno jak podpowiedzi. */
+.lane-info {
+  flex-wrap: wrap;
+}
+.lh-keys {
+  flex: 1 0 100%;
+  margin-top: 2px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  line-height: 11px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #d8d2ff;
+  text-shadow: 1px 1px 0 #000;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.lh-keys.on {
+  opacity: 0.85;
+}
+.lh-keys b {
+  font-weight: 400;
+  color: #fff;
+}
+.lh-keys .lk-name {
+  color: #bdb6e6;
+}

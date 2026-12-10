@@ -209,7 +209,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player. `Tab` (pad: X) jumps to the next player (`Shift+Tab` back), `PgUp` to the game mode, `PgDn` to PLAY.
 - Multiplayer needs at least 2 players; for one player use Play solo.
 - **Versus**: everyone plays for themselves and the highest score wins. **Co-op**: the band score counts. Band Ultra: when several players have Ultra on at once, each gets ×3 (two players) or ×4 (three or four) instead of ×2.
-- The highways stand side by side: full size on ultrawide screens, smaller on 16:9. Four players on 16:9 get a 2×2 grid (each highway in a quarter of the screen). Names, scores and stars stay readable at the top of each player's area. The layout adapts live when the window changes.
+- The highways stand side by side: full size on ultrawide screens, smaller on 16:9. Four players on 16:9 get a 2×2 grid (each highway in a quarter of the screen). Names, scores and stars stay readable at the top of each player's area; below them each player sees their own keys for the first seconds of the song and in the pause menu. The layout adapts live when the window changes.
 - The game remembers the lobby (players, devices, parts, mode) for the next session.
 
 | Action | Keyboard (first profile) | Gamepad |

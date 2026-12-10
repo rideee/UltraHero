@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.1.2 (2026-12-10)
+
+- Multiplayer: each player sees their own keys under their score (control profile, frets, strum in strum mode, Ultra) for the first seconds of the song and in the pause menu.
+
 ## 0.1.1 (2026-12-10)
 
 ### Local multiplayer (2–4 players)
@@ -43,6 +47,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.1.2 (2026-12-10)
+
+- Gra wieloosobowa: każdy gracz widzi swoje klawisze pod swoim wynikiem (profil sterowania, progi, strum w trybie ze strumem, Ultra) przez pierwsze sekundy utworu i w pauzie.
 
 ## 0.1.1 (2026-12-10)
 
