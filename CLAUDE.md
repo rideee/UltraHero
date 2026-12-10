@@ -17,7 +17,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Wersje
 
-- Po każdej skończonej zmianie podbijamy numer poprawki (autor 2026-12-10): `npm version patch --no-git-tag-version` (0.1.0 → 0.1.1 → 0.1.2…), w tym samym commicie co zmiana. Numer widać w grze (`__APP_VERSION__`). Większe wersje (0.2.0) i wydania tylko po zapytaniu autora.
+- Po każdej skończonej zmianie podbijamy numer poprawki (autor 2026-12-10): `npm version patch --no-git-tag-version` (0.1.0 → 0.1.1 → 0.1.2…), w tym samym commicie co zmiana, razem z wpisem w `CHANGELOG.md` (po angielsku i po polsku, nowa wersja na górze obu części; przy wydaniu wpis służy za opis na GitHubie). Numer widać w grze (`__APP_VERSION__`). Większe wersje (0.2.0) i wydania tylko po zapytaniu autora.
 
 ## Uruchamianie
 

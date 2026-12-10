@@ -1,0 +1,79 @@
+# Changelog
+
+**English** · [Polski](#polski)
+
+Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
+
+## 0.1.1 (2026-12-10)
+
+### Local multiplayer (2–4 players)
+- **Multiplayer** in the main menu: pick a song, then players join in the lobby by pressing a fret or strum on their own device (pad or keyboard profile). Keyboard 1 and Keyboard 2 (numpad) count as two devices.
+- Each player picks a profile, control profile, mode, part and level. At least 2 players are needed.
+- **Versus**: everyone plays for themselves, ranking and winner at the end. **Co-op**: the band score counts.
+- **Band Ultra** in co-op: with two players in Ultra at once each gets ×3 instead of ×2, with three or four ×4.
+- Highways side by side; four players on 16:9 in a 2×2 grid, in a row on ultrawide screens. Names, scores and stars stay readable at the top of each player's area. The layout adapts live to the window.
+- Lobby shortcuts: `Tab` (pad X) next player, `Shift+Tab` previous, `PgUp` game mode, `PgDn` PLAY. The game remembers the lobby.
+- **Co-op high scores**: a new CO-OP tab (next to MINE and ALL PLAYERS) with the team score and line-up; a guest who played with a profile is included.
+
+### Controls
+- **Control profiles**: Keyboard 1, Keyboard 2 (numpad), Pad 1, Pad 2 and your own (4–8). Each has keyboard keys, pad buttons and its own mode (gamepad mode or strum). Several keys per action.
+- "Who is playing?" box before every game, also solo: player, control profile, mode.
+- New default keyboard: frets `A S D F G`, strum `Space`, Ultra `X`, whammy `Q`.
+- Pad sticks: strum on either stick up/down, whammy on either stick left/right; sticks move around the menus like the D-pad. New control profiles start empty.
+- **Volume keys** anywhere: `Num +` / `=` up, `Num −` / `-` down (changeable in Settings), with a brief volume indicator.
+- Small `F8` / `F11` / volume hints with icons in the top-right corner of the main menu.
+
+### Other
+- Version number in the main menu footer.
+
+## 0.1.0 (2026-12-09)
+
+The first playable release.
+
+- Clone Hero songs: folders with `notes.chart` / `notes.mid` + `song.ini`, `.zip` and `.sng`, multi-track audio.
+- Full mechanics: chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra, solos with a bonus, section names.
+- Gamepad mode or strum mode; missing difficulties generated from Expert.
+- Audio-clock timing with latency calibration.
+- Profiles with passwords, several players logged in on one device, shared high scores with search, administrator panel.
+- Wide-screen support up to 32:9, Polish and English, How to play screen, remappable keyboard / gamepad / USB guitar.
+- Desktop app for Windows (portable .exe) and a home server in Docker.
+
+---
+
+## Polski
+
+Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.1.1 (2026-12-10)
+
+### Gra wieloosobowa lokalna (2–4 graczy)
+- **Wielu graczy** w menu głównym: wybór utworu, potem gracze dołączają w lobby, naciskając próg lub strum na swoim urządzeniu (pad albo profil klawiatury). Klawiatura 1 i Klawiatura 2 (numeryczna) liczą się jako dwa urządzenia.
+- Każdy wybiera profil, profil sterowania, tryb, partię i poziom. Potrzeba co najmniej 2 graczy.
+- **Rywalizacja**: każdy gra na siebie, na końcu ranking i zwycięzca. **Kooperacja**: liczy się wspólny wynik zespołu.
+- **Ultra zespołu** w kooperacji: gdy dwóch graczy ma Ultra naraz, każdy dostaje ×3 zamiast ×2, przy trzech i czterech ×4.
+- Tory obok siebie; czterech graczy na 16:9 w siatce 2×2, na ekranach ultrawide w rzędzie. Nicki, wyniki i gwiazdki są czytelne u góry pasa każdego gracza. Układ zmienia się w locie razem z oknem.
+- Skróty w lobby: `Tab` (pad X) następny gracz, `Shift+Tab` poprzedni, `PgUp` tryb gry, `PgDn` GRAJ. Gra pamięta lobby.
+- **Najlepsze wyniki kooperacji**: nowa zakładka KOOPERACJA (obok MOJE i WSZYSCY GRACZE) z wynikiem drużyny i składem; gość, który grał z profilem, też jest w wyniku.
+
+### Sterowanie
+- **Profile sterowania**: Klawiatura 1, Klawiatura 2 (numeryczna), Pad 1, Pad 2 i własne (4–8). Każdy ma klawisze, przyciski pada i własny tryb (bez strumu albo ze strumem). Kilka klawiszy na jedną akcję.
+- Okienko „Kto gra?” przed każdą grą, także solo: gracz, profil sterowania, tryb.
+- Nowa domyślna klawiatura: progi `A S D F G`, strum `Spacja`, Ultra `X`, whammy `Q`.
+- Gałki pada: strum dowolną gałką góra/dół, whammy dowolną gałką lewo/prawo; gałki poruszają po menu jak krzyżak. Nowe profile sterowania są puste.
+- **Klawisze głośności** w każdym miejscu: `Num +` / `=` głośniej, `Num −` / `-` ciszej (do zmiany w ustawieniach), z chwilowym wskaźnikiem głośności.
+- Drobne podpowiedzi `F8` / `F11` / głośność z ikonkami w prawym górnym rogu menu głównego.
+
+### Inne
+- Numer wersji w stopce menu głównego.
+
+## 0.1.0 (2026-12-09)
+
+Pierwsza grywalna wersja.
+
+- Utwory z Clone Hero: foldery z `notes.chart` / `notes.mid` + `song.ini`, `.zip` i `.sng`, dźwięk z wielu ścieżek.
+- Pełne mechaniki: akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra, solówki z bonusem, nazwy sekcji.
+- Tryb bez strumu (gamepad mode) albo ze strumem; brakujące poziomy generowane z Experta.
+- Synchronizacja z zegarem dźwięku i kalibracja opóźnienia.
+- Profile z hasłem, kilku graczy zalogowanych na jednym urządzeniu, wspólne najlepsze wyniki z szukaniem, panel administratora.
+- Obsługa szerokich ekranów do 32:9, polski i angielski, ekran Jak grać, zmiana klawiszy / pada / gitary USB.
+- Aplikacja na Windows (przenośny .exe) i serwer domowy w Dockerze.
