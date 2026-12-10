@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.8 (2026-12-10)
+
+- Fixed the Docker image: it did not include `server/activity.mjs` (the event log, since 0.2.4), so the server did not start in Docker.
+
 ## 0.2.7 (2026-12-10)
 
 - The server keeps profiles, sessions, scores, co-op scores and the event log in an SQLite database in one file (`ultrahero.db` in the data folder), using Node's built-in `node:sqlite`, with no separate database server. Every change is saved at once and safely; a crash cannot leave a half-written file.
@@ -83,6 +87,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.8 (2026-12-10)
+
+- Poprawiony obraz Dockera: nie zawierał pliku `server/activity.mjs` (dziennik zdarzeń, od 0.2.4), więc serwer w Dockerze nie startował.
 
 ## 0.2.7 (2026-12-10)
 

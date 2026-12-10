@@ -11,7 +11,7 @@ FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080 SONGS_DIR=/songs DATA_DIR=/data NODE_OPTIONS=--disable-warning=ExperimentalWarning
 COPY package.json ./
-COPY server/server.mjs server/store.mjs server/main.mjs ./server/
+COPY server/server.mjs server/store.mjs server/activity.mjs server/main.mjs ./server/
 COPY --from=build /app/dist ./dist
 RUN mkdir -p /songs /data && chown node:node /data
 VOLUME /data
