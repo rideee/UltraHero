@@ -265,12 +265,12 @@ async function sendFile(req, res, file, cache) {
 export function startServer(opts) {
   const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword } = opts;
   const store = dataDir ? new Store(dataDir) : null;
-  const log = dataDir ? new ActivityLog(dataDir) : null;
+  const log = store ? new ActivityLog(store.db) : null;
   const guard = new LoginGuard();
   const live = new LiveHub();
   const adminTokens = new Map(); // token → wygasa (ms)
   /** off = brak panelu, env = hasło ze zmiennej, setup = trzeba ustawić (local), ready = ustawione (local). */
-  const adminState = () => (!store ? 'off' : mode === 'home' ? (adminPassword ? 'env' : 'off') : store.data.admin ? 'ready' : 'setup');
+  const adminState = () => (!store ? 'off' : mode === 'home' ? (adminPassword ? 'env' : 'off') : store.admin ? 'ready' : 'setup');
   const isAdmin = (req) => {
     const t = bearer(req);
     const exp = t && adminTokens.get(t);
@@ -363,8 +363,7 @@ export function startServer(opts) {
       if (adminState() !== 'setup') return sendJson(res, 403, { error: 'admin' });
       const { password } = await readJson(req);
       if (String(password ?? '').length < MIN_PASSWORD) throw new UserError('password');
-      store.data.admin = await hashPassword(String(password));
-      await store.save();
+      store.admin = await hashPassword(String(password));
       log.add({ type: 'admin' });
       const t = randomBytes(32).toString('base64url');
       adminTokens.set(t, Date.now() + 12 * 3600e3);
@@ -379,7 +378,7 @@ export function startServer(opts) {
         state === 'env'
           ? typeof password === 'string' && password === adminPassword
           : state === 'ready'
-            ? await checkPassword(password, store.data.admin)
+            ? await checkPassword(password, store.admin)
             : false;
       if (!ok) {
         guard.fail(key);
@@ -481,9 +480,9 @@ export function startServer(opts) {
         server,
         port: server.address().port,
         close: async () => {
-          await log?.flush();
           server.closeAllConnections?.();
           await new Promise((r) => server.close(() => r()));
+          store?.close();
         },
       });
     });

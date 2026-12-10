@@ -92,7 +92,7 @@ describe('profile, wyniki i administrator', () => {
     expect((await (await get('/api/me', ok.token)).json()).profile.nick).toBe('Michał');
     // Hasło nie leży w pliku jawnym tekstem.
     const { readFileSync } = await import('node:fs');
-    expect(readFileSync(join(root, 'data', 'ultrahero-data.json'), 'utf8')).not.toContain('gitara1');
+    expect(readFileSync(join(root, 'data', 'ultrahero.db')).toString('latin1')).not.toContain('gitara1');
     await post('/api/logout', {}, ok.token);
     expect((await get('/api/me', ok.token)).status).toBe(401);
   });

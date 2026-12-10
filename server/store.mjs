@@ -1,11 +1,14 @@
-// Profile graczy, sesje i wyniki w jednym pliku JSON (DATA_DIR/ultrahero-data.json).
+// Profile graczy, sesje, wyniki, kooperacja i dziennik zdarzeń w bazie SQLite w jednym pliku
+// (DATA_DIR/ultrahero.db, wbudowany moduł node:sqlite, bez osobnego serwera bazy; autor 2026-12-10).
 // Hasła jako skróty scrypt z solą: nie da się ich odczytać, ale administrator może profil usunąć
 // albo ustawić mu nowe hasło. Tokeny sesji też tylko jako skróty SHA-256.
+// Przy pierwszym starcie baza wczytuje dawne pliki (ultrahero-data.json, dziennik logs/*.jsonl) i zostawia je
+// obok z dopiskiem `.imported` jako kopię.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'node:crypto';
-import { mkdirSync, readFileSync } from 'node:fs';
-import { rename, writeFile } from 'node:fs/promises';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 export const KEEP_PER_PART = 5;
 export const KEEP_TEAMS = 10;
@@ -32,55 +35,189 @@ export async function checkPassword(password, rec) {
 export const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 export const nickKey = (nick) => nick.trim().toLocaleLowerCase('pl');
 
-/** Wstawia wynik do tabeli jednej partii (jak `addScore` w grze). Zwraca miejsce albo -1. */
-export function insertScore(table, key, info, rec) {
-  const entry = (table[key] ??= { ...info, scores: [] });
-  Object.assign(entry, info);
-  entry.scores.push(rec);
-  entry.scores.sort((a, b) => b.score - a.score || a.date - b.date);
-  entry.scores.length = Math.min(entry.scores.length, KEEP_PER_PART);
-  return entry.scores.indexOf(rec);
-}
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS profiles (
+  id TEXT PRIMARY KEY, nick TEXT NOT NULL, nick_key TEXT NOT NULL UNIQUE,
+  salt TEXT NOT NULL, hash TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  created INTEGER NOT NULL, last_seen INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS sessions_profile ON sessions(profile_id);
+CREATE TABLE IF NOT EXISTS parts (
+  profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, key TEXT NOT NULL,
+  title TEXT NOT NULL, artist TEXT NOT NULL, instrument TEXT NOT NULL, difficulty TEXT NOT NULL,
+  PRIMARY KEY (profile_id, key));
+CREATE TABLE IF NOT EXISTS scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id TEXT NOT NULL, key TEXT NOT NULL,
+  score INTEGER NOT NULL, stars INTEGER NOT NULL, rank TEXT NOT NULL, accuracy REAL NOT NULL,
+  max_combo INTEGER NOT NULL, date INTEGER NOT NULL,
+  FOREIGN KEY (profile_id, key) REFERENCES parts(profile_id, key) ON DELETE CASCADE);
+CREATE INDEX IF NOT EXISTS scores_part ON scores(profile_id, key);
+CREATE INDEX IF NOT EXISTS scores_key ON scores(key);
+CREATE TABLE IF NOT EXISTS coop_songs (key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS coop_scores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL REFERENCES coop_songs(key) ON DELETE CASCADE,
+  score INTEGER NOT NULL, stars INTEGER NOT NULL, date INTEGER NOT NULL, players TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS coop_key ON coop_scores(key);
+CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS events_t ON events(t);
+`;
+
+const ORDER = 'score DESC, date ASC, id ASC';
+const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date });
+const profileRec = (r) => (r ? { id: r.id, nick: r.nick, salt: r.salt, hash: r.hash, created: r.created } : null);
 
 export class Store {
   constructor(dir) {
-    this.file = join(dir, 'ultrahero-data.json');
     mkdirSync(dir, { recursive: true });
-    this.data = { version: 1, admin: null, profiles: [], sessions: {}, scores: {}, coop: {} };
-    try {
-      this.data = { ...this.data, ...JSON.parse(readFileSync(this.file, 'utf8')) };
-    } catch (e) {
-      if (e.code !== 'ENOENT') throw new Error(`Nie da się odczytać ${this.file}: ${e.message}`);
-    }
-    this.queue = Promise.resolve();
+    this.dir = dir;
+    this.file = join(dir, 'ultrahero.db');
+    this.db = new DatabaseSync(this.file);
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
+    this.db.exec(SCHEMA);
+    this.importOld();
   }
 
-  /** Zapis atomowy (plik tymczasowy + zmiana nazwy), kolejno. */
-  save() {
-    const json = JSON.stringify(this.data, null, 1);
-    this.queue = this.queue.then(async () => {
-      const tmp = `${this.file}.tmp`;
-      await writeFile(tmp, json);
-      await rename(tmp, this.file);
-    });
-    return this.queue;
+  /** Wszystko albo nic. */
+  tx(fn) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const r = fn();
+      this.db.exec('COMMIT');
+      return r;
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
   }
+
+  meta(key, value) {
+    if (value === undefined) return this.db.prepare('SELECT value FROM meta WHERE key = ?').get(key)?.value ?? null;
+    if (value === null) this.db.prepare('DELETE FROM meta WHERE key = ?').run(key);
+    else this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+    return value;
+  }
+
+  /** Hasło panelu administratora w aplikacji (tryb local): skrót scrypt albo null. */
+  get admin() {
+    const v = this.meta('admin');
+    return v ? JSON.parse(v) : null;
+  }
+  set admin(rec) {
+    this.meta('admin', rec ? JSON.stringify(rec) : null);
+  }
+
+  // --- Wczytanie danych z wersji sprzed bazy (0.2.6 i starszych) ---
+
+  importOld() {
+    if (this.meta('imported')) return;
+    const json = join(this.dir, 'ultrahero-data.json');
+    const logsDir = join(this.dir, 'logs');
+    const oldLog = join(this.dir, 'ultrahero-log.json');
+    let data = null;
+    if (existsSync(json)) data = JSON.parse(readFileSync(json, 'utf8')); // błąd = nie startujemy, nic nie ginie
+    const events = [];
+    if (existsSync(oldLog)) {
+      try {
+        events.push(...(JSON.parse(readFileSync(oldLog, 'utf8')).entries ?? []));
+      } catch {
+        /* uszkodzony dziennik: pomijamy */
+      }
+    }
+    if (existsSync(logsDir)) {
+      for (const f of readdirSync(logsDir).filter((n) => /^\d{4}-\d{2}\.jsonl$/.test(n)).sort()) {
+        for (const line of readFileSync(join(logsDir, f), 'utf8').split('\n')) {
+          try {
+            if (line) events.push(JSON.parse(line));
+          } catch {
+            /* urwana linia */
+          }
+        }
+      }
+    }
+    this.tx(() => {
+      if (data) {
+        if (data.admin) this.meta('admin', JSON.stringify(data.admin));
+        const insP = this.db.prepare('INSERT INTO profiles (id, nick, nick_key, salt, hash, created) VALUES (?, ?, ?, ?, ?, ?)');
+        for (const p of data.profiles ?? []) insP.run(p.id, p.nick, nickKey(p.nick), p.salt, p.hash, p.created ?? Date.now());
+        const known = new Set((data.profiles ?? []).map((p) => p.id));
+        const insS = this.db.prepare('INSERT INTO sessions (token_hash, profile_id, created, last_seen) VALUES (?, ?, ?, ?)');
+        for (const [h, s] of Object.entries(data.sessions ?? {})) if (known.has(s.profileId)) insS.run(h, s.profileId, s.created ?? 0, s.lastSeen ?? 0);
+        for (const [pid, table] of Object.entries(data.scores ?? {})) {
+          if (!known.has(pid)) continue;
+          for (const [key, entry] of Object.entries(table)) {
+            this.putPart(pid, key, entry);
+            for (const r of entry.scores ?? []) this.putScore(pid, key, r);
+          }
+        }
+        for (const [key, entry] of Object.entries(data.coop ?? {})) {
+          this.putCoopSong(key, entry);
+          for (const r of entry.scores ?? []) this.putTeam(key, r);
+        }
+      }
+      const insE = this.db.prepare('INSERT INTO events (t, data) VALUES (?, ?)');
+      events.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+      for (const { t, ...rest } of events) if (typeof t === 'number') insE.run(t, JSON.stringify(rest));
+      this.meta('imported', String(Date.now()));
+    });
+    // Dawne pliki zostają obok jako kopia, ale nie są już czytane.
+    if (data) renameSync(json, `${json}.imported`);
+    if (existsSync(logsDir)) renameSync(logsDir, `${logsDir}.imported`);
+    if (existsSync(oldLog)) renameSync(oldLog, `${oldLog}.imported`);
+  }
+
+  putPart(pid, key, info) {
+    this.db
+      .prepare(
+        `INSERT INTO parts (profile_id, key, title, artist, instrument, difficulty) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(profile_id, key) DO UPDATE SET title = excluded.title, artist = excluded.artist,
+           instrument = excluded.instrument, difficulty = excluded.difficulty`,
+      )
+      .run(pid, key, info.title ?? '', info.artist ?? '', info.instrument ?? '', info.difficulty ?? '');
+  }
+
+  putScore(pid, key, r) {
+    return Number(
+      this.db
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date).lastInsertRowid,
+    );
+  }
+
+  putCoopSong(key, info) {
+    this.db
+      .prepare('INSERT INTO coop_songs (key, title, artist) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET title = excluded.title, artist = excluded.artist')
+      .run(key, info.title ?? '', info.artist ?? '');
+  }
+
+  putTeam(key, r) {
+    return Number(
+      this.db.prepare('INSERT INTO coop_scores (key, score, stars, date, players) VALUES (?, ?, ?, ?, ?)').run(key, r.score, r.stars, r.date, JSON.stringify(r.players ?? [])).lastInsertRowid,
+    );
+  }
+
+  // --- Profile i sesje ---
 
   publicProfile(p) {
     return { id: p.id, nick: p.nick };
   }
 
   profiles() {
-    return [...this.data.profiles].sort((a, b) => a.nick.localeCompare(b.nick, 'pl')).map((p) => this.publicProfile(p));
+    return this.db
+      .prepare('SELECT id, nick FROM profiles')
+      .all()
+      .sort((a, b) => a.nick.localeCompare(b.nick, 'pl'))
+      .map((p) => this.publicProfile(p));
   }
 
   byNick(nick) {
-    const k = nickKey(nick);
-    return this.data.profiles.find((p) => nickKey(p.nick) === k) ?? null;
+    return profileRec(this.db.prepare('SELECT * FROM profiles WHERE nick_key = ?').get(nickKey(String(nick))));
   }
 
   byId(id) {
-    return this.data.profiles.find((p) => p.id === id) ?? null;
+    return profileRec(this.db.prepare('SELECT * FROM profiles WHERE id = ?').get(String(id)));
   }
 
   async createProfile(nick, password) {
@@ -89,124 +226,161 @@ export class Store {
     if (String(password ?? '').length < MIN_PASSWORD) throw new UserError('password');
     if (this.byNick(nick)) throw new UserError('taken');
     const p = { id: randomUUID(), nick, ...(await hashPassword(String(password))), created: Date.now() };
-    this.data.profiles.push(p);
-    await this.save();
+    try {
+      this.db.prepare('INSERT INTO profiles (id, nick, nick_key, salt, hash, created) VALUES (?, ?, ?, ?, ?, ?)').run(p.id, p.nick, nickKey(p.nick), p.salt, p.hash, p.created);
+    } catch {
+      throw new UserError('taken'); // ten sam nick w międzyczasie (UNIQUE)
+    }
     return p;
   }
 
   async setPassword(id, password) {
-    const p = this.byId(id);
-    if (!p) throw new UserError('missing');
+    if (!this.byId(id)) throw new UserError('missing');
     if (String(password ?? '').length < MIN_PASSWORD) throw new UserError('password');
-    Object.assign(p, await hashPassword(String(password)));
-    this.dropSessions(id);
-    await this.save();
+    const h = await hashPassword(String(password));
+    this.tx(() => {
+      this.db.prepare('UPDATE profiles SET salt = ?, hash = ? WHERE id = ?').run(h.salt, h.hash, id);
+      this.dropSessions(id);
+    });
   }
 
   async deleteProfile(id) {
-    const i = this.data.profiles.findIndex((p) => p.id === id);
-    if (i < 0) throw new UserError('missing');
-    this.data.profiles.splice(i, 1);
-    delete this.data.scores[id];
-    this.dropSessions(id);
-    await this.save();
+    if (!this.byId(id)) throw new UserError('missing');
+    this.tx(() => {
+      this.db.prepare('DELETE FROM scores WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM parts WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM profiles WHERE id = ?').run(id);
+    });
   }
 
   dropSessions(profileId) {
-    for (const [k, s] of Object.entries(this.data.sessions)) if (s.profileId === profileId) delete this.data.sessions[k];
+    this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(profileId);
   }
 
   async newSession(profileId) {
     const token = randomBytes(32).toString('base64url');
-    this.data.sessions[sha256(token)] = { profileId, created: Date.now(), lastSeen: Date.now() };
-    await this.save();
+    const now = Date.now();
+    this.db.prepare('INSERT INTO sessions (token_hash, profile_id, created, last_seen) VALUES (?, ?, ?, ?)').run(sha256(token), profileId, now, now);
     return token;
   }
 
   /** Profil z tokenu sesji albo null. */
   session(token) {
     if (!token) return null;
-    const s = this.data.sessions[sha256(token)];
-    const p = s && this.byId(s.profileId);
-    if (!p) return null;
+    const h = sha256(token);
+    const r = this.db.prepare('SELECT p.*, s.last_seen AS seen FROM sessions s JOIN profiles p ON p.id = s.profile_id WHERE s.token_hash = ?').get(h);
+    if (!r) return null;
     // lastSeen zapisujemy co najwyżej raz na godzinę
-    if (Date.now() - s.lastSeen > 3600e3) {
-      s.lastSeen = Date.now();
-      void this.save();
-    }
-    return p;
+    if (Date.now() - r.seen > 3600e3) this.db.prepare('UPDATE sessions SET last_seen = ? WHERE token_hash = ?').run(Date.now(), h);
+    return profileRec(r);
   }
 
   async endSession(token) {
-    delete this.data.sessions[sha256(token)];
-    await this.save();
+    this.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sha256(token));
   }
 
+  // --- Wyniki ---
+
+  /** Tabela gracza jak w grze: klucz partii → dane partii i `KEEP_PER_PART` najlepszych wyników. */
   tableOf(profileId) {
-    return this.data.scores[profileId] ?? {};
+    const out = {};
+    for (const p of this.db.prepare('SELECT * FROM parts WHERE profile_id = ?').all(profileId)) {
+      out[p.key] = { title: p.title, artist: p.artist, instrument: p.instrument, difficulty: p.difficulty, scores: [] };
+    }
+    for (const r of this.db.prepare(`SELECT * FROM scores WHERE profile_id = ? ORDER BY ${ORDER}`).all(profileId)) out[r.key]?.scores.push(scoreRec(r));
+    for (const k of Object.keys(out)) if (!out[k].scores.length) delete out[k];
+    return out;
   }
 
+  /** Dopisuje wynik i zostawia `KEEP_PER_PART` najlepszych. Zwraca miejsce (od 0) albo -1. */
   async addScore(profileId, key, info, rec) {
-    const table = (this.data.scores[profileId] ??= {});
-    const place = insertScore(table, key, info, rec);
-    await this.save();
-    return place;
+    return this.tx(() => {
+      this.putPart(profileId, key, info);
+      const id = this.putScore(profileId, key, rec);
+      const ids = this.db.prepare(`SELECT id FROM scores WHERE profile_id = ? AND key = ? ORDER BY ${ORDER}`).all(profileId, key).map((r) => Number(r.id));
+      const del = this.db.prepare('DELETE FROM scores WHERE id = ?');
+      for (const old of ids.slice(KEEP_PER_PART)) del.run(old);
+      const place = ids.indexOf(id);
+      return place < KEEP_PER_PART ? place : -1;
+    });
   }
 
   /** Najlepszy wynik każdego gracza na partii, od najlepszego. */
   board(key, limit = 10) {
-    const rows = [];
-    for (const p of this.data.profiles) {
-      const best = this.data.scores[p.id]?.[key]?.scores[0];
-      if (best) rows.push({ nick: p.nick, profileId: p.id, ...best });
-    }
-    rows.sort((a, b) => b.score - a.score || a.date - b.date);
-    return rows.slice(0, limit);
+    return this.db
+      .prepare(
+        `SELECT * FROM (
+           SELECT s.*, p.nick, ROW_NUMBER() OVER (PARTITION BY s.profile_id ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n
+           FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ?)
+         WHERE n = 1 ORDER BY ${ORDER} LIMIT ?`,
+      )
+      .all(key, limit)
+      .map((r) => ({ nick: r.nick, profileId: r.profile_id, ...scoreRec(r) }));
   }
 
   /** Wszystkie partie z najlepszymi graczami (do ekranu najlepszych wyników). */
   allBoards(perPart = Infinity) {
+    const rows = this.db
+      .prepare(
+        `SELECT b.*, pt.title, pt.artist, pt.instrument, pt.difficulty FROM (
+           SELECT s.*, p.nick, ROW_NUMBER() OVER (PARTITION BY s.profile_id, s.key ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n
+           FROM scores s JOIN profiles p ON p.id = s.profile_id) b
+         JOIN parts pt ON pt.profile_id = b.profile_id AND pt.key = b.key
+         WHERE b.n = 1 ORDER BY b.key, b.score DESC, b.date ASC, b.id ASC`,
+      )
+      .all();
     const parts = new Map();
-    for (const p of this.data.profiles) {
-      for (const [key, entry] of Object.entries(this.data.scores[p.id] ?? {})) {
-        const best = entry.scores[0];
-        if (!best) continue;
-        const part = parts.get(key) ?? { key, title: entry.title, artist: entry.artist, instrument: entry.instrument, difficulty: entry.difficulty, best: [] };
-        part.best.push({ nick: p.nick, ...best });
-        parts.set(key, part);
-      }
+    for (const r of rows) {
+      const part = parts.get(r.key) ?? { key: r.key, title: r.title, artist: r.artist, instrument: r.instrument, difficulty: r.difficulty, best: [] };
+      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r) });
+      parts.set(r.key, part);
     }
-    return [...parts.values()].map((part) => {
-      part.best.sort((a, b) => b.score - a.score || a.date - b.date);
-      part.best.length = Math.min(part.best.length, perPart);
-      return part;
-    });
+    return [...parts.values()];
   }
 
   /** Wynik drużyny z kooperacji (tabela na utwór, `KEEP_TEAMS` najlepszych). Zwraca miejsce albo -1. */
   async addTeam(key, info, rec) {
-    const coop = (this.data.coop ??= {});
-    const entry = (coop[key] ??= { key, ...info, scores: [] });
-    Object.assign(entry, info);
-    entry.scores.push(rec);
-    entry.scores.sort((a, b) => b.score - a.score || a.date - b.date);
-    entry.scores.length = Math.min(entry.scores.length, KEEP_TEAMS);
-    await this.save();
-    return entry.scores.indexOf(rec);
+    return this.tx(() => {
+      this.putCoopSong(key, info);
+      const id = this.putTeam(key, rec);
+      const ids = this.db.prepare(`SELECT id FROM coop_scores WHERE key = ? ORDER BY ${ORDER}`).all(key).map((r) => Number(r.id));
+      const del = this.db.prepare('DELETE FROM coop_scores WHERE id = ?');
+      for (const old of ids.slice(KEEP_TEAMS)) del.run(old);
+      const place = ids.indexOf(id);
+      return place < KEEP_TEAMS ? place : -1;
+    });
   }
 
   coopAll() {
-    return Object.values(this.data.coop ?? {}).filter((e) => e.scores.length);
+    const songs = new Map();
+    for (const s of this.db.prepare('SELECT * FROM coop_songs').all()) songs.set(s.key, { key: s.key, title: s.title, artist: s.artist, scores: [] });
+    for (const r of this.db.prepare(`SELECT * FROM coop_scores ORDER BY key, ${ORDER}`).all()) {
+      songs.get(r.key)?.scores.push({ score: r.score, stars: r.stars, date: r.date, players: JSON.parse(r.players) });
+    }
+    return [...songs.values()].filter((e) => e.scores.length);
   }
 
   adminList() {
-    return this.data.profiles
-      .map((p) => {
-        const table = this.data.scores[p.id] ?? {};
-        const lastSeen = Math.max(0, ...Object.values(this.data.sessions).filter((s) => s.profileId === p.id).map((s) => s.lastSeen));
-        return { id: p.id, nick: p.nick, created: p.created, parts: Object.keys(table).length, lastSeen: lastSeen || null };
-      })
+    return this.db
+      .prepare(
+        `SELECT p.id, p.nick, p.created,
+           (SELECT COUNT(DISTINCT key) FROM scores s WHERE s.profile_id = p.id) AS parts,
+           (SELECT MAX(last_seen) FROM sessions x WHERE x.profile_id = p.id) AS last_seen
+         FROM profiles p`,
+      )
+      .all()
+      .map((r) => ({ id: r.id, nick: r.nick, created: r.created, parts: r.parts, lastSeen: r.last_seen || null }))
       .sort((a, b) => a.nick.localeCompare(b.nick, 'pl'));
+  }
+
+  /** Spójna kopia bazy do pliku (działa przy pracującym serwerze). */
+  backupTo(file) {
+    this.db.prepare('VACUUM INTO ?').run(file);
+  }
+
+  close() {
+    this.db.close();
   }
 }
 

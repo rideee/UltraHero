@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.7 (2026-12-10)
+
+- The server keeps profiles, sessions, scores, co-op scores and the event log in an SQLite database in one file (`ultrahero.db` in the data folder), using Node's built-in `node:sqlite`, with no separate database server. Every change is saved at once and safely; a crash cannot leave a half-written file.
+- On the first start the server imports the old `ultrahero-data.json` and the event log files into the database and keeps the old files next to it with `.imported` added. Nothing to do by hand.
+
 ## 0.2.6 (2026-12-10)
 
 - The administrator panel (profile list and event log) has the same dark scrollbar as the song and score lists instead of a white one.
@@ -78,6 +83,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.7 (2026-12-10)
+
+- Serwer trzyma profile, sesje, wyniki, wyniki kooperacji i dziennik zdarzeń w bazie SQLite w jednym pliku (`ultrahero.db` w folderze danych), przez wbudowany w Node moduł `node:sqlite`, bez osobnego serwera bazy. Każda zmiana zapisuje się od razu i bezpiecznie; awaria nie zostawi w połowie zapisanego pliku.
+- Przy pierwszym starcie serwer wczytuje dawny `ultrahero-data.json` i pliki dziennika do bazy, a stare pliki zostawia obok z dopiskiem `.imported`. Nic nie trzeba robić ręcznie.
 
 ## 0.2.6 (2026-12-10)
 

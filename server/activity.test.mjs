@@ -1,44 +1,96 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ActivityLog } from './activity.mjs';
+import { Store, hashPassword, checkPassword, sha256 } from './store.mjs';
 
-describe('dziennik zdarzeń bez limitu', () => {
-  const root = mkdtempSync(join(tmpdir(), 'uh-log-'));
-  afterAll(() => rmSync(root, { recursive: true, force: true }));
-
-  it('dopisuje do plików miesięcy i stronicuje od najnowszych, także przez granicę miesiąca', async () => {
-    const dir = join(root, 'a');
-    const log = new ActivityLog(dir);
-    const nov = Date.UTC(2026, 10, 30, 12);
-    const dec = Date.UTC(2026, 11, 1, 12);
-    for (let i = 0; i < 70; i++) log.add({ type: 'login', nick: `n${i}` }, nov + i);
-    for (let i = 70; i < 120; i++) log.add({ type: 'login', nick: `n${i}` }, dec + i);
-    const p0 = await log.page(0, 50);
-    expect([p0.total, p0.pages, p0.entries.length]).toEqual([120, 3, 50]);
-    expect(p0.entries[0].nick).toBe('n119');
-    expect(p0.entries[49].nick).toBe('n70');
-    const p1 = await log.page(1, 50);
-    expect([p1.entries[0].nick, p1.entries[49].nick]).toEqual(['n69', 'n20']);
-    const p2 = await log.page(2, 50);
-    expect(p2.entries.map((e) => e.nick)).toEqual(Array.from({ length: 20 }, (_, i) => `n${19 - i}`));
-    // Strona poza zakresem = ostatnia.
-    expect((await log.page(99, 50)).page).toBe(2);
-    expect(readFileSync(join(dir, 'logs', '2026-11.jsonl'), 'utf8').trim().split('\n')).toHaveLength(70);
-    // Po ponownym uruchomieniu liczby wpisów są te same.
-    expect(new ActivityLog(dir).total).toBe(120);
+describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
+  const root = mkdtempSync(join(tmpdir(), 'uh-db-'));
+  const stores = [];
+  const open = (dir) => {
+    const s = new Store(dir);
+    stores.push(s);
+    return s;
+  };
+  afterAll(() => {
+    for (const s of stores) s.close();
+    rmSync(root, { recursive: true, force: true });
   });
 
-  it('przenosi dziennik z wersji 0.2.4 i pomija urwane linie', async () => {
+  it('dziennik bez limitu: strony od najnowszych, zostaje po ponownym otwarciu', async () => {
+    const dir = join(root, 'a');
+    const s = open(dir);
+    const log = new ActivityLog(s.db);
+    const t0 = Date.UTC(2026, 10, 30, 12);
+    for (let i = 0; i < 120; i++) log.add({ type: 'login', nick: `n${i}` }, t0 + i * 3600e3);
+    const p0 = await log.page(0, 50);
+    expect([p0.total, p0.pages, p0.entries.length, p0.entries[0].nick, p0.entries[49].nick]).toEqual([120, 3, 50, 'n119', 'n70']);
+    expect((await log.page(2, 50)).entries.map((e) => e.nick)).toEqual(Array.from({ length: 20 }, (_, i) => `n${19 - i}`));
+    expect((await log.page(99, 50)).page).toBe(2);
+    s.close();
+    stores.pop();
+    expect(new ActivityLog(open(dir).db).total).toBe(120);
+  });
+
+  it('wczytuje dawny plik danych i dziennik bez utraty wyników, potem ich już nie czyta', async () => {
     const dir = join(root, 'b');
-    new ActivityLog(dir); // tworzy folder
-    writeFileSync(join(dir, 'ultrahero-log.json'), JSON.stringify({ version: 1, entries: [{ t: Date.UTC(2026, 11, 10), type: 'admin' }] }));
-    writeFileSync(join(dir, 'logs', '2026-10.jsonl'), '{"t":1,"type":"login","nick":"x"}\n{"t":2,"ty');
-    const log = new ActivityLog(dir);
-    await log.flush();
-    expect(log.total).toBe(2);
-    expect(existsSync(join(dir, 'ultrahero-log.json'))).toBe(false);
-    expect((await log.page(0)).entries.map((e) => e.type)).toEqual(['admin', 'login']);
+    mkdirSync(join(dir, 'logs'), { recursive: true });
+    const pw = await hashPassword('gitara1');
+    const admin = await hashPassword('tajne');
+    const rec = (score, date) => ({ score, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 100, date });
+    const old = {
+      version: 1,
+      admin,
+      profiles: [
+        { id: 'p1', nick: 'Michał', ...pw, created: 1 },
+        { id: 'p2', nick: 'Ola', ...pw, created: 2 },
+      ],
+      sessions: { [sha256('tok1')]: { profileId: 'p1', created: 5, lastSeen: 6 }, [sha256('zly')]: { profileId: 'nieistnieje', created: 1, lastSeen: 1 } },
+      scores: {
+        p1: { 'song|guitar|expert': { title: 'Song', artist: 'Band', instrument: 'guitar', difficulty: 'expert', scores: [rec(900, 20), rec(500, 10)] } },
+        p2: { 'song|guitar|expert': { title: 'Song', artist: 'Band', instrument: 'guitar', difficulty: 'expert', scores: [rec(1200, 30)] } },
+      },
+      coop: { song: { key: 'song', title: 'Song', artist: 'Band', scores: [{ score: 5000, stars: 3, date: 40, players: [{ nick: 'Michał', profileId: 'p1', instrument: 'guitar', difficulty: 'expert' }, { nick: 'Gość', guest: true, instrument: 'bass', difficulty: 'easy' }] }] } },
+    };
+    writeFileSync(join(dir, 'ultrahero-data.json'), JSON.stringify(old));
+    writeFileSync(join(dir, 'logs', '2026-12.jsonl'), '{"t":100,"type":"login","nick":"Ola"}\n{"t":200,"type":"play","nicks":["Ola"],"title":"Song","artist":"Band","mode":"solo"}\n{"t":3');
+    const s = open(dir);
+    // Profile, hasła, sesje (bez osieroconych), wyniki w kolejności, kooperacja, hasło administratora.
+    expect(s.adminList().map((p) => [p.nick, p.parts, p.lastSeen])).toEqual([['Michał', 1, 6], ['Ola', 1, null]]);
+    expect(await checkPassword('gitara1', s.byNick('ola'))).toBe(true);
+    expect(await checkPassword('tajne', s.admin)).toBe(true);
+    expect(s.session('tok1')?.nick).toBe('Michał');
+    expect(s.tableOf('p1')).toEqual(old.scores.p1);
+    expect(s.board('song|guitar|expert').map((r) => [r.nick, r.score])).toEqual([['Ola', 1200], ['Michał', 900]]);
+    expect(s.allBoards()[0].best.map((r) => r.nick)).toEqual(['Ola', 'Michał']);
+    expect(s.coopAll()).toEqual([old.coop.song]);
+    expect((await new ActivityLog(s.db).page(0)).entries.map((e) => e.type)).toEqual(['play', 'login']);
+    // Dawne pliki zostają obok jako kopia.
+    expect(existsSync(join(dir, 'ultrahero-data.json.imported'))).toBe(true);
+    expect(existsSync(join(dir, 'logs.imported'))).toBe(true);
+    // Drugi start nie wczytuje ponownie (nawet gdyby plik JSON wrócił).
+    writeFileSync(join(dir, 'ultrahero-data.json'), JSON.stringify(old));
+    s.close();
+    stores.pop();
+    const again = open(dir);
+    expect(again.board('song|guitar|expert')).toHaveLength(2);
+    expect(again.tableOf('p1')['song|guitar|expert'].scores).toHaveLength(2);
+  });
+
+  it('trzyma 5 najlepszych na partię i 10 drużyn na utwór, usuwa profil z wynikami', async () => {
+    const s = open(join(root, 'c'));
+    const p = await s.createProfile('Gracz', 'haslo1');
+    const info = { title: 'S', artist: 'B', instrument: 'guitar', difficulty: 'easy' };
+    const r = (score) => ({ score, stars: 1, rank: 'C', accuracy: 0.5, maxCombo: 1, date: score });
+    for (const sc of [10, 50, 30, 20, 40]) await s.addScore(p.id, 'k', info, r(sc));
+    expect(await s.addScore(p.id, 'k', info, r(5))).toBe(-1);
+    expect(await s.addScore(p.id, 'k', info, r(45))).toBe(1);
+    expect(s.tableOf(p.id).k.scores.map((x) => x.score)).toEqual([50, 45, 40, 30, 20]);
+    for (let i = 0; i < 12; i++) await s.addTeam('t', { title: 'S', artist: 'B' }, { score: i, stars: 1, date: i, players: [] });
+    expect(s.coopAll()[0].scores.map((x) => x.score)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+    await s.deleteProfile(p.id);
+    expect(s.board('k')).toEqual([]);
+    expect(Number(s.db.prepare('SELECT COUNT(*) n FROM scores').get().n)).toBe(0);
   });
 });

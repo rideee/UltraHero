@@ -136,7 +136,7 @@ cd docker
 docker compose up -d --build
 ```
 
-Profiles and scores are kept in `docker/data/ultrahero-data.json` and survive updates. Back up that file. Passwords are stored only as scrypt hashes.
+Profiles, scores and the event log are kept in the SQLite database `docker/data/ultrahero.db` and survive updates. To back it up, stop the container and copy that file (with `ultrahero.db-wal`, if present). Passwords are stored only as scrypt hashes.
 
 ### Without Docker
 

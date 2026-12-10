@@ -136,7 +136,7 @@ cd docker
 docker compose up -d --build
 ```
 
-Profile i wyniki leżą w `docker/data/ultrahero-data.json` i przetrwają aktualizację. Zrób kopię tego pliku. Hasła są zapisane tylko jako skróty scrypt.
+Profile, wyniki i dziennik zdarzeń leżą w bazie SQLite `docker/data/ultrahero.db` i przetrwają aktualizację. Kopię zrobisz, zatrzymując kontener i kopiując ten plik (razem z `ultrahero.db-wal`, jeśli jest). Hasła są zapisane tylko jako skróty scrypt.
 
 ### Bez Dockera
 
