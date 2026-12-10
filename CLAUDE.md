@@ -21,7 +21,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 - `npm install`, potem `npm run dev` → http://localhost:5173 (nakładka debugowa włączona w trybie dev, F3 przełącza; `?debug=0` / `?debug=1` wymusza).
 - `npm test` (Vitest), `npm run typecheck`, `npm run build`.
-- Profile w trybie dev: `npm run dev:server` (serwer gry na 8090, dane w `data/dev`, utwory z `SONGS_DIR` albo pustego `data/dev-songs`; w launch.json `ultrahero-server`); Vite przekazuje `/api` na ten port. Bez niego gra w dev działa jak bez serwera: nie ma PROFILE ani WYLOGUJ (autor pytał 2026-12-10, gdzie zniknęły profile).
+- Profile w trybie dev: `npm run dev:server` (serwer gry na 8090, dane w `data/dev`, utwory z `SONGS_DIR`, z `songsDir` w prywatnym `local/dev.json` (u autora jego folder Clone Hero) albo z pustego `data/dev-songs`; serwer podaje `dist/`, więc przed testem na 8090 `npm run build`; w launch.json `ultrahero-server`); Vite przekazuje `/api` na ten port. Bez niego gra w dev działa jak bez serwera: nie ma PROFILE ani WYLOGUJ (autor pytał 2026-12-10, gdzie zniknęły profile).
 - Testy (autor 2026-12-10): najpierw we własnej przeglądarce w aplikacji na serwerze dev; testy w wielu przeglądarkach, Docker i .exe na końcu etapu, po zapytaniu. Wdrożenie na serwer autora tylko po zapytaniu.
 - Podgląd w aplikacji: konfiguracja `ultrahero-dev` w `F:\AI_Workspace\Claude\.claude\launch.json`.
 
