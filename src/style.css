@@ -1433,6 +1433,9 @@ body.game-paused .hud-hint {
   max-height: 250px;
   overflow-y: auto;
   padding: 4px;
+  /* Ciemny pasek przewijania jak na listach utworów i wyników (autor 2026-12-10: biały raził). */
+  scrollbar-width: thin;
+  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
 }
 .pf-arow {
   display: flex;
