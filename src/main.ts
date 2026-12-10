@@ -43,7 +43,7 @@ import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
-import { fullscreenIcon, muteIcon, volumeIcon } from './ui/icons';
+import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
 import { controlName, type ControlProfile } from './input/controlProfiles';
 import { laneLayout, type LaneLayout } from './render/laneLayout';
@@ -1025,7 +1025,11 @@ mainMenu.shortcuts = () => {
   // Kolejność (autor 2026-12-10): wyciszenie, głośność, pełny ekran (skrót zależny od komputera: Mac ⌃⌘F).
   const items = [`<span>F8 ${muteIcon}</span>`];
   if (vol) items.push(`<span>${esc(vol)} ${volumeIcon}</span>`);
-  if (fullscreenSupported()) items.push(`<span>${esc(fullscreenKey())} ${fullscreenIcon}</span>`);
+  if (fullscreenSupported()) {
+    const key = fullscreenKey();
+    const label = key === '⌃⌘F' ? `<span class="kmac">${macCtrlGlyph}${macCmdGlyph}F</span>` : esc(key);
+    items.push(`<span>${label} ${fullscreenIcon}</span>`);
+  }
   return items.join('');
 };
 mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id) }));

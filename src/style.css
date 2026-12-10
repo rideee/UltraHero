@@ -2506,3 +2506,47 @@ body.muted .menu-keys {
     transform: translateX(-12px);
   }
 }
+
+/* Ekrany wyższe niż 16:9 (autor 2026-12-10): środkowa kompozycja (logo, menu, pauza, profile, lobby, wyniki,
+   napisy w grze związane z torem) schodzi o połowę dodatkowej wysokości (--ui-extra z UiLayer), więc stoi na
+   środku ekranu. Ekrany z listami rozciągają się od góry do dołu, a podpowiedzi, stopka i rogi zostają przy
+   krawędziach. Osobna właściwość `translate`, żeby nie psuć istniejących `transform: translateX(-50%)`. */
+.logo,
+.menu-art,
+.menu-box,
+.menu-press,
+.ctl-wait,
+.res-title,
+.res-rank,
+.res-panel,
+.profiles .pf-box,
+.lobby .lb-song,
+.lobby .lb-mode,
+.lobby .lb-desc,
+.lobby .lb-cards,
+.lobby .lb-play,
+.lobby .lb-info,
+.lobby .screen-title,
+.mpresults .screen-title,
+.mpresults .mr-team,
+.mpresults .mr-table,
+.mpresults .mr-note,
+.hud-combo,
+.hud-banner,
+.hud-countdown,
+.hud-ultra-ready,
+.hud-section,
+.hud-solo,
+.hud-volume {
+  translate: 0 var(--ui-extra, 0px);
+}
+
+/* Skrót Maca ⌃⌘F z pikselowych znaków (VT323 ich nie ma). */
+.menu-keys .kmac {
+  gap: 1px;
+}
+.kglyph {
+  width: 6px;
+  height: 6px;
+  flex: none;
+}

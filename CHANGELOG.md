@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.3 (2026-12-10)
+
+- On screens taller than 16:9 the centre content (logo and menu, pause, "Who is playing?", profiles, lobby, results, in-game messages near the highway) sits in the middle of the screen instead of at the top edge. Hints, footer and corners stay at the edges; list screens still use the full height.
+- The Mac full screen shortcut ⌃⌘F in the main menu is drawn with pixel glyphs in the same style as the other hints.
+
 ## 0.2.2 (2026-12-10)
 
 - On screens taller than 16:9 (16:10, 4:3) menus and the in-game HUD now use the full height instead of a 16:9 strip. Ultrawide screens keep the interface in the middle 16:9 as before.
@@ -61,6 +66,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.3 (2026-12-10)
+
+- Na ekranach wyższych niż 16:9 środkowa zawartość (logo i menu, pauza, „Kto gra?”, profile, lobby, wyniki, napisy w grze przy torze) stoi na środku ekranu zamiast przy górnej krawędzi. Podpowiedzi, stopka i rogi zostają przy brzegach, ekrany z listami dalej korzystają z całej wysokości.
+- Skrót pełnego ekranu na Macu ⌃⌘F w menu głównym jest narysowany pikselowymi znakami w stylu reszty podpowiedzi.
 
 ## 0.2.2 (2026-12-10)
 

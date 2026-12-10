@@ -24,6 +24,9 @@ export class UiLayer {
     const dpr = window.devicePixelRatio || 1;
     this.height = SAFE_H + 2 * v.safeY;
     this.root.style.height = `${this.height}px`;
+    // Połowa dodatkowej wysokości: o tyle schodzi środkowa zawartość ekranów (logo, menu, pauza), żeby była
+    // na środku ekranu, a nie przy górnej krawędzi (autor 2026-12-10). Podpowiedzi i rogi zostają przy brzegach.
+    this.root.style.setProperty('--ui-extra', `${v.safeY}px`);
     const left = (v.offsetX + v.safeX * v.scale) / dpr;
     const top = v.offsetY / dpr;
     this.root.style.transform = `translate(${left}px, ${top}px) scale(${v.scale / dpr})`;
