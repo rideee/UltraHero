@@ -89,6 +89,11 @@ function coopHtml(d: Stats): string {
     .join('')}</tbody></table></div>`;
 }
 
+// Zakładki (autor 2026-12-10): przegląd mieści się na jednym ekranie, reszta osobno; adres #players / #scores.
+type Tab = 'overview' | 'players' | 'scores';
+const TABS: Tab[] = ['overview', 'players', 'scores'];
+let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'overview';
+
 function render(): void {
   const d = data;
   const head = header(tr('Statystyki', 'Statistics'), [{ href: '/', label: tr('Zagraj', 'Play') }]);
@@ -100,10 +105,45 @@ function render(): void {
   const dist = (o: Record<string, number>, keys: string[], label: (k: string) => string, color: string, aria: string): string =>
     columns(
       keys.map((k) => ({ label: label(k), tip: label(k), value: o[k] ?? 0 })),
-      { color, aria, height: 180, width: 320 },
+      { color, aria, height: 130, width: 400 },
     );
-  root.innerHTML = `${head}
-  <p class="sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</p>
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: 'overview', label: tr('Przegląd', 'Overview') },
+    { id: 'players', label: tr('Gracze', 'Players'), count: t.players },
+    { id: 'scores', label: tr('Najlepsze wyniki', 'High scores'), count: t.records },
+  ];
+  const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
+  const tabsLine = `<div class="tabs">${tabs
+    .map((x) => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${x.id}">${esc(x.label)}${x.count != null ? `<span class="count">${num(x.count)}</span>` : ''}</button>`)
+    .join('')}${sub}</div>`;
+  const foot = `<p class="foot">Ultra Hero v${esc(VERSION)} · Open Source (GPL-3.0) · github.com/rideee/UltraHero</p>`;
+  if (tab === 'players') {
+    root.innerHTML = `${head}${tabsLine}
+  <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
+    ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
+  <div class="grid g2">
+    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Najlepsza drużyna w każdym utworze', 'Best team per song')}</p>${coopHtml(d)}</section>
+    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
+      ${
+        d.recent.length
+          ? `<ul class="feed">${d.recent
+              .map(
+                (r) => `<li><div>${recentNames(r.nicks)} ${r.mode !== 'solo' ? `<span class="pill">${esc(MODE(r.mode))}</span>` : ''}</div><div class="when" title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</div>
+                <div class="song">${esc(r.title)}${r.artist ? ` – ${esc(r.artist)}` : ''}</div></li>`,
+              )
+              .join('')}</ul>`
+          : `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`
+      }</section>
+  </div>${foot}`;
+    return;
+  }
+  if (tab === 'scores') {
+    root.innerHTML = `${head}${tabsLine}
+  <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Najlepszy wynik każdego gracza w danej partii', "Each player's best in a part")}</p>
+    ${boardHtml(d)}</section>${foot}`;
+    return;
+  }
+  root.innerHTML = `${head}${tabsLine}
   <div class="tiles">
     ${tile(tr('Graczy', 'Players'), num(t.players))}
     ${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}
@@ -113,7 +153,7 @@ function render(): void {
   </div>
   <div class="grid g2">
     <section class="card"><h2>${tr('Gry dziennie', 'Games per day')}</h2><p class="hint">${tr('Rozpoczęte utwory z profilem, ostatnie 30 dni', 'Songs started with a profile, last 30 days')}</p>
-      ${columns(dayBars(d.playsPerDay), { aria: tr('Gry dziennie', 'Games per day'), labelEvery: 5 })}</section>
+      ${columns(dayBars(d.playsPerDay), { aria: tr('Gry dziennie', 'Games per day'), labelEvery: 5, height: 170 })}</section>
     <section class="card"><h2>${tr('Najczęściej grane utwory', 'Most played songs')}</h2><p class="hint">${tr('Liczba rozpoczętych gier', 'Games started')}</p>
       ${hbars(
         d.topSongs.map((s) => ({ label: s.title, sub: s.artist, value: s.plays })),
@@ -128,25 +168,7 @@ function render(): void {
     <section class="card"><h2>${tr('Tryby gry', 'Game modes')}</h2><p class="hint">${tr('Rozpoczęte gry w każdym trybie', 'Games started per mode')}</p>
       ${dist(d.modes, ['solo', 'versus', 'coop'], MODE, SERIES.violet, tr('Tryby', 'Modes'))}</section>
   </div>
-  <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
-    ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
-  <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Najlepszy wynik każdego gracza w danej partii', "Each player's best in a part")}</p>
-    ${boardHtml(d)}</section>
-  <div class="grid g2">
-    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Najlepsza drużyna w każdym utworze', 'Best team per song')}</p>${coopHtml(d)}</section>
-    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
-      ${
-        d.recent.length
-          ? `<ul class="feed">${d.recent
-              .map(
-                (r) => `<li><div>${recentNames(r.nicks)} ${r.mode !== 'solo' ? `<span class="pill">${esc(MODE(r.mode))}</span>` : ''}</div><div class="when" title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</div>
-                <div class="song">${esc(r.title)}${r.artist ? ` – ${esc(r.artist)}` : ''}</div></li>`,
-              )
-              .join('')}</ul>`
-          : `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`
-      }</section>
-  </div>
-  <p class="foot">Ultra Hero v${esc(VERSION)} · Open Source (GPL-3.0) · github.com/rideee/UltraHero</p>`;
+  ${foot}`;
 }
 
 async function load(): Promise<void> {
@@ -167,6 +189,14 @@ root.addEventListener('click', (e) => {
   if (lang) {
     setLang(lang.dataset.lang as 'pl' | 'en');
     render();
+    return;
+  }
+  const tb = el.closest<HTMLElement>('[data-tab]');
+  if (tb) {
+    tab = tb.dataset.tab as Tab;
+    history.replaceState(null, '', tab === 'overview' ? location.pathname : `#${tab}`);
+    render();
+    scrollTo(0, 0);
     return;
   }
   const s = el.closest<HTMLElement>('[data-sort]');
@@ -221,3 +251,9 @@ if (typeof EventSource !== 'undefined') {
 }
 render();
 void load();
+
+window.addEventListener('hashchange', () => {
+  const h = location.hash.slice(1) as Tab;
+  tab = TABS.includes(h) ? h : 'overview';
+  render();
+});

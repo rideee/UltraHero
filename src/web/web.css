@@ -52,7 +52,7 @@ select {
   display: flex;
   align-items: center;
   gap: 27px;
-  padding: 27px 0 15px;
+  padding: 18px 0 6px;
   flex-wrap: wrap;
 }
 .brand img {
@@ -186,7 +186,7 @@ select {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 21px 24px;
+  padding: 16px 24px;
 }
 .tile-v {
   font: 400 51px/1 'Jersey 10', 'Exo 2', sans-serif;
@@ -484,11 +484,11 @@ select:focus {
   display: flex;
   gap: 6px;
   border-bottom: 1px solid var(--line);
-  margin: 9px 0 27px;
+  margin: 6px 0 21px;
   overflow-x: auto;
 }
 .tab {
-  padding: 15px 24px;
+  padding: 12px 24px;
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -755,4 +755,14 @@ dl.kv dd {
 }
 tr.faint td {
   opacity: 0.6;
+}
+
+/* Stan „na żywo” w wierszu zakładek /stats. */
+.tabs-sub {
+  margin-left: auto;
+  align-self: center;
+  color: var(--muted);
+  font-size: 19px;
+  white-space: nowrap;
+  padding: 0 6px;
 }

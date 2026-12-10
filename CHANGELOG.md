@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.20 (2026-12-10)
+
+- /stats is split into tabs like the admin panel: Overview (tiles and charts, fits on one screen), Players (players, co-op, recently played) and High scores. The live status moved to the tab row; tabs have their own addresses (#players, #scores).
+
 ## 0.2.19 (2026-12-10)
 
 - /admin: new Library tab with every song in the server folder (title, artist, charter, file, games, size), search, filters and sorting. Songs can be hidden from the game without touching files, uploaded (.sng, .zip or a whole song folder, in chunks, never overwriting) and deleted to a bin in the song folder, with restore and empty bin. Uploading and deleting need write access to the song folder; hiding always works. All actions go to the event log.
@@ -145,6 +149,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.20 (2026-12-10)
+
+- /stats podzielone na zakładki jak w panelu administratora: Przegląd (kafle i wykresy, mieści się na jednym ekranie), Gracze (gracze, kooperacja, ostatnio grane) i Najlepsze wyniki. Stan „na żywo” jest w wierszu zakładek; zakładki mają własne adresy (#players, #scores).
 
 ## 0.2.19 (2026-12-10)
 
