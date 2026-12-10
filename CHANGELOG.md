@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.25 (2026-12-10)
+
+- Main menu: the shortcut hints stay in the top right corner when the game is muted; the "sound off (F8)" badge is drawn below them.
+
 ## 0.2.24 (2026-12-10)
 
 - Main menu: the song playing as menu music is shown in the top left corner (title · artist, with a pixel-art note icon), in the same small style as the shortcuts on the right. It disappears when the music stops.
@@ -170,6 +174,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.25 (2026-12-10)
+
+- Menu główne: podpowiedzi skrótów zostają w prawym górnym rogu także przy wyciszeniu; znaczek „dźwięk wył. (F8)” rysuje się pod nimi.
 
 ## 0.2.24 (2026-12-10)
 

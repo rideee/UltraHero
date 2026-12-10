@@ -595,6 +595,8 @@ function wantsMenuMusic(): boolean {
   return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect);
 }
 function syncMenuMusic(): void {
+  // Na menu głównym skróty klawiszy zostają w rogu, a znaczek wyciszenia schodzi pod nie (autor 2026-12-10).
+  document.body.classList.toggle('on-main-menu', (mode === 'menu' || mode === 'start') && top() === mainMenu);
   if (!wantsMenuMusic()) {
     if (menuMusicEntry) stopMenuMusic();
     return;

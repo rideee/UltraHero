@@ -2349,9 +2349,9 @@ body.mp .hud-countdown {
   height: 8px;
   flex: none;
 }
-/* Przy wyciszeniu w rogu stoi znaczek: skróty schodzą pod niego. */
-body.muted .menu-keys {
-  top: 22px;
+/* Na menu głównym skróty zostają u góry, a znaczek wyciszenia rysuje się pod nimi (autor 2026-12-10). */
+body.on-main-menu .mute-badge {
+  top: 19px;
 }
 
 /* Chwilowy wskaźnik głośności po globalnym klawiszu. */
