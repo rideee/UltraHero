@@ -1,0 +1,228 @@
+// Zarządzanie biblioteką utworów z panelu /admin (autor 2026-12-10): lista utworów z folderu serwera,
+// ukrywanie (bez ruszania plików, w bazie), wgrywanie w kawałkach, usuwanie do kosza w folderze utworów,
+// przywracanie i opróżnianie kosza. Zapis do folderu tylko, gdy serwer ma do niego prawo zapisu.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { open, readFile, mkdir, rename, rm, stat, access, readdir, appendFile, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { basename, dirname, join, resolve, sep } from 'node:path';
+import { createHash } from 'node:crypto';
+
+/** Foldery pomocnicze w folderze utworów (z kropką: gra i lista ich nie widzą). */
+export const TRASH_DIR = '.ultrahero-trash';
+export const UPLOAD_DIR = '.ultrahero-upload';
+
+/** Pliki, które wolno wgrać: pojedynczy utwór (.sng, .zip) albo pliki folderu utworu. */
+export const UPLOADABLE = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
+/** Największy wgrywany plik. */
+export const MAX_UPLOAD = 2 * 1024 ** 3;
+
+/** Czy serwer może pisać do folderu utworów. */
+export async function writable(root) {
+  try {
+    await access(root, constants.W_OK);
+    // Bind mount tylko do odczytu zgłasza W_OK, ale zapis się nie uda: sprawdzamy prawdziwym plikiem.
+    const probe = join(root, `.ultrahero-probe-${process.pid}`);
+    await writeFile(probe, '');
+    await rm(probe, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Ścieżka względna wewnątrz `root` (ukośniki /), albo null przy próbie wyjścia albo folderze z kropką. */
+export function safeRel(root, rel) {
+  const clean = String(rel ?? '')
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '');
+  if (!clean || clean.split('/').some((p) => !p || p === '.' || p === '..' || p.startsWith('.'))) return null;
+  const base = resolve(root);
+  const full = resolve(base, clean);
+  return full.startsWith(base + sep) ? { rel: clean, full } : null;
+}
+
+/** Utwór na liście: plik .sng/.zip albo folder z chartem; `path` to plik albo folder (względnie). */
+export function groupEntries(files) {
+  const entries = new Map();
+  const isChart = (p) => /(^|\/)notes\.(chart|mid)$/i.test(p);
+  const folders = new Set(files.filter((f) => isChart(f.path)).map((f) => dirname(f.path).replace(/\\/g, '/')));
+  for (const f of files) {
+    let key = null;
+    let kind = null;
+    if (/\.(sng|zip)$/i.test(f.path)) {
+      key = f.path;
+      kind = f.path.toLowerCase().endsWith('.sng') ? 'sng' : 'zip';
+    } else {
+      const d = dirname(f.path).replace(/\\/g, '/');
+      if (folders.has(d)) {
+        key = d;
+        kind = 'folder';
+      }
+    }
+    if (!key || key === '.') continue;
+    const e = entries.get(key) ?? { path: key, kind, size: 0, mtime: 0, files: 0 };
+    e.size += f.size;
+    e.mtime = Math.max(e.mtime, f.mtime);
+    e.files++;
+    entries.set(key, e);
+  }
+  return [...entries.values()];
+}
+
+/** Czy plik (ścieżka względna) należy do ukrytego utworu. */
+export function hiddenBy(path, hidden) {
+  for (const h of hidden) if (path === h || path.startsWith(`${h}/`)) return true;
+  return false;
+}
+
+// --- Metadane (tytuł, wykonawca, charter) z song.ini albo z nagłówka .sng; pamięć po czasie zmiany ---
+const metaCache = new Map();
+
+function parseIni(text) {
+  const out = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*([^=;#[\]]+?)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m) out[m[1].toLowerCase()] = m[2];
+  }
+  return out;
+}
+
+/** Metadane z początku pliku .sng (format jak `parseSngHeader` w grze). */
+async function sngMeta(file) {
+  const fh = await open(file, 'r');
+  try {
+    let size = 64 * 1024;
+    for (;;) {
+      const buf = Buffer.alloc(size);
+      const { bytesRead } = await fh.read(buf, 0, size, 0);
+      const b = buf.subarray(0, bytesRead);
+      if (b.length < 6 || b.toString('latin1', 0, 6) !== 'SNGPKG') return null;
+      let pos = 6 + 4 + 16;
+      if (pos + 16 > b.length) return null;
+      const metaLen = Number(b.readBigUInt64LE(pos));
+      pos += 8;
+      if (pos + metaLen > b.length) {
+        if (bytesRead < size || size >= 4 * 1024 * 1024) return null;
+        size = Math.min(4 * 1024 * 1024, pos + metaLen + 64);
+        continue;
+      }
+      const count = Number(b.readBigUInt64LE(pos));
+      pos += 8;
+      const out = {};
+      for (let i = 0; i < count; i++) {
+        const kl = b.readInt32LE(pos);
+        pos += 4;
+        const k = b.toString('utf8', pos, pos + kl);
+        pos += kl;
+        const vl = b.readInt32LE(pos);
+        pos += 4;
+        out[k.toLowerCase()] = b.toString('utf8', pos, pos + vl);
+        pos += vl;
+      }
+      return out;
+    }
+  } finally {
+    await fh.close();
+  }
+}
+
+const stripTags = (s) => String(s ?? '').replace(/<[^>]*>/g, '').trim();
+
+/** Tytuł, wykonawca i charter utworu (dla .zip i przy błędzie: z nazwy pliku „Wykonawca - Tytuł (Charter)”). */
+export async function entryMeta(root, e) {
+  const key = `${e.path}|${e.mtime}`;
+  if (metaCache.has(key)) return metaCache.get(key);
+  let m = null;
+  try {
+    if (e.kind === 'sng') m = await sngMeta(join(root, e.path));
+    else if (e.kind === 'folder') m = parseIni(await readFile(join(root, e.path, 'song.ini'), 'utf8').catch(() => ''));
+  } catch {
+    m = null;
+  }
+  let title = stripTags(m?.name);
+  let artist = stripTags(m?.artist);
+  const charter = stripTags(m?.charter ?? m?.frets);
+  if (!title) {
+    const name = basename(e.path).replace(/\.(sng|zip)$/i, '');
+    const mm = /^(.+?) - (.+?)(?: \((.+)\))?$/.exec(name);
+    title = mm ? mm[2] : name;
+    artist ||= mm ? mm[1] : '';
+  }
+  const out = { title, artist, charter };
+  metaCache.set(key, out);
+  return out;
+}
+
+// --- Wgrywanie w kawałkach (proxy często ogranicza rozmiar jednego żądania) ---
+
+const partName = (rel) => `${createHash('sha256').update(rel).digest('hex').slice(0, 24)}.part`;
+
+/**
+ * Dopisuje kawałek pliku `rel` od `offset`. Gdy plik jest pełny (`total`), przenosi go na miejsce.
+ * Nigdy nie nadpisuje istniejącego pliku. Zwraca { received, done }.
+ */
+export async function uploadChunk(root, rel, offset, total, chunk) {
+  const target = safeRel(root, rel);
+  if (!target || !UPLOADABLE.test(basename(target.rel))) throw Object.assign(new Error('name'), { code: 'name' });
+  if (!Number.isInteger(total) || total <= 0 || total > MAX_UPLOAD) throw Object.assign(new Error('size'), { code: 'size' });
+  if (await stat(target.full).catch(() => null)) throw Object.assign(new Error('exists'), { code: 'exists' });
+  const dir = join(root, UPLOAD_DIR);
+  await mkdir(dir, { recursive: true });
+  const part = join(dir, partName(target.rel));
+  const have = (await stat(part).catch(() => null))?.size ?? 0;
+  if (offset === 0 && have) await rm(part, { force: true });
+  else if (offset !== have) return { received: have, done: false, mismatch: true };
+  if (offset + chunk.length > total) throw Object.assign(new Error('size'), { code: 'size' });
+  await appendFile(part, chunk);
+  const received = offset + chunk.length;
+  if (received < total) return { received, done: false };
+  await mkdir(dirname(target.full), { recursive: true });
+  if (await stat(target.full).catch(() => null)) {
+    await rm(part, { force: true });
+    throw Object.assign(new Error('exists'), { code: 'exists' });
+  }
+  await rename(part, target.full);
+  return { received, done: true };
+}
+
+// --- Kosz ---
+
+/** Przenosi utwór (plik albo folder) do kosza. Zwraca nazwę w koszu. */
+export async function moveToTrash(root, rel) {
+  const target = safeRel(root, rel);
+  if (!target || !(await stat(target.full).catch(() => null))) throw Object.assign(new Error('missing'), { code: 'missing' });
+  const dir = join(root, TRASH_DIR);
+  await mkdir(dir, { recursive: true });
+  const name = `${Date.now()}-${basename(target.rel)}`;
+  await rename(target.full, join(dir, name));
+  return name;
+}
+
+/** Przywraca z kosza na dawne miejsce (nie nadpisuje). */
+export async function restoreFromTrash(root, name, rel) {
+  const src = join(root, TRASH_DIR, basename(String(name)));
+  const target = safeRel(root, rel);
+  if (!target || !(await stat(src).catch(() => null))) throw Object.assign(new Error('missing'), { code: 'missing' });
+  if (await stat(target.full).catch(() => null)) throw Object.assign(new Error('exists'), { code: 'exists' });
+  await mkdir(dirname(target.full), { recursive: true });
+  await rename(src, target.full);
+}
+
+/** Rozmiar pliku albo folderu (rekurencyjnie). */
+export async function sizeOf(p) {
+  const s = await stat(p).catch(() => null);
+  if (!s) return 0;
+  if (!s.isDirectory()) return s.size;
+  let n = 0;
+  for (const it of await readdir(p)) n += await sizeOf(join(p, it));
+  return n;
+}
+
+/** Usuwa na zawsze cały kosz albo jedną pozycję. */
+export async function emptyTrash(root, name = null) {
+  const dir = join(root, TRASH_DIR);
+  if (name) await rm(join(dir, basename(String(name))), { recursive: true, force: true });
+  else await rm(dir, { recursive: true, force: true });
+}

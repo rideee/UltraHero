@@ -72,6 +72,28 @@ let logData: Page<LogEntry> | null = null;
 const scoreF = { q: '', page: 0 };
 let scoreData: Page<ScoreRow> | null = null;
 let issues: { path: string; message: string; first: number }[] = [];
+interface Song {
+  path: string;
+  kind: 'sng' | 'zip' | 'folder';
+  size: number;
+  mtime: number;
+  files: number;
+  title: string;
+  artist: string;
+  charter: string;
+  hidden: boolean;
+  problem: string | null;
+  plays: number;
+}
+interface SongList {
+  folder: string | null;
+  writable: boolean;
+  songs: Song[];
+  trash: { name: string; path: string; t: number; size: number }[];
+}
+let songs: SongList | null = null;
+const songF = { q: '', show: 'all' as 'all' | 'hidden' | 'problem', sort: 'artist' as 'artist' | 'title' | 'mtime' | 'size' | 'plays' };
+let upload: { name: string; done: number; total: number; files: number; current: number } | null = null;
 
 // --- Teksty dziennika (jak w grze, kolory te same) ---
 const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
@@ -80,6 +102,7 @@ const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
   { id: 'play', label: () => tr('Gry', 'Games'), types: ['play'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
   { id: 'admin', label: () => tr('Administrator', 'Administrator'), types: ['admin', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup'] },
+  { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'] },
 ];
 
 function logLine(e: LogEntry): { cls: string; html: string } {
@@ -118,6 +141,18 @@ function logLine(e: LogEntry): { cls: string; html: string } {
       return { cls: 'admin', html: `${tr('Administrator wylogował wszędzie', 'Administrator logged out everywhere')} ${n}` };
     case 'adminBackup':
       return { cls: 'admin', html: tr('Administrator pobrał kopię bazy', 'Administrator downloaded a database backup') };
+    case 'adminSongHide':
+      return { cls: 'admin', html: `${tr('Administrator ukrył utwór', 'Administrator hid song')} <b>${esc(e.path)}</b>` };
+    case 'adminSongShow':
+      return { cls: 'admin', html: `${tr('Administrator odkrył utwór', 'Administrator unhid song')} <b>${esc(e.path)}</b>` };
+    case 'adminUpload':
+      return { cls: 'good', html: `${tr('Administrator wgrał', 'Administrator uploaded')} <b>${esc(e.path)}</b>` };
+    case 'adminSongDelete':
+      return { cls: 'bad', html: `${tr('Administrator przeniósł do kosza', 'Administrator moved to the bin')} <b>${esc(e.path)}</b>` };
+    case 'adminSongRestore':
+      return { cls: 'admin', html: `${tr('Administrator przywrócił z kosza', 'Administrator restored from the bin')} <b>${esc(e.path)}</b>` };
+    case 'adminTrash':
+      return { cls: 'bad', html: tr('Administrator opróżnił kosz utworów', 'Administrator emptied the song bin') };
     default:
       return { cls: 'plain', html: esc(e.type) };
   }
@@ -187,10 +222,10 @@ const uptime = (s: number): string => {
 
 // --- Logowanie ---
 function renderLogin(msg = ''): void {
-  root.innerHTML = `<div class="login"><img src="${LOGO}" alt="Ultra Hero"><h1 style="font:400 28px 'New Rocker',serif;color:var(--gold);margin:10px 0 0">${tr('Panel administratora', 'Administrator panel')}</h1>
+  root.innerHTML = `<div class="login"><img src="${LOGO}" alt="Ultra Hero"><h1 style="font:400 42px 'New Rocker',serif;color:var(--gold);margin:16px 0 0">${tr('Panel administratora', 'Administrator panel')}</h1>
     <form id="login"><input type="password" name="password" autocomplete="current-password" placeholder="${tr('Hasło administratora', 'Administrator password')}" required autofocus>
     <button class="btn primary" type="submit">${tr('Zaloguj', 'Log in')}</button><div class="error">${esc(msg)}</div></form>
-    <p class="faint" style="font-size:13px">${tr('Hasło administratora serwera, to samo co w panelu w grze.', 'The server administrator password, the same as in the in-game panel.')}</p>
+    <p class="faint" style="font-size:19px">${tr('Hasło administratora serwera, to samo co w panelu w grze.', 'The server administrator password, the same as in the in-game panel.')}</p>
     <p><button class="lang" data-lang="${tr('en', 'pl')}">${tr('EN', 'PL')}</button> <a href="/stats" style="margin-left:10px">${tr('Statystyki', 'Statistics')}</a></p></div>`;
   const form = root.querySelector<HTMLFormElement>('#login')!;
   form.addEventListener('submit', async (e) => {
@@ -220,7 +255,7 @@ function shell(body: string): string {
     { id: 'log', label: tr('Dziennik', 'Log'), count: stats?.events },
     { id: 'profiles', label: tr('Profile', 'Profiles'), count: profiles.length || stats?.totals.players },
     { id: 'scores', label: tr('Wyniki', 'Scores'), count: stats?.scoresStored },
-    { id: 'library', label: tr('Biblioteka', 'Library'), count: stats?.libraryIssues },
+    { id: 'library', label: tr('Biblioteka', 'Library'), count: songs?.songs.length ?? stats?.server.songs },
     { id: 'backup', label: tr('Kopia bazy', 'Backup') },
   ];
   return `${header(
@@ -330,7 +365,7 @@ function profilesTab(): string {
               .join('')
           : `<tr><td colspan="7" class="empty">${tr('Brak profili.', 'No profiles.')}</td></tr>`
       }</tbody></table></div>
-    <p class="hint" style="margin-top:10px">${tr(
+    <p class="hint" style="margin-top:15px">${tr(
       'Usunięcie profilu zostawia jego wyniki na listach najlepszych wyników pod dawnym nickiem.',
       'Deleting a profile keeps its scores on the high-score lists under the old nick.',
     )}</p></section>`;
@@ -339,7 +374,7 @@ function profilesTab(): string {
 function scoresTab(): string {
   const d = scoreData;
   return `<section class="card">
-    <form class="toolbar" id="score-f"><input type="search" name="q" value="${esc(scoreF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:280px">
+    <form class="toolbar" id="score-f"><input type="search" name="q" value="${esc(scoreF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:420px">
       <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
     <p class="hint">${tr(
       'Wszystkie zapisane wyniki (do 5 najlepszych na gracza i partię), najnowsze na górze. Usunięcie przyda się np. po grze na autoplay albo na cudzym profilu.',
@@ -360,22 +395,130 @@ function scoresTab(): string {
       }</tbody></table></div>${pager(d, 'scores')}</section>`;
 }
 
+function songRows(list: Song[]): string {
+  const w = songs?.writable;
+  return list
+    .map(
+      (x) => `<tr class="${x.hidden ? 'faint' : ''}"><td class="wrap-cell"><b>${esc(x.title)}</b>${x.hidden ? ` <span class="pill">${tr('ukryty', 'hidden')}</span>` : ''}${
+        x.problem ? ` <span class="pill bad" title="${esc(x.problem)}">${tr('problem', 'problem')}</span>` : ''
+      }<div class="muted small">${esc(x.artist)}${x.charter ? ` · ${esc(x.charter)}` : ''}</div></td>
+      <td class="wrap-cell muted small">${esc(x.path)}${x.kind === 'folder' ? ` <span class="pill">${tr('folder', 'folder')}</span>` : ''}</td>
+      <td class="n">${num(x.plays)}</td><td class="n muted">${bytes(x.size)}</td><td class="muted">${date(x.mtime)}</td>
+      <td class="n actions-cell"><button class="btn small" data-hide="${esc(x.path)}" data-h="${x.hidden ? '0' : '1'}">${x.hidden ? tr('Pokaż', 'Show') : tr('Ukryj', 'Hide')}</button>
+      <button class="btn small danger" data-del-song="${esc(x.path)}" ${w ? '' : `disabled title="${esc(tr('Serwer nie ma zapisu do folderu', 'The server cannot write to the folder'))}"`}>${tr('Usuń', 'Delete')}</button></td></tr>`,
+    )
+    .join('');
+}
+
 function libraryTab(): string {
-  return `<section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Problemy w bibliotece utworów', 'Song library problems')}</h2>
+  const d = songs;
+  if (!d) return `<p class="sub">${tr('Wczytywanie…', 'Loading…')}</p>`;
+  if (!d.folder) return `<section class="card"><p class="empty">${tr('Serwer nie ma folderu z utworami.', 'The server has no song folder.')}</p></section>`;
+  const q = songF.q.trim().toLowerCase();
+  const key = songF.sort;
+  const list = d.songs
+    .filter((x) => (songF.show === 'hidden' ? x.hidden : songF.show === 'problem' ? !!x.problem : true))
+    .filter((x) => !q || `${x.title} ${x.artist} ${x.charter} ${x.path}`.toLowerCase().includes(q))
+    .sort((a, b) =>
+      key === 'title'
+        ? a.title.localeCompare(b.title, 'pl')
+        : key === 'mtime'
+          ? b.mtime - a.mtime
+          : key === 'size'
+            ? b.size - a.size
+            : key === 'plays'
+              ? b.plays - a.plays
+              : a.artist.localeCompare(b.artist, 'pl') || a.title.localeCompare(b.title, 'pl'),
+    );
+  const hiddenN = d.songs.filter((x) => x.hidden).length;
+  const problemN = d.songs.filter((x) => x.problem).length;
+  const total = d.songs.reduce((n, x) => n + x.size, 0);
+  const up = upload
+    ? `<div class="upload-bar"><div>${tr('Wgrywanie', 'Uploading')} ${upload.current}/${upload.files}: <b>${esc(upload.name)}</b> · ${bytes(upload.done)} / ${bytes(upload.total)}</div>
+       <div class="hb-t"><div class="hb-b" style="width:${Math.round((upload.done / Math.max(1, upload.total)) * 100)}%;background:var(--violet)"></div></div></div>`
+    : '';
+  return `<div class="tiles">
+      ${tile(tr('Utwory', 'Songs'), num(d.songs.length), esc(d.folder))}
+      ${tile(tr('Ukryte', 'Hidden'), num(hiddenN))}
+      ${tile(tr('Z problemem', 'With a problem'), num(problemN))}
+      ${tile(tr('Rozmiar', 'Size'), bytes(total))}
+      ${tile(tr('W koszu', 'In the bin'), num(d.trash.length))}
+    </div>
+    <section class="card">
+    <div class="toolbar">
+      <input type="search" id="song-q" placeholder="${tr('Szukaj: tytuł, wykonawca, charter, plik…', 'Search: title, artist, charter, file…')}" value="${esc(songF.q)}" style="min-width:420px">
+      <div class="chips">${(
+        [
+          ['all', tr('Wszystkie', 'All')],
+          ['hidden', `${tr('Ukryte', 'Hidden')} (${hiddenN})`],
+          ['problem', `${tr('Z problemem', 'With a problem')} (${problemN})`],
+        ] as const
+      )
+        .map(([id, l]) => `<button class="chip ${songF.show === id ? 'on' : ''}" data-show="${id}">${esc(l)}</button>`)
+        .join('')}</div>
+      <label style="margin-left:auto">${tr('Sortuj', 'Sort')}<select id="song-sort">${(
+        [
+          ['artist', tr('Wykonawca', 'Artist')],
+          ['title', tr('Tytuł', 'Title')],
+          ['mtime', tr('Najnowsze', 'Newest')],
+          ['plays', tr('Najczęściej grane', 'Most played')],
+          ['size', tr('Największe', 'Largest')],
+        ] as const
+      )
+        .map(([id, l]) => `<option value="${id}" ${songF.sort === id ? 'selected' : ''}>${esc(l)}</option>`)
+        .join('')}</select></label>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" data-act="upload-files" ${d.writable ? '' : 'disabled'}>⬆ ${tr('Wgraj pliki .sng / .zip', 'Upload .sng / .zip files')}</button>
+      <button class="btn" data-act="upload-folder" ${d.writable ? '' : 'disabled'}>⬆ ${tr('Wgraj folder utworu', 'Upload a song folder')}</button>
+      <input type="file" id="up-files" multiple accept=".sng,.zip" hidden>
+      <input type="file" id="up-folder" webkitdirectory hidden>
+      <span class="muted small">${
+        d.writable
+          ? tr('Pliki trafiają do folderu utworów na serwerze. Istniejących plików nic nie nadpisze.', 'Files go to the song folder on the server. Existing files are never overwritten.')
+          : tr(
+              'Serwer może tylko czytać folder utworów: wgrywanie i usuwanie są wyłączone. Ukrywanie działa zawsze (nie rusza plików).',
+              'The server can only read the song folder: uploading and deleting are off. Hiding always works (it does not touch files).',
+            )
+      }</span>
+    </div>
+    ${up}
+    <div class="table-wrap"><table><thead><tr><th>${tr('Utwór', 'Song')}</th><th>${tr('Plik', 'File')}</th><th class="n">${tr('Gry', 'Games')}</th><th class="n">${tr('Rozmiar', 'Size')}</th><th>${tr('Zmieniony', 'Modified')}</th><th></th></tr></thead>
+    <tbody>${list.length ? songRows(list) : `<tr><td colspan="6" class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</td></tr>`}</tbody></table></div>
+    <p class="hint" style="margin-top:15px">${tr(
+      'Ukryty utwór zostaje w folderze, ale gra go nie dostaje (zniknie po najbliższym skanie biblioteki). Usunięty trafia do kosza w folderze utworów i można go przywrócić.',
+      'A hidden song stays in the folder, but the game does not get it (it disappears on the next library scan). A deleted song goes to a bin in the song folder and can be restored.',
+    )}</p></section>
+  <div class="grid g2">
+  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Kosz', 'Bin')}</h2>
+    <button class="btn danger" data-act="empty-trash" style="margin-left:auto" ${d.trash.length && d.writable ? '' : 'disabled'}>${tr('Opróżnij kosz', 'Empty the bin')}</button></div>
+    ${
+      d.trash.length
+        ? `<div class="table-wrap"><table><tbody>${d.trash
+            .map(
+              (t) => `<tr><td class="wrap-cell"><b>${esc(t.path)}</b><div class="muted small">${dateTime(t.t)} · ${bytes(t.size)}</div></td>
+              <td class="n"><button class="btn small" data-restore="${esc(t.name)}" ${d.writable ? '' : 'disabled'}>${tr('Przywróć', 'Restore')}</button></td></tr>`,
+            )
+            .join('')}</tbody></table></div>`
+        : `<p class="empty">${tr('Kosz jest pusty.', 'The bin is empty.')}</p>`
+    }</section>
+  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Problemy w bibliotece', 'Library problems')}</h2>
     <button class="btn" data-act="clear-issues" style="margin-left:auto" ${issues.length ? '' : 'disabled'}>${tr('Wyczyść listę', 'Clear list')}</button></div>
     <p class="hint">${tr(
-      'Pliki z folderu utworów, których gra nie umie zagrać. Zgłasza je gra przy skanie biblioteki z zalogowanym profilem. Po wyczyszczeniu listy pliki, które dalej są złe, wrócą przy następnym skanie.',
-      'Files in the song folder the game cannot play. The game reports them when it scans the library with a logged-in profile. After clearing, files that are still broken come back on the next scan.',
+      'Pliki, których gra nie umie zagrać. Zgłasza je gra przy skanie biblioteki z zalogowanym profilem; po wyczyszczeniu złe pliki wrócą przy następnym skanie.',
+      'Files the game cannot play. The game reports them when it scans the library with a logged-in profile; after clearing, broken files come back on the next scan.',
     )}</p>
-    <div class="table-wrap"><table><thead><tr><th>${tr('Plik', 'File')}</th><th>${tr('Problem', 'Problem')}</th><th>${tr('Zgłoszony', 'Reported')}</th></tr></thead><tbody>${
+    ${
       issues.length
-        ? issues.map((i) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b></td><td class="wrap-cell muted">${esc(i.message)}</td><td class="muted">${dateTime(i.first)}</td></tr>`).join('')
-        : `<tr><td colspan="3" class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</td></tr>`
-    }</tbody></table></div></section>`;
+        ? `<div class="table-wrap"><table><tbody>${issues
+            .map((i) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b><div class="muted small">${esc(i.message)} · ${dateTime(i.first)}</div></td></tr>`)
+            .join('')}</tbody></table></div>`
+        : `<p class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</p>`
+    }</section></div>`;
 }
 
 function backupTab(): string {
-  return `<section class="card" style="max-width:720px"><h2>${tr('Kopia bazy danych', 'Database backup')}</h2>
+  return `<section class="card" style="max-width:1080px"><h2>${tr('Kopia bazy danych', 'Database backup')}</h2>
     <p class="hint">${tr(
       'Pobiera spójną kopię całej bazy (profile, wyniki, ustawienia graczy, dziennik) jako jeden plik SQLite. Kopia powstaje przy działającym serwerze i nikomu nie przeszkadza.',
       'Downloads a consistent copy of the whole database (profiles, scores, player settings, log) as one SQLite file. It is made while the server runs and does not disturb anyone.',
@@ -385,7 +528,7 @@ function backupTab(): string {
       'The file contains password and session hashes (not the passwords). Keep it somewhere safe.',
     )}</p>
     <button class="btn primary" data-act="backup">${tr('Pobierz kopię bazy', 'Download backup')}</button>
-    ${stats ? `<p class="faint" style="margin-top:10px;font-size:13px">${tr('Rozmiar bazy', 'Database size')}: ${bytes(stats.server.dbBytes)}</p>` : ''}</section>`;
+    ${stats ? `<p class="faint" style="margin-top:15px;font-size:19px">${tr('Rozmiar bazy', 'Database size')}: ${bytes(stats.server.dbBytes)}</p>` : ''}</section>`;
 }
 
 function render(): void {
@@ -419,6 +562,9 @@ async function loadLog(): Promise<void> {
 async function loadScores(): Promise<void> {
   scoreData = await call<Page<ScoreRow>>(`/api/admin/scores?${new URLSearchParams({ page: String(scoreF.page), q: scoreF.q })}`);
 }
+async function loadSongs(): Promise<void> {
+  songs = await call<SongList>('/api/admin/songs');
+}
 async function loadIssues(): Promise<void> {
   issues = (await call<{ issues: typeof issues }>('/api/admin/library')).issues;
 }
@@ -431,7 +577,7 @@ async function show(t: Tab): Promise<void> {
     if (t === 'log') await Promise.all([loadLog(), profiles.length ? null : loadProfiles()]);
     else if (t === 'profiles') await Promise.all([loadProfiles(), stats ? null : loadStats()]);
     else if (t === 'scores') await loadScores();
-    else if (t === 'library') await loadIssues();
+    else if (t === 'library') await Promise.all([loadIssues(), loadSongs()]);
     else await loadStats();
     if (tab === t) render();
   } catch {
@@ -494,7 +640,7 @@ async function profileDialog(id: string): Promise<void> {
     if (r.value === 'password') {
       const p = await dialog(
         `<h3>${tr('Nowe hasło', 'New password')}: ${esc(d.nick)}</h3><input type="password" name="password" autocomplete="new-password" style="width:100%" placeholder="${tr('min. 4 znaki', 'min. 4 characters')}">
-         <p class="hint" style="margin-top:8px">${tr('Gracz zostanie wylogowany na wszystkich urządzeniach.', 'The player is logged out on all devices.')}</p>`,
+         <p class="hint" style="margin-top:12px">${tr('Gracz zostanie wylogowany na wszystkich urządzeniach.', 'The player is logged out on all devices.')}</p>`,
         [
           { label: tr('Anuluj', 'Cancel'), value: 'cancel' },
           { label: tr('Zapisz', 'Save'), value: 'ok', cls: 'primary' },
@@ -541,7 +687,7 @@ async function profileDialog(id: string): Promise<void> {
 
 async function newProfile(): Promise<void> {
   const r = await dialog(
-    `<h3>${tr('Nowy profil', 'New profile')}</h3><div style="display:flex;flex-direction:column;gap:10px">
+    `<h3>${tr('Nowy profil', 'New profile')}</h3><div style="display:flex;flex-direction:column;gap:15px">
       <input type="text" name="nick" placeholder="${tr('Nick (2–16 znaków)', 'Nick (2–16 characters)')}" maxlength="16">
       <input type="password" name="password" autocomplete="new-password" placeholder="${tr('Hasło (min. 4 znaki)', 'Password (min. 4 characters)')}"></div>`,
     [
@@ -558,6 +704,54 @@ async function newProfile(): Promise<void> {
   } catch (e) {
     if ((e as { status?: number }).status !== 401) toast(errText(e), true);
   }
+}
+
+const CHUNK = 900 * 1024; // mniej niż 1 MB: domyślny limit żądania w nginx
+
+/** Wgrywa pliki w kawałkach; `rel` to ścieżka w folderze utworów. */
+async function uploadFiles(items: { file: File; rel: string }[]): Promise<void> {
+  if (!items.length) return;
+  let ok = 0;
+  const failed: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    const { file, rel } = items[i];
+    upload = { name: rel, done: 0, total: file.size, files: items.length, current: i + 1 };
+    render();
+    try {
+      let offset = 0;
+      for (;;) {
+        const part = file.slice(offset, offset + CHUNK);
+        const r = await fetch(`/api/admin/songs/upload?${new URLSearchParams({ path: rel, offset: String(offset), total: String(file.size) })}`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/octet-stream' },
+          body: part,
+        });
+        const j = (await r.json().catch(() => ({}))) as { received?: number; done?: boolean; error?: string };
+        if (r.status === 401) throw Object.assign(new Error('401'), { status: 401 });
+        if (!r.ok && !(r.status === 409 && j.received != null)) throw Object.assign(new Error(j.error ?? 'upload'), { code: j.error });
+        offset = j.received ?? offset + part.size;
+        upload.done = offset;
+        render();
+        if (j.done) break;
+      }
+      ok++;
+    } catch (e) {
+      if ((e as { status?: number }).status === 401) {
+        upload = null;
+        return renderLogin(tr('Sesja administratora wygasła. Zaloguj się ponownie.', 'The administrator session expired. Log in again.'));
+      }
+      const code = (e as { code?: string }).code;
+      failed.push(`${rel}: ${code === 'exists' ? tr('już jest na serwerze', 'already on the server') : code === 'name' ? tr('niedozwolony plik', 'file not allowed') : tr('błąd', 'error')}`);
+    }
+  }
+  upload = null;
+  await Promise.all([loadSongs(), loadStats()]).catch(() => undefined);
+  render();
+  if (failed.length)
+    await dialog(`<h3>${tr('Wgrano', 'Uploaded')} ${ok} / ${items.length}</h3><p>${tr('Nie wgrano:', 'Not uploaded:')}</p><ul>${failed.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>`, [
+      { label: 'OK', value: 'ok', cls: 'primary' },
+    ]);
+  else toast(`${tr('Wgrano', 'Uploaded')}: ${ok}. ${tr('Gra zobaczy je po skanie biblioteki serwera.', 'The game sees them after a server library scan.')}`);
 }
 
 async function backup(): Promise<void> {
@@ -634,6 +828,56 @@ root.addEventListener('click', async (e) => {
     }
     return;
   }
+  const sh = el.closest<HTMLElement>('[data-show]');
+  if (sh) {
+    songF.show = sh.dataset.show as typeof songF.show;
+    return render();
+  }
+  const hd = el.closest<HTMLElement>('[data-hide]');
+  if (hd) {
+    try {
+      await call('/api/admin/songs/hide', 'POST', { path: hd.dataset.hide, hidden: hd.dataset.h === '1' });
+      await loadSongs();
+      render();
+    } catch {
+      /* 401 */
+    }
+    return;
+  }
+  const dl = el.closest<HTMLElement>('[data-del-song]');
+  if (dl) {
+    const p = dl.dataset.delSong!;
+    const song = songs?.songs.find((x) => x.path === p);
+    const c = await dialog(
+      `<h3>${tr('Usunąć utwór?', 'Delete song?')}</h3><p><b>${esc(song?.title ?? p)}</b>${song?.artist ? ` – ${esc(song.artist)}` : ''}</p><p class="muted">${esc(p)}</p>
+       <p class="hint">${tr('Utwór trafi do kosza w folderze utworów; możesz go przywrócić, dopóki nie opróżnisz kosza.', 'The song goes to the bin in the song folder; you can restore it until you empty the bin.')}</p>`,
+      [
+        { label: tr('Anuluj', 'Cancel'), value: 'cancel' },
+        { label: tr('Do kosza', 'Move to bin'), value: 'ok', cls: 'danger' },
+      ],
+    );
+    if (!c) return;
+    try {
+      await call('/api/admin/songs/delete', 'POST', { path: p });
+      toast(tr('Utwór w koszu.', 'Song moved to the bin.'));
+    } catch (ex) {
+      if ((ex as { status?: number }).status !== 401) toast(errText(ex), true);
+    }
+    await loadSongs().catch(() => undefined);
+    return render();
+  }
+  const rs = el.closest<HTMLElement>('[data-restore]');
+  if (rs) {
+    try {
+      await call('/api/admin/songs/restore', 'POST', { name: rs.dataset.restore });
+      toast(tr('Utwór przywrócony.', 'Song restored.'));
+    } catch (ex) {
+      const code = (ex as { code?: string }).code;
+      if ((ex as { status?: number }).status !== 401) toast(code === 'exists' ? tr('Na tym miejscu jest już inny plik.', 'Another file is already there.') : errText(ex), true);
+    }
+    await loadSongs().catch(() => undefined);
+    return render();
+  }
   const act = el.closest<HTMLElement>('[data-act]')?.dataset.act;
   if (act === 'logout') {
     await api('/api/admin/logout', { method: 'POST', body: {}, token }).catch(() => undefined);
@@ -647,6 +891,23 @@ root.addEventListener('click', async (e) => {
     logF.types.clear();
     await loadLog().catch(() => undefined);
     render();
+  } else if (act === 'upload-files') {
+    document.querySelector<HTMLInputElement>('#up-files')?.click();
+  } else if (act === 'upload-folder') {
+    document.querySelector<HTMLInputElement>('#up-folder')?.click();
+  } else if (act === 'empty-trash') {
+    const n = songs?.trash.length ?? 0;
+    const c = await dialog(
+      `<h3>${tr('Opróżnić kosz?', 'Empty the bin?')}</h3><p>${tr(`${n} utworów zostanie usuniętych z dysku na zawsze. Tego nie można cofnąć.`, `${n} songs are deleted from the disk for good. This cannot be undone.`)}</p>`,
+      [
+        { label: tr('Anuluj', 'Cancel'), value: 'cancel' },
+        { label: tr('Usuń na zawsze', 'Delete for good'), value: 'ok', cls: 'danger' },
+      ],
+    );
+    if (!c) return;
+    await call('/api/admin/songs/trash', 'DELETE').catch(() => undefined);
+    await loadSongs().catch(() => undefined);
+    render();
   } else if (act === 'clear-issues') {
     const c = await dialog(`<h3>${tr('Wyczyścić listę problemów?', 'Clear the problem list?')}</h3><p>${tr('Pliki, które dalej są złe, gra zgłosi przy następnym skanie.', 'Files that are still broken will be reported on the next scan.')}</p>`, [
       { label: tr('Anuluj', 'Cancel'), value: 'cancel' },
@@ -654,7 +915,7 @@ root.addEventListener('click', async (e) => {
     ]);
     if (!c) return;
     await call('/api/admin/library', 'DELETE').catch(() => undefined);
-    await Promise.all([loadIssues(), loadStats()]).catch(() => undefined);
+    await Promise.all([loadIssues(), loadStats(), loadSongs()]).catch(() => undefined);
     render();
   }
 });
@@ -674,8 +935,35 @@ root.addEventListener('submit', async (e) => {
     render();
   }
 });
+root.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.id === 'song-sort') {
+    songF.sort = (el as unknown as HTMLSelectElement).value as typeof songF.sort;
+    render();
+  } else if (el.id === 'up-files' && el.files) {
+    void uploadFiles([...el.files].map((f) => ({ file: f, rel: f.name })));
+  } else if (el.id === 'up-folder' && el.files) {
+    // Folder utworu: tylko pliki, które należą do utworu (chart, song.ini, audio, okładka).
+    const ok = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav))$/i;
+    const files = [...el.files].filter((f) => ok.test(f.name));
+    if (!files.some((f) => /^notes\.(mid|chart)$/i.test(f.name))) {
+      toast(tr('W folderze nie ma notes.chart ani notes.mid.', 'The folder has no notes.chart or notes.mid.'), true);
+      return;
+    }
+    void uploadFiles(files.map((f) => ({ file: f, rel: f.webkitRelativePath || f.name })));
+  }
+});
 root.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.id === 'song-q') {
+    songF.q = el.value;
+    const pos = el.selectionStart;
+    render();
+    const again = document.getElementById('song-q') as HTMLInputElement;
+    again.focus();
+    again.setSelectionRange(pos, pos);
+    return;
+  }
   if (el.id !== 'profile-q') return;
   profileQuery = el.value;
   const pos = el.selectionStart;

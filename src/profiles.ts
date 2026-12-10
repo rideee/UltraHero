@@ -50,6 +50,12 @@ export interface LogEntry {
     | 'adminPrefs'
     | 'adminSessions'
     | 'adminBackup'
+    | 'adminSongHide'
+    | 'adminSongShow'
+    | 'adminUpload'
+    | 'adminSongDelete'
+    | 'adminSongRestore'
+    | 'adminTrash'
     | 'library';
   nick?: string;
   nicks?: string[];

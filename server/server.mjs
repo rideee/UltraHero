@@ -11,6 +11,7 @@ import { ActivityLog } from './activity.mjs';
 import { adminStats, filteredLog, profileDetail, publicStats, scoreList } from './stats.mjs';
 import { tmpdir } from 'node:os';
 import { rm } from 'node:fs/promises';
+import { emptyTrash, entryMeta, groupEntries, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
 const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
@@ -55,6 +56,8 @@ export async function listSongFiles(root) {
     }
     await Promise.all(
       items.map(async (it) => {
+        // Foldery i pliki z kropką (kosz, wgrywanie, pliki systemowe) nie należą do biblioteki.
+        if (it.name.startsWith('.')) return;
         const path = prefix ? `${prefix}/${it.name}` : it.name;
         if (it.isDirectory()) return walk(join(dir, it.name), path);
         if (!RELEVANT.test(it.name)) return;
@@ -92,6 +95,23 @@ function readJson(req) {
         fail(new UserError('body'));
       }
     });
+    req.on('error', fail);
+  });
+}
+
+/** Surowe ciało żądania (kawałek wgrywanego pliku), najwyżej `max` bajtów. */
+function readRaw(req, max) {
+  return new Promise((ok, fail) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > max) {
+        fail(new UserError('body'));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => ok(Buffer.concat(chunks)));
     req.on('error', fail);
   });
 }
@@ -332,6 +352,8 @@ export function startServer(opts) {
     return false;
   };
 
+  const hiddenSet = () => store.db.prepare('SELECT path FROM hidden_songs').all().map((r) => r.path);
+
   /** API profili, wyników i administratora; zwraca false, gdy adres nie pasuje. */
   async function api(req, res, path, method) {
     if (!store) return false;
@@ -522,6 +544,93 @@ export function startServer(opts) {
         log.add({ type: 'adminScore', nick: r.nick, title: r.title, score: r.score, difficulty: r.difficulty });
         return sendJson(res, 200, { ok: true });
       }
+      // --- Biblioteka utworów (autor 2026-12-10): lista, ukrywanie, wgrywanie, kosz ---
+      if (path === '/api/admin/songs' && method === 'GET') {
+        const dir = songsDir();
+        if (!dir) return sendJson(res, 200, { folder: null, writable: false, songs: [], trash: [] });
+        const hidden = hiddenSet();
+        const issues = new Map();
+        for (const i of store.db.prepare('SELECT path, message FROM library_issues').all()) issues.set(i.path, i.message);
+        const plays = new Map();
+        for (const r of store.db.prepare("SELECT json_extract(data, '$.title') AS title, json_extract(data, '$.artist') AS artist, COUNT(*) AS n FROM events WHERE json_extract(data, '$.type') = 'play' GROUP BY 1, 2").all()) {
+          plays.set(`${String(r.title).toLowerCase()}|${String(r.artist ?? '').toLowerCase()}`, Number(r.n));
+        }
+        const songs = [];
+        for (const e of groupEntries(await listSongFiles(dir))) {
+          const m = await entryMeta(dir, e);
+          const problem = [...issues].find(([p]) => p === e.path || p.startsWith(`${e.path}/`))?.[1] ?? null;
+          songs.push({ ...e, ...m, hidden: hidden.includes(e.path), problem, plays: plays.get(`${m.title.toLowerCase()}|${m.artist.toLowerCase()}`) ?? 0 });
+        }
+        songs.sort((a, b) => a.artist.localeCompare(b.artist, 'pl') || a.title.localeCompare(b.title, 'pl'));
+        const trash = store.db.prepare('SELECT name, path, t, size FROM song_trash ORDER BY t DESC').all();
+        return sendJson(res, 200, { folder: songsName || basename(resolve(dir)), writable: await writable(dir), songs, trash });
+      }
+      if (path === '/api/admin/songs/hide' && method === 'POST') {
+        const { path: rel, hidden } = await readJson(req);
+        if (typeof rel !== 'string' || !rel || rel.length > 1000) return sendJson(res, 400, { error: 'path' });
+        if (hidden) store.db.prepare('INSERT OR REPLACE INTO hidden_songs (path, t) VALUES (?, ?)').run(rel, Date.now());
+        else store.db.prepare('DELETE FROM hidden_songs WHERE path = ?').run(rel);
+        log.add({ type: hidden ? 'adminSongHide' : 'adminSongShow', path: rel });
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === '/api/admin/songs/upload' && method === 'POST') {
+        const dir = songsDir();
+        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
+        const rel = qs.get('path') ?? '';
+        const offset = Number(qs.get('offset'));
+        const total = Number(qs.get('total'));
+        if (!Number.isInteger(offset) || offset < 0) return sendJson(res, 400, { error: 'offset' });
+        const chunk = await readRaw(req, 16 * 1024 * 1024);
+        try {
+          const r = await uploadChunk(dir, rel, offset, total, chunk);
+          if (r.done) log.add({ type: 'adminUpload', path: rel, size: total });
+          return sendJson(res, r.mismatch ? 409 : 200, r);
+        } catch (e) {
+          return sendJson(res, e.code === 'exists' ? 409 : 400, { error: e.code ?? 'upload' });
+        }
+      }
+      if (path === '/api/admin/songs/delete' && method === 'POST') {
+        const dir = songsDir();
+        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
+        const { path: rel } = await readJson(req);
+        try {
+          const full = join(dir, String(rel ?? ''));
+          const size = await sizeOf(full);
+          const name = await moveToTrash(dir, rel);
+          store.db.prepare('INSERT INTO song_trash (name, path, t, size) VALUES (?, ?, ?, ?)').run(name, String(rel), Date.now(), size);
+          store.db.prepare('DELETE FROM hidden_songs WHERE path = ?').run(String(rel));
+          log.add({ type: 'adminSongDelete', path: String(rel) });
+          return sendJson(res, 200, { ok: true });
+        } catch (e) {
+          return sendJson(res, e.code === 'missing' ? 404 : 400, { error: e.code ?? 'delete' });
+        }
+      }
+      if (path === '/api/admin/songs/restore' && method === 'POST') {
+        const dir = songsDir();
+        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
+        const { name } = await readJson(req);
+        const row = store.db.prepare('SELECT * FROM song_trash WHERE name = ?').get(String(name ?? ''));
+        if (!row) return sendJson(res, 404, { error: 'missing' });
+        try {
+          await restoreFromTrash(dir, row.name, row.path);
+          store.db.prepare('DELETE FROM song_trash WHERE name = ?').run(row.name);
+          log.add({ type: 'adminSongRestore', path: row.path });
+          return sendJson(res, 200, { ok: true });
+        } catch (e) {
+          return sendJson(res, e.code === 'exists' ? 409 : 404, { error: e.code ?? 'restore' });
+        }
+      }
+      if (path === '/api/admin/songs/trash' && method === 'DELETE') {
+        const dir = songsDir();
+        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
+        const name = qs.get('name');
+        const n = name ? 1 : Number(store.db.prepare('SELECT COUNT(*) AS n FROM song_trash').get().n);
+        await emptyTrash(dir, name);
+        if (name) store.db.prepare('DELETE FROM song_trash WHERE name = ?').run(name);
+        else store.db.prepare('DELETE FROM song_trash').run();
+        log.add({ type: 'adminTrash', count: n });
+        return sendJson(res, 200, { ok: true });
+      }
       if (path === '/api/admin/library' && method === 'GET') {
         return sendJson(res, 200, { issues: store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all() });
       }
@@ -609,13 +718,18 @@ export function startServer(opts) {
       }
       if (path === '/api/songs') {
         const dir = songsDir();
-        return sendJson(res, 200, { files: dir ? await listSongFiles(dir) : [] });
+        // Utwory ukryte przez administratora (autor 2026-12-10) gra nie dostaje.
+        const hidden = store ? hiddenSet() : [];
+        const files = dir ? await listSongFiles(dir) : [];
+        return sendJson(res, 200, { files: hidden.length ? files.filter((f) => !hiddenBy(f.path, hidden)) : files });
       }
       if (path === '/api/songs/file') {
         const dir = songsDir();
         const rel = url.searchParams.get('p') ?? '';
         const file = dir && rel ? safeJoin(dir, rel) : null;
-        if (!file || !RELEVANT.test(basename(file))) return sendJson(res, 404, { error: 'not found' });
+        if (!file || !RELEVANT.test(basename(file)) || (store && hiddenBy(rel.replace(/\\/g, '/').replace(/^\/+/, ''), hiddenSet()))) {
+          return sendJson(res, 404, { error: 'not found' });
+        }
         return sendFile(req, res, file, 'no-cache');
       }
       if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'unknown api' });

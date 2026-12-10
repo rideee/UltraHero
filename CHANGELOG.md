@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.19 (2026-12-10)
+
+- /admin: new Library tab with every song in the server folder (title, artist, charter, file, games, size), search, filters and sorting. Songs can be hidden from the game without touching files, uploaded (.sng, .zip or a whole song folder, in chunks, never overwriting) and deleted to a bin in the song folder, with restore and empty bin. Uploading and deleting need write access to the song folder; hiding always works. All actions go to the event log.
+- /stats and /admin: everything is 1.5× larger, cards in a row line up evenly, bigger logo on the admin login.
+
 ## 0.2.18 (2026-12-10)
 
 - New **statistics page `/stats`** (public): games per day, most played songs, record ranks, difficulties and game modes, a sortable player table, high scores per part with search, co-op teams and recently played songs. It refreshes live. No sensitive data: no sessions, settings or failed logins.
@@ -140,6 +145,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.19 (2026-12-10)
+
+- /admin: nowa zakładka Biblioteka ze wszystkimi utworami z folderu serwera (tytuł, wykonawca, charter, plik, gry, rozmiar), szukaniem, filtrami i sortowaniem. Utwór można ukryć przed grą bez ruszania plików, wgrać (.sng, .zip albo cały folder utworu, w kawałkach, bez nadpisywania) i usunąć do kosza w folderze utworów, z przywracaniem i opróżnianiem kosza. Wgrywanie i usuwanie wymagają zapisu do folderu utworów; ukrywanie działa zawsze. Wszystkie działania trafiają do dziennika.
+- /stats i /admin: wszystko 1,5× większe, karty w rzędzie równo wyrównane, większe logo przy logowaniu do panelu.
 
 ## 0.2.18 (2026-12-10)
 

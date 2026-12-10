@@ -69,7 +69,7 @@ function boardHtml(d: Stats): string {
         )
         .join('')}</tbody></table></div>`
     : `<p class="empty">${tr('Brak wyników.', 'No scores yet.')}</p>`;
-  return `<div class="board"><div><input type="search" id="board-q" placeholder="${tr('Szukaj utworu lub gracza…', 'Search song or player…')}" value="${esc(boardQuery)}" style="width:100%;margin-bottom:8px">
+  return `<div class="board"><div><input type="search" id="board-q" placeholder="${tr('Szukaj utworu lub gracza…', 'Search song or player…')}" value="${esc(boardQuery)}" style="width:100%;margin-bottom:12px">
     <div class="board-songs">${songs || `<p class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</p>`}</div></div><div>${table}</div></div>`;
 }
 const DIFF_ORDER = (d: string): number => ['expert', 'hard', 'medium', 'easy'].indexOf(d);

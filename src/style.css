@@ -2631,7 +2631,8 @@ body.muted .menu-keys {
 .pf-prow .pf-ltext { color: #bdb6e6; }
 .pf-l-login .pf-ltext, .pf-l-created .pf-ltext { color: #8ff28d; }
 .pf-l-loginFail .pf-ltext, .pf-l-adminFail .pf-ltext, .pf-l-adminDelete .pf-ltext { color: #ff8a8a; }
-.pf-l-admin .pf-ltext, .pf-l-adminCreate .pf-ltext, .pf-l-adminPassword .pf-ltext, .pf-l-adminScore .pf-ltext, .pf-l-adminPrefs .pf-ltext, .pf-l-adminSessions .pf-ltext, .pf-l-adminBackup .pf-ltext { color: #9fc4ff; }
+.pf-l-admin .pf-ltext, .pf-l-adminCreate .pf-ltext, .pf-l-adminPassword .pf-ltext, .pf-l-adminScore .pf-ltext, .pf-l-adminPrefs .pf-ltext, .pf-l-adminSessions .pf-ltext, .pf-l-adminBackup .pf-ltext, .pf-l-adminSongHide .pf-ltext, .pf-l-adminSongShow .pf-ltext, .pf-l-adminUpload .pf-ltext, .pf-l-adminSongRestore .pf-ltext { color: #9fc4ff; }
+.pf-l-adminSongDelete .pf-ltext, .pf-l-adminTrash .pf-ltext { color: #ff8a8a; }
 
 /* Kreator gitary USB (0.3) */
 .ctl-wait.ctl-wiz {

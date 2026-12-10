@@ -392,3 +392,91 @@ describe('statystyki i panel /admin', () => {
     }
   });
 });
+
+describe('biblioteka utworów w panelu /admin', () => {
+  it('pokazuje utwory, ukrywa je przed grą, wgrywa w kawałkach i usuwa do kosza z przywracaniem', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-lib-'));
+    const songs = join(root, 'songs');
+    mkdirSync(join(songs, 'Band - Folder Song'), { recursive: true });
+    mkdirSync(join(root, 'dist'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    writeFileSync(join(songs, 'Band - Folder Song', 'notes.chart'), 'chart');
+    writeFileSync(join(songs, 'Band - Folder Song', 'song.ini'), '[song]\nname = Folder Song\nartist = Band\ncharter = Ja\n');
+    writeFileSync(join(songs, 'Band - Folder Song', 'song.ogg'), 'ogg');
+    // Minimalny .sng: nagłówek z metadanymi (name, artist), bez plików.
+    const kv = (k, v) => {
+      const kb = Buffer.from(k);
+      const vb = Buffer.from(v);
+      const a = Buffer.alloc(4);
+      a.writeInt32LE(kb.length);
+      const b = Buffer.alloc(4);
+      b.writeInt32LE(vb.length);
+      return Buffer.concat([a, kb, b, vb]);
+    };
+    const meta = Buffer.concat([kv('name', 'Sng Song'), kv('artist', 'Sng Artist')]);
+    const u64 = (n) => {
+      const x = Buffer.alloc(8);
+      x.writeBigUInt64LE(BigInt(n));
+      return x;
+    };
+    const sng = Buffer.concat([Buffer.from('SNGPKG'), Buffer.alloc(4, 1), Buffer.alloc(16), u64(meta.length + 8), u64(2), meta, u64(8), u64(0), u64(0)]);
+    writeFileSync(join(songs, 'x.sng'), sng);
+    const srv = await startServer({ mode: 'home', songsDir: () => songs, distDir: join(root, 'dist'), dataDir: join(root, 'data'), adminPassword: 'tajne', port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok, raw) =>
+      fetch(base + p, {
+        method: m,
+        headers: { ...(raw ? { 'Content-Type': 'application/octet-stream' } : { 'Content-Type': 'application/json' }), ...(tok ? { Authorization: `Bearer ${tok}` } : {}) },
+        body: raw ?? (b === undefined ? undefined : JSON.stringify(b)),
+      });
+    try {
+      expect((await send('GET', '/api/admin/songs')).status).toBe(401);
+      const admin = (await (await send('POST', '/api/admin/login', { password: 'tajne' })).json()).token;
+      const list = async () => (await (await send('GET', '/api/admin/songs', undefined, admin)).json());
+      let l = await list();
+      expect(l.writable).toBe(true);
+      expect(l.songs.map((s) => [s.path, s.kind, s.title, s.artist])).toEqual([
+        ['Band - Folder Song', 'folder', 'Folder Song', 'Band'],
+        ['x.sng', 'sng', 'Sng Song', 'Sng Artist'],
+      ]);
+
+      // Ukrycie: gra nie dostaje plików utworu ani samego pliku.
+      await send('POST', '/api/admin/songs/hide', { path: 'Band - Folder Song', hidden: true }, admin);
+      const files = (await (await fetch(`${base}/api/songs`)).json()).files.map((f) => f.path);
+      expect(files).toEqual(['x.sng']);
+      expect((await fetch(`${base}/api/songs/file?p=${encodeURIComponent('Band - Folder Song/notes.chart')}`)).status).toBe(404);
+      expect((await list()).songs[0].hidden).toBe(true);
+      await send('POST', '/api/admin/songs/hide', { path: 'Band - Folder Song', hidden: false }, admin);
+      expect((await (await fetch(`${base}/api/songs`)).json()).files).toHaveLength(4);
+
+      // Wgrywanie w dwóch kawałkach; bez nadpisywania i bez wychodzenia z folderu.
+      const data = Buffer.from('0123456789abcdef');
+      const up = (name, off, part) => send('POST', `/api/admin/songs/upload?path=${encodeURIComponent(name)}&offset=${off}&total=${data.length}`, undefined, admin, part);
+      expect((await (await up('Nowy.sng', 0, data.subarray(0, 10))).json()).done).toBe(false);
+      expect((await up('Nowy.sng', 3, data.subarray(10))).status).toBe(409);
+      expect((await (await up('Nowy.sng', 10, data.subarray(10))).json()).done).toBe(true);
+      expect((await up('Nowy.sng', 0, data)).status).toBe(409);
+      expect((await up('../poza.sng', 0, data)).status).toBe(400);
+      expect((await up('skrypt.exe', 0, data)).status).toBe(400);
+      expect((await up('.ukryty/a.sng', 0, data)).status).toBe(400);
+      const { readFileSync, existsSync } = await import('node:fs');
+      expect(readFileSync(join(songs, 'Nowy.sng')).toString()).toBe('0123456789abcdef');
+
+      // Usuwanie do kosza (gra go nie widzi), przywracanie i opróżnianie.
+      await send('POST', '/api/admin/songs/delete', { path: 'Band - Folder Song' }, admin);
+      expect(existsSync(join(songs, 'Band - Folder Song'))).toBe(false);
+      expect((await (await fetch(`${base}/api/songs`)).json()).files.map((f) => f.path)).toEqual(['Nowy.sng', 'x.sng']);
+      l = await list();
+      expect(l.trash.map((t) => t.path)).toEqual(['Band - Folder Song']);
+      await send('POST', '/api/admin/songs/restore', { name: l.trash[0].name }, admin);
+      expect(existsSync(join(songs, 'Band - Folder Song', 'notes.chart'))).toBe(true);
+      await send('POST', '/api/admin/songs/delete', { path: 'Nowy.sng' }, admin);
+      await send('DELETE', '/api/admin/songs/trash', undefined, admin);
+      expect((await list()).trash).toEqual([]);
+      expect(existsSync(join(songs, '.ultrahero-trash'))).toBe(false);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

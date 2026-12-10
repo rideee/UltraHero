@@ -252,6 +252,13 @@ export class ProfileScreen extends Screen {
         return t('log.adminScore', { nick: e.nick ?? '', song: e.title ?? '', score: String(e.score ?? 0) });
       case 'library':
         return t('log.library', { path: e.path ?? '', message: e.message ?? '' });
+      case 'adminSongHide':
+      case 'adminSongShow':
+      case 'adminUpload':
+      case 'adminSongDelete':
+      case 'adminSongRestore':
+      case 'adminTrash':
+        return t(`log.${e.type}` as TKey, { path: e.path ?? '' });
       default:
         return String((e as { type?: string }).type ?? '?');
     }
