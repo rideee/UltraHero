@@ -1133,7 +1133,11 @@ const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
 }
 const howTo = new HowToScreen(
   ui.root,
-  () => ({ bindings: controls().bindings, gamepadMode: controls().gamepadMode, autoUltra: prefs.autoUltra(soloOwner()) }),
+  () => {
+    // Profil pasujący do urządzenia, którym gracz teraz gra (klawiatury nie mają pada od 0.2.15).
+    const c = fitDevice(prefs.lastChoice(soloPlayer()), prefs.choicesFor(soloPlayer())).cp;
+    return { bindings: c.bindings, gamepadMode: c.gamepadMode, autoUltra: prefs.autoUltra(soloOwner()) };
+  },
   () => (sfx('back'), popScreen()),
 );
 const results = new ResultsScreen(

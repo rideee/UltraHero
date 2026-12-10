@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.16 (2026-12-10)
+
+- Fixed: "How to play" showed no buttons on a pad after keyboard profiles lost their pad buttons in 0.2.15. It now shows the keys of a profile that fits the device you are using.
+
 ## 0.2.15 (2026-12-10)
 
 - New default control profiles: Keyboard 1 and Keyboard 2 have keys only (no pad buttons). Keyboard 2 moves to the right side: frets `.` `/` `Num 1` `Num 2` `Num 3`, strum `Num Enter` (down) / `Num 9` (up), Ultra `Num 0`, whammy right Shift. Pad 1 is now "Xbox pad" (unchanged buttons), Pad 2 is "Xbox pad - A in the middle" (frets LT LB A RB RT). Saved profiles that still had the old defaults switch to the new ones; profiles changed by hand stay as they are.
@@ -124,6 +128,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.16 (2026-12-10)
+
+- Poprawka: „Jak grać” nie pokazywało przycisków na padzie, odkąd profile klawiatury w 0.2.15 straciły przyciski pada. Teraz pokazuje klawisze profilu pasującego do urządzenia, którym grasz.
 
 ## 0.2.15 (2026-12-10)
 
