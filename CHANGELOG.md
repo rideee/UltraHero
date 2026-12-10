@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.0 (2026-12-10)
+
+Release with everything from 0.1.1 and 0.1.2: **local multiplayer for 2–4 players** (versus and co-op with band Ultra and a team leaderboard), **control profiles**, pad sticks, volume keys. Also: the About screen and README describe multiplayer, new screenshots.
+
 ## 0.1.2 (2026-12-10)
 
 - Multiplayer: each player sees their own keys under their score (control profile, frets, strum in strum mode, Ultra) for the first seconds of the song and in the pause menu.
@@ -47,6 +51,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.0 (2026-12-10)
+
+Wydanie ze wszystkim z 0.1.1 i 0.1.2: **gra wieloosobowa lokalna dla 2–4 graczy** (rywalizacja i kooperacja z Ultra zespołu i tabelą drużyn), **profile sterowania**, gałki pada, klawisze głośności. Do tego: ekran Informacje i README opisują grę wieloosobową, nowe zrzuty ekranu.
 
 ## 0.1.2 (2026-12-10)
 

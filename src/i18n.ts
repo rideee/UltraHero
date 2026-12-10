@@ -347,7 +347,9 @@ const pl = {
     '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia, oceny Perfect / Good / OK.</li>' +
     '<li><b>Styl graficzny mieszany:</b> scena i logo w pixel arcie, tor i interfejs gładkie i czytelne. Szerokie monitory (21:9, 32:9) pokazują więcej sceny.</li>' +
     '<li><b>Profile i wspólne wyniki:</b> na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Administrator zakłada i usuwa profile. Bez serwera wyniki zostają w przeglądarce.</li>' +
-    '<li><b>W planach:</b> gra wieloosobowa (2–4 tory, także dwie osoby na jednej klawiaturze), wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.</li>' +
+    '<li><b>Gra wieloosobowa:</b> 2–4 graczy przy jednym komputerze, każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze: lewa część i numeryczna), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i osobną tabelą wyników drużyn.</li>' +
+    '<li><b>Profile sterowania:</b> kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry; wybór przed każdą grą.</li>' +
+    '<li><b>W planach:</b> wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
     '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony i grafiki interfejsu: autor gry (CC BY-SA 4.0). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
@@ -715,7 +717,9 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Honest timing:</b> time comes from the audio clock, latency calibration, Perfect / Good / OK grades.</li>' +
     '<li><b>Mixed art style:</b> stage and logo in pixel art, highway and interface smooth and readable. Wide screens (21:9, 32:9) show more of the stage.</li>' +
     '<li><b>Profiles and shared scores:</b> on a server every player has a password-protected profile, several players can be logged in on one device, and everyone’s scores show in the leaderboard. An administrator creates and deletes profiles. Without a server, scores stay in the browser.</li>' +
-    '<li><b>Planned:</b> multiplayer (2–4 highways, including two players on one keyboard), easy USB guitar mapping, final stage and band art.</li>' +
+    '<li><b>Multiplayer:</b> 2–4 players at one computer, each on their own gamepad or keyboard (two people can share one keyboard: main keys and numpad), each with their own part and level. Versus, or co-op with a band score, band Ultra and a separate team leaderboard.</li>' +
+    '<li><b>Control profiles:</b> several sets of keys and pad buttons, each with its own play mode; chosen before every game.</li>' +
+    '<li><b>Planned:</b> easy USB guitar mapping, final stage and band art.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +
     '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons and interface art: the game’s author (CC BY-SA 4.0). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +

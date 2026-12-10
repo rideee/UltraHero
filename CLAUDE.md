@@ -13,6 +13,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 7 (ekrany z makiet): gotowy (poprawki autora: Start na padzie, układ pada, podpowiedzi zależne od urządzenia, ikony, pasek przewijania).
 - Etap 8 (scena i grafika zastępcza): gotowy, czeka na wybór grafik z `docs/grafiki.md`.
 - Etap 9 (szlif 0.1): gotowy (Edge sprawdzony 2026-12-09 przez CDP w trybie headless; Firefoksa nie ma na komputerze autora) (wydajność i rozdzielczości sprawdzone, sekcje i solówki, SHA-1 w JS); skupiamy się na Chrome/Chromium; testy w Firefoksie i Edge na samym końcu, przed wydaniem 0.1.
+- 0.2 (2026-12-10): gra wieloosobowa, kooperacja, profile sterowania; wersja 0.2.0 przygotowana (testy, nowe zrzuty w README, przenośny .exe), wydanie na GitHubie po zgodzie autora.
 - Etap 10 (serwer, Docker, aplikacja Electron): gotowy. **Wersja 0.1.0 wydana 2026-12-09** (tag `v0.1.0`) (README po angielsku i `README.pl.md` ze zrzutami w `docs/screenshots/`, wersja z `package.json` na ekranie Informacje przez `__APP_VERSION__`). Część 1: utwory z folderu serwera, Docker z HTTPS, przenośny .exe. Część 2: profile z hasłem, wspólne wyniki, panel administratora. Wdrożenie autora opisuje `CLAUDE.local.md` (poza repozytorium).
 
 ## Wersje
@@ -103,7 +104,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Zmiana w wejściu lub ocenach → w przeglądarce symulowane uderzenia (`KeyboardEvent` w czasie nut przez `window.ultraHero`) albo autoplay (P).
 - Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
-- Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd), testy w Firefoksie i Edge oraz **przegląd ekranu „Informacje o projekcie”** (`cr.body` w `src/i18n.ts`, PL i EN): zaktualizować założenia, jeśli coś się zmieniło (prośba autora 2026-12-09). Ostatni przegląd: 2026-12-09 (wersje na komputer i serwer, profile i wspólne wyniki, JAK GRAĆ, plany na 0.2).
+- Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd), testy w Firefoksie i Edge oraz **przegląd ekranu „Informacje o projekcie”** (`cr.body` w `src/i18n.ts`, PL i EN): zaktualizować założenia, jeśli coś się zmieniło (prośba autora 2026-12-09). Ostatni przegląd: 2026-12-10 (gra wieloosobowa, kooperacja, profile sterowania, plany na 0.3).
 
 ## Znane braki
 

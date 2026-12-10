@@ -35,6 +35,8 @@
 - **Missing difficulties are generated.** When a song only has an Expert chart, the game builds Hard, Medium and Easy from it (marked with a robot icon).
 - **Honest timing.** Time comes from the audio clock; built-in latency calibration; Perfect / Good / OK grades.
 - **Profiles and shared high scores.** On a server every player has a password-protected profile, several players can be logged in on one device, and everyone sees everyone's scores. Search the board by player, song, artist or level.
+- **Local multiplayer for 2–4 players.** Each player on their own pad or keyboard (two people can share one keyboard), each with their own part and level. Versus, or co-op with a band score, band Ultra and a team leaderboard.
+- **Control profiles.** Several sets of keys and pad buttons, each with its own play mode, picked before every game.
 - **Wide screens.** Everything that matters stays in the middle 16:9; 21:9 and 32:9 monitors show more of the stage.
 - **Keyboard, gamepad, USB guitar.** Every key and button can be remapped; USB guitars work when the browser sees them as a gamepad.
 - **Polish and English**, a *How to play* screen that explains every mechanic with your current key bindings, colour-blind mode, music in the menu, song previews.
@@ -46,6 +48,11 @@
 | ![Main menu](docs/screenshots/en-menu.webp) Main menu | ![Song select](docs/screenshots/en-songselect.webp) Song select |
 | ![Results](docs/screenshots/en-results.webp) Results | ![High scores](docs/screenshots/en-highscores.webp) High scores with search |
 | ![How to play](docs/screenshots/en-howto.webp) How to play | ![Options](docs/screenshots/en-settings.webp) Options |
+| ![Multiplayer lobby](docs/screenshots/en-lobby.webp) Multiplayer lobby | ![Co-op high scores](docs/screenshots/en-coop.webp) Co-op high scores |
+
+Four players on a 16:9 screen, each highway in a quarter:
+
+![Multiplayer](docs/screenshots/en-multiplayer.webp)
 
 On a 32:9 monitor the highway stays the same size and the stage fills the extra width:
 
@@ -251,4 +258,5 @@ Created by Michał Kątnik.
 
 ## Roadmap
 
-- **0.2:** local multiplayer with 2 to 4 highways side by side (full size on ultrawide screens, adapting live to the window), two players on one keyboard, easier USB guitar mapping, final stage and band art.
+- **0.2 (done):** local multiplayer for 2–4 players, co-op with band Ultra and a team leaderboard, control profiles. See [CHANGELOG.md](CHANGELOG.md).
+- **0.3:** easier USB guitar mapping, final stage and band art.

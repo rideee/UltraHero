@@ -35,6 +35,8 @@
 - **Brakujące poziomy liczy gra.** Gdy utwór ma tylko poziom Ekspert, gra sama robi z niego Trudny, Średni i Łatwy (oznaczone ikonką robota).
 - **Uczciwy rytm.** Czas liczony z zegara dźwięku, wbudowana kalibracja opóźnienia, oceny Perfect / Good / OK.
 - **Profile i wspólne wyniki.** Na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Tablicę można przeszukiwać po graczu, utworze, wykonawcy i poziomie.
+- **Gra wieloosobowa dla 2–4 graczy.** Każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i tabelą wyników drużyn.
+- **Profile sterowania.** Kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry, wybierany przed każdą grą.
 - **Szerokie ekrany.** Wszystko, co ważne, jest w środkowym 16:9; monitory 21:9 i 32:9 pokazują więcej sceny.
 - **Klawiatura, pad, gitara USB.** Każdy klawisz i przycisk można przypisać od nowa; gitary USB działają, jeśli przeglądarka widzi je jako pad.
 - **Polski i angielski**, ekran *Jak grać* z opisem każdej mechaniki i Twoimi aktualnymi klawiszami, tryb dla daltonistów, muzyka w menu, podgląd utworów.
@@ -46,6 +48,11 @@
 | ![Menu główne](docs/screenshots/pl-menu.webp) Menu główne | ![Wybór utworu](docs/screenshots/pl-songselect.webp) Wybór utworu |
 | ![Wyniki](docs/screenshots/pl-results.webp) Wyniki | ![Najlepsze wyniki](docs/screenshots/pl-highscores.webp) Najlepsze wyniki z szukaniem |
 | ![Jak grać](docs/screenshots/pl-howto.webp) Jak grać | ![Ustawienia](docs/screenshots/pl-settings.webp) Ustawienia |
+| ![Lobby gry wieloosobowej](docs/screenshots/pl-lobby.webp) Lobby gry wieloosobowej | ![Wyniki kooperacji](docs/screenshots/pl-coop.webp) Najlepsze wyniki kooperacji |
+
+Czterech graczy na ekranie 16:9, każdy tor w ćwiartce:
+
+![Gra wieloosobowa](docs/screenshots/pl-multiplayer.webp)
 
 Na monitorze 32:9 tor zostaje tej samej wielkości, a scena wypełnia dodatkową szerokość:
 
@@ -251,4 +258,5 @@ Autor: Michał Kątnik.
 
 ## Plany
 
-- **0.2:** gra wieloosobowa na 2–4 torach obok siebie (w pełnym rozmiarze na ekranach ultrawide, z układem zmieniającym się na żywo razem z oknem), dwóch graczy na jednej klawiaturze, wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.
+- **0.2 (gotowe):** gra wieloosobowa dla 2–4 graczy, kooperacja z Ultra zespołu i tabelą drużyn, profile sterowania. Zobacz [CHANGELOG.md](CHANGELOG.md#polski).
+- **0.3:** wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.
