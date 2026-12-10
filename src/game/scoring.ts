@@ -23,6 +23,17 @@ export const ULTRA_WHAMMY_PER_BEAT = 1 / 32;
 /** Progi gwiazdek: wynik ÷ wynik bazowy (bez mnożnika). Pięć gwiazdek wymaga grania z mnożnikiem i Ultra. */
 export const STAR_THRESHOLDS = [0.21, 0.46, 0.77, 1.85, 3.08];
 
+/** Ultra mnoży mnożnik ×2 (solo i rywalizacja). */
+export const ULTRA_FACTOR = 2;
+
+/**
+ * Wspólne Ultra w kooperacji (autor 2026-12-10): im więcej graczy ma Ultra włączone naraz, tym większy
+ * współczynnik dla każdego z nich: 1 gracz ×2, 2 graczy ×3, 3 i 4 graczy ×4.
+ */
+export function teamUltraFactor(activePlayers: number): number {
+  return Math.min(4, Math.max(ULTRA_FACTOR, activePlayers + 1));
+}
+
 export function baseMultiplier(combo: number): number {
   return Math.min(MAX_MULTIPLIER, 1 + Math.floor(combo / COMBO_PER_STEP));
 }

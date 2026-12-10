@@ -120,6 +120,7 @@ export class HowToScreen extends Screen {
         { ultra: k('ultra') },
         o.autoUltra ? 'how.ultra.auto' : 'how.ultra.manual',
       ),
+      this.section('teamUltra', `<div class="ht-big ht-team">×3</div>`),
       this.section('combo', `<div class="ht-big">×4</div>`),
       this.section('overstrum', `<div class="ht-big ht-miss">MISS</div>`, { strum }, `how.overstrum.${mode}`),
       this.section('solo', `<div class="ht-big ht-solo">SOLO<small>87%</small></div>`),

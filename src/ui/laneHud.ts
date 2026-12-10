@@ -38,7 +38,7 @@ export class LaneHud {
   private readyEl: HTMLDivElement;
   private gradeEl: HTMLDivElement;
   private comboEl: HTMLDivElement;
-  private shown = { score: -1, mult: -1, ultraOn: false, stars: -1, meter: -1, ready: false, readyText: '' };
+  private shown = { score: -1, mult: -1, ultraOn: false, team: false, stars: -1, meter: -1, ready: false, readyText: '' };
 
   constructor(layer: LaneLayer) {
     this.el = document.createElement('div');
@@ -98,17 +98,20 @@ export class LaneHud {
     this.el.style.transform = `translate(-50%, -${pct}) scale(${k})`;
   }
 
-  setScore(score: number, multiplier: number, ultraActive: boolean): void {
+  /** `team`: Ultra wzmocnione przez wspólne Ultra w kooperacji (znaczek przy mnożniku). */
+  setScore(score: number, multiplier: number, ultraActive: boolean, team = false): void {
     const s = Math.floor(score);
     if (s !== this.shown.score) {
       this.shown.score = s;
       this.scoreEl.textContent = String(s).padStart(7, '0');
     }
-    if (multiplier !== this.shown.mult || ultraActive !== this.shown.ultraOn) {
+    if (multiplier !== this.shown.mult || ultraActive !== this.shown.ultraOn || team !== this.shown.team) {
       this.shown.mult = multiplier;
       this.shown.ultraOn = ultraActive;
+      this.shown.team = team;
       this.multEl.textContent = multiplier > 1 ? `×${multiplier}` : '';
       this.multEl.classList.toggle('ultra', ultraActive);
+      this.multEl.classList.toggle('team', team);
     }
   }
 

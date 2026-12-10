@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { beatsForConstantTempo, type ChartNote } from './chart';
 import { Judge, NoteState, TailState } from './judge';
-import { BeatClock, baseMultiplier, rankFor, starsFor } from './scoring';
+import { BeatClock, baseMultiplier, rankFor, starsFor, teamUltraFactor } from './scoring';
 
 const G = 1, R = 2, Y = 4;
 /** 120 BPM: bit co 0,5 s. */
@@ -142,6 +142,17 @@ describe('mnożnik i Ultra', () => {
     const ev = j.frame(10.6, G);
     expect(ev.some((e) => e.kind === 'ultraOff')).toBe(true);
     expect(j.ultraActive).toBe(false);
+  });
+
+  it('wspólne Ultra w kooperacji: 1 gracz ×2, 2 graczy ×3, 3 i 4 graczy ×4', () => {
+    expect([0, 1, 2, 3, 4].map(teamUltraFactor)).toEqual([2, 2, 3, 4, 4]);
+    const j = new Judge(notes, { ultra, beats });
+    for (const t of [1, 1.5, 2, 2.5]) j.tap(t, 0, G);
+    j.activateUltra();
+    j.ultraFactor = teamUltraFactor(2);
+    expect(j.multiplier).toBe(3);
+    j.reset();
+    expect(j.ultraFactor).toBe(2);
   });
 
   it('whammy na sustainie z frazy ładuje wskaźnik', () => {

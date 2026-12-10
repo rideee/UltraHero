@@ -2,6 +2,7 @@ import { OPEN_LANE, type BeatLine, type ChartNote, type NoteKind, type TimeSpan 
 import { SOLO_BONUS_PER_NOTE,
   BeatClock,
   baseMultiplier,
+  ULTRA_FACTOR,
   NOTE_POINTS,
   SUSTAIN_POINTS_PER_BEAT,
   ULTRA_FULL_BEATS,
@@ -164,6 +165,8 @@ export class Judge {
   /** Wskaźnik Ultra 0–1. */
   ultraMeter = 0;
   ultraActive = false;
+  /** Ile Ultra mnoży mnożnik; w kooperacji ustawia to gra co klatkę według liczby graczy z Ultra. */
+  ultraFactor = ULTRA_FACTOR;
   /** Liczba fraz Ultra, które mają nuty. */
   readonly phraseCount: number;
 
@@ -217,7 +220,7 @@ export class Judge {
 
   /** Bieżący mnożnik (z Ultra). */
   get multiplier(): number {
-    return baseMultiplier(this.stats.combo) * (this.ultraActive ? 2 : 1);
+    return baseMultiplier(this.stats.combo) * (this.ultraActive ? this.ultraFactor : 1);
   }
 
   /** Wynik bazowy (wszystko trafione, bez mnożnika i Ultra) do liczenia gwiazdek. */
@@ -255,6 +258,7 @@ export class Judge {
     this.phraseFailed.clear();
     this.ultraMeter = 0;
     this.ultraActive = false;
+    this.ultraFactor = ULTRA_FACTOR;
     this.lastFrame = null;
   }
 

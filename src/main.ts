@@ -27,7 +27,7 @@ import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type InputSlot, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
-import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
+import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, loadSettings, saveSettings } from './settings';
@@ -1457,6 +1457,20 @@ function drawHighways(gl: THREE.WebGLRenderer): void {
   gl.setRenderTarget(rt);
 }
 
+/**
+ * Wspólne Ultra (autor 2026-12-10, tylko kooperacja): współczynnik Ultra każdego gracza zależy od tego, ilu
+ * graczy ma Ultra włączone naraz. Wzrost ogłasza napis u góry ekranu.
+ */
+let teamFactorShown = ULTRA_FACTOR;
+function updateTeamUltra(): void {
+  if (!mp || mp.mode !== 'coop') return;
+  const active = mp.lanes.filter((L) => L.judge.ultraActive).length;
+  const f = teamUltraFactor(active);
+  for (const L of mp.lanes) L.judge.ultraFactor = f;
+  if (f > teamFactorShown && active > 1 && mode === 'play') hud.showSection(t('ultra.team', { n: f }));
+  teamFactorShown = f;
+}
+
 const start = performance.now();
 let last = start;
 function frame(now: number): void {
@@ -1467,6 +1481,7 @@ function frame(now: number): void {
 
   songTime = player.clock.frame(dt);
   for (const e of input.drain()) onAction(e);
+  updateTeamUltra();
 
   if (mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - settings.calibrationMs / 1000;
@@ -1525,7 +1540,7 @@ function frame(now: number): void {
       L.highway.held = input.heldOf(L.slot);
       L.highway.whammy = input.whammyOf(L.slot);
       L.highway.ultraActive = L.judge.ultraActive;
-      L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive);
+      L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive, L.judge.ultraActive && L.judge.ultraFactor > ULTRA_FACTOR);
       L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
