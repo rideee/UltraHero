@@ -6,7 +6,8 @@
  */
 import { DIFFICULTIES, INSTRUMENTS } from '../formats/model';
 import { currentDevice, t } from '../i18n';
-import { controlName, type ControlProfile } from '../input/controlProfiles';
+import type { ControlProfile } from '../input/controlProfiles';
+import { choiceKey, type ControlChoice, type PrefsManager } from '../playerPrefs';
 import type { InputManager } from '../input/input';
 import { difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
 import type { Settings } from '../settings';
@@ -21,6 +22,7 @@ export interface LobbyPlayer {
   device: 'keyboard' | 'gamepad';
   /** Numer pada (Gamepad.index); klawiatura = null. */
   padIndex: number | null;
+  /** Wybrany profil sterowania (`choiceKey`: `gracz/profil` albo id profilu przeglądarki). */
   controls: string;
   /** Profil gracza z serwera; null = gość. */
   playerId: string | null;
@@ -36,6 +38,7 @@ export interface LobbyMemory {
 export interface LobbyDeps {
   settings: Settings;
   input: InputManager;
+  prefs: PrefsManager;
   /** Zalogowani gracze (profil główny pierwszy). */
   sessions(): { id: string; nick: string }[];
   color(index: number, playerId: string | null): string;
@@ -89,7 +92,6 @@ export class LobbyScreen extends Screen {
     this.mode = mem?.mode === 'coop' ? 'coop' : 'versus';
     this.players = (mem?.players ?? [])
       .filter((p) => p.device === 'keyboard' || (p.padIndex !== null && pads.has(p.padIndex)))
-      .filter((p) => this.profiles.some((c) => c.id === p.controls))
       .slice(0, MAX_PLAYERS)
       .map((p) => ({ ...p, playerId: p.playerId && this.d.sessions().some((s) => s.id === p.playerId) ? p.playerId : null }));
     // Ten sam profil gracza tylko raz.
@@ -97,6 +99,7 @@ export class LobbyScreen extends Screen {
     for (const p of this.players) {
       if (p.playerId && used.has(p.playerId)) p.playerId = null;
       if (p.playerId) used.add(p.playerId);
+      this.fixControls(p);
       this.fixPart(p);
     }
     this.selected = this.players.length ? this.rows.findIndex((r) => r.kind === 'play') : 0;
@@ -129,12 +132,24 @@ export class LobbyScreen extends Screen {
     return false;
   }
 
-  private get profiles(): ControlProfile[] {
-    return this.d.settings.controlProfiles;
+  /** Wybór sterowania gracza (z jego profili; gość z profili zalogowanych albo przeglądarki). */
+  private choice(p: LobbyPlayer): ControlChoice {
+    return this.d.prefs.resolve(p.controls) ?? this.d.prefs.lastChoice(p.playerId);
   }
 
-  private profile(id: string): ControlProfile {
-    return this.profiles.find((c) => c.id === id) ?? this.profiles[0];
+  private profile(p: LobbyPlayer): ControlProfile {
+    return this.choice(p).cp;
+  }
+
+  /** Sterowanie musi należeć do listy gracza (np. po zmianie gracza albo wylogowaniu): inaczej jego ostatnie. */
+  private fixControls(p: LobbyPlayer): void {
+    const ok = this.d.prefs.choicesFor(p.playerId).some((c) => choiceKey(c) === p.controls);
+    if (!ok) p.controls = choiceKey(this.d.prefs.lastChoice(p.playerId));
+  }
+
+  /** Wszystkie profile sterowania, którymi można dołączyć: zalogowanych graczy albo przeglądarki. */
+  private allChoices(): ControlChoice[] {
+    return this.d.prefs.choicesFor(null);
   }
 
   private get rows(): Row[] {
@@ -154,25 +169,29 @@ export class LobbyScreen extends Screen {
     if (!this.isOpen || !this.entry) return false;
     if (device === 'keyboard') {
       if (NAV_CODES.has(code as string)) return false;
+      // Klawisze z profilu sterowania gracza: dołącza ten gracz (jeśli jeszcze nie gra), inaczej gość.
       const taken = new Set(this.players.filter((p) => p.device === 'keyboard').map((p) => p.controls));
-      const prof = this.profiles.find((c) => !taken.has(c.id) && JOIN_ACTIONS.some((a) => c.bindings.keyboard[a].includes(code as string)));
+      const takenKeys = new Set(this.players.filter((p) => p.device === 'keyboard').flatMap((p) => JOIN_ACTIONS.flatMap((a) => this.profile(p).bindings.keyboard[a])));
+      if (takenKeys.has(code as string)) return false;
+      const prof = this.allChoices().find((c) => !taken.has(choiceKey(c)) && JOIN_ACTIONS.some((a) => c.cp.bindings.keyboard[a].includes(code as string)));
       if (!prof) return false;
       if (this.players.length >= MAX_PLAYERS) return this.full();
-      this.join({ device: 'keyboard', padIndex: null, controls: prof.id });
+      this.join({ device: 'keyboard', padIndex: null, controls: choiceKey(prof) }, prof.owner);
       return true;
     }
     if (this.players.some((p) => p.device === 'gamepad' && p.padIndex === padIndex)) return false;
     if (this.players.length >= MAX_PLAYERS) return this.full();
     // Pad: profil z poprzedniej sesji dla tego pada, inaczej pierwszy wolny profil pada.
-    const remembered = this.d.settings.lobby?.players.find((p) => p.device === 'gamepad' && p.padIndex === padIndex)?.controls;
+    const remembered = this.d.settings.lobby?.players.find((p) => p.device === 'gamepad' && p.padIndex === padIndex);
     const usedPads = new Set(this.players.filter((p) => p.device === 'gamepad').map((p) => p.controls));
-    const padProfiles = this.profiles.filter((c) => c.template === 'pad1' || c.template === 'pad2');
-    const controls =
-      (remembered && this.profiles.some((c) => c.id === remembered) ? remembered : undefined) ??
-      padProfiles.find((c) => !usedPads.has(c.id))?.id ??
-      padProfiles[0]?.id ??
-      this.profiles[0].id;
-    this.join({ device: 'gamepad', padIndex, controls });
+    const all = this.allChoices();
+    const padProfiles = all.filter((c) => c.cp.template === 'pad1' || c.cp.template === 'pad2');
+    const pick =
+      (remembered && all.find((c) => choiceKey(c) === remembered.controls)) ??
+      padProfiles.find((c) => !usedPads.has(choiceKey(c))) ??
+      padProfiles[0] ??
+      all[0];
+    this.join({ device: 'gamepad', padIndex, controls: choiceKey(pick) }, pick.owner);
     return true;
   }
 
@@ -181,11 +200,19 @@ export class LobbyScreen extends Screen {
     return true;
   }
 
-  private join(p: Pick<LobbyPlayer, 'device' | 'padIndex' | 'controls'>): void {
+  /** Dołącza gracza; `owner` = właściciel profilu sterowania, którym dołączył (ten gracz, jeśli jeszcze nie gra). */
+  private join(p: Pick<LobbyPlayer, 'device' | 'padIndex' | 'controls'>, owner: string | null = null): void {
     const used = new Set(this.players.map((q) => q.playerId).filter(Boolean));
-    const free = this.d.sessions().find((s) => !used.has(s.id));
+    const free = owner && !used.has(owner) ? { id: owner } : this.d.sessions().find((s) => !used.has(s.id));
     const base = this.firstPart!;
     const player: LobbyPlayer = { ...p, playerId: free?.id ?? null, instrument: base.instrument, difficulty: base.difficulty };
+    // Profil sterowania innego gracza zostaje tylko gościowi; gracz z profilem gra swoimi.
+    if (player.playerId && owner !== player.playerId) {
+      const own = this.d.prefs.choicesFor(player.playerId);
+      const same = own.find((c) => c.cp.id === this.d.prefs.resolve(p.controls)?.cp.id);
+      player.controls = choiceKey(same ?? this.d.prefs.lastChoice(player.playerId));
+    }
+    this.fixControls(player);
     this.fixPart(player);
     this.players.push(player);
     this.info = '';
@@ -252,7 +279,8 @@ export class LobbyScreen extends Screen {
         cards.push(`<div class="lb-card lb-empty"><div class="lb-join">${esc(t(i === this.players.length ? 'mp.join' : 'mp.free'))}</div></div>`);
         continue;
       }
-      const c = this.profile(p.controls);
+      const ch = this.choice(p);
+      const c = ch.cp;
       const body = rows
         .map((r, ri) => ({ r, ri }))
         .filter(({ r }) => r.p === i)
@@ -261,7 +289,7 @@ export class LobbyScreen extends Screen {
             case 'player':
               return cell(ri, t('mp.player'), p.playerId ? this.nameOf(p, i) : t('mp.guestLabel'));
             case 'controls':
-              return cell(ri, t('mp.controls'), controlName(c, this.profiles));
+              return cell(ri, t('mp.controls'), this.d.prefs.label(ch, p.playerId));
             case 'gmode':
               return cell(ri, t('mp.gmode'), t(c.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'));
             case 'instrument':
@@ -355,19 +383,23 @@ export class LobbyScreen extends Screen {
         const used = new Set(this.players.filter((q) => q !== p).map((q) => q.playerId));
         const options = [null, ...this.d.sessions().map((s) => s.id).filter((id) => !used.has(id))];
         p.playerId = cyc(options, p.playerId);
+        // Inny gracz = jego profile sterowania (ostatnio używany).
+        p.controls = choiceKey(this.d.prefs.lastChoice(p.playerId));
+        this.fixControls(p);
       } else if (r.kind === 'controls') {
         // Klawiatura: profile z klawiszami progów, bez profili innych graczy klawiatury; pad: profile z przyciskami pada.
         const taken = new Set(this.players.filter((q) => q !== p && q.device === 'keyboard').map((q) => q.controls));
-        const options = this.profiles
+        const options = this.d.prefs
+          .choicesFor(p.playerId)
           .filter((c) =>
-            p.device === 'keyboard' ? !taken.has(c.id) && c.bindings.keyboard.fret0.length > 0 : c.bindings.gamepad.fret0.length > 0,
+            p.device === 'keyboard' ? !taken.has(choiceKey(c)) && c.cp.bindings.keyboard.fret0.length > 0 : c.cp.bindings.gamepad.fret0.length > 0,
           )
-          .map((c) => c.id);
+          .map(choiceKey);
         if (options.length) p.controls = cyc(options, p.controls);
       } else if (r.kind === 'gmode') {
-        const c = this.profile(p.controls);
-        c.gamepadMode = !c.gamepadMode;
-        this.d.changed();
+        const ch = this.choice(p);
+        ch.cp.gamepadMode = !ch.cp.gamepadMode;
+        this.d.prefs.save(ch.owner);
       } else if (r.kind === 'instrument') {
         p.instrument = cyc(this.instruments(), p.instrument);
         this.fixPart(p);

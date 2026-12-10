@@ -16,13 +16,15 @@ import {
 import { esc, Screen, type Nav } from './screens';
 import { applyWizard, detectInput, isAtRest, restOf, WIZARD_STEPS, type PadRest } from '../input/guitarWizard';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
+import type { PrefsManager } from '../playerPrefs';
 
 /** Ustawienia gry (makieta `ustawienia`): ↑ ↓ wybór, ← → zmiana, Enter otwiera, Del przywraca domyślne. */
 
 export interface SettingsActions {
   /** Ustawienia się zmieniły: zastosuj i zapisz. */
   changed(): void;
-  calibrate(): void;
+  /** Kalibracja automatyczna dla właściciela ustawień (gracz albo null = przeglądarka). */
+  calibrate(owner: string | null): void;
   controls(): void;
   /** Czeka na jeden klawisz (code null = przycisk pada); done null przerywa czekanie. */
   captureKey(done: ((code: string | null) => void) | null): void;
@@ -33,6 +35,10 @@ export interface SettingsActions {
 interface Row {
   label: TKey;
   desc: TKey;
+  /** Ustawienie gracza (0.2.14): zmienia ustawienia osoby z wiersza GRACZ. */
+  player?: boolean;
+  /** Wiersz widoczny tylko czasem (np. GRACZ przy zalogowanych). */
+  visible?(): boolean;
   value(): string;
   adjust?(step: number): void;
   open?(): void;
@@ -55,7 +61,11 @@ function keyList(codes: string[]): string {
 
 export class SettingsScreen extends Screen {
   private selected = 0;
-  private rows: Row[];
+  private allRows: Row[];
+  /** Czyje ustawienia gry zmieniamy (gracz albo null = przeglądarka / goście). */
+  private owner: string | null = null;
+  /** Osoba wybrana w tej wizycie w ustawieniach (powrót ze sterowania jej nie zmienia). */
+  private ownerSet = false;
   /** Wiersz klawiszy głośności czekający na klawisz. */
   private waiting: number | null = null;
 
@@ -63,20 +73,37 @@ export class SettingsScreen extends Screen {
     parent: HTMLElement,
     private settings: Settings,
     private actions: SettingsActions,
+    private prefs: PrefsManager,
   ) {
     super(parent, 'settings');
     const s = settings;
     const d = defaultSettings();
+    // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
+    const g = (): { noteSpeed: number; colorblind: boolean; autoUltra: boolean } => prefs.prefs(this.owner) ?? s;
+    const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
-    this.rows = [
+    this.allRows = [
+      {
+        label: 'set.owner',
+        desc: 'set.desc.owner',
+        visible: () => prefs.perPlayer,
+        value: () => `◀ ${esc(this.ownerName())} ▶`,
+        adjust: (st) => {
+          const people = prefs.people();
+          const i = Math.max(0, people.findIndex((x) => x.owner === this.owner));
+          this.owner = people[(i + st + people.length) % people.length].owner;
+        },
+        reset: () => (this.owner = prefs.people()[0].owner),
+      },
       {
         label: 'set.calibration',
         desc: 'set.desc.calibration',
-        value: () => `${s.calibrationMs} ms <span class="set-btn">[ AUTO ]</span>`,
-        adjust: (st) => (s.calibrationMs = Math.max(-300, Math.min(300, s.calibrationMs + st * 5))),
-        open: () => actions.calibrate(),
-        reset: () => (s.calibrationMs = d.calibrationMs),
+        player: true,
+        value: () => `${calib()} ms <span class="set-btn">[ AUTO ]</span>`,
+        adjust: (st) => prefs.setCalibration(this.owner, Math.max(-300, Math.min(300, calib() + st * 5))),
+        open: () => actions.calibrate(this.owner),
+        reset: () => prefs.setCalibration(this.owner, d.calibrationMs),
       },
       {
         label: 'set.master',
@@ -123,26 +150,34 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.speed',
         desc: 'set.desc.speed',
-        value: () => choice(NOTE_SPEEDS, s.noteSpeed, (v) => `${v}×`),
+        player: true,
+        value: () => choice(NOTE_SPEEDS, g().noteSpeed, (v) => `${v}×`),
         adjust: (st) => {
-          const i = Math.max(0, NOTE_SPEEDS.indexOf(s.noteSpeed));
-          s.noteSpeed = NOTE_SPEEDS[Math.max(0, Math.min(NOTE_SPEEDS.length - 1, i + st))];
+          const i = Math.max(0, NOTE_SPEEDS.indexOf(g().noteSpeed));
+          g().noteSpeed = NOTE_SPEEDS[Math.max(0, Math.min(NOTE_SPEEDS.length - 1, i + st))];
         },
-        reset: () => (s.noteSpeed = d.noteSpeed),
+        reset: () => (g().noteSpeed = d.noteSpeed),
       },
       {
         label: 'set.autoUltra',
         desc: 'set.desc.autoUltra',
-        value: () => `[ ${esc(t(s.autoUltra ? 'set.on' : 'set.off'))} ]`,
-        adjust: () => (s.autoUltra = !s.autoUltra),
-        reset: () => (s.autoUltra = d.autoUltra),
+        player: true,
+        value: () => `[ ${esc(t(g().autoUltra ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (g().autoUltra = !g().autoUltra),
+        reset: () => (g().autoUltra = d.autoUltra),
       },
       {
         label: 'set.controls',
         desc: 'set.desc.controls',
         value: () => `<span class="set-btn">[ ${esc(t('set.controls.value'))} ]</span>`,
         open: () => actions.controls(),
-        reset: () => (s.controlProfiles = defaultControlProfiles()),
+        reset: () => {
+          // Del przy STEROWANIU przywraca domyślne profile osoby z wiersza GRACZ.
+          const p = prefs.prefs(this.owner);
+          if (p) p.controlProfiles = defaultControlProfiles();
+          else s.controlProfiles = defaultControlProfiles();
+        },
+        player: true,
       },
       {
         label: 'set.language',
@@ -172,9 +207,10 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.colorblind',
         desc: 'set.desc.colorblind',
-        value: () => `[ ${esc(t(s.colorblind ? 'set.on' : 'set.off'))} ]`,
-        adjust: () => (s.colorblind = !s.colorblind),
-        reset: () => (s.colorblind = d.colorblind),
+        player: true,
+        value: () => `[ ${esc(t(g().colorblind ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (g().colorblind = !g().colorblind),
+        reset: () => (g().colorblind = d.colorblind),
       },
       {
         label: 'set.live',
@@ -201,6 +237,25 @@ export class SettingsScreen extends Screen {
       if ((e.target as HTMLElement).closest('[data-act="back"]')) this.nav('back');
     });
     onFullscreenChange(() => this.el.isConnected && this.render());
+  }
+
+  /** Wiersze widoczne teraz (GRACZ tylko przy zalogowanych). */
+  private get rows(): Row[] {
+    return this.allRows.filter((r) => !r.visible || r.visible());
+  }
+
+  private ownerName(): string {
+    // Ustawienia przeglądarki mają goście (i gra bez logowania).
+    if (!this.owner) return t('set.owner.guests');
+    return this.prefs.people().find((x) => x.owner === this.owner)?.name ?? t('set.owner.guests');
+  }
+
+  show(): void {
+    // Domyślnie ustawienia profilu głównego (albo przeglądarki bez zalogowanych).
+    if (!this.ownerSet || !this.prefs.people().some((x) => x.owner === this.owner)) this.owner = this.prefs.people()[0].owner;
+    this.ownerSet = true;
+    this.selected = Math.min(this.selected, this.rows.length - 1);
+    super.show();
   }
 
   private captureVolumeKey(which: 'volumeUpKeys' | 'volumeDownKeys'): void {
@@ -241,8 +296,14 @@ export class SettingsScreen extends Screen {
   private change(r: Row, step: number): void {
     r.adjust!(step);
     this.actions.sfx('move');
-    this.actions.changed();
+    this.saved(r);
     this.render();
+  }
+
+  /** Zapis po zmianie: ustawienie gracza idzie do jego profilu na serwerze, reszta do przeglądarki. */
+  private saved(r: Row): void {
+    if (r.player) this.prefs.save(this.owner);
+    this.actions.changed();
   }
 
   render(): void {
@@ -255,11 +316,23 @@ export class SettingsScreen extends Screen {
       this.rows
         .map((r, i) => `<div class="set-row${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}:</span> <span class="set-value">${i === this.waiting ? esc(t('set.pressKey')) : r.value()}</span></div>`)
         .join('') +
-      `</div><div class="screen-panel set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div>${esc(t(sel.desc))}</div></div>` +
+      `</div><div class="screen-panel set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div>${esc(t(sel.desc))}${this.ownerNote(sel)}</div></div>` +
       `<div class="screen-hint"><button data-act="back">${esc(t('set.hint'))}</button></div>`;
     const list = this.el.querySelector<HTMLElement>('.set-list')!;
     list.scrollTop = scroll;
     list.querySelector('.set-row.sel')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Pod opisem ustawienia gracza: czyje to ustawienie. */
+  private ownerNote(r: Row): string {
+    if (!r.player || !this.prefs.perPlayer) return '';
+    const text = this.owner ? t('set.playerNote', { nick: this.ownerName() }) : t('set.guestNote');
+    return `<div class="set-owner-note">${esc(text)}</div>`;
+  }
+
+  /** Właściciel ustawień wybrany w wierszu GRACZ (np. dla ekranu sterowania). */
+  get currentOwner(): string | null {
+    return this.prefs.perPlayer ? this.owner : null;
   }
 
   nav(n: Nav): void {
@@ -283,10 +356,11 @@ export class SettingsScreen extends Screen {
       case 'del':
         r.reset();
         this.actions.sfx('back');
-        this.actions.changed();
+        this.saved(r);
         return this.render();
       case 'back':
         this.actions.sfx('back');
+        this.ownerSet = false;
         return this.actions.back();
     }
   }
@@ -301,6 +375,11 @@ export class ControlsScreen extends Screen {
   private selected = 0;
   /** Edytowany profil; null = lista profili. */
   private editing: ControlProfile | null = null;
+  /** Czyje profile (0.2.14): gracz albo null = przeglądarka. */
+  private owner: string | null = null;
+  /** Lista osób przed listą profili (przy zalogowanych graczach, decyzja autora). */
+  private picking = false;
+  private peopleSel = 0;
   private listSelected = 0;
   /** Czekamy na klawisz dla tej akcji. */
   private waiting: GameAction | null = null;
@@ -319,16 +398,17 @@ export class ControlsScreen extends Screen {
 
   constructor(
     parent: HTMLElement,
-    private s: Settings,
     private input: InputManager,
-    private actions: { changed(): void; back(): void; sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void },
+    private actions: { changed(): void; back(): void; sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void; owner?(): string | null },
+    private prefs: PrefsManager,
   ) {
     super(parent, 'controls');
     this.el.addEventListener('click', (e) => {
       if (this.naming || this.wizard) return;
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (row) {
-        this.selected = Number(row.dataset.i);
+        if (this.picking) this.peopleSel = Number(row.dataset.i);
+        else this.selected = Number(row.dataset.i);
         this.nav('confirm');
       } else if ((e.target as HTMLElement).closest('[data-act="back"]')) this.nav('back');
     });
@@ -338,7 +418,19 @@ export class ControlsScreen extends Screen {
     this.editing = null;
     this.selected = this.listSelected = 0;
     this.info = '';
+    // Przy zalogowanych najpierw wybór osoby; zaznaczona ta z wiersza GRACZ w ustawieniach.
+    this.picking = this.prefs.perPlayer;
+    const people = this.prefs.people();
+    const want = this.actions.owner?.() ?? people[0].owner;
+    this.peopleSel = Math.max(0, people.findIndex((x) => x.owner === want));
+    this.owner = null;
     super.show();
+  }
+
+  /** Zapis po zmianie profili: gracz na serwer, przeglądarka lokalnie. */
+  private changed(): void {
+    this.prefs.save(this.owner);
+    this.actions.changed();
   }
 
   hide(): void {
@@ -351,7 +443,11 @@ export class ControlsScreen extends Screen {
   }
 
   private get list(): ControlProfile[] {
-    return this.s.controlProfiles;
+    return this.prefs.controlsOf(this.owner);
+  }
+
+  private ownerName(): string {
+    return this.prefs.people().find((x) => x.owner === this.owner)?.name ?? '';
   }
 
   /** Wiersze edycji: nazwa, tryb, akcje gry, „przywróć domyślne”, kreator gitary. */
@@ -390,7 +486,7 @@ export class ControlsScreen extends Screen {
       e.preventDefault();
       if (e.code !== 'Escape' && this.editing && field) {
         this.editing.name = field.value.trim().slice(0, 24) || null;
-        this.actions.changed();
+        this.changed();
         this.actions.sfx('confirm');
       } else this.actions.sfx('back');
       this.naming = false;
@@ -402,6 +498,7 @@ export class ControlsScreen extends Screen {
   }
 
   render(): void {
+    if (this.picking) return this.renderPeople();
     if (!this.editing) return this.renderList();
     const p = this.editing;
     const b = p.bindings;
@@ -441,6 +538,43 @@ export class ControlsScreen extends Screen {
     }
   }
 
+  /** Lista osób: zalogowani gracze i przeglądarka (goście bez logowania). */
+  private renderPeople(): void {
+    const rows = this.prefs
+      .people()
+      .map(
+        (x, i) =>
+          `<div class="ctl-row cp-item${i === this.peopleSel ? ' sel' : ''}" data-i="${i}"><span>${esc(x.name)}</span>` +
+          `<span>${esc(t('cp.people.count', { n: this.prefs.controlsOf(x.owner).length }))}</span><span></span></div>`,
+      )
+      .join('');
+    this.el.innerHTML =
+      `<div class="screen-title">${esc(t('cp.people.title'))}</div>` +
+      `<div class="screen-panel ctl-list cp-list">${rows}</div>` +
+      `<div class="ctl-wait">${esc(t('cp.people.info'))}</div>` +
+      `<div class="screen-hint"><button data-act="back">${esc(t('cp.people.hint'))}</button></div>`;
+  }
+
+  private navPeople(n: Nav): void {
+    const people = this.prefs.people();
+    switch (n) {
+      case 'up':
+      case 'down':
+        this.peopleSel = (this.peopleSel + (n === 'up' ? -1 : 1) + people.length) % people.length;
+        this.actions.sfx('move');
+        return this.render();
+      case 'confirm':
+        this.owner = people[this.peopleSel]?.owner ?? null;
+        this.picking = false;
+        this.selected = this.listSelected = 0;
+        this.actions.sfx('confirm');
+        return this.render();
+      case 'back':
+        this.actions.sfx('back');
+        return this.actions.back();
+    }
+  }
+
   private renderList(): void {
     const rows = this.list
       .map(
@@ -453,8 +587,9 @@ export class ControlsScreen extends Screen {
       this.list.length < MAX_CONTROL_PROFILES
         ? `<div class="ctl-row ctl-reset${this.selected === this.list.length ? ' sel' : ''}" data-i="${this.list.length}"><span>${esc(t('cp.new'))}</span></div>`
         : '';
+    const whose = this.prefs.perPlayer ? ` · ${this.ownerName()}` : '';
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('cp.title'))}</div>` +
+      `<div class="screen-title">${esc(t('cp.title') + whose)}</div>` +
       `<div class="screen-panel ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span><span>${esc(t('cp.mode'))}</span></div>${rows}${add}</div>` +
       (this.info ? `<div class="ctl-wait">${esc(this.info)}</div>` : '') +
       `<div class="screen-hint"><button data-act="back">${esc(t('cp.listHint'))}</button></div>`;
@@ -462,6 +597,7 @@ export class ControlsScreen extends Screen {
 
   nav(n: Nav): void {
     if (this.waiting || this.naming || this.wizard) return;
+    if (this.picking) return this.navPeople(n);
     if (!this.editing) return this.navList(n);
     const p = this.editing;
     switch (n) {
@@ -475,7 +611,7 @@ export class ControlsScreen extends Screen {
         if (this.selected !== 1) return;
         p.gamepadMode = !p.gamepadMode;
         this.actions.sfx('move');
-        this.actions.changed();
+        this.changed();
         return this.render();
       case 'confirm':
         if (this.selected === 0) {
@@ -503,7 +639,7 @@ export class ControlsScreen extends Screen {
           p.bindings.gamepad[a] = d.gamepad[a];
         }
         this.actions.sfx('back');
-        this.actions.changed();
+        this.changed();
         return this.render();
       case 'back':
         this.actions.sfx('back');
@@ -525,7 +661,7 @@ export class ControlsScreen extends Screen {
         if (this.selected === this.list.length) {
           // Nowy profil: kopia zaznaczonego wcześniej układu klawiatury nie ma sensu, więc czysty układ pierwszego wzoru.
           this.list.push(newControlProfile('custom'));
-          this.actions.changed();
+          this.changed();
         }
         this.listSelected = this.selected;
         this.editing = this.list[this.selected];
@@ -541,15 +677,19 @@ export class ControlsScreen extends Screen {
         }
         {
           const [gone] = this.list.splice(this.selected, 1);
-          if (this.s.controlProfile === gone.id) this.s.controlProfile = this.list[0].id;
-          for (const [k, v] of Object.entries(this.s.playerControls)) if (v === gone.id) delete this.s.playerControls[k];
+          this.prefs.forget(this.owner, gone.id);
           this.selected = Math.min(this.selected, this.listCount - 1);
           this.actions.sfx('back');
-          this.actions.changed();
+          this.changed();
           return this.render();
         }
       case 'back':
         this.actions.sfx('back');
+        // Przy zalogowanych wracamy do listy osób.
+        if (this.prefs.perPlayer) {
+          this.picking = true;
+          return this.render();
+        }
         return this.actions.back();
     }
   }
@@ -559,7 +699,7 @@ export class ControlsScreen extends Screen {
     this.editing.bindings = templateBindings(this.editing.template);
     this.editing.gamepadMode = true;
     this.actions.sfx('confirm');
-    this.actions.changed();
+    this.changed();
     this.render();
   }
 
@@ -616,7 +756,7 @@ export class ControlsScreen extends Screen {
       // Gitara ze strumem gra w trybie ze strumem.
       if (w.found.strumDown !== undefined || w.found.strumUp !== undefined) p.gamepadMode = false;
       this.actions.sfx('confirm');
-      this.actions.changed();
+      this.changed();
     } else this.actions.sfx('back');
     this.render();
   }
@@ -659,7 +799,7 @@ export class ControlsScreen extends Screen {
         } else {
           const r = device === 'keyboard' ? toggleBinding(p.bindings, 'keyboard', action, code as string) : toggleBinding(p.bindings, 'gamepad', action, code as number);
           this.actions.sfx(r === 'added' ? 'confirm' : 'back');
-          this.actions.changed();
+          this.changed();
         }
         this.render();
       });

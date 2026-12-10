@@ -65,6 +65,8 @@ CREATE TABLE IF NOT EXISTS library_issues (
   path TEXT NOT NULL, message TEXT NOT NULL, first INTEGER NOT NULL, PRIMARY KEY (path, message));
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS events_t ON events(t);
+CREATE TABLE IF NOT EXISTS player_prefs (
+  profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, data TEXT NOT NULL, updated INTEGER NOT NULL);
 `;
 
 const ORDER = 'score DESC, date ASC, id ASC';
@@ -258,8 +260,26 @@ export class Store {
     if (!this.byId(id)) throw new UserError('missing');
     this.tx(() => {
       this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM player_prefs WHERE profile_id = ?').run(id);
       this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
+  }
+
+  /** Ustawienia gracza (0.2.14: profile sterowania, prędkość nut, daltoniści, automatyczne Ultra, kalibracja na urządzenie). */
+  prefs(profileId) {
+    const r = this.db.prepare('SELECT data FROM player_prefs WHERE profile_id = ?').get(profileId);
+    if (!r) return null;
+    try {
+      return JSON.parse(r.data);
+    } catch {
+      return null;
+    }
+  }
+
+  setPrefs(profileId, data) {
+    this.db
+      .prepare('INSERT INTO player_prefs (profile_id, data, updated) VALUES (?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET data = excluded.data, updated = excluded.updated')
+      .run(profileId, JSON.stringify(data), Date.now());
   }
 
   dropSessions(profileId) {

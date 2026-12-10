@@ -115,6 +115,54 @@ function cleanScore(body) {
  * Wynik drużyny z kooperacji. Wysyła go jeden z graczy z profilem (token); pozostali gracze z profilem są
  * podani przez id (nick bierzemy z serwera), goście przez nick. Zwraca dane do zapisu albo null.
  */
+const PREF_TEMPLATES = ['kb1', 'kb2', 'pad1', 'pad2', 'custom'];
+const PREF_ACTIONS = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4', 'strumUp', 'strumDown', 'ultra', 'whammy', 'pause'];
+const shortStr = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null);
+
+/**
+ * Ustawienia gracza z gry: tylko znane pola i rozsądne rozmiary (gra i tak sprawdza je przy wczytaniu).
+ * Kalibracja jest osobno dla każdego urządzenia (id urządzenia z przeglądarki → ms).
+ */
+export function cleanPrefs(body) {
+  if (!body || typeof body !== 'object') return null;
+  const out = {};
+  if (Array.isArray(body.controlProfiles)) {
+    out.controlProfiles = body.controlProfiles.slice(0, 8).flatMap((p) => {
+      if (!p || typeof p !== 'object' || typeof p.id !== 'string') return [];
+      const map = (src, kind) => {
+        const m = {};
+        for (const a of PREF_ACTIONS) {
+          const list = Array.isArray(src?.[a]) ? src[a] : [];
+          m[a] = list
+            .filter((c) => (kind === 'kb' ? typeof c === 'string' && c.length <= 40 : Number.isInteger(c) && c >= 0 && c < 1000))
+            .slice(0, 8);
+        }
+        return m;
+      };
+      return [
+        {
+          id: p.id.slice(0, 40),
+          template: PREF_TEMPLATES.includes(p.template) ? p.template : 'custom',
+          name: shortStr(p.name, 24),
+          gamepadMode: p.gamepadMode !== false,
+          bindings: { keyboard: map(p.bindings?.keyboard, 'kb'), gamepad: map(p.bindings?.gamepad, 'pad') },
+        },
+      ];
+    });
+  }
+  if (typeof body.noteSpeed === 'number' && body.noteSpeed >= 0.5 && body.noteSpeed <= 5) out.noteSpeed = body.noteSpeed;
+  if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
+  if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
+  if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
+  if (body.calibration && typeof body.calibration === 'object') {
+    out.calibration = {};
+    for (const [dev, ms] of Object.entries(body.calibration).slice(0, 20)) {
+      if (/^[a-z0-9-]{4,40}$/i.test(dev) && Number.isFinite(ms)) out.calibration[dev] = Math.max(-1000, Math.min(1000, Math.round(ms)));
+    }
+  }
+  return out;
+}
+
 function cleanTeam(store, body, sender) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec || !Array.isArray(rec.players)) return null;
@@ -353,7 +401,17 @@ export function startServer(opts) {
     }
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
-      return p ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id) }) : sendJson(res, 401, { error: 'session' });
+      return p
+        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id) })
+        : sendJson(res, 401, { error: 'session' });
+    }
+    if (path === '/api/prefs' && method === 'PUT') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const prefs = cleanPrefs(await readJson(req));
+      if (!prefs) return sendJson(res, 400, { error: 'prefs' });
+      store.setPrefs(p.id, prefs);
+      return sendJson(res, 200, { ok: true });
     }
     if (path === '/api/scores' && method === 'POST') {
       const p = store.session(bearer(req));

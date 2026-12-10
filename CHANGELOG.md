@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.14 (2026-12-10)
+
+- Player settings live in the player profile on the server (database): control profiles, note speed, colour-blind mode, auto Ultra and calibration (calibration separately for each device, because it depends on speakers and screen). Each player gets them on any device after logging in; a new player starts from the defaults. Volume, fullscreen, language, background, menu music and live notices stay with the computer.
+- "Who is playing?" and the multiplayer lobby show the chosen player's own control profiles; a guest picks a profile of one of the logged-in players. Pressing a key from a player's profile in the lobby joins that player. In multiplayer every highway uses its player's note speed, colour-blind mode, calibration and auto Ultra.
+- Options: a PLAYER row at the top chooses whose settings you change (logged-in players or guests on this browser); Controls first asks whose profiles to open. Without logged-in players everything works as before (settings in the browser).
+
 ## 0.2.13 (2026-12-10)
 
 - USB guitar wizard: Options → Controls → a profile → USB GUITAR WIZARD asks in turn for the five frets, strum down and up, whammy, Ultra (tilt or the Star Power button) and Start, and recognises by itself what the guitar sends: a button, an axis (with its direction and rest position) or a direction switch reported as one axis (common for PS3/Wii and DirectInput guitars). Whammy that rests at one end gets its full travel. Enter skips a step, Esc cancels; at the end the green fret saves and the red one cancels. A guitar with strum switches the profile to strum mode. Tested on a simulated guitar in the browser, not on a real one.
@@ -112,6 +118,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.14 (2026-12-10)
+
+- Ustawienia gracza są w jego profilu na serwerze (w bazie): profile sterowania, prędkość nut, tryb dla daltonistów, automatyczne Ultra i kalibracja (kalibracja osobno dla każdego urządzenia, bo zależy od głośników i ekranu). Gracz ma je na każdym urządzeniu po zalogowaniu; nowy gracz zaczyna od domyślnych. Głośności, pełny ekran, język, tło, muzyka w menu i powiadomienia zostają przy komputerze.
+- „Kto gra?” i lobby gry wieloosobowej pokazują profile sterowania wybranego gracza; gość wybiera profil któregoś z zalogowanych graczy. Klawisz z profilu gracza w lobby dołącza właśnie tego gracza. W grze wieloosobowej każdy tor ma prędkość nut, tryb dla daltonistów, kalibrację i automatyczne Ultra swojego gracza.
+- Ustawienia: wiersz GRACZ na górze wybiera, czyje ustawienia zmieniasz (zalogowani gracze albo goście na tej przeglądarce); STEROWANIE najpierw pyta, czyje profile otworzyć. Bez zalogowanych wszystko działa jak dotąd (ustawienia w przeglądarce).
 
 ## 0.2.13 (2026-12-10)
 

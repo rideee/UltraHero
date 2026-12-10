@@ -133,6 +133,11 @@ export class Highway {
   readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 16 / 9, 0.1, 100);
   /** Mnożnik prędkości nut (jeden z NOTE_SPEEDS). */
   speed = 1.5;
+  /**
+   * Paleta dla daltonistów tego toru (0.2.14: ustawienie gracza, w grze wieloosobowej każdy tor swoje);
+   * null = ustawienie globalne z `setColorblind`.
+   */
+  colorblind: boolean | null = null;
 
   private chart: Chart = { notes: [], beats: [] };
   private notePool: THREE.Mesh[] = [];
@@ -198,6 +203,7 @@ export class Highway {
 
   /** Rozbłysk krążków trafionych progów i iskry (więcej przy Perfect i w Ultra). */
   flashHit(mask: number, t: number, perfect = false): void {
+    if (this.colorblind !== null) setColorblind(this.colorblind);
     if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
     for (let lane = 0; lane < LANES; lane++) {
       if (!(mask & (1 << lane))) continue;
@@ -284,6 +290,7 @@ export class Highway {
 
   /** Ustawia tor dla czasu utworu `t` (sekundy). */
   update(t: number): void {
+    if (this.colorblind !== null) setColorblind(this.colorblind);
     const ups = UNITS_PER_SECOND * this.speed;
     const zFor = (time: number) => -(time - t) * ups;
     const until = t + this.lookahead;

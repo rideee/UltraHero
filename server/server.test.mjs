@@ -263,3 +263,50 @@ describe('problemy w bibliotece utworów', () => {
     }
   });
 });
+
+describe('ustawienia graczy', () => {
+  it('zapisuje ustawienia profilu w bazie, oddaje je w /api/me i odrzuca bez logowania', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-prefs-'));
+    mkdirSync(join(root, 'dist'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    const opts = { mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), adminPassword: 'tajne', port: 0, host: '127.0.0.1' };
+    let srv = await startServer(opts);
+    const base = () => `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) => fetch(base() + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const prefs = {
+        controlProfiles: [{ id: 'kb1', template: 'kb1', name: 'Moja', gamepadMode: false, bindings: { keyboard: { fret0: ['KeyQ', 7] }, gamepad: { fret0: [1, 'x', 437] } } }],
+        noteSpeed: 2,
+        colorblind: true,
+        autoUltra: false,
+        lastControls: 'kb1',
+        calibration: { 'dev-abc123': 42.4, 'zły klucz!': 5 },
+        haslo: 'nie zapisuj',
+      };
+      expect((await send('PUT', '/api/prefs', prefs)).status).toBe(401);
+      const tok = (await (await send('POST', '/api/profiles', { nick: 'Ania', password: 'haslo1' })).json()).token;
+      expect((await (await send('GET', '/api/me', undefined, tok)).json()).prefs).toBeNull();
+      expect((await send('PUT', '/api/prefs', prefs, tok)).status).toBe(200);
+      await srv.close();
+      srv = await startServer(opts);
+      const saved = (await (await send('GET', '/api/me', undefined, tok)).json()).prefs;
+      expect(saved.noteSpeed).toBe(2);
+      expect(saved.colorblind).toBe(true);
+      expect(saved.autoUltra).toBe(false);
+      expect(saved.calibration).toEqual({ 'dev-abc123': 42 });
+      expect(saved.haslo).toBeUndefined();
+      expect(saved.controlProfiles[0].name).toBe('Moja');
+      expect(saved.controlProfiles[0].bindings.keyboard.fret0).toEqual(['KeyQ']);
+      expect(saved.controlProfiles[0].bindings.gamepad.fret0).toEqual([1, 437]);
+      // Usunięcie profilu przez administratora zabiera też jego ustawienia.
+      const admin = (await (await send('POST', '/api/admin/login', { password: 'tajne' })).json()).token;
+      const id = (await (await send('GET', '/api/admin/profiles', undefined, admin)).json()).profiles[0].id;
+      await send('DELETE', `/api/admin/profiles/${id}`, undefined, admin);
+      const tok2 = (await (await send('POST', '/api/profiles', { nick: 'Ania', password: 'haslo2' })).json()).token;
+      expect((await (await send('GET', '/api/me', undefined, tok2)).json()).prefs).toBeNull();
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

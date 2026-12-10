@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
 import { Stage } from './scene/stage';
-import { Highway, NOTE_SPEEDS, setColorblind } from './scene/highway';
+import { Highway, setColorblind } from './scene/highway';
 import { UiLayer } from './ui/uiLayer';
 import { DebugPanel } from './ui/debugPanel';
 import { Hud } from './ui/hud';
@@ -45,7 +45,8 @@ import { isPlayerSong } from './ui/songSelect';
 import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
 import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
-import { controlName, type ControlProfile } from './input/controlProfiles';
+import { type ControlProfile } from './input/controlProfiles';
+import { choiceKey, PrefsManager, type ControlChoice } from './playerPrefs';
 import { laneLayout, type LaneLayout } from './render/laneLayout';
 import { LaneHud, LaneLayer } from './ui/laneHud';
 import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
@@ -76,8 +77,16 @@ const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
-/** Profil sterowania używany teraz (wybierany przed grą w okienku „Kto gra?”). */
-const controls = () => activeControls(settings);
+// Kto gra bieżący utwór solo (okienko „Kto gra?” przed każdą grą); null = profil główny / bez profili.
+let playerId: string | null = null;
+/** Gracz solo: wybrany w „Kto gra?”, inaczej profil główny; null = bez profili (przeglądarka). */
+function soloPlayer(): string | null {
+  return (playerId && profiles.session(playerId) ? playerId : profiles.sessions[0]?.profile.id) ?? null;
+}
+/** Właściciel ustawień gry solo (profil gracza albo przeglądarka). */
+const soloOwner = () => prefs.owner(soloPlayer());
+/** Profil sterowania używany teraz (wybierany przed grą w okienku „Kto gra?”; 0.2.14: z profilu gracza). */
+const controls = () => prefs.lastChoice(soloPlayer()).cp;
 // Wyciszenie (F8) działa do przeładowania strony; głośność na stałe jest w ustawieniach.
 settings.muted = false;
 setLanguage(settings.language);
@@ -88,12 +97,14 @@ rotateHint.className = 'rotate-hint';
 app.appendChild(rotateHint);
 const audio = new AudioEngine();
 const menuAudio = new MenuAudio(audio.ctx, audio.master);
-const input = new InputManager(controls().bindings);
+const input = new InputManager(activeControls(settings).bindings);
 // Wyniki: bez serwera lokalnie w przeglądarce, z serwerem wyniki zalogowanego profilu (etap 10).
 let scores = loadScores();
 /** Wyniki drużyn z kooperacji bez serwera (z serwerem są wspólne na serwerze). */
 const teams = loadTeams();
 const profiles = new ProfileClient();
+/** Ustawienia graczy z bazy (0.2.14): sterowanie, prędkość nut, daltoniści, automatyczne Ultra, kalibracja. */
+const prefs = new PrefsManager(settings, profiles, () => saveSettings(settings));
 const darkScene = new THREE.Scene();
 darkScene.background = new THREE.Color(0x0b0a1a);
 
@@ -131,6 +142,8 @@ interface Lane {
   hud: LaneHud;
   controls: ControlProfile;
   playerId: string | null;
+  /** Czyje ustawienia gry ma tor (prędkość, daltoniści, kalibracja, automatyczne Ultra): profil gracza albo przeglądarka. */
+  owner: string | null;
   name: string;
   color: string;
   baseScore: number;
@@ -143,7 +156,7 @@ const extraHighways: Highway[] = [];
 let multiMode = false;
 
 let loading: Promise<void> = Promise.resolve();
-highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
+highway.speed = prefs.noteSpeed(null);
 
 /** start: menu główne przed pierwszym gestem; menu: ekrany bez gry; results: wyniki po utworze. */
 type Mode = 'start' | 'menu' | 'play' | 'paused' | 'results' | 'calibrate';
@@ -269,13 +282,26 @@ function applyInput(): void {
   input.setSlots(slots);
 }
 
+/** Ustawienia gry graczy na torach: solo gracz z „Kto gra?”, w grze wieloosobowej każdy tor swojego gracza. */
+function applyPlayerPrefs(): void {
+  const lanes = mp ? mp.lanes.map((L) => ({ hw: L.highway, owner: L.owner })) : [{ hw: highway, owner: soloOwner() }];
+  for (const { hw, owner } of lanes) {
+    hw.speed = prefs.noteSpeed(owner);
+    hw.colorblind = prefs.colorblind(owner);
+  }
+  setColorblind(prefs.colorblind(lanes[0].owner));
+}
+
+/** Kalibracja toru (ms): gracz na tym urządzeniu. */
+function calibrationOf(L?: Lane): number {
+  return prefs.calibration(L ? L.owner : soloOwner());
+}
+
 /** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
 let appliedLanguage = settings.language;
 function applySettings(): void {
-  highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
-  setColorblind(settings.colorblind);
+  applyPlayerPrefs();
   applyInput();
-  for (const h of extraHighways) h.speed = highway.speed;
   if (settings.language !== appliedLanguage) {
     appliedLanguage = settings.language;
     setLanguage(settings.language);
@@ -700,13 +726,18 @@ songSelect.difficulty = settings.lastDifficulty;
 
 const settingsScreen = new SettingsScreen(ui.root, settings, {
   changed: applySettings,
-  calibrate: () => enterCalibration(),
+  calibrate: (owner) => enterCalibration(owner),
   controls: () => pushScreen(controlsScreen),
   captureKey: (done) => input.captureNext(done && ((device, code) => done(device === 'keyboard' ? (code as string) : null))),
   back: () => popScreen(),
   sfx,
-});
-const controlsScreen = new ControlsScreen(ui.root, settings, input, { changed: applySettings, back: () => popScreen(), sfx });
+}, prefs);
+const controlsScreen = new ControlsScreen(
+  ui.root,
+  input,
+  { changed: applySettings, back: () => popScreen(), sfx, owner: () => settingsScreen.currentOwner },
+  prefs,
+);
 const highScores = new HighScoresScreen(ui.root, () => (sfx('back'), popScreen()));
 // Domyślnie WSZYSCY GRACZE (autor 2026-12-10); wyniki serwera przychodzą po otwarciu ekranu, więc zakładka
 // przełącza się na nie po ich nadejściu, chyba że gracz sam już zmienił zakładkę.
@@ -759,37 +790,27 @@ function openProfiles(mode: ProfileMode): void {
   profileScreen.open(mode);
 }
 
-// Kto gra bieżący utwór (okienko „Kto gra?” przed każdą grą); null = profil główny / bez profili.
-let playerId: string | null = null;
 /**
  * „Kto gra?” (autor 2026-12-10): przed każdą grą, także solo, wybór gracza (przy kilku zalogowanych), profilu
  * sterowania i trybu gry, żeby ktoś inny mógł zagrać na swoich przyciskach bez wchodzenia w ustawienia.
+ * 0.2.14: profile sterowania należą do gracza, więc lista zmienia się razem z graczem.
  * ↑ ↓ wiersz, ← → zmiana, Enter gra. Zaznaczenie startuje na GRAJ, więc jedno Enter gra jak wcześniej.
  */
 const playerPick = new ListMenu(ui.root, 'playerpick', () => t('ps.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
 playerPick.hintKey = 'ps.hint';
-let pickPlayer = 0;
-let pickControls = 0;
-
-/** Ostatni profil sterowania gracza (albo bieżący). */
-function controlsFor(id: string | null): number {
-  const want = settings.playerControls[id ?? '_'] ?? settings.controlProfile;
-  return Math.max(0, settings.controlProfiles.findIndex((c) => c.id === want));
-}
 
 function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
   const many = profiles.sessions.length >= 2;
-  pickPlayer = 0;
-  pickControls = controlsFor(many ? profiles.sessions[0].profile.id : null);
-  const cp = () => settings.controlProfiles[pickControls];
+  let pickPlayer = Math.max(0, profiles.sessions.findIndex((x) => x.profile.id === soloPlayer()));
+  const who = () => profiles.sessions[pickPlayer]?.profile.id ?? null;
+  let choice: ControlChoice = prefs.lastChoice(who());
   const arrows = (v: string) => `◀ ${v} ▶`;
   // Enter w każdym wierszu gra (← → zmienia wartość).
   const play = () => {
     sfx('confirm');
     disposeMp();
-    playerId = many ? profiles.sessions[pickPlayer].profile.id : null;
-    settings.controlProfile = cp().id;
-    settings.playerControls[playerId ?? '_'] = cp().id;
+    playerId = who();
+    prefs.remember(playerId, choice);
     applySettings();
     playSong(entry, wanted);
   };
@@ -800,18 +821,19 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
     rows.push((st) => {
       const n = profiles.sessions.length;
       pickPlayer = (pickPlayer + st + n) % n;
-      pickControls = controlsFor(profiles.sessions[pickPlayer].profile.id);
+      choice = prefs.lastChoice(who());
     });
   }
-  items.push({ label: () => `${t('ps.controls')}: ${arrows(controlName(cp(), settings.controlProfiles))}`, run: () => play() });
+  items.push({ label: () => `${t('ps.controls')}: ${arrows(prefs.label(choice, who()))}`, run: () => play() });
   rows.push((st) => {
-    const n = settings.controlProfiles.length;
-    pickControls = (pickControls + st + n) % n;
+    const list = prefs.choicesFor(who());
+    const i = list.findIndex((c) => choiceKey(c) === choiceKey(choice));
+    choice = list[(Math.max(0, i) + st + list.length) % list.length];
   });
-  items.push({ label: () => `${t('ps.mode')}: ${arrows(t(cp().gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))}`, run: () => play() });
+  items.push({ label: () => `${t('ps.mode')}: ${arrows(t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))}`, run: () => play() });
   rows.push(() => {
-    cp().gamepadMode = !cp().gamepadMode;
-    saveSettings(settings);
+    choice.cp.gamepadMode = !choice.cp.gamepadMode;
+    prefs.save(choice.owner);
   });
   items.push({ label: () => t('ps.play'), run: () => play() });
   playerPick.items = items;
@@ -837,6 +859,7 @@ let lobbyEntry: LibraryEntry | null = null;
 const lobby = new LobbyScreen(ui.root, {
   settings,
   input,
+  prefs,
   sessions: () => profiles.sessions.map((x) => ({ id: x.profile.id, nick: x.profile.nick })),
   color: laneColor,
   start: (m) => lobbyEntry && startMp(lobbyEntry, m),
@@ -866,7 +889,8 @@ function setLaneCharts(entry: LibraryEntry): void {
  * Podpis klawiszy gracza przy torze (autor 2026-12-10): profil, progi, strum (w trybie ze strumem) i Ultra
  * z jego urządzenia. Wspólny przedrostek „Num” piszemy raz.
  */
-function laneKeysHtml(c: ControlProfile, device: 'keyboard' | 'gamepad'): string {
+function laneKeysHtml(choice: ControlChoice, device: 'keyboard' | 'gamepad', playerOf: string | null): string {
+  const c = choice.cp;
   const list = (a: GameAction) => (device === 'keyboard' ? c.bindings.keyboard[a].map(keyLabel) : c.bindings.gamepad[a].map(padLabel));
   const frets = (FRET_ACTIONS as GameAction[]).map((a) => list(a)[0] ?? '—');
   const num = frets.every((f) => f.startsWith('Num '));
@@ -876,7 +900,7 @@ function laneKeysHtml(c: ControlProfile, device: 'keyboard' | 'gamepad'): string
   if (!c.gamepadMode && strum.length) parts.push(`strum ${esc(strum.join(' / '))}`);
   const ultra = list('ultra')[0];
   if (ultra) parts.push(`Ultra ${esc(ultra)}`);
-  return `<span class="lk-name">${esc(controlName(c, settings.controlProfiles))}</span> ${parts.join(' · ')}`;
+  return `<span class="lk-name">${esc(prefs.label(choice, playerOf))}</span> ${parts.join(' · ')}`;
 }
 
 /** Start gry wieloosobowej z lobby. */
@@ -884,20 +908,21 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
   disposeMp();
   sfx('confirm');
   const lanes: Lane[] = memory.players.map((p, i) => {
-    const c = settings.controlProfiles.find((x) => x.id === p.controls) ?? settings.controlProfiles[0];
+    const choice = prefs.resolve(p.controls) ?? prefs.lastChoice(p.playerId);
+    const c = choice.cp;
+    prefs.remember(p.playerId, choice);
+    const owner = prefs.owner(p.playerId);
     let hw = highway;
-    if (i > 0) {
-      hw = extraHighways[i - 1] ??= new Highway();
-      hw.speed = highway.speed;
-    }
+    if (i > 0) hw = extraHighways[i - 1] ??= new Highway();
     const name = lobby.nameOf(p, i);
     const color = laneColor(i, p.playerId);
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
-    laneHud.setKeys(laneKeysHtml(c, p.device));
-    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, name, color, baseScore: 0 };
+    laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
+    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0 };
   });
   mp = { mode: memory.mode, lanes, memory };
+  applyPlayerPrefs();
   const sender = profiles.available ? lanes.find((L) => L.playerId && profiles.session(L.playerId)) : undefined;
   if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, entry.title, entry.artist, memory.mode, lanes.filter((L) => L !== sender).map((L) => L.name));
   document.body.classList.add('mp');
@@ -927,6 +952,7 @@ function disposeMp(): void {
   laneLayer.visible = false;
   layoutLanes();
   applyInput();
+  applyPlayerPrefs();
 }
 
 const mpResults = new MpResultsScreen(
@@ -1020,6 +1046,8 @@ function applyProfile(): void {
   mainMenu.items = profiles.available ? [...base, ...profileItems] : base;
   mainMenu.selected = Math.min(mainMenu.selected, mainMenu.items.length - 1);
   if (top() === mainMenu) mainMenu.render();
+  // Ustawienia gry należą do graczy (0.2.14): po zalogowaniu albo zmianie profilu głównego bierzemy jego.
+  if (!mp) applySettings();
 }
 
 const profileItems = [
@@ -1094,7 +1122,7 @@ const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
 }
 const howTo = new HowToScreen(
   ui.root,
-  () => ({ bindings: controls().bindings, gamepadMode: controls().gamepadMode, autoUltra: settings.autoUltra }),
+  () => ({ bindings: controls().bindings, gamepadMode: controls().gamepadMode, autoUltra: prefs.autoUltra(soloOwner()) }),
   () => (sfx('back'), popScreen()),
 );
 const results = new ResultsScreen(
@@ -1145,7 +1173,10 @@ async function importFiles(files: ScanFile[]): Promise<void> {
 /** Utwór, partia i tryb sprzed kalibracji (kalibracja zawsze gra metronom). */
 let beforeCalibration: { entry: LibraryEntry; part: Part; mode: Mode; stack: Screen[] } | null = null;
 
-function enterCalibration(): void {
+/** Czyja kalibracja jest mierzona (osoba wybrana w ustawieniach; null = przeglądarka). */
+let calibOwner: string | null = null;
+function enterCalibration(owner: string | null = calibOwner): void {
+  calibOwner = prefs.owner(owner);
   if (mode !== 'calibrate') beforeCalibration = { entry: currentEntry, part, mode, stack: [...stack] };
   for (const sc of stack) sc.hide();
   stack.length = 0;
@@ -1183,7 +1214,7 @@ function useDevice(d: Device): void {
 function drawCalibration(): void {
   if (calibrationResult !== null) {
     hud.setBanner(
-      `<div class="banner-title">${t('calib.title')}</div><div>${t('calib.result', { ms: calibrationResult, current: settings.calibrationMs })}</div>` +
+      `<div class="banner-title">${t('calib.title')}</div><div>${t('calib.result', { ms: calibrationResult, current: prefs.calibration(calibOwner) })}</div>` +
         `<div>${t('calib.resultHint')}</div>`,
     );
     return;
@@ -1196,8 +1227,7 @@ function drawCalibration(): void {
 
 function leaveCalibration(save: boolean): void {
   if (save && calibrationResult !== null) {
-    settings.calibrationMs = calibrationResult;
-    saveSettings(settings);
+    prefs.setCalibration(calibOwner, calibrationResult);
     sfx('confirm');
   } else sfx('back');
   const prev = beforeCalibration ?? { entry: metronomeOf(), part, mode: 'menu' as Mode, stack: [mainMenu, settingsScreen] };
@@ -1281,7 +1311,7 @@ function onAction(e: InputEvent): void {
       if (e.pressed && e.action === 'pause') return enterPause();
       if (e.pressed && e.action === 'ultra') return handleJudgeEvents(j.activateUltra(), L);
       if (autoplay) return;
-      const t = songTimeOf(e) - settings.calibrationMs / 1000;
+      const t = songTimeOf(e) - calibrationOf(L) / 1000;
       if ((L?.controls ?? controls()).gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
@@ -1436,7 +1466,7 @@ debug.extra = () => [
   `${currentEntry.title} (${library.entries.indexOf(currentEntry) + 1}/${library.entries.length}) · ${partLabel(part)}`,
   `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${mode}${autoplay ? ' · AUTOPLAY' : ''}`,
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
-  `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
+  `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${calibrationOf()} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
   `${controls().gamepadMode ? 'gamepad mode' : 'strum'} · P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
@@ -1528,8 +1558,13 @@ function frame(now: number): void {
   updateTeamUltra();
 
   if (mode === 'play' && player.playing && player.duration > 0) {
-    const judgeTime = autoplay ? songTime : songTime - settings.calibrationMs / 1000;
-    if (mp) for (const L of mp.lanes) handleJudgeEvents(L.judge.frame(judgeTime, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
+    const judgeTime = autoplay ? songTime : songTime - calibrationOf() / 1000;
+    if (mp) {
+      for (const L of mp.lanes) {
+        const lt = autoplay ? songTime : songTime - calibrationOf(L) / 1000;
+        handleJudgeEvents(L.judge.frame(lt, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
+      }
+    }
     else handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
     const finished = mp ? mp.lanes.every((L) => L.judge.finished) : judge.finished;
     const hasNotes = mp ? mp.lanes.some((L) => L.chart.notes.length > 0) : chart.notes.length > 0;
@@ -1576,7 +1611,7 @@ function frame(now: number): void {
   screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);
   document.body.classList.toggle('hide-cursor', mode === 'play' && !sc && now - lastMouseMove > 1500);
   // Automatyczne Ultra (domyślnie, wyłączane w ustawieniach): pełny pasek od razu je włącza.
-  if (mode === 'play' && settings.autoUltra && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive) handleJudgeEvents(judge.activateUltra());
+  if (mode === 'play' && !mp && prefs.autoUltra(soloOwner()) && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive) handleJudgeEvents(judge.activateUltra());
   // Napis tylko przy pełnym pasku (autor); włączyć Ultra można już od połowy (znacznik na pasku).
   hud.setUltraReady(mode === 'play' && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive ? t('ultra.ready') : null);
   if (mp) {
@@ -1588,7 +1623,7 @@ function frame(now: number): void {
       L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
-      if (mode === 'play' && settings.autoUltra && full) handleJudgeEvents(L.judge.activateUltra(), L);
+      if (mode === 'play' && prefs.autoUltra(L.owner) && full) handleJudgeEvents(L.judge.activateUltra(), L);
       L.hud.setUltraReady(mode === 'play' && full);
       L.hud.showKeys(mode === 'paused' || (mode === 'play' && songTime < KEYS_HINT_SECONDS));
       if (L.highway !== highway) {
@@ -1645,6 +1680,8 @@ requestAnimationFrame(frame);
     return judge;
   },
   lobby,
+  profiles,
+  prefs,
   get mp() {
     return mp;
   },

@@ -1,5 +1,6 @@
 import { LIVE_CLIENT } from './live';
 import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
+import { normalizePrefs, type PlayerPrefs } from './playerPrefs';
 
 /**
  * Profile graczy na serwerze gry (etap 10): nick + hasło, kilka profili zalogowanych naraz (lista w przeglądarce),
@@ -73,6 +74,8 @@ export interface Session {
   token: string;
   profile: Profile;
   scores: ScoreTable;
+  /** Ustawienia gracza z bazy (0.2.14); brak = czyste domyślne przy pierwszym użyciu. */
+  prefs?: PlayerPrefs;
 }
 
 function readStorage(key: string): string | null {
@@ -138,8 +141,8 @@ export class ProfileClient {
     const results = await Promise.all(
       tokens.map(async (token) => {
         try {
-          const me = await this.call<{ profile: Profile; scores: ScoreTable }>('GET', '/api/me', undefined, token);
-          return { token, profile: me.profile, scores: me.scores ?? {} } as Session;
+          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown }>('GET', '/api/me', undefined, token);
+          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs) } as Session;
         } catch (e) {
           // Sesja wygasła albo profil usunięto (np. administrator zmienił hasło): wypada z listy.
           // Przy braku sieci zostawiamy token na później.
@@ -180,12 +183,13 @@ export class ProfileClient {
 
   /** Dokłada sesję (ten sam profil zalogowany ponownie zastępuje starą). Pierwszy zalogowany zostaje główny. */
   private async add(token: string, profile: Profile): Promise<Profile> {
-    const me = await this.call<{ scores: ScoreTable }>('GET', '/api/me', undefined, token).catch(() => ({ scores: {} }));
+    const me = await this.call<{ scores: ScoreTable; prefs?: unknown }>('GET', '/api/me', undefined, token).catch(() => ({ scores: {}, prefs: null }));
+    const prefs = normalizePrefs(me.prefs);
     const old = this.session(profile.id);
     if (old) {
       await this.call('POST', '/api/logout', {}, old.token).catch(() => undefined);
-      Object.assign(old, { token, profile, scores: me.scores ?? {} });
-    } else this.sessions.push({ token, profile, scores: me.scores ?? {} });
+      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs });
+    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs });
     this.persist();
     this.flushIssues();
     return profile;
@@ -231,6 +235,13 @@ export class ProfileClient {
     const s = this.session(profileId);
     if (!s) return;
     await this.call('POST', '/api/scores', { key, info, rec }, s.token);
+  }
+
+  /** Zapisuje ustawienia gracza w bazie serwera. */
+  async savePrefs(profileId: string, prefs: PlayerPrefs): Promise<void> {
+    const s = this.session(profileId);
+    if (!s) return;
+    await this.call('PUT', '/api/prefs', prefs, s.token);
   }
 
   /** Wynik drużyny z kooperacji; wysyła go gracz `profileId` (musi być w składzie). */
