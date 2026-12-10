@@ -1,9 +1,10 @@
 import { SAFE_H, SAFE_W, type Viewport } from '../render/viewport';
 
 /**
- * Warstwa interfejsu (HTML) przyklejona do obszaru gry 16:9.
- * Wewnątrz pracujemy w stałych współrzędnych 640×360 pikseli sztuki;
- * warstwa sama skaluje się do ekranu, więc interfejs nigdy nie wychodzi poza 16:9.
+ * Warstwa interfejsu (HTML) przyklejona do obszaru gry.
+ * Wewnątrz pracujemy w pikselach sztuki: szerokość zawsze 640, wysokość 360 na 16:9 i szerszych
+ * (ultrawide: interfejs zostaje w środkowym 16:9), a na wyższych ekranach (16:10, 4:3) rośnie do
+ * wysokości obrazu, najwyżej 480 (autor 2026-12-10: interfejs korzysta z dodatkowej wysokości).
  */
 export class UiLayer {
   readonly root: HTMLDivElement;
@@ -16,10 +17,15 @@ export class UiLayer {
     parent.appendChild(this.root);
   }
 
+  /** Wysokość warstwy w pikselach sztuki (360…480). */
+  height = SAFE_H;
+
   setViewport(v: Viewport): void {
     const dpr = window.devicePixelRatio || 1;
+    this.height = SAFE_H + 2 * v.safeY;
+    this.root.style.height = `${this.height}px`;
     const left = (v.offsetX + v.safeX * v.scale) / dpr;
-    const top = (v.offsetY + v.safeY * v.scale) / dpr;
+    const top = v.offsetY / dpr;
     this.root.style.transform = `translate(${left}px, ${top}px) scale(${v.scale / dpr})`;
   }
 }

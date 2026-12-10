@@ -238,7 +238,7 @@ const pl = {
   'set.desc.autoUltra': 'Ultra włącza się samo, gdy pasek się zapełni. Wyłączone: włączasz je przyciskiem Ultra (już od połowy paska).',
   'set.desc.controls': 'Profile sterowania: klawisze, przyciski pada i tryb gry (same przyciski albo ze strumem). Profil wybiera się też tuż przed grą, w okienku „Kto gra?”.',
   'set.desc.language': 'Język interfejsu.',
-  'set.desc.fullscreen': 'Gra na całym ekranie. Działa też klawisz F11. W przeglądarce wyjście z pełnego ekranu: przytrzymaj Esc.',
+  'set.desc.fullscreen': 'Gra na całym ekranie. Działa też skrót {fullscreen}. W przeglądarce wyjście z pełnego ekranu: przytrzymaj Esc.',
   'set.desc.background': 'Scena: animowana. Statyczne: scena bez ruchu. Ciemne: samo tło, bez sceny.',
   'set.desc.colorblind': 'Kolory progów łatwiejsze do odróżnienia przy zaburzeniach widzenia barw.',
 
@@ -621,7 +621,7 @@ const en: Partial<Record<Key, string>> = {
   'set.desc.autoUltra': 'Ultra starts by itself when the meter is full. Off: start it with the Ultra button (from half the meter).',
   'set.desc.controls': 'Control profiles: keys, pad buttons and play mode (buttons only or with strum). You also pick a profile right before playing, in the “Who is playing?” box.',
   'set.desc.language': 'Interface language.',
-  'set.desc.fullscreen': 'Play on the whole screen. F11 works too. In the browser, hold Esc to leave full screen.',
+  'set.desc.fullscreen': 'Play on the whole screen. The {fullscreen} shortcut works too. In the browser, hold Esc to leave full screen.',
   'set.desc.background': 'Stage: animated. Static: still stage. Dark: plain background, no stage.',
   'set.desc.colorblind': 'Fret colours that are easier to tell apart with colour vision deficiency.',
 
@@ -801,6 +801,17 @@ const BUTTONS: Record<Device, Record<string, string>> = {
 };
 
 /** Przyciski bieżącego urządzenia; na klawiaturze „wróć” to też prawy przycisk myszy. */
+/**
+ * Skrót pełnego ekranu przeglądarki dla tego komputera (autor 2026-12-10): na Macu ⌃⌘F (Safari, Chrome,
+ * Edge i Firefox), gdzie indziej F11. Aplikacja na komputer (Electron) ma zawsze F11.
+ */
+export function fullscreenKey(): string {
+  if (typeof navigator === 'undefined' || (globalThis as { ultraHeroDesktop?: unknown }).ultraHeroDesktop) return 'F11';
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const platform = nav.userAgentData?.platform || nav.platform || nav.userAgent;
+  return /mac/i.test(platform) ? '⌃⌘F' : 'F11';
+}
+
 function buttons(): Record<string, string> {
   if (device !== 'keyboard') return BUTTONS[device];
   return { ...BUTTONS.keyboard, back: `${BUTTONS.keyboard.back} / ${DICT[current]['btn.mouseBack'] ?? pl['btn.mouseBack']}` };
@@ -813,7 +824,7 @@ export function btn(name: string): string {
 
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
   const raw = DICT[current][key] ?? pl[key] ?? key;
-  const all: Record<string, string | number> = { ...buttons(), ...vars };
+  const all: Record<string, string | number> = { ...buttons(), fullscreen: fullscreenKey(), ...vars };
   return raw.replace(/\{(\w+)\}/g, (m, name: string) => (name in all ? String(all[name]) : m));
 }
 

@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.2 (2026-12-10)
+
+- On screens taller than 16:9 (16:10, 4:3) menus and the in-game HUD now use the full height instead of a 16:9 strip. Ultrawide screens keep the interface in the middle 16:9 as before.
+- The full screen hint in the main menu shows the right shortcut for the computer: ⌃⌘F on a Mac, F11 elsewhere (also in the Options description).
+- Main menu hints are now in the order: mute, volume, full screen.
+
 ## 0.2.1 (2026-12-10)
 
 - **Live notifications** on a server: a small pixel-art bubble on the left when someone else logs in, creates a profile or starts a song (solo, versus or co-op, with the players' nicks). It fades after a few seconds. Can be turned off in Options (LIVE NOTIFICATIONS).
@@ -55,6 +61,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.2 (2026-12-10)
+
+- Na ekranach wyższych niż 16:9 (16:10, 4:3) menu i HUD w grze korzystają z całej wysokości zamiast pasa 16:9. Na ultrawide interfejs zostaje w środkowym 16:9 jak dotąd.
+- Podpowiedź pełnego ekranu w menu głównym pokazuje skrót właściwy dla komputera: na Macu ⌃⌘F, gdzie indziej F11 (także w opisie w ustawieniach).
+- Podpowiedzi w menu głównym są teraz w kolejności: wyciszenie, głośność, pełny ekran.
 
 ## 0.2.1 (2026-12-10)
 

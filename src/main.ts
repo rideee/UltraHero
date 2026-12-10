@@ -52,7 +52,7 @@ import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
 import { MpResultsScreen } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
-import { currentDevice, setDevice, setLanguage, t, type Device } from './i18n';
+import { currentDevice, fullscreenKey, setDevice, setLanguage, t, type Device } from './i18n';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -1022,9 +1022,10 @@ const shortKey = (code: string | undefined) =>
   code ? ({ NumpadAdd: '+', NumpadSubtract: '−', Minus: '-', Equal: '=' } as Record<string, string>)[code] ?? keyLabel(code) : '';
 mainMenu.shortcuts = () => {
   const vol = [shortKey(settings.volumeDownKeys[0]), shortKey(settings.volumeUpKeys[0])].filter(Boolean).join(' ');
+  // Kolejność (autor 2026-12-10): wyciszenie, głośność, pełny ekran (skrót zależny od komputera: Mac ⌃⌘F).
   const items = [`<span>F8 ${muteIcon}</span>`];
-  if (fullscreenSupported()) items.push(`<span>F11 ${fullscreenIcon}</span>`);
   if (vol) items.push(`<span>${esc(vol)} ${volumeIcon}</span>`);
+  if (fullscreenSupported()) items.push(`<span>${esc(fullscreenKey())} ${fullscreenIcon}</span>`);
   return items.join('');
 };
 mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id) }));
