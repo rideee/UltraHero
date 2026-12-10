@@ -77,6 +77,10 @@ export class Store {
     this.db = new DatabaseSync(this.file);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
     this.db.exec(SCHEMA);
+    // 0.2.9: usunięty profil zostaje jako nick przy swoich wynikach (autor 2026-12-10), bez hasła i logowania.
+    if (!this.db.prepare('PRAGMA table_info(profiles)').all().some((c) => c.name === 'deleted')) {
+      this.db.exec('ALTER TABLE profiles ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0');
+    }
     this.importOld();
   }
 
@@ -206,18 +210,18 @@ export class Store {
 
   profiles() {
     return this.db
-      .prepare('SELECT id, nick FROM profiles')
+      .prepare('SELECT id, nick FROM profiles WHERE deleted = 0')
       .all()
       .sort((a, b) => a.nick.localeCompare(b.nick, 'pl'))
       .map((p) => this.publicProfile(p));
   }
 
   byNick(nick) {
-    return profileRec(this.db.prepare('SELECT * FROM profiles WHERE nick_key = ?').get(nickKey(String(nick))));
+    return profileRec(this.db.prepare('SELECT * FROM profiles WHERE nick_key = ? AND deleted = 0').get(nickKey(String(nick))));
   }
 
   byId(id) {
-    return profileRec(this.db.prepare('SELECT * FROM profiles WHERE id = ?').get(String(id)));
+    return profileRec(this.db.prepare('SELECT * FROM profiles WHERE id = ? AND deleted = 0').get(String(id)));
   }
 
   async createProfile(nick, password) {
@@ -244,13 +248,15 @@ export class Store {
     });
   }
 
+  /**
+   * Usuwa profil (autor 2026-12-10): znika logowanie, hasło i sesje, a nick zwalnia się dla nowych profili.
+   * Wyniki zostają nietknięte na listach najlepszych wyników, podpisane dawnym nickiem.
+   */
   async deleteProfile(id) {
     if (!this.byId(id)) throw new UserError('missing');
     this.tx(() => {
-      this.db.prepare('DELETE FROM scores WHERE profile_id = ?').run(id);
-      this.db.prepare('DELETE FROM parts WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id);
-      this.db.prepare('DELETE FROM profiles WHERE id = ?').run(id);
+      this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
   }
 
@@ -269,7 +275,7 @@ export class Store {
   session(token) {
     if (!token) return null;
     const h = sha256(token);
-    const r = this.db.prepare('SELECT p.*, s.last_seen AS seen FROM sessions s JOIN profiles p ON p.id = s.profile_id WHERE s.token_hash = ?').get(h);
+    const r = this.db.prepare('SELECT p.*, s.last_seen AS seen FROM sessions s JOIN profiles p ON p.id = s.profile_id WHERE s.token_hash = ? AND p.deleted = 0').get(h);
     if (!r) return null;
     // lastSeen zapisujemy co najwyżej raz na godzinę
     if (Date.now() - r.seen > 3600e3) this.db.prepare('UPDATE sessions SET last_seen = ? WHERE token_hash = ?').run(Date.now(), h);
@@ -367,7 +373,7 @@ export class Store {
         `SELECT p.id, p.nick, p.created,
            (SELECT COUNT(DISTINCT key) FROM scores s WHERE s.profile_id = p.id) AS parts,
            (SELECT MAX(last_seen) FROM sessions x WHERE x.profile_id = p.id) AS last_seen
-         FROM profiles p`,
+         FROM profiles p WHERE p.deleted = 0`,
       )
       .all()
       .map((r) => ({ id: r.id, nick: r.nick, created: r.created, parts: r.parts, lastSeen: r.last_seen || null }))

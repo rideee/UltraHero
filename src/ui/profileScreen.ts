@@ -33,6 +33,8 @@ type View =
   | { kind: 'adminLogin' }
   | { kind: 'admin' }
   | { kind: 'adminLog' }
+  | { kind: 'adminProfiles' }
+  | { kind: 'adminProfile'; id: string; nick: string }
   | { kind: 'adminCreate' }
   | { kind: 'adminPassword'; id: string; nick: string }
   | { kind: 'adminDelete'; id: string; nick: string };
@@ -46,9 +48,8 @@ interface Field {
 interface Item {
   label: string;
   run: () => void;
-  /** Profil zalogowany (PROFILE, WYLOGUJ) albo z listy administratora. */
+  /** Profil zalogowany (PROFILE, WYLOGUJ). */
   id?: string;
-  admin?: AdminProfile;
 }
 
 const ERRORS = ['nick', 'password', 'repeat', 'taken', 'login', 'blocked', 'network', 'admin', 'missing'];
@@ -64,6 +65,8 @@ export class ProfileScreen extends Screen {
   private mode: ProfileMode = 'start';
   private view: View = { kind: 'start' };
   private adminProfiles: AdminProfile[] = [];
+  /** Zaznaczony wiersz listy profili, żeby po zmianie hasła czy usunięciu wrócić w to samo miejsce. */
+  private profSel = 0;
   private logEntries: LogEntry[] = [];
   private logPage = 0;
   private logPages = 1;
@@ -128,7 +131,7 @@ export class ProfileScreen extends Screen {
       this.error = errorText(e);
       if (e instanceof ProfileError && e.code === 'admin') return this.go({ kind: 'adminLogin' });
     }
-    this.selected = Math.min(this.selected, this.items().length - 1);
+    this.selected = Math.max(0, Math.min(this.selected, (this.view.kind === 'adminProfiles' ? this.adminProfiles.length : this.items().length) - 1));
     this.render();
   }
 
@@ -169,14 +172,29 @@ export class ProfileScreen extends Screen {
         ];
       case 'admin':
         return [
-          ...this.adminProfiles.map((p) => ({ label: p.nick, admin: p, run: () => this.go({ kind: 'adminPassword', id: p.id, nick: p.nick }) })),
+          { label: t('pf.adminProfiles', { n: this.adminProfiles.length }), run: () => this.openProfiles() },
           { label: t('pf.new'), run: () => this.go({ kind: 'adminCreate' }) },
           { label: t('pf.adminLog'), run: () => void this.openLog() },
           { label: t('pf.adminExit'), run: () => void this.leaveAdmin() },
         ];
+      case 'adminProfile': {
+        const v = this.view as { id: string; nick: string };
+        return [
+          { label: t('pf.changePassword'), run: () => this.go({ kind: 'adminPassword', id: v.id, nick: v.nick }) },
+          { label: t('pf.deleteProfile'), run: () => this.go({ kind: 'adminDelete', id: v.id, nick: v.nick }) },
+          { label: t('pf.back').toUpperCase(), run: () => this.openProfiles() },
+        ];
+      }
       default:
         return [];
     }
+  }
+
+  /** Lista profili w panelu administratora (autor 2026-12-10: wygląda jak dziennik zdarzeń). */
+  private openProfiles(keepNotice = false): void {
+    this.go({ kind: 'adminProfiles' }, keepNotice);
+    this.selected = Math.max(0, Math.min(this.profSel, this.adminProfiles.length - 1));
+    this.render();
   }
 
   private async logout(id: string | null): Promise<void> {
@@ -325,8 +343,13 @@ export class ProfileScreen extends Screen {
       this.actions.sfx('confirm');
       this.actions.changed();
       this.busy = false;
-      this.go({ kind: 'admin' }, true);
-      await this.refreshAdmin();
+      if (v.kind === 'adminCreate') {
+        this.go({ kind: 'admin' }, true);
+        await this.refreshAdmin();
+      } else {
+        await this.refreshAdmin();
+        this.openProfiles(true);
+      }
     } catch (e) {
       this.error = errorText(e);
       this.actions.sfx('error');
@@ -348,10 +371,12 @@ export class ProfileScreen extends Screen {
     const v = this.view;
     const err = this.error ? `<div class="pf-error">${esc(this.error)}</div>` : '';
     const note = this.notice ? `<div class="pf-notice">${esc(this.notice)}</div>` : '';
-    if (v.kind === 'start' || v.kind === 'manage' || v.kind === 'logout') {
-      const title = v.kind === 'start' ? t('pf.title') : v.kind === 'manage' ? t('pf.manageTitle') : t('pf.logoutTitle');
+    if (v.kind === 'start' || v.kind === 'manage' || v.kind === 'logout' || v.kind === 'admin' || v.kind === 'adminProfile') {
+      const title =
+        v.kind === 'start' ? t('pf.title') : v.kind === 'manage' ? t('pf.manageTitle') : v.kind === 'logout' ? t('pf.logoutTitle') : v.kind === 'admin' ? t('pf.adminTitle') : (v as { nick: string }).nick;
       const info = v.kind === 'manage' ? `<div class="pf-info pf-pix">${esc(t('pf.manageInfo'))}</div>` : '';
-      const hint = v.kind === 'manage' ? 'pf.manageHint' : v.kind === 'start' && !this.client.sessions.length ? 'pf.hint' : 'pf.hintCancel';
+      const hint =
+        v.kind === 'manage' ? 'pf.manageHint' : v.kind === 'start' && !this.client.sessions.length ? 'pf.hint' : v.kind === 'admin' ? 'pf.adminHint' : 'pf.hintCancel';
       this.el.innerHTML =
         logo +
         `<div class="menu-box pf-box"><div class="menu-title">${esc(title)}</div>${info}` +
@@ -365,20 +390,23 @@ export class ProfileScreen extends Screen {
       return;
     }
     this.el.classList.remove('pf-many');
-    if (v.kind === 'admin') {
-      const date = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString() : '—');
+    if (v.kind === 'adminProfiles') {
+      const date = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString(language() === 'pl' ? 'pl-PL' : 'en-GB') : '—');
+      const rows = this.adminProfiles.length
+        ? this.adminProfiles
+            .map(
+              (p, i) =>
+                `<div class="pf-lrow pf-prow${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="pf-pnick">${esc(p.nick)}</span>` +
+                `<span class="pf-ltext">${esc(t('pf.adminMeta', { created: date(p.created), seen: date(p.lastSeen), n: p.parts }))}</span></div>`,
+            )
+            .join('')
+        : `<div class="pf-info">${esc(t('pf.profilesEmpty'))}</div>`;
       this.el.innerHTML =
-        `<div class="screen-title">${esc(t('pf.adminTitle'))}</div>` +
-        `<div class="screen-panel pf-admin">` +
-        this.items()
-          .map(
-            (it, i) =>
-              `<div class="pf-arow${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="pf-anick">${esc(it.label)}</span>` +
-              (it.admin ? `<span class="pf-ameta">${esc(t('pf.adminMeta', { created: date(it.admin.created), seen: date(it.admin.lastSeen), n: it.admin.parts }))}</span>` : '') +
-              `</div>`,
-          )
-          .join('') +
-        `${note}${err}</div><div class="screen-hint">${esc(t('pf.adminHint'))}</div>`;
+        `<div class="screen-title">${esc(t('pf.profilesTitle'))}</div>` +
+        `<div class="pf-lpage">${esc(t('pf.profilesCount', { n: this.adminProfiles.length }))}</div>` +
+        `<div class="screen-panel pf-admin pf-log">${rows}</div>${note}${err}` +
+        `<div class="screen-hint">${esc(t('pf.profilesHint'))}</div>`;
+      this.el.querySelector('.pf-lrow.sel')?.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (v.kind === 'adminLog') {
@@ -486,7 +514,32 @@ export class ProfileScreen extends Screen {
       }
       return;
     }
-    const isList = v.kind === 'start' || v.kind === 'manage' || v.kind === 'logout' || v.kind === 'admin';
+    if (v.kind === 'adminProfiles') {
+      const n0 = this.adminProfiles.length;
+      const p = this.adminProfiles[this.selected];
+      if ((n === 'up' || n === 'down') && n0) {
+        this.selected = (this.selected + (n === 'up' ? -1 : 1) + n0) % n0;
+        this.profSel = this.selected;
+        this.actions.sfx('move');
+        return this.render();
+      }
+      if (n === 'confirm' && p) {
+        this.actions.sfx('confirm');
+        this.profSel = this.selected;
+        return this.go({ kind: 'adminProfile', id: p.id, nick: p.nick });
+      }
+      if (n === 'del' && p) {
+        this.profSel = this.selected;
+        return this.go({ kind: 'adminDelete', id: p.id, nick: p.nick });
+      }
+      if (n === 'back') {
+        this.actions.sfx('back');
+        this.go({ kind: 'admin' });
+        void this.refreshAdmin();
+      }
+      return;
+    }
+    const isList = v.kind === 'start' || v.kind === 'manage' || v.kind === 'logout' || v.kind === 'admin' || v.kind === 'adminProfile';
     if (isList) {
       const items = this.items();
       if (n === 'up' || n === 'down') {
@@ -500,7 +553,7 @@ export class ProfileScreen extends Screen {
       }
       if (n === 'del') {
         const it = items[this.selected];
-        if (v.kind === 'admin' && it?.admin) return this.go({ kind: 'adminDelete', id: it.admin.id, nick: it.admin.nick });
+        if (v.kind === 'adminProfile') return this.go({ kind: 'adminDelete', id: v.id, nick: v.nick });
         if (v.kind === 'manage' && it?.id) return void this.logout(it.id);
         return;
       }
@@ -508,6 +561,10 @@ export class ProfileScreen extends Screen {
         if (v.kind === 'admin') {
           this.actions.sfx('back');
           return void this.leaveAdmin();
+        }
+        if (v.kind === 'adminProfile') {
+          this.actions.sfx('back');
+          return this.openProfiles();
         }
         if (this.client.sessions.length) {
           this.actions.sfx('back');
@@ -520,8 +577,8 @@ export class ProfileScreen extends Screen {
     if (n === 'confirm') return void this.submit();
     if (n === 'back') {
       this.actions.sfx('back');
-      const toAdmin = v.kind === 'adminCreate' || v.kind === 'adminPassword' || v.kind === 'adminDelete';
-      if (toAdmin) {
+      if (v.kind === 'adminPassword' || v.kind === 'adminDelete') this.go({ kind: 'adminProfile', id: v.id, nick: v.nick });
+      else if (v.kind === 'adminCreate') {
         this.go({ kind: 'admin' });
         void this.refreshAdmin();
       } else this.go({ kind: this.mode });

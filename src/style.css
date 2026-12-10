@@ -2595,6 +2595,16 @@ body.muted .menu-keys {
   overflow-wrap: anywhere;
 }
 .pf-l-play .pf-ltext { color: #ffd27a; }
+/* Lista profili w panelu administratora: ten sam wygląd co dziennik, nick w stałej kolumnie. */
+.pf-prow .pf-pnick {
+  flex: none;
+  width: 96px;
+  color: #8ff28d;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-prow .pf-ltext { color: #bdb6e6; }
 .pf-l-login .pf-ltext, .pf-l-created .pf-ltext { color: #8ff28d; }
 .pf-l-loginFail .pf-ltext, .pf-l-adminFail .pf-ltext, .pf-l-adminDelete .pf-ltext { color: #ff8a8a; }
 .pf-l-admin .pf-ltext, .pf-l-adminCreate .pf-ltext, .pf-l-adminPassword .pf-ltext { color: #9fc4ff; }

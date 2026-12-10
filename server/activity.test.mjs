@@ -78,7 +78,7 @@ describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
     expect(again.tableOf('p1')['song|guitar|expert'].scores).toHaveLength(2);
   });
 
-  it('trzyma 5 najlepszych na partię i 10 drużyn na utwór, usuwa profil z wynikami', async () => {
+  it('trzyma 5 najlepszych na partię i 10 drużyn na utwór, usunięty profil zostawia wyniki', async () => {
     const s = open(join(root, 'c'));
     const p = await s.createProfile('Gracz', 'haslo1');
     const info = { title: 'S', artist: 'B', instrument: 'guitar', difficulty: 'easy' };
@@ -89,8 +89,17 @@ describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
     expect(s.tableOf(p.id).k.scores.map((x) => x.score)).toEqual([50, 45, 40, 30, 20]);
     for (let i = 0; i < 12; i++) await s.addTeam('t', { title: 'S', artist: 'B' }, { score: i, stars: 1, date: i, players: [] });
     expect(s.coopAll()[0].scores.map((x) => x.score)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+    const token = await s.newSession(p.id);
     await s.deleteProfile(p.id);
-    expect(s.board('k')).toEqual([]);
-    expect(Number(s.db.prepare('SELECT COUNT(*) n FROM scores').get().n)).toBe(0);
+    // Wyniki zostają z dawnym nickiem; profil nie loguje się i nie ma go na liście administratora.
+    expect(s.board('k').map((r) => [r.nick, r.score])).toEqual([['Gracz', 50]]);
+    expect(s.allBoards()[0].best[0].nick).toBe('Gracz');
+    expect(Number(s.db.prepare('SELECT COUNT(*) n FROM scores').get().n)).toBe(5);
+    expect(s.session(token)).toBe(null);
+    expect(s.byNick('Gracz')).toBe(null);
+    expect(s.adminList()).toEqual([]);
+    await expect(s.deleteProfile(p.id)).rejects.toThrow('missing');
+    // Nick jest wolny dla nowego profilu.
+    expect((await s.createProfile('Gracz', 'haslo2')).nick).toBe('Gracz');
   });
 });

@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.9 (2026-12-10)
+
+- Administrator panel: a menu with PROFILES (n), NEW PROFILE, EVENT LOG and LOG OUT. The profile list looks like the event log (nick, created, last seen, parts with a score). Enter on a profile opens its options: CHANGE PASSWORD, DELETE PROFILE, BACK (Del on the list deletes too).
+- Deleting a profile keeps its scores: they stay on the high score lists under the old nick. The profile can no longer log in, its sessions end and the nick is free for a new profile.
+
 ## 0.2.8 (2026-12-10)
 
 - Fixed the Docker image: it did not include `server/activity.mjs` (the event log, since 0.2.4), so the server did not start in Docker.
@@ -87,6 +92,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.9 (2026-12-10)
+
+- Panel administratora: menu z pozycjami PROFILE (n), NOWY PROFIL, DZIENNIK ZDARZEŃ i WYLOGUJ. Lista profili wygląda jak dziennik zdarzeń (nick, kiedy założony, ostatnio widziany, partie z wynikiem). Enter na profilu otwiera jego opcje: ZMIEŃ HASŁO, USUŃ PROFIL, WRÓĆ (Del na liście też usuwa).
+- Usunięcie profilu zostawia jego wyniki: zostają na listach najlepszych wyników pod dawnym nickiem. Na profil nie da się już zalogować, jego sesje wygasają, a nick jest wolny dla nowego profilu.
 
 ## 0.2.8 (2026-12-10)
 
