@@ -178,6 +178,7 @@ export function cleanPrefs(body) {
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
+  if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
   if (body.calibration && typeof body.calibration === 'object') {
     out.calibration = {};

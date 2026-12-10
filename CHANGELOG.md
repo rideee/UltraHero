@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.21 (2026-12-10)
+
+- Song select: the library scan progress ("Reading songs… n / total") is now a pixel-art box in the middle of the screen instead of text in the button row, so the buttons no longer move or change shape during a scan.
+- Mute on miss is now on by default, also for players and browsers that saved settings before.
+
 ## 0.2.20 (2026-12-10)
 
 - /stats is split into tabs like the admin panel: Overview (tiles and charts, fits on one screen), Players (players, co-op, recently played) and High scores. The live status moved to the tab row; tabs have their own addresses (#players, #scores).
@@ -149,6 +154,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.21 (2026-12-10)
+
+- Wybór utworu: postęp skanu biblioteki („Czytam utwory… n / wszystkie”) pokazuje się w pikselowej ramce na środku ekranu zamiast w rzędzie przycisków, więc przyciski już się nie przesuwają ani nie zmieniają kształtu w trakcie skanu.
+- Wyciszanie przy pudle jest teraz domyślnie włączone, także u graczy i w przeglądarkach z wcześniej zapisanymi ustawieniami.
 
 ## 0.2.20 (2026-12-10)
 

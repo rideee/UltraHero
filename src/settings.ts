@@ -31,6 +31,8 @@ export interface Settings {
   autoUltra: boolean;
   /** Pudło wycisza ścieżkę instrumentu do następnego trafienia (autor 2026-12-10: opcja, domyślnie wyłączona). */
   missMute: boolean;
+  /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (autor 2026-12-10, 0.2.21). */
+  missMuteV: number;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
   /**
@@ -84,7 +86,8 @@ function defaults(): Settings {
     background: 'stage',
     colorblind: false,
     autoUltra: true,
-    missMute: false,
+    missMute: true,
+    missMuteV: 2,
     liveNotices: true,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
@@ -113,6 +116,11 @@ export function loadSettings(): Settings {
       const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
+      // Wyciszanie przy pudle domyślnie włączone od 0.2.21 (autor): starsze zapisy dostają je włączone.
+      if (saved.missMuteV !== 2) {
+        s.missMute = true;
+        s.missMuteV = 2;
+      }
       if (!s.playerControls || typeof s.playerControls !== 'object') s.playerControls = {};
       const keyList = (v: unknown, def: string[]) => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : [...def]);
       s.volumeUpKeys = keyList(saved.volumeUpKeys, DEFAULT_VOLUME_UP);

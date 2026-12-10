@@ -54,3 +54,12 @@ describe('ustawienia graczy', () => {
     vi.useRealTimers();
   });
 });
+
+describe('wyciszanie przy pudle', () => {
+  it('jest domyślnie włączone, także w zapisach sprzed 0.2.21; wyłączenie po zmianie zostaje', () => {
+    expect(normalizePrefs(undefined).missMute).toBe(true);
+    expect(normalizePrefs({ missMute: false }).missMute).toBe(true);
+    expect(normalizePrefs({ missMute: false, missMuteV: 2 }).missMute).toBe(false);
+    expect(normalizePrefs({ missMute: true, missMuteV: 2 }).missMute).toBe(true);
+  });
+});

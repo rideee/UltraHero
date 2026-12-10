@@ -2704,3 +2704,57 @@ body.muted .menu-keys {
   align-items: center;
   opacity: 0.92;
 }
+
+/* Postęp skanu biblioteki (autor 2026-12-10): pikselowa ramka na środku ekranu, nad wszystkim w wyborze utworu. */
+.ss-busybox {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+  padding: 7px 12px 8px 10px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 16px;
+  line-height: 14px;
+  color: #ffe36a;
+  white-space: nowrap;
+  background: #24163f;
+  box-shadow:
+    0 -1px 0 0 #8f6bff,
+    0 1px 0 0 #8f6bff,
+    -1px 0 0 0 #8f6bff,
+    1px 0 0 0 #8f6bff,
+    0 -2px 0 0 #120a24,
+    0 2px 0 0 #120a24,
+    -2px 0 0 0 #120a24,
+    2px 0 0 0 #120a24,
+    4px 4px 0 0 rgba(0, 0, 0, 0.4);
+  image-rendering: pixelated;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.ss-busybox[hidden] {
+  display: none;
+}
+/* Pikselowa „klepsydra”: cztery kwadraty zapalane po kolei. */
+.ss-busy-spin {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background:
+    linear-gradient(#ffe36a, #ffe36a) 0 0 / 3px 3px no-repeat,
+    linear-gradient(#5a4a8f, #5a4a8f) 5px 0 / 3px 3px no-repeat,
+    linear-gradient(#5a4a8f, #5a4a8f) 5px 5px / 3px 3px no-repeat,
+    linear-gradient(#5a4a8f, #5a4a8f) 0 5px / 3px 3px no-repeat;
+  animation: ss-spin 0.8s steps(4) infinite;
+}
+@keyframes ss-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

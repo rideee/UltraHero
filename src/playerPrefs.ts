@@ -21,6 +21,8 @@ export interface PlayerPrefs {
   autoUltra: boolean;
   /** Pudło wycisza ścieżkę instrumentu (domyślnie wyłączone). */
   missMute: boolean;
+  /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (0.2.21). */
+  missMuteV: number;
   /** Kalibracja na urządzenie: id urządzenia → ms. */
   calibration: Record<string, number>;
   /** Ostatnio wybrany profil sterowania gracza. */
@@ -61,7 +63,9 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     noteSpeed: typeof s.noteSpeed === 'number' && NOTE_SPEEDS.includes(s.noteSpeed) ? s.noteSpeed : 1.5,
     colorblind: s.colorblind === true,
     autoUltra: s.autoUltra !== false,
-    missMute: s.missMute === true,
+    // Domyślnie włączone (autor 2026-12-10, 0.2.21); zapisy sprzed tej zmiany też dostają je włączone.
+    missMute: s.missMuteV === 2 ? s.missMute !== false : true,
+    missMuteV: 2,
     calibration,
     lastControls: typeof s.lastControls === 'string' ? s.lastControls : null,
   };

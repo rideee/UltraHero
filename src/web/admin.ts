@@ -605,13 +605,13 @@ async function profileDialog(id: string): Promise<void> {
     toast(errText(e), true);
     return;
   }
-  const pr = d.prefs as { noteSpeed?: number; colorblind?: boolean; autoUltra?: boolean; missMute?: boolean; controlProfiles?: { name: string }[]; calibration?: Record<string, number> } | null;
+  const pr = d.prefs as { noteSpeed?: number; colorblind?: boolean; autoUltra?: boolean; missMute?: boolean; missMuteV?: number; controlProfiles?: { name: string }[]; calibration?: Record<string, number> } | null;
   const on = (v?: boolean): string => (v ? tr('tak', 'yes') : tr('nie', 'no'));
   const prefsHtml = pr
     ? `<dt>${tr('Prędkość nut', 'Note speed')}</dt><dd>${pr.noteSpeed ?? '–'}×</dd>
        <dt>${tr('Daltoniści', 'Colorblind')}</dt><dd>${on(pr.colorblind)}</dd>
        <dt>${tr('Automatyczne Ultra', 'Auto Ultra')}</dt><dd>${on(pr.autoUltra !== false)}</dd>
-       <dt>${tr('Wyciszanie przy pudle', 'Mute on miss')}</dt><dd>${on(pr.missMute)}</dd>
+       <dt>${tr('Wyciszanie przy pudle', 'Mute on miss')}</dt><dd>${on(pr.missMuteV === 2 ? pr.missMute !== false : true)}</dd>
        <dt>${tr('Profile sterowania', 'Control profiles')}</dt><dd>${esc((pr.controlProfiles ?? []).map((c) => c.name).join(', ') || '–')}</dd>
        <dt>${tr('Kalibracja', 'Calibration')}</dt><dd>${
          Object.values(pr.calibration ?? {}).length

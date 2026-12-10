@@ -54,6 +54,8 @@ export class SongSelect extends Screen {
   private search!: HTMLInputElement;
   private details!: HTMLDivElement;
   private footer!: HTMLDivElement;
+  /** Ramka postępu skanu na środku ekranu (autor 2026-12-10: napis w stopce przesuwał przyciski). */
+  private busyBox!: HTMLDivElement;
   private fileInput!: HTMLInputElement;
   private dirInput!: HTMLInputElement;
   private filtered: LibraryEntry[] = [];
@@ -121,12 +123,14 @@ export class SongSelect extends Screen {
         <div class="ss-details"></div>
       </div>
       <div class="ss-footer"></div>
+      <div class="ss-busybox" hidden><span class="ss-busy-spin"></span><span class="ss-busy-text"></span></div>
       <input class="ss-file" type="file" multiple hidden accept=".zip,.sng,.chart,.mid,.ini,.ogg,.opus,.mp3,.wav,.png,.jpg,.jpeg">
       <input class="ss-dir" type="file" hidden webkitdirectory>`;
     this.list = this.el.querySelector('.ss-list')!;
     this.search = this.el.querySelector('.ss-search')!;
     this.details = this.el.querySelector('.ss-details')!;
     this.footer = this.el.querySelector('.ss-footer')!;
+    this.busyBox = this.el.querySelector('.ss-busybox')!;
     this.fileInput = this.el.querySelector('.ss-file')!;
     this.dirInput = this.el.querySelector('.ss-dir')!;
     this.artFor = null;
@@ -542,12 +546,13 @@ export class SongSelect extends Screen {
       default:
         folder = `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="restore">${esc(t('lib.restore'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
     }
-    const busy = lib.busy ? `<span class="ss-busy">${esc(lib.busy)}</span>` : '';
+    this.busyBox.hidden = !lib.busy;
+    this.busyBox.querySelector('.ss-busy-text')!.textContent = lib.busy ?? '';
     const errors = lib.lastErrors.length ? `<button data-act="errors" class="ss-errbtn">${esc(t('lib.errors', { n: lib.lastErrors.length }))}</button>` : '';
     const rescanServer = home && lib.folderState === 'granted' ? `<button data-act="rescan">${esc(t('lib.rescanServer'))}</button>` : '';
     this.footer.innerHTML =
       `<div>${folder}</div>` +
-      `<div class="ss-actions">${rescanServer}<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${busy}${errors}<span class="ss-storage ss-pix"></span></div>` +
+      `<div class="ss-actions">${rescanServer}<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${errors}<span class="ss-storage ss-pix"></span></div>` +
       `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint')) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');
