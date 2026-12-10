@@ -36,7 +36,7 @@ const pl = {
   'menu.howto': 'JAK GRAĆ',
   'how.title': 'JAK GRAĆ',
   'how.hint': '{nav} przewijanie · {back} wróć',
-  'how.intro': 'Klawisze poniżej są z bieżącego profilu sterowania ({device}). Profil wybierasz przed grą w okienku „Kto gra?”, a zmieniasz w USTAWIENIA → Sterowanie.',
+  'how.intro': 'Klawisze poniżej są z bieżącego profilu sterowania ({device}). Profil wybierasz przed grą w okienku „Kto gra?”, a zmieniasz w USTAWIENIA → Sterowanie. Gitarę USB przypiszesz tam kreatorem: wybierz profil i KREATOR GITARY USB.',
   'how.deviceKeyboard': 'klawiatura',
   'how.devicePad': 'pad',
   'how.unbound': 'brak',
@@ -284,6 +284,24 @@ const pl = {
   'cp.mode.pad': 'BEZ STRUMU',
   'cp.mode.strum': 'ZE STRUMEM',
   'cp.minInfo': 'Profili musi być co najmniej {n} (pod 4 graczy).',
+  'wiz.row': 'KREATOR GITARY USB…',
+  'wiz.title': 'KREATOR GITARY USB',
+  'wiz.progress': 'Krok {n} z {total}',
+  'wiz.step.fret0': 'Naciśnij ZIELONY próg',
+  'wiz.step.fret1': 'Naciśnij CZERWONY próg',
+  'wiz.step.fret2': 'Naciśnij ŻÓŁTY próg',
+  'wiz.step.fret3': 'Naciśnij NIEBIESKI próg',
+  'wiz.step.fret4': 'Naciśnij POMARAŃCZOWY próg',
+  'wiz.step.strumDown': 'Uderz strum W DÓŁ',
+  'wiz.step.strumUp': 'Uderz strum W GÓRĘ',
+  'wiz.step.whammy': 'Wciśnij whammy do końca i puść',
+  'wiz.step.ultra': 'Przechyl gitarę gryfem do góry i wróć (albo naciśnij przycisk Star Power)',
+  'wiz.step.pause': 'Naciśnij START',
+  'wiz.note': 'Gitara musi być podłączona. Przeglądarka widzi ją dopiero po pierwszym naciśnięciu, więc zacznij od zielonego progu.',
+  'wiz.skipped': 'pominięte',
+  'wiz.done': 'Gotowe! Zapisać te przyciski w profilu?',
+  'wiz.hint': 'Enter: pomiń krok · Esc: anuluj',
+  'wiz.doneHint': 'Zielony próg / Enter: zapisz · Czerwony próg / Esc: anuluj',
   'cp.press': 'Naciśnij klawisz albo przycisk pada dla: {action}. Ten sam klawisz zdejmuje przypisanie, Esc anuluje.',
   'cp.default.kb1': 'Klawiatura 1',
   'cp.default.kb2': 'Klawiatura 2',
@@ -381,7 +399,8 @@ const pl = {
     '<li><b>Profile i wspólne wyniki:</b> na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Administrator zakłada i usuwa profile. Bez serwera wyniki zostają w przeglądarce.</li>' +
     '<li><b>Gra wieloosobowa:</b> 2–4 graczy przy jednym komputerze, każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze: lewa część i numeryczna), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i osobną tabelą wyników drużyn.</li>' +
     '<li><b>Profile sterowania:</b> kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry; wybór przed każdą grą.</li>' +
-    '<li><b>W planach:</b> wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.</li>' +
+    '<li><b>Gitara USB:</b> kreator w ustawieniach sterowania prosi po kolei o progi, strum, whammy, Ultra i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków.</li>' +
+    '<li><b>W planach:</b> docelowa grafika sceny i zespołu.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
     '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony i grafiki interfejsu: autor gry (CC BY-SA 4.0). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
@@ -446,7 +465,7 @@ const en: Partial<Record<Key, string>> = {
   'menu.howto': 'HOW TO PLAY',
   'how.title': 'HOW TO PLAY',
   'how.hint': '{nav} scroll · {back} back',
-  'how.intro': 'The keys below come from the control profile in use ({device}). Pick a profile before playing in the “Who is playing?” box, change it in OPTIONS → Controls.',
+  'how.intro': 'The keys below come from the control profile in use ({device}). Pick a profile before playing in the “Who is playing?” box, change it in OPTIONS → Controls. Set up a USB guitar there with the wizard: pick a profile and USB GUITAR WIZARD.',
   'how.deviceKeyboard': 'keyboard',
   'how.devicePad': 'pad',
   'how.unbound': 'none',
@@ -690,6 +709,24 @@ const en: Partial<Record<Key, string>> = {
   'cp.mode.pad': 'NO STRUM',
   'cp.mode.strum': 'WITH STRUM',
   'cp.minInfo': 'There must be at least {n} profiles (for 4 players).',
+  'wiz.row': 'USB GUITAR WIZARD…',
+  'wiz.title': 'USB GUITAR WIZARD',
+  'wiz.progress': 'Step {n} of {total}',
+  'wiz.step.fret0': 'Press the GREEN fret',
+  'wiz.step.fret1': 'Press the RED fret',
+  'wiz.step.fret2': 'Press the YELLOW fret',
+  'wiz.step.fret3': 'Press the BLUE fret',
+  'wiz.step.fret4': 'Press the ORANGE fret',
+  'wiz.step.strumDown': 'Strum DOWN',
+  'wiz.step.strumUp': 'Strum UP',
+  'wiz.step.whammy': 'Push the whammy all the way and let go',
+  'wiz.step.ultra': 'Tilt the guitar neck up and back (or press the Star Power button)',
+  'wiz.step.pause': 'Press START',
+  'wiz.note': 'The guitar must be plugged in. The browser only sees it after the first press, so start with the green fret.',
+  'wiz.skipped': 'skipped',
+  'wiz.done': 'Done! Save these buttons to the profile?',
+  'wiz.hint': 'Enter: skip step · Esc: cancel',
+  'wiz.doneHint': 'Green fret / Enter: save · Red fret / Esc: cancel',
   'cp.press': 'Press a key or pad button for: {action}. The same key removes it, Esc cancels.',
   'cp.default.kb1': 'Keyboard 1',
   'cp.default.kb2': 'Keyboard 2',
@@ -783,7 +820,8 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Profiles and shared scores:</b> on a server every player has a password-protected profile, several players can be logged in on one device, and everyone’s scores show in the leaderboard. An administrator creates and deletes profiles. Without a server, scores stay in the browser.</li>' +
     '<li><b>Multiplayer:</b> 2–4 players at one computer, each on their own gamepad or keyboard (two people can share one keyboard: main keys and numpad), each with their own part and level. Versus, or co-op with a band score, band Ultra and a separate team leaderboard.</li>' +
     '<li><b>Control profiles:</b> several sets of keys and pad buttons, each with its own play mode; chosen before every game.</li>' +
-    '<li><b>Planned:</b> easy USB guitar mapping, final stage and band art.</li>' +
+    '<li><b>USB guitar:</b> a wizard in the controls settings asks for the frets, strum, whammy, Ultra and Start in turn and recognises buttons, axes and the direction switch by itself.</li>' +
+    '<li><b>Planned:</b> final stage and band art.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +
     '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons and interface art: the game’s author (CC BY-SA 4.0). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +

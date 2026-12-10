@@ -14,6 +14,7 @@ import {
   type ControlProfile,
 } from '../input/controlProfiles';
 import { esc, Screen, type Nav } from './screens';
+import { applyWizard, detectInput, isAtRest, restOf, WIZARD_STEPS, type PadRest } from '../input/guitarWizard';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
 
 /** Ustawienia gry (makieta `ustawienia`): ↑ ↓ wybór, ← → zmiana, Enter otwiera, Del przywraca domyślne. */
@@ -306,6 +307,15 @@ export class ControlsScreen extends Screen {
   /** Wpisywanie nazwy profilu. */
   private naming = false;
   private info = '';
+  /** Kreator gitary USB (autor 2026-12-10, 0.3): krok, spoczynek padów, wybrany pad, rozpoznane kody. */
+  private wizard: {
+    step: number;
+    rests: Map<number, PadRest>;
+    pad: number | null;
+    found: Partial<Record<GameAction, number>>;
+    /** Czekamy, aż gracz wszystko puści, zanim weźmiemy następną rzecz. */
+    release: boolean;
+  } | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -315,7 +325,7 @@ export class ControlsScreen extends Screen {
   ) {
     super(parent, 'controls');
     this.el.addEventListener('click', (e) => {
-      if (this.naming) return;
+      if (this.naming || this.wizard) return;
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (row) {
         this.selected = Number(row.dataset.i);
@@ -336,15 +346,23 @@ export class ControlsScreen extends Screen {
     if (this.waiting) this.input.captureNext(null);
     this.waiting = null;
     this.naming = false;
+    if (this.wizard) this.input.padMonitor = null;
+    this.wizard = null;
   }
 
   private get list(): ControlProfile[] {
     return this.s.controlProfiles;
   }
 
-  /** Wiersze edycji: nazwa, tryb, akcje gry, „przywróć domyślne”. */
+  /** Wiersze edycji: nazwa, tryb, akcje gry, „przywróć domyślne”, kreator gitary. */
   private get editCount(): number {
-    return 2 + GAME_ACTIONS.length + 1;
+    return 2 + GAME_ACTIONS.length + 2;
+  }
+  private get resetRow(): number {
+    return 2 + GAME_ACTIONS.length;
+  }
+  private get wizardRow(): number {
+    return 3 + GAME_ACTIONS.length;
   }
 
   private get listCount(): number {
@@ -352,6 +370,20 @@ export class ControlsScreen extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
+    if (this.wizard) {
+      e.preventDefault();
+      if (e.repeat) return true;
+      if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (this.wizard.step >= WIZARD_STEPS.length) this.finishWizard(true);
+        else {
+          // Pominięty krok: akcja zostaje przy dawnych przyciskach (bez gałek i osi).
+          this.wizard.step++;
+          this.actions.sfx('move');
+          this.render();
+        }
+      } else if (e.code === 'Escape' || e.code === 'Backspace') this.finishWizard(false);
+      return true;
+    }
     if (!this.naming) return false;
     const field = this.el.querySelector<HTMLInputElement>('.cp-name-input');
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') {
@@ -385,9 +417,13 @@ export class ControlsScreen extends Screen {
       const pad = b.gamepad[a].map(padLabel).join(', ') || t('ctl.none');
       return `<div class="ctl-row${sel(i + 2)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 2}"><span>${esc(t(`act.${a}` as TKey))}</span><span>${esc(keys)}</span><span>${esc(pad)}</span></div>`;
     }).join('');
-    const last = this.editCount - 1;
-    const reset = `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>`;
-    const wait = this.waiting
+    const last = this.resetRow;
+    const reset =
+      `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>` +
+      `<div class="ctl-row ctl-reset ctl-wizrow${sel(this.wizardRow)}" data-i="${this.wizardRow}"><span>${esc(t('wiz.row'))}</span></div>`;
+    const wait = this.wizard
+      ? this.wizardHtml()
+      : this.waiting
       ? `<div class="ctl-wait">${esc(t('cp.press', { action: t(`act.${this.waiting}` as TKey) }))}</div>`
       : this.naming
         ? `<div class="ctl-wait">${esc(t('cp.nameHint'))}</div>`
@@ -425,7 +461,7 @@ export class ControlsScreen extends Screen {
   }
 
   nav(n: Nav): void {
-    if (this.waiting || this.naming) return;
+    if (this.waiting || this.naming || this.wizard) return;
     if (!this.editing) return this.navList(n);
     const p = this.editing;
     switch (n) {
@@ -448,15 +484,18 @@ export class ControlsScreen extends Screen {
           return this.render();
         }
         if (this.selected === 1) return this.nav('right');
-        if (this.selected === this.editCount - 1) return this.resetAll();
+        if (this.selected === this.resetRow) return this.resetAll();
+        if (this.selected === this.wizardRow) return this.startWizard();
         return this.startCapture(GAME_ACTIONS[this.selected - 2]);
       case 'del':
         if (this.selected === 0) {
           p.name = null;
         } else if (this.selected === 1) {
           p.gamepadMode = true;
-        } else if (this.selected === this.editCount - 1) {
+        } else if (this.selected === this.resetRow) {
           return this.resetAll();
+        } else if (this.selected === this.wizardRow) {
+          return;
         } else {
           const a = GAME_ACTIONS[this.selected - 2];
           const d = templateBindings(p.template);
@@ -522,6 +561,86 @@ export class ControlsScreen extends Screen {
     this.actions.sfx('confirm');
     this.actions.changed();
     this.render();
+  }
+
+  private startWizard(): void {
+    this.wizard = { step: 0, rests: new Map(), pad: null, found: {}, release: true };
+    this.actions.sfx('confirm');
+    this.input.padMonitor = (pads) => this.onWizardPads(pads);
+    this.render();
+  }
+
+  /** Co odczyt padów (co 4 ms): czekamy na puszczenie, potem bierzemy pierwszą rozpoznaną rzecz. */
+  private onWizardPads(pads: Gamepad[]): void {
+    const w = this.wizard;
+    if (!w) return;
+    // Spoczynek osi pada zapamiętujemy, gdy pierwszy raz go widać (przeglądarka pokazuje pad dopiero po naciśnięciu).
+    for (const gp of pads) if (!w.rests.has(gp.index)) w.rests.set(gp.index, restOf(gp));
+    const list = w.pad === null ? pads : pads.filter((g) => g.index === w.pad);
+    if (w.release) {
+      if (list.every((g) => isAtRest(w.rests.get(g.index)!, g))) w.release = false;
+      return;
+    }
+    const done = w.step >= WIZARD_STEPS.length;
+    for (const gp of list) {
+      const code = detectInput(w.rests.get(gp.index)!, gp);
+      if (code === null) continue;
+      w.release = true;
+      if (done) {
+        // Na końcu: zielony próg zapisuje, czerwony anuluje (jak w grach na gitarę).
+        if (code === w.found.fret0) this.finishWizard(true);
+        else if (code === w.found.fret1) this.finishWizard(false);
+        return;
+      }
+      if (Object.values(w.found).includes(code)) {
+        this.actions.sfx('error');
+        return;
+      }
+      w.found[WIZARD_STEPS[w.step]] = code;
+      w.pad = gp.index;
+      w.step++;
+      this.actions.sfx('confirm');
+      this.render();
+      return;
+    }
+  }
+
+  private finishWizard(save: boolean): void {
+    const w = this.wizard;
+    if (!w) return;
+    this.wizard = null;
+    this.input.padMonitor = null;
+    const p = this.editing;
+    if (save && p && Object.keys(w.found).length) {
+      applyWizard(p.bindings, w.found);
+      // Gitara ze strumem gra w trybie ze strumem.
+      if (w.found.strumDown !== undefined || w.found.strumUp !== undefined) p.gamepadMode = false;
+      this.actions.sfx('confirm');
+      this.actions.changed();
+    } else this.actions.sfx('back');
+    this.render();
+  }
+
+  private wizardHtml(): string {
+    const w = this.wizard!;
+    const total = WIZARD_STEPS.length;
+    const done = w.step >= total;
+    const got = WIZARD_STEPS.slice(0, w.step)
+      .map((a) => {
+        const c = w.found[a];
+        return `<span class="wiz-got${c === undefined ? ' skip' : ''}">${esc(t(`act.${a}` as TKey))}: ${esc(c === undefined ? t('wiz.skipped') : padLabel(c))}</span>`;
+      })
+      .join('');
+    const action = WIZARD_STEPS[w.step];
+    const prompt = done
+      ? `<div class="wiz-prompt">${esc(t('wiz.done'))}</div>`
+      : `<div class="wiz-step">${esc(t('wiz.progress', { n: w.step + 1, total }))}</div><div class="wiz-prompt wiz-${action}">${esc(t(`wiz.step.${action}` as TKey))}</div>`;
+    const note = w.step === 0 ? `<div class="wiz-note">${esc(t('wiz.note'))}</div>` : '';
+    return (
+      `<div class="ctl-wait ctl-wiz"><div class="wiz-title">${esc(t('wiz.title'))}</div>${prompt}${note}` +
+      (got ? `<div class="wiz-list">${got}</div>` : '') +
+      `<div class="wiz-hint">${esc(t(done ? 'wiz.doneHint' : 'wiz.hint'))}</div></div>`
+    );
   }
 
   private startCapture(action: GameAction): void {

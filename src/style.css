@@ -2632,3 +2632,47 @@ body.muted .menu-keys {
 .pf-l-login .pf-ltext, .pf-l-created .pf-ltext { color: #8ff28d; }
 .pf-l-loginFail .pf-ltext, .pf-l-adminFail .pf-ltext, .pf-l-adminDelete .pf-ltext { color: #ff8a8a; }
 .pf-l-admin .pf-ltext, .pf-l-adminCreate .pf-ltext, .pf-l-adminPassword .pf-ltext { color: #9fc4ff; }
+
+/* Kreator gitary USB (0.3) */
+.ctl-wait.ctl-wiz {
+  top: 70px;
+  color: #e8e4ff;
+  border-color: #7a66d6;
+  font-weight: 400;
+}
+.ctl-wiz .wiz-title {
+  font-family: 'Jersey 10', monospace;
+  font-size: 16px;
+  color: #ffb347;
+  margin-bottom: 4px;
+}
+.ctl-wiz .wiz-step,
+.ctl-wiz .wiz-note,
+.ctl-wiz .wiz-hint,
+.ctl-wiz .wiz-list {
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #a9a3d6;
+}
+.ctl-wiz .wiz-prompt {
+  margin: 6px 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffe36a;
+}
+.ctl-wiz .wiz-fret0 { color: #46d65a; }
+.ctl-wiz .wiz-fret1 { color: #ff4d4d; }
+.ctl-wiz .wiz-fret2 { color: #ffe14a; }
+.ctl-wiz .wiz-fret3 { color: #4aa8ff; }
+.ctl-wiz .wiz-fret4 { color: #ff9a3a; }
+.ctl-wiz .wiz-note { margin-bottom: 4px; }
+.ctl-wiz .wiz-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: 6px 0;
+  color: #d8d2ff;
+}
+.ctl-wiz .wiz-got.skip { color: #77708f; }
+.ctl-wiz .wiz-hint { margin-top: 4px; }

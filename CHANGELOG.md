@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.13 (2026-12-10)
+
+- USB guitar wizard: Options → Controls → a profile → USB GUITAR WIZARD asks in turn for the five frets, strum down and up, whammy, Ultra (tilt or the Star Power button) and Start, and recognises by itself what the guitar sends: a button, an axis (with its direction and rest position) or a direction switch reported as one axis (common for PS3/Wii and DirectInput guitars). Whammy that rests at one end gets its full travel. Enter skips a step, Esc cancels; at the end the green fret saves and the red one cancels. A guitar with strum switches the profile to strum mode. Tested on a simulated guitar in the browser, not on a real one.
+- Fixed: a fret held while the wizard opened no longer stays "stuck" in the game.
+
 ## 0.2.12 (2026-12-10)
 
 - Library problems go to the administrator's event log: when the game scans the server's song folder and finds a file it cannot play (for example no 5-fret guitar or bass part, or a broken file), it reports it and the log shows "Library problem: file: reason" in orange. Each problem is logged once, not on every scan. If nobody is logged in during the scan, the report waits for the first login. The server accepts reports only from a logged-in profile and only for files that exist in the song folder.
@@ -107,6 +112,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.13 (2026-12-10)
+
+- Kreator gitary USB: Ustawienia → Sterowanie → profil → KREATOR GITARY USB prosi po kolei o pięć progów, strum w dół i w górę, whammy, Ultra (przechył albo przycisk Star Power) i Start, a sam rozpoznaje, co wysyła gitara: przycisk, oś (z kierunkiem i położeniem spoczynku) albo przełącznik kierunków zgłaszany jako jedna oś (częste w gitarach PS3/Wii i DirectInput). Whammy leżące na jednym końcu dostaje cały zakres ruchu. Enter pomija krok, Esc anuluje; na końcu zielony próg zapisuje, czerwony anuluje. Gitara ze strumem przełącza profil na tryb ze strumem. Sprawdzone na udawanej gitarze w przeglądarce, nie na prawdziwej.
+- Poprawka: próg wciśnięty w chwili otwarcia kreatora nie zostaje w grze „wiszący”.
 
 ## 0.2.12 (2026-12-10)
 

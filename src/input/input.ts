@@ -85,9 +85,67 @@ function stickValue(gp: Gamepad, v: number): number {
   return Math.max(0, Math.min(1, (raw - 0.25) / 0.65));
 }
 
-/** Wartość przycisku (spust analogowy) albo wirtualnego przycisku gałki. */
+/**
+ * Dowolne osie pada jako wirtualne przyciski (autor 2026-12-10, 0.3: gitary USB). Przypisuje je kreator gitary:
+ * - `AXIS_HALF + oś·2 + (1 = w plus, 0 = w minus)`: wychylenie od środka (jak gałki), np. przechył gitary;
+ * - `AXIS_FULL + oś·2 + kierunek`: cały zakres osi, która w spoczynku stoi na drugim końcu (whammy wielu gitar
+ *   leży na −1 i idzie do +1; z połową zakresu połowa ruchu dźwigni nic by nie dawała);
+ * - `HAT + oś·4 + kierunek (0 góra, 1 dół, 2 lewo, 3 prawo)`: przełącznik kierunków zgłaszany jako jedna oś
+ *   (gitary DirectInput w Chrome: osiem położeń od −1 do 1 co 2/7, wolny powyżej 1), tak bywa podany strum.
+ */
+export const AXIS_HALF = 200;
+export const AXIS_FULL = 300;
+export const HAT = 400;
+const MAX_AXES = 16;
+
+/** To, czego potrzebujemy z `Gamepad` (testy podają zwykły obiekt). */
+export interface PadLike {
+  readonly buttons: readonly { readonly pressed: boolean; readonly value: number }[];
+  readonly axes: readonly number[];
+}
+
+/** Położenie przełącznika kierunków (0 góra, 1 góra-prawo … 7 góra-lewo) albo null = wolny. */
+export function hatPosition(v: number): number | null {
+  if (!(v >= -1.05 && v <= 1.05)) return null;
+  return Math.round((v + 1) * 3.5) % 8;
+}
+const HAT_DIRS = [
+  [7, 0, 1],
+  [3, 4, 5],
+  [5, 6, 7],
+  [1, 2, 3],
+];
+
+/** Wartość 0–1 dowolnego kodu pada: przycisku (spust analogowy), gałki, osi albo kierunku przełącznika. */
+export function padCodeValue(gp: PadLike, code: number): number {
+  if (code < STICK_FIRST) return gp.buttons[code]?.value ?? 0;
+  if (code < STICK_FIRST + STICK_COUNT) return stickValue(gp as Gamepad, code);
+  if (code >= HAT && code < HAT + MAX_AXES * 4) {
+    const pos = hatPosition(gp.axes[(code - HAT) >> 2] ?? 2);
+    return pos !== null && HAT_DIRS[(code - HAT) & 3].includes(pos) ? 1 : 0;
+  }
+  const full = code >= AXIS_FULL;
+  const i = code - (full ? AXIS_FULL : AXIS_HALF);
+  if (i < 0 || i >= MAX_AXES * 2) return 0;
+  const v = gp.axes[i >> 1] ?? 0;
+  if (Math.abs(v) > 1.05) return 0;
+  const raw = i & 1 ? v : -v;
+  return Math.max(0, Math.min(1, full ? (raw + 1) / 2 : (raw - 0.25) / 0.65));
+}
+
+/** Czy kod jest „wciśnięty” (z histerezą, żeby drżąca oś nie dawała serii uderzeń). */
+export function padCodePressed(gp: PadLike, code: number, was: boolean): boolean {
+  if (code < STICK_FIRST) return gp.buttons[code]?.pressed ?? false;
+  const v = padCodeValue(gp, code);
+  if (code >= HAT) return v > 0.5;
+  if (code >= AXIS_FULL) return was ? v > 0.4 : v > 0.6;
+  if (code >= AXIS_HALF) return was ? v > 0.15 : v > 0.38;
+  return was ? v > 0.15 : v > 0.38;
+}
+
+/** Wartość przycisku (spust analogowy) albo wirtualnego przycisku gałki lub osi. */
 function buttonValue(gp: Gamepad, b: number): number {
-  return b >= STICK_FIRST ? stickValue(gp, b) : (gp.buttons[b]?.value ?? 0);
+  return padCodeValue(gp, b);
 }
 
 /**
@@ -187,6 +245,9 @@ export function keyLabel(code: string): string {
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'];
 export function padLabel(button: number): string {
   if (button >= STICK_FIRST && button < STICK_FIRST + STICK_COUNT) return STICK_NAMES[button - STICK_FIRST];
+  if (button >= HAT) return `H${(button - HAT) >> 2}${'↑↓←→'[(button - HAT) & 3]}`;
+  if (button >= AXIS_FULL) return `A${(button - AXIS_FULL) >> 1}${(button - AXIS_FULL) & 1 ? '+' : '−'} 100%`;
+  if (button >= AXIS_HALF) return `A${(button - AXIS_HALF) >> 1}${(button - AXIS_HALF) & 1 ? '+' : '−'}`;
   return PAD_NAMES[button] ?? `#${button}`;
 }
 
@@ -219,6 +280,10 @@ export class InputManager {
   private capture: Capture | null = null;
   /** Lobby gry wieloosobowej: surowe wciśnięcia przed grą. */
   rawListener: RawListener | null = null;
+  /** Kreator gitary: dostaje surowy stan padów, a gra i menu nie dostają z padów nic. */
+  padMonitor: ((pads: Gamepad[]) => void) | null = null;
+  /** Kody osi i przełączników (od 200) przypisane w slotach: tylko je liczymy co odczyt. */
+  private extraCodes: number[] = [];
 
   constructor(bindings: Bindings = defaultBindings()) {
     this.setBindings(bindings);
@@ -240,6 +305,9 @@ export class InputManager {
     this.slots = slots;
     this.state = slots.map(() => new SlotState());
     this.keyboard = {};
+    const extra = new Set<number>();
+    for (const sl of slots) if (sl.gamepad) for (const a of GAME_ACTIONS) for (const c of sl.gamepad[a]) if (c >= AXIS_HALF) extra.add(c);
+    this.extraCodes = [...extra];
     slots.forEach((sl, i) => {
       if (!sl.keyboard) return;
       for (const a of GAME_ACTIONS) for (const code of sl.keyboard[a]) (this.keyboard[code] ??= []).push([i, a]);
@@ -314,21 +382,26 @@ export class InputManager {
 
   private pollGamepads(): void {
     const pads = navigator.getGamepads?.() ?? [];
+    const monitoring = this.padMonitor !== null;
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       const prev = this.padButtons.get(gp.index) ?? [];
       // Przyciski i wirtualne przyciski gałek (z histerezą: wciśnięcie od 0,5, puszczenie poniżej 0,35).
-      const now: boolean[] = new Array(STICK_FIRST + STICK_COUNT).fill(false);
+      const size = Math.max(STICK_FIRST + STICK_COUNT, prev.length, ...this.extraCodes.map((c) => c + 1));
+      const now: boolean[] = new Array(size).fill(false);
       gp.buttons.forEach((b, i) => (now[i] = b.pressed));
       for (let v = STICK_FIRST; v < STICK_FIRST + STICK_COUNT; v++) {
         const i = v - STICK_FIRST;
         const raw = [-(gp.axes[i < 4 ? 1 : 3] ?? 0), gp.axes[i < 4 ? 1 : 3] ?? 0, -(gp.axes[i < 4 ? 0 : 2] ?? 0), gp.axes[i < 4 ? 0 : 2] ?? 0][i % 4];
         now[v] = prev[v] ? raw > 0.35 : raw > 0.5;
       }
+      for (const c of this.extraCodes) now[c] = padCodePressed(gp, c, !!prev[c]);
       // Znacznik czasu pada mówi, kiedy urządzenie zgłosiło zmianę; lepszy niż chwila odczytu.
       const time = gp.timestamp > 0 && gp.timestamp <= performance.now() ? gp.timestamp : performance.now();
       now.forEach((pressed, i) => {
-        if (pressed === (prev[i] ?? false)) return;
+        // Kreator gitary zabiera wciśnięcia, ale puszczenia przepuszczamy: próg wciśnięty przy otwieraniu kreatora
+        // (zielony = A na gitarze Xbox) nie może zostać w grze „wiszący”.
+        if (pressed === (prev[i] ?? false) || (monitoring && pressed)) return;
         if (this.capture) {
           if (pressed) {
             const fn = this.capture;
@@ -348,10 +421,11 @@ export class InputManager {
       this.padButtons.set(gp.index, now);
       // Whammy: przypisane przyciski i gałki (spusty i gałki dają wartość 0–1).
       this.slots.forEach((sl, slot) => {
-        if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
+        if (monitoring || !sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
         this.state[slot].padWhammy = Math.max(0, ...sl.gamepad.whammy.map((b) => buttonValue(gp, b)));
       });
     }
+    if (this.padMonitor) this.padMonitor([...pads].filter((g): g is Gamepad => !!g && g.connected));
   }
 
   private emit(slot: number, action: GameAction, pressed: boolean, time: number, source: InputEvent['source']): void {
