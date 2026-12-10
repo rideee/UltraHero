@@ -30,7 +30,7 @@ import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
-import { loadSettings, saveSettings } from './settings';
+import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { audioUnsupported, chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
@@ -41,7 +41,8 @@ import { ProfileClient } from './profiles';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
-import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type Nav, type Screen } from './ui/screens';
+import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
+import { controlName } from './input/controlProfiles';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
 import { currentDevice, setDevice, setLanguage, t, type Device } from './i18n';
@@ -65,6 +66,8 @@ const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
+/** Profil sterowania używany teraz (wybierany przed grą w okienku „Kto gra?”). */
+const controls = () => activeControls(settings);
 // Wyciszenie (F8) działa do przeładowania strony; głośność na stałe jest w ustawieniach.
 settings.muted = false;
 setLanguage(settings.language);
@@ -75,7 +78,7 @@ rotateHint.className = 'rotate-hint';
 app.appendChild(rotateHint);
 const audio = new AudioEngine();
 const menuAudio = new MenuAudio(audio.ctx, audio.master);
-const input = new InputManager(settings.bindings);
+const input = new InputManager(controls().bindings);
 // Wyniki: bez serwera lokalnie w przeglądarce, z serwerem wyniki zalogowanego profilu (etap 10).
 let scores = loadScores();
 const profiles = new ProfileClient();
@@ -165,7 +168,7 @@ let appliedLanguage = settings.language;
 function applySettings(): void {
   highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
   setColorblind(settings.colorblind);
-  input.setBindings(settings.bindings);
+  input.setBindings(controls().bindings);
   if (settings.language !== appliedLanguage) {
     appliedLanguage = settings.language;
     setLanguage(settings.language);
@@ -371,10 +374,10 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
       if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         const pad = currentDevice() === 'gamepad';
         const label = (a: GameAction) =>
-          pad ? settings.bindings.gamepad[a].map(padLabel) : settings.bindings.keyboard[a].map(keyLabel);
+          pad ? controls().bindings.gamepad[a].map(padLabel) : controls().bindings.keyboard[a].map(keyLabel);
         const keys = FRET_ACTIONS.map((a) => label(a as GameAction)[0] ?? '?').join(' ');
         const strum = [...label('strumUp'), ...label('strumDown')].join(' / ');
-        hud.setHint(settings.gamepadMode ? t('hint.gamepad', { keys, strum }) : t('hint.strum', { keys, strum }));
+        hud.setHint(controls().gamepadMode ? t('hint.gamepad', { keys, strum }) : t('hint.strum', { keys, strum }));
       }
     }
   }
@@ -571,11 +574,11 @@ songSelect.difficulty = settings.lastDifficulty;
 const settingsScreen = new SettingsScreen(ui.root, settings, {
   changed: applySettings,
   calibrate: () => enterCalibration(),
-  controls: () => pushScreen(controls),
+  controls: () => pushScreen(controlsScreen),
   back: () => popScreen(),
   sfx,
 });
-const controls = new ControlsScreen(ui.root, settings, input, { changed: applySettings, back: () => popScreen(), sfx });
+const controlsScreen = new ControlsScreen(ui.root, settings, input, { changed: applySettings, back: () => popScreen(), sfx });
 const highScores = new HighScoresScreen(ui.root, () => (sfx('back'), popScreen()));
 highScores.onTab = () => sfx('move');
 
@@ -612,26 +615,69 @@ function openProfiles(mode: ProfileMode): void {
   profileScreen.open(mode);
 }
 
-// Kto gra bieżący utwór (wybór po GRAJ przy kilku zalogowanych); null = profil główny.
+// Kto gra bieżący utwór (okienko „Kto gra?” przed każdą grą); null = profil główny / bez profili.
 let playerId: string | null = null;
-const playerPick = new ListMenu(ui.root, 'playerpick', () => t('pick.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
-playerPick.hintKey = 'pick.hint';
+/**
+ * „Kto gra?” (autor 2026-12-10): przed każdą grą, także solo, wybór gracza (przy kilku zalogowanych), profilu
+ * sterowania i trybu gry, żeby ktoś inny mógł zagrać na swoich przyciskach bez wchodzenia w ustawienia.
+ * ↑ ↓ wiersz, ← → zmiana, Enter gra. Zaznaczenie startuje na GRAJ, więc jedno Enter gra jak wcześniej.
+ */
+const playerPick = new ListMenu(ui.root, 'playerpick', () => t('ps.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+playerPick.hintKey = 'ps.hint';
+let pickPlayer = 0;
+let pickControls = 0;
 
-/** GRAJ w wyborze utworu: przy kilku zalogowanych okienko „kto gra?” (zawsze zaczyna od profilu głównego). */
+/** Ostatni profil sterowania gracza (albo bieżący). */
+function controlsFor(id: string | null): number {
+  const want = settings.playerControls[id ?? '_'] ?? settings.controlProfile;
+  return Math.max(0, settings.controlProfiles.findIndex((c) => c.id === want));
+}
+
 function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
-  if (profiles.sessions.length < 2) {
-    playerId = null;
-    return playSong(entry, wanted);
+  const many = profiles.sessions.length >= 2;
+  pickPlayer = 0;
+  pickControls = controlsFor(many ? profiles.sessions[0].profile.id : null);
+  const cp = () => settings.controlProfiles[pickControls];
+  const arrows = (v: string) => `◀ ${v} ▶`;
+  // Enter w każdym wierszu gra (← → zmienia wartość).
+  const play = () => {
+    sfx('confirm');
+    playerId = many ? profiles.sessions[pickPlayer].profile.id : null;
+    settings.controlProfile = cp().id;
+    settings.playerControls[playerId ?? '_'] = cp().id;
+    applySettings();
+    playSong(entry, wanted);
+  };
+  const items: MenuItem[] = [];
+  const rows: ((step: number) => void)[] = [];
+  if (many) {
+    items.push({ label: () => `${t('ps.player')}: ${arrows((pickPlayer === 0 ? '★ ' : '') + profiles.sessions[pickPlayer].profile.nick)}`, run: () => play() });
+    rows.push((st) => {
+      const n = profiles.sessions.length;
+      pickPlayer = (pickPlayer + st + n) % n;
+      pickControls = controlsFor(profiles.sessions[pickPlayer].profile.id);
+    });
   }
-  playerPick.items = profiles.sessions.map((s, i) => ({
-    label: () => (i === 0 ? '★ ' : '') + s.profile.nick,
-    run: () => {
-      sfx('confirm');
-      playerId = s.profile.id;
-      playSong(entry, wanted);
-    },
-  }));
-  playerPick.selected = 0;
+  items.push({ label: () => `${t('ps.controls')}: ${arrows(controlName(cp(), settings.controlProfiles))}`, run: () => play() });
+  rows.push((st) => {
+    const n = settings.controlProfiles.length;
+    pickControls = (pickControls + st + n) % n;
+  });
+  items.push({ label: () => `${t('ps.mode')}: ${arrows(t(cp().gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))}`, run: () => play() });
+  rows.push(() => {
+    cp().gamepadMode = !cp().gamepadMode;
+    saveSettings(settings);
+  });
+  items.push({ label: () => t('ps.play'), run: () => play() });
+  playerPick.items = items;
+  playerPick.onAdjust = (st) => {
+    const row = rows[playerPick.selected];
+    if (!row) return;
+    row(st);
+    sfx('move');
+    playerPick.render();
+  };
+  playerPick.selected = items.length - 1;
   pushScreen(playerPick);
 }
 
@@ -700,7 +746,7 @@ const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
 }
 const howTo = new HowToScreen(
   ui.root,
-  () => ({ bindings: settings.bindings, gamepadMode: settings.gamepadMode, autoUltra: settings.autoUltra }),
+  () => ({ bindings: controls().bindings, gamepadMode: controls().gamepadMode, autoUltra: settings.autoUltra }),
   () => (sfx('back'), popScreen()),
 );
 const results = new ResultsScreen(
@@ -771,10 +817,10 @@ function enterCalibration(): void {
 
 function strumKeys(): string {
   if (currentDevice() === 'gamepad') {
-    const g = settings.bindings.gamepad;
+    const g = controls().bindings.gamepad;
     return [...g.strumUp, ...g.strumDown].map(padLabel).join(' / ');
   }
-  const b = settings.bindings.keyboard;
+  const b = controls().bindings.keyboard;
   return [...b.strumUp, ...b.strumDown].map(keyLabel).join(' / ');
 }
 
@@ -884,7 +930,7 @@ function onAction(e: InputEvent): void {
       if (e.pressed && e.action === 'ultra') return handleJudgeEvents(judge.activateUltra());
       if (autoplay) return;
       const t = songTimeOf(e) - settings.calibrationMs / 1000;
-      if (settings.gamepadMode) {
+      if (controls().gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
           handleJudgeEvents(judge.tap(t, fret, e.held));
@@ -1001,7 +1047,7 @@ window.addEventListener('mouseup', (e) => {
 // Skrót testowy (tylko w grze i przy włączonej nakładce debugowej F3): P włącza autoplay.
 window.addEventListener('keydown', (e) => {
   if (!debugOn || mode !== 'play' || e.repeat || e.code !== 'KeyP' || top()) return;
-  if (settings.bindings.keyboard && GAME_ACTIONS.some((a) => settings.bindings.keyboard[a].includes('KeyP'))) return;
+  if (controls().bindings.keyboard && GAME_ACTIONS.some((a) => controls().bindings.keyboard[a].includes('KeyP'))) return;
   autoplay = !autoplay;
   if (autoplay) autoplayUsed = true;
   applyAudioAndStatus();
@@ -1013,7 +1059,7 @@ debug.extra = () => [
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${settings.calibrationMs} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
-  `${settings.gamepadMode ? 'gamepad mode' : 'strum'} · P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
+  `${controls().gamepadMode ? 'gamepad mode' : 'strum'} · P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.

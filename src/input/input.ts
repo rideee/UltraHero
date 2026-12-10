@@ -33,8 +33,9 @@ export interface Bindings {
 }
 
 /**
- * Domyślne: lewa ręka na progach A S D F G, strum Spacją (kciuk), strzałkami lub Enterem, Ultra pod X
- * (blisko progów, żeby zdążyć zareagować); pad w układzie Xbox/PlayStation.
+ * Domyślne (autor 2026-12-10): lewa ręka na progach A S D F G, strum Spacją (kciuk), whammy Q, Ultra X
+ * (blisko progów, żeby zdążyć zareagować); pad w układzie Xbox/PlayStation. Strzałki zostają wolne dla
+ * drugiego profilu klawiatury (prawa strona), żeby dwie osoby mogły grać na jednej klawiaturze.
  */
 export function defaultBindings(): Bindings {
   return {
@@ -44,11 +45,10 @@ export function defaultBindings(): Bindings {
       fret2: ['KeyD'],
       fret3: ['KeyF'],
       fret4: ['KeyG'],
-      strumUp: ['ArrowUp'],
-      strumDown: ['ArrowDown', 'Enter', 'KeyQ'],
+      strumUp: [],
+      strumDown: ['Space'],
       ultra: ['KeyX'],
-      // Whammy z klawiatury: H (autor 2026-12-09, zaraz obok progów A S D F G).
-      whammy: ['Space'],
+      whammy: ['KeyQ'],
       pause: ['Escape'],
     },
     // Pad: palce wskazujące i środkowe na spustach i bumperach (LT LB RB RT), kciuk na A, krzyżak strumuje.
@@ -95,6 +95,9 @@ export function keyLabel(code: string): string {
     ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Space: 'Space', Enter: 'Enter', Escape: 'Esc',
     ShiftLeft: 'L Shift', ShiftRight: 'P Shift', ControlLeft: 'L Ctrl', ControlRight: 'P Ctrl', AltLeft: 'L Alt', AltRight: 'P Alt',
     Backspace: '⌫', Tab: 'Tab', NumpadEnter: 'Num Enter',
+    Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\',BracketLeft: '[', BracketRight: ']',
+    Minus: '-', Equal: '=', Backquote: '`', NumpadSubtract: 'Num −', NumpadAdd: 'Num +', NumpadMultiply: 'Num *',
+    NumpadDivide: 'Num /', NumpadDecimal: 'Num ,',
   };
   if (named[code]) return named[code];
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);

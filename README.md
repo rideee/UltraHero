@@ -189,14 +189,23 @@ The game ships with one example song (*Rock Theme Song* by Umplix, CC0) and a me
 
 ## Controls
 
-All game keys can be changed in **Options → Controls**. The *How to play* screen always shows your current bindings.
+Controls live in **control profiles**: each profile has its own keys, pad buttons and play mode (*no strum* = gamepad mode, or *with strum*). There are four to start with, so up to four people can share one computer:
 
-| Action | Keyboard (default) | Gamepad (default) |
+| Profile | Frets | Strum | Ultra | Whammy |
+|---|---|---|---|---|
+| Keyboard | `A` `S` `D` `F` `G` | `Space` | `X` | `Q` |
+| Keyboard: right side | `H` `J` `K` `L` `;` | `↑` `↓` | `/` | `Right Shift` |
+| Numpad | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
+| Gamepad | `LT` `LB` `RB` `RT` `A` | D-pad up / down | `Y` / `Back` | Right stick |
+
+Every profile also works with a pad. Before each song (solo too) the **Who is playing?** box lets you pick the player, the control profile and the mode, so someone else can play on their own keys without opening the options. The game remembers the last profile of each player. Manage profiles in **Options → Controls**: rename, change the mode, add keys (one action can have several keys or buttons: press a key to add it, press it again to remove it), add new profiles (at least four always stay). The *How to play* screen always shows the keys of the profile in use.
+
+| Action | Keyboard (first profile) | Gamepad |
 |---|---|---|
 | Frets (green, red, yellow, blue, orange) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |
-| Strum (strum mode) | `↑` `↓` `Enter` `Q` | D-pad up / down |
+| Strum (strum mode) | `Space` | D-pad up / down |
 | Ultra | `X` | `Y` / `Back` |
-| Whammy | `Space` | Right stick |
+| Whammy | `Q` | Right stick |
 | Pause | `Esc` | `Start` |
 
 | Anywhere | |

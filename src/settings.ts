@@ -1,5 +1,6 @@
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
+import { defaultControlProfiles, normalizeControlProfiles, type ControlProfile } from './input/controlProfiles';
 
 export type Background = 'stage' | 'static' | 'dark';
 export const BACKGROUNDS: Background[] = ['stage', 'static', 'dark'];
@@ -14,11 +15,6 @@ export interface Settings {
   calibrationMs: number;
   /** Mnożnik prędkości nut. */
   noteSpeed: number;
-  /**
-   * Gamepad mode: samo wciśnięcie progu jest uderzeniem (bez strumu). Domyślnie włączony,
-   * bo tak gra się na klawiaturze i padzie; tryb ze strumem jest dla gitar.
-   */
-  gamepadMode: boolean;
   /** Wyciszony cały dźwięk gry. */
   muted: boolean;
   /** Głośność muzyki 0…1. */
@@ -32,7 +28,15 @@ export interface Settings {
   colorblind: boolean;
   /** Ultra włącza się samo, gdy pasek się zapełni (domyślnie tak, decyzja autora); wyłączone = przycisk. */
   autoUltra: boolean;
-  bindings: Bindings;
+  /**
+   * Profile sterowania (autor 2026-12-10): przypisania klawiatury i pada razem z trybem gry (gamepad mode
+   * albo ze strumem). Co najmniej 4, pod grę wieloosobową.
+   */
+  controlProfiles: ControlProfile[];
+  /** Profil sterowania używany teraz (ostatnio wybrany przed grą). */
+  controlProfile: string;
+  /** Ostatni profil sterowania każdego gracza (id profilu gracza → id profilu sterowania; `_` = bez profili). */
+  playerControls: Record<string, string>;
   /** Ostatnio grany utwór i partia (GRAJ w menu głównym, domyślna partia w wyborze utworu). */
   lastSong: string | null;
   lastInstrument: string;
@@ -46,8 +50,9 @@ export interface Settings {
 /**
  * 2: Spacja = strum, X = Ultra (wcześniej Spacja = Ultra). 3: whammy H (wcześniej prawy Shift; autor 2026-12-09).
  * 4: whammy Spacja, strum w dół Q zamiast Spacji (autor 2026-12-09).
+ * 5: profile sterowania; w pierwszym strum Spacja, whammy Q, strzałki wolne dla drugiego gracza (autor 2026-12-10).
  */
-const KEY_LAYOUT = 4;
+const KEY_LAYOUT = 5;
 
 /** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). */
 const PAD_LAYOUT = 2;
@@ -57,7 +62,6 @@ function defaults(): Settings {
   return {
     calibrationMs: 0,
     noteSpeed: 1.5,
-    gamepadMode: true,
     muted: false,
     masterVolume: 1,
     musicVolume: 0.8,
@@ -66,7 +70,9 @@ function defaults(): Settings {
     background: 'stage',
     colorblind: false,
     autoUltra: true,
-    bindings: normalizeBindings(undefined),
+    controlProfiles: defaultControlProfiles(),
+    controlProfile: 'kb1',
+    playerControls: {},
     lastSong: null,
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',
@@ -84,39 +90,63 @@ export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
-      const saved = JSON.parse(raw) as Partial<Settings>;
-      const s = { ...defaults(), ...saved, bindings: normalizeBindings(saved.bindings) };
+      const saved = JSON.parse(raw) as Partial<Settings> & { bindings?: Partial<Bindings>; gamepadMode?: boolean };
+      const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
-      if ((saved.keyLayout ?? 1) < KEY_LAYOUT) {
-        // Przestawiamy tylko to, co się zmieniło; reszta własnych przypisań zostaje.
-        const k = s.bindings.keyboard;
-        const used = (code: string) => Object.values(k).some((list) => list.includes(code));
-        if ((saved.keyLayout ?? 1) < 2) {
-          k.ultra = k.ultra.filter((c) => c !== 'Space');
-          if (!used('KeyX')) k.ultra.push('KeyX');
-          if (!used('Space')) k.strumDown.push('Space');
-        }
-        // Whammy: domyślny prawy Shift zamieniamy na H (własne przypisanie zostaje).
-        if (k.whammy.length === 1 && k.whammy[0] === 'ShiftRight' && !used('KeyH')) k.whammy = ['KeyH'];
-        // Whammy na Spację, strum w dół na Q (tylko przy domyślnym whammy; własne przypisania zostają).
-        if ((saved.keyLayout ?? 1) < 4 && k.whammy.length === 1 && k.whammy[0] === 'KeyH') {
-          k.strumDown = k.strumDown.filter((c) => c !== 'Space');
-          if (!used('Space')) k.whammy = ['Space'];
-          if (!used('KeyQ')) k.strumDown.push('KeyQ');
-        }
-        s.keyLayout = KEY_LAYOUT;
+      if (!s.playerControls || typeof s.playerControls !== 'object') s.playerControls = {};
+      if (!Array.isArray(saved.controlProfiles)) {
+        // Zapis sprzed profili sterowania: dawne przypisania i tryb gry trafiają do pierwszego profilu.
+        const first = s.controlProfiles[0];
+        first.bindings = migrateOldBindings(saved);
+        first.gamepadMode = saved.gamepadMode !== false;
       }
       if ((saved.padLayout ?? 1) < PAD_LAYOUT) {
-        s.bindings.gamepad = normalizeBindings(undefined).gamepad;
-        s.padLayout = PAD_LAYOUT;
+        for (const p of s.controlProfiles) p.bindings.gamepad = normalizeBindings(undefined).gamepad;
       }
+      if (!s.controlProfiles.some((p) => p.id === s.controlProfile)) s.controlProfile = s.controlProfiles[0].id;
+      s.keyLayout = KEY_LAYOUT;
+      s.padLayout = PAD_LAYOUT;
+      delete (s as { bindings?: unknown }).bindings;
+      delete (s as { gamepadMode?: unknown }).gamepadMode;
       return s;
     }
   } catch {
     // brak dostępu do pamięci przeglądarki: zostają domyślne
   }
   return defaults();
+}
+
+/** Przypisania z zapisu sprzed profili, z kolejnymi zmianami domyślnych klawiszy (własne przypisania zostają). */
+function migrateOldBindings(saved: { bindings?: Partial<Bindings>; keyLayout?: number }): Bindings {
+  const b = normalizeBindings(saved.bindings);
+  const k = b.keyboard;
+  const layout = saved.keyLayout ?? 1;
+  const used = (code: string) => Object.values(k).some((list) => list.includes(code));
+  const same = (a: string[], c: string[]) => a.length === c.length && a.every((x) => c.includes(x));
+  if (layout < 2) {
+    k.ultra = k.ultra.filter((c) => c !== 'Space');
+    if (!used('KeyX')) k.ultra.push('KeyX');
+    if (!used('Space')) k.strumDown.push('Space');
+  }
+  if (k.whammy.length === 1 && k.whammy[0] === 'ShiftRight' && !used('KeyH')) k.whammy = ['KeyH'];
+  if (layout < 4 && k.whammy.length === 1 && k.whammy[0] === 'KeyH') {
+    k.strumDown = k.strumDown.filter((c) => c !== 'Space');
+    if (!used('Space')) k.whammy = ['Space'];
+    if (!used('KeyQ')) k.strumDown.push('KeyQ');
+  }
+  // 5: strum Spacja, whammy Q, strzałki i Enter wolne (tylko gdy strum i whammy były domyślne).
+  if (same(k.whammy, ['Space']) && same(k.strumDown, ['ArrowDown', 'Enter', 'KeyQ']) && same(k.strumUp, ['ArrowUp'])) {
+    k.whammy = ['KeyQ'];
+    k.strumDown = ['Space'];
+    k.strumUp = [];
+  }
+  return b;
+}
+
+/** Profil sterowania używany teraz. */
+export function activeControls(s: Settings): ControlProfile {
+  return s.controlProfiles.find((p) => p.id === s.controlProfile) ?? s.controlProfiles[0];
 }
 
 export function saveSettings(s: Settings): void {

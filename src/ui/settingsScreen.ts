@@ -1,7 +1,18 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
 import { BACKGROUNDS, defaultSettings, type Settings } from '../settings';
 import { NOTE_SPEEDS } from '../scene/highway';
-import { defaultBindings, GAME_ACTIONS, keyLabel, padLabel, rebind, type GameAction, type InputManager } from '../input/input';
+import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
+import {
+  controlName,
+  defaultControlProfiles,
+  fretSummary,
+  MAX_CONTROL_PROFILES,
+  MIN_CONTROL_PROFILES,
+  newControlProfile,
+  templateBindings,
+  toggleBinding,
+  type ControlProfile,
+} from '../input/controlProfiles';
 import { esc, Screen, type Nav } from './screens';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
 
@@ -94,13 +105,6 @@ export class SettingsScreen extends Screen {
         reset: () => (s.noteSpeed = d.noteSpeed),
       },
       {
-        label: 'set.mode',
-        desc: 'set.desc.mode',
-        value: () => esc(t(s.gamepadMode ? 'set.mode.gamepad' : 'set.mode.strum')),
-        adjust: () => (s.gamepadMode = !s.gamepadMode),
-        reset: () => (s.gamepadMode = d.gamepadMode),
-      },
-      {
         label: 'set.autoUltra',
         desc: 'set.desc.autoUltra',
         value: () => `[ ${esc(t(s.autoUltra ? 'set.on' : 'set.off'))} ]`,
@@ -112,7 +116,7 @@ export class SettingsScreen extends Screen {
         desc: 'set.desc.controls',
         value: () => `<span class="set-btn">[ ${esc(t('set.controls.value'))} ]</span>`,
         open: () => actions.controls(),
-        reset: () => (s.bindings = defaultBindings()),
+        reset: () => (s.controlProfiles = defaultControlProfiles()),
       },
       {
         label: 'set.language',
@@ -216,10 +220,20 @@ export class SettingsScreen extends Screen {
 }
 
 /** Zmiana klawiszy i przycisków pada dla akcji gry. */
+/**
+ * Profile sterowania (autor 2026-12-10). Lista profili → edycja jednego: nazwa, tryb gry i przypisania
+ * (kilka klawiszy na akcję: Enter i klawisz dokłada, ten sam klawisz zdejmuje; Del przywraca domyślne akcji).
+ */
 export class ControlsScreen extends Screen {
   private selected = 0;
+  /** Edytowany profil; null = lista profili. */
+  private editing: ControlProfile | null = null;
+  private listSelected = 0;
   /** Czekamy na klawisz dla tej akcji. */
   private waiting: GameAction | null = null;
+  /** Wpisywanie nazwy profilu. */
+  private naming = false;
+  private info = '';
 
   constructor(
     parent: HTMLElement,
@@ -229,6 +243,7 @@ export class ControlsScreen extends Screen {
   ) {
     super(parent, 'controls');
     this.el.addEventListener('click', (e) => {
+      if (this.naming) return;
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (row) {
         this.selected = Number(row.dataset.i);
@@ -237,51 +252,187 @@ export class ControlsScreen extends Screen {
     });
   }
 
-  /** Pozycje: akcje gry i na końcu „przywróć domyślne”. */
-  private get count(): number {
-    return GAME_ACTIONS.length + 1;
+  show(): void {
+    this.editing = null;
+    this.selected = this.listSelected = 0;
+    this.info = '';
+    super.show();
   }
 
   hide(): void {
     super.hide();
     if (this.waiting) this.input.captureNext(null);
     this.waiting = null;
+    this.naming = false;
+  }
+
+  private get list(): ControlProfile[] {
+    return this.s.controlProfiles;
+  }
+
+  /** Wiersze edycji: nazwa, tryb, akcje gry, „przywróć domyślne”. */
+  private get editCount(): number {
+    return 2 + GAME_ACTIONS.length + 1;
+  }
+
+  private get listCount(): number {
+    return this.list.length + (this.list.length < MAX_CONTROL_PROFILES ? 1 : 0);
+  }
+
+  key(e: KeyboardEvent): boolean {
+    if (!this.naming) return false;
+    const field = this.el.querySelector<HTMLInputElement>('.cp-name-input');
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') {
+      e.preventDefault();
+      if (e.code !== 'Escape' && this.editing && field) {
+        this.editing.name = field.value.trim().slice(0, 24) || null;
+        this.actions.changed();
+        this.actions.sfx('confirm');
+      } else this.actions.sfx('back');
+      this.naming = false;
+      this.render();
+      return true;
+    }
+    // Pozostałe klawisze (litery, Backspace, strzałki w polu) idą do pola nazwy.
+    return true;
   }
 
   render(): void {
-    const b = this.s.bindings;
+    if (!this.editing) return this.renderList();
+    const p = this.editing;
+    const b = p.bindings;
+    const sel = (i: number) => (i === this.selected ? ' sel' : '');
+    const name = this.naming
+      ? `<input class="cp-name-input ss-search" maxlength="24" spellcheck="false" autocomplete="off" value="${esc(p.name ?? controlName(p, this.list))}">`
+      : esc(controlName(p, this.list));
+    const head =
+      `<div class="ctl-row cp-row${sel(0)}" data-i="0"><span>${esc(t('cp.name'))}</span><span class="cp-wide">${name}</span></div>` +
+      `<div class="ctl-row cp-row${sel(1)}" data-i="1"><span>${esc(t('cp.mode'))}</span><span class="cp-wide">◀ ${esc(t(p.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))} ▶</span></div>`;
     const rows = GAME_ACTIONS.map((a, i) => {
       const keys = b.keyboard[a].map(keyLabel).join(', ') || t('ctl.none');
       const pad = b.gamepad[a].map(padLabel).join(', ') || t('ctl.none');
-      return `<div class="ctl-row${i === this.selected ? ' sel' : ''}${this.waiting === a ? ' wait' : ''}" data-i="${i}"><span>${esc(t(`act.${a}` as TKey))}</span><span>${esc(keys)}</span><span>${esc(pad)}</span></div>`;
+      return `<div class="ctl-row${sel(i + 2)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 2}"><span>${esc(t(`act.${a}` as TKey))}</span><span>${esc(keys)}</span><span>${esc(pad)}</span></div>`;
     }).join('');
-    const reset = `<div class="ctl-row ctl-reset${this.selected === GAME_ACTIONS.length ? ' sel' : ''}" data-i="${GAME_ACTIONS.length}"><span>${esc(t('ctl.reset'))}</span></div>`;
-    const wait = this.waiting ? `<div class="ctl-wait">${esc(t('ctl.press', { action: t(`act.${this.waiting}` as TKey) }))}</div>` : '';
+    const last = this.editCount - 1;
+    const reset = `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>`;
+    const wait = this.waiting
+      ? `<div class="ctl-wait">${esc(t('cp.press', { action: t(`act.${this.waiting}` as TKey) }))}</div>`
+      : this.naming
+        ? `<div class="ctl-wait">${esc(t('cp.nameHint'))}</div>`
+        : '';
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('ctl.title'))}</div>` +
-      `<div class="screen-panel ctl-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div>` +
+      `<div class="screen-title">${esc(controlName(p, this.list))}</div>` +
+      `<div class="screen-panel ctl-list">${head}<div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div>` +
       wait +
-      `<div class="screen-hint"><button data-act="back">${esc(t('ctl.hint'))}</button></div>`;
+      `<div class="screen-hint"><button data-act="back">${esc(t('cp.editHint'))}</button></div>`;
+    this.el.querySelector<HTMLElement>('.ctl-row.sel')?.scrollIntoView({ block: 'nearest' });
+    if (this.naming) {
+      const f = this.el.querySelector<HTMLInputElement>('.cp-name-input')!;
+      f.focus({ preventScroll: true });
+      f.select();
+    }
+  }
+
+  private renderList(): void {
+    const rows = this.list
+      .map(
+        (p, i) =>
+          `<div class="ctl-row cp-item${i === this.selected ? ' sel' : ''}" data-i="${i}"><span>${esc(controlName(p, this.list))}</span>` +
+          `<span>${esc(fretSummary(p))}</span><span>${esc(t(p.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))}</span></div>`,
+      )
+      .join('');
+    const add =
+      this.list.length < MAX_CONTROL_PROFILES
+        ? `<div class="ctl-row ctl-reset${this.selected === this.list.length ? ' sel' : ''}" data-i="${this.list.length}"><span>${esc(t('cp.new'))}</span></div>`
+        : '';
+    this.el.innerHTML =
+      `<div class="screen-title">${esc(t('cp.title'))}</div>` +
+      `<div class="screen-panel ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span><span>${esc(t('cp.mode'))}</span></div>${rows}${add}</div>` +
+      (this.info ? `<div class="ctl-wait">${esc(this.info)}</div>` : '') +
+      `<div class="screen-hint"><button data-act="back">${esc(t('cp.listHint'))}</button></div>`;
   }
 
   nav(n: Nav): void {
-    if (this.waiting) return;
+    if (this.waiting || this.naming) return;
+    if (!this.editing) return this.navList(n);
+    const p = this.editing;
     switch (n) {
       case 'up':
       case 'down':
-        this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.count) % this.count;
+        this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.editCount) % this.editCount;
+        this.actions.sfx('move');
+        return this.render();
+      case 'left':
+      case 'right':
+        if (this.selected !== 1) return;
+        p.gamepadMode = !p.gamepadMode;
+        this.actions.sfx('move');
+        this.actions.changed();
+        return this.render();
+      case 'confirm':
+        if (this.selected === 0) {
+          this.naming = true;
+          this.actions.sfx('confirm');
+          return this.render();
+        }
+        if (this.selected === 1) return this.nav('right');
+        if (this.selected === this.editCount - 1) return this.resetAll();
+        return this.startCapture(GAME_ACTIONS[this.selected - 2]);
+      case 'del':
+        if (this.selected === 0) {
+          p.name = null;
+        } else if (this.selected === 1) {
+          p.gamepadMode = true;
+        } else if (this.selected === this.editCount - 1) {
+          return this.resetAll();
+        } else {
+          const a = GAME_ACTIONS[this.selected - 2];
+          const d = templateBindings(p.template);
+          p.bindings.keyboard[a] = d.keyboard[a];
+          p.bindings.gamepad[a] = d.gamepad[a];
+        }
+        this.actions.sfx('back');
+        this.actions.changed();
+        return this.render();
+      case 'back':
+        this.actions.sfx('back');
+        this.editing = null;
+        this.selected = this.listSelected;
+        return this.render();
+    }
+  }
+
+  private navList(n: Nav): void {
+    this.info = '';
+    switch (n) {
+      case 'up':
+      case 'down':
+        this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.listCount) % this.listCount;
         this.actions.sfx('move');
         return this.render();
       case 'confirm':
-        if (this.selected === GAME_ACTIONS.length) return this.resetAll();
-        return this.startCapture(GAME_ACTIONS[this.selected]);
+        if (this.selected === this.list.length) {
+          // Nowy profil: kopia zaznaczonego wcześniej układu klawiatury nie ma sensu, więc czysty układ pierwszego wzoru.
+          this.list.push(newControlProfile('custom'));
+          this.actions.changed();
+        }
+        this.listSelected = this.selected;
+        this.editing = this.list[this.selected];
+        this.selected = 0;
+        this.actions.sfx('confirm');
+        return this.render();
       case 'del':
-        if (this.selected === GAME_ACTIONS.length) return this.resetAll();
+        if (this.selected >= this.list.length) return;
+        if (this.list.length <= MIN_CONTROL_PROFILES) {
+          this.info = t('cp.minInfo', { n: MIN_CONTROL_PROFILES });
+          this.actions.sfx('error');
+          return this.render();
+        }
         {
-          const a = GAME_ACTIONS[this.selected];
-          const d = defaultBindings();
-          this.s.bindings.keyboard[a] = d.keyboard[a];
-          this.s.bindings.gamepad[a] = d.gamepad[a];
+          const [gone] = this.list.splice(this.selected, 1);
+          if (this.s.controlProfile === gone.id) this.s.controlProfile = this.list[0].id;
+          for (const [k, v] of Object.entries(this.s.playerControls)) if (v === gone.id) delete this.s.playerControls[k];
+          this.selected = Math.min(this.selected, this.listCount - 1);
           this.actions.sfx('back');
           this.actions.changed();
           return this.render();
@@ -293,13 +444,17 @@ export class ControlsScreen extends Screen {
   }
 
   private resetAll(): void {
-    this.s.bindings = defaultBindings();
+    if (!this.editing) return;
+    this.editing.bindings = templateBindings(this.editing.template);
+    this.editing.gamepadMode = true;
     this.actions.sfx('confirm');
     this.actions.changed();
     this.render();
   }
 
   private startCapture(action: GameAction): void {
+    const p = this.editing;
+    if (!p) return;
     this.waiting = action;
     this.actions.sfx('confirm');
     this.render();
@@ -311,9 +466,8 @@ export class ControlsScreen extends Screen {
         if (device === 'keyboard' && code === 'Escape' && action !== 'pause') {
           this.actions.sfx('back');
         } else {
-          if (device === 'keyboard') rebind(this.s.bindings, 'keyboard', action, code as string);
-          else rebind(this.s.bindings, 'gamepad', action, code as number);
-          this.actions.sfx('confirm');
+          const r = device === 'keyboard' ? toggleBinding(p.bindings, 'keyboard', action, code as string) : toggleBinding(p.bindings, 'gamepad', action, code as number);
+          this.actions.sfx(r === 'added' ? 'confirm' : 'back');
           this.actions.changed();
         }
         this.render();

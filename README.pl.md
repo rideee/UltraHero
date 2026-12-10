@@ -189,14 +189,23 @@ Gra ma w sobie jeden przykładowy utwór (*Rock Theme Song*, Umplix, CC0) i metr
 
 ## Sterowanie
 
-Wszystkie klawisze gry zmienisz w **Ustawienia → Sterowanie**. Ekran *Jak grać* zawsze pokazuje Twoje aktualne przypisania.
+Sterowanie jest zapisane w **profilach sterowania**: każdy profil ma swoje klawisze, przyciski pada i tryb gry (*bez strumu* = gamepad mode albo *ze strumem*). Na start są cztery, więc przy jednym komputerze zagrają nawet cztery osoby:
 
-| Akcja | Klawiatura (domyślnie) | Pad (domyślnie) |
+| Profil | Progi | Strum | Ultra | Whammy |
+|---|---|---|---|---|
+| Klawiatura | `A` `S` `D` `F` `G` | `Spacja` | `X` | `Q` |
+| Klawiatura: prawa strona | `H` `J` `K` `L` `;` | `↑` `↓` | `/` | `Prawy Shift` |
+| Klawiatura numeryczna | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
+| Pad | `LT` `LB` `RB` `RT` `A` | Krzyżak góra / dół | `Y` / `Back` | Prawa gałka |
+
+Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
+
+| Akcja | Klawiatura (pierwszy profil) | Pad |
 |---|---|---|
 | Progi (zielony, czerwony, żółty, niebieski, pomarańczowy) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |
-| Strum (tryb ze strumem) | `↑` `↓` `Enter` `Q` | Krzyżak góra / dół |
+| Strum (tryb ze strumem) | `Spacja` | Krzyżak góra / dół |
 | Ultra | `X` | `Y` / `Back` |
-| Whammy | `Spacja` | Prawa gałka |
+| Whammy | `Q` | Prawa gałka |
 | Pauza | `Esc` | `Start` |
 
 | Wszędzie | |
