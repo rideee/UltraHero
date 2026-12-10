@@ -799,11 +799,22 @@ function openProfiles(mode: ProfileMode): void {
 const playerPick = new ListMenu(ui.root, 'playerpick', () => t('ps.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
 playerPick.hintKey = 'ps.hint';
 
+/**
+ * Profile klawiatury nie mają pada, a profile pada klawiszy (autor 2026-12-10, 0.2.15): gdy ostatni profil nie
+ * pasuje do urządzenia, którym gracz właśnie gra, „Kto gra?” podsuwa pierwszy pasujący (widać to w okienku).
+ */
+function fitDevice(choice: ControlChoice, list: ControlChoice[]): ControlChoice {
+  const dev = currentDevice() === 'gamepad' ? 'gamepad' : 'keyboard';
+  const fits = (c: ControlChoice) => (dev === 'gamepad' ? c.cp.bindings.gamepad.fret0.length > 0 : c.cp.bindings.keyboard.fret0.length > 0);
+  return fits(choice) ? choice : list.find((c) => c.owner === choice.owner && fits(c)) ?? list.find(fits) ?? choice;
+}
+
 function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
   const many = profiles.sessions.length >= 2;
   let pickPlayer = Math.max(0, profiles.sessions.findIndex((x) => x.profile.id === soloPlayer()));
   const who = () => profiles.sessions[pickPlayer]?.profile.id ?? null;
-  let choice: ControlChoice = prefs.lastChoice(who());
+  const lastFor = (id: string | null) => fitDevice(prefs.lastChoice(id), prefs.choicesFor(id));
+  let choice: ControlChoice = lastFor(who());
   const arrows = (v: string) => `◀ ${v} ▶`;
   // Enter w każdym wierszu gra (← → zmienia wartość).
   const play = () => {
@@ -821,7 +832,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
     rows.push((st) => {
       const n = profiles.sessions.length;
       pickPlayer = (pickPlayer + st + n) % n;
-      choice = prefs.lastChoice(who());
+      choice = lastFor(who());
     });
   }
   items.push({ label: () => `${t('ps.controls')}: ${arrows(prefs.label(choice, who()))}`, run: () => play() });

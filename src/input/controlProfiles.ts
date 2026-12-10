@@ -20,7 +20,15 @@ export interface ControlProfile {
   /** true = gamepad mode (nutę gra wciśnięcie progu), false = ze strumem. */
   gamepadMode: boolean;
   bindings: Bindings;
+  /** Wersja domyślnych przypisań wzoru, z którą profil był zapisany (`DEFAULTS_VERSION`). */
+  defaults?: number;
 }
+
+/**
+ * 2 (autor 2026-12-10, 0.2.15): Klawiatura 1 i 2 bez pada; Klawiatura 2 na . / Num 1 2 3 (strum Num Enter / Num 9,
+ * Ultra Num 0, whammy prawy Shift); Pad 2 = „Pad XBOX - A w środku” (progi LT LB A RB RT).
+ */
+export const DEFAULTS_VERSION = 2;
 
 /** Najmniej profili (4 graczy przy jednym komputerze); więcej można dodać w ustawieniach. */
 export const MIN_CONTROL_PROFILES = 4;
@@ -33,38 +41,77 @@ const keys = (frets: string[], rest: Partial<Record<GameAction, string[]>>): Rec
   return { ...k, ...rest };
 };
 
-/** Domyślne przypisania wzoru. Pad jest wszędzie ten sam, więc każdy profil działa też na padzie. */
+function emptyPad(): Record<GameAction, number[]> {
+  const empty = {} as Record<GameAction, number[]>;
+  for (const a of GAME_ACTIONS) empty[a] = [];
+  return empty;
+}
+
+/** Przypisania Klawiatury 2 sprzed 0.2.15 (do rozpoznania niezmienionych profili). */
+const OLD_KB2 = keys(['Numpad7', 'Numpad8', 'Numpad9', 'NumpadSubtract', 'NumpadAdd'], {
+  strumUp: ['NumpadDecimal'],
+  strumDown: ['Numpad0'],
+  ultra: ['NumpadEnter'],
+  whammy: ['Numpad1'],
+  pause: ['Escape'],
+});
+
+/**
+ * Domyślne przypisania wzoru (autor 2026-12-10, 0.2.15): profile klawiatury mają tylko klawiaturę,
+ * profile pada tylko pada (i Esc do pauzy).
+ */
 export function templateBindings(template: ControlTemplate): Bindings {
   const pad = defaultBindings().gamepad;
   switch (template) {
+    case 'kb1':
+      return { keyboard: defaultBindings().keyboard, gamepad: emptyPad() };
     case 'kb2':
-      // Klawiatura numeryczna: progi 7 8 9 − +, strum kciukiem na 0.
+      // Prawa strona klawiatury: progi . / Num 1 Num 2 Num 3, strum Num Enter / Num 9, Ultra Num 0, whammy prawy Shift.
       return {
-        keyboard: keys(['Numpad7', 'Numpad8', 'Numpad9', 'NumpadSubtract', 'NumpadAdd'], {
-          strumUp: ['NumpadDecimal'],
-          strumDown: ['Numpad0'],
-          ultra: ['NumpadEnter'],
-          whammy: ['Numpad1'],
+        keyboard: keys(['Period', 'Slash', 'Numpad1', 'Numpad2', 'Numpad3'], {
+          strumUp: ['Numpad9'],
+          strumDown: ['NumpadEnter'],
+          ultra: ['Numpad0'],
+          whammy: ['ShiftRight'],
           pause: ['Escape'],
         }),
-        gamepad: pad,
+        gamepad: emptyPad(),
       };
     case 'pad1':
-    case 'pad2':
       return { keyboard: keys([], { pause: ['Escape'] }), gamepad: pad };
-    case 'custom': {
+    case 'pad2':
+      // „Pad XBOX - A w środku”: żółty na A, niebieski RB, pomarańczowy RT.
+      return { keyboard: keys([], { pause: ['Escape'] }), gamepad: { ...pad, fret2: [0], fret3: [5], fret4: [7] } };
+    case 'custom':
       // Nowy profil jest pusty (autor 2026-12-10): gracz sam przypisuje klawisze i przyciski.
-      const empty = {} as Record<GameAction, number[]>;
-      for (const a of GAME_ACTIONS) empty[a] = [];
-      return { keyboard: keys([], {}), gamepad: empty };
-    }
+      return { keyboard: keys([], {}), gamepad: emptyPad() };
     default:
       return defaultBindings();
   }
 }
 
+/** Te same przypisania (kolejność kodów bez znaczenia). */
+function sameMap<T>(a: Record<GameAction, T[]>, b: Record<GameAction, T[]>): boolean {
+  return GAME_ACTIONS.every((x) => a[x].length === b[x].length && a[x].every((c) => b[x].includes(c)));
+}
+
+/**
+ * Profile zapisane przed nowymi domyślnymi (wersja < 2): niezmienione przypisania wzoru przechodzą na nowe,
+ * zmienione przez gracza zostają.
+ */
+function migrateDefaults(p: ControlProfile): ControlProfile {
+  if ((p.defaults ?? 1) >= DEFAULTS_VERSION || p.template === 'custom') return { ...p, defaults: DEFAULTS_VERSION };
+  const oldPad = defaultBindings().gamepad;
+  const now = templateBindings(p.template);
+  const b = p.bindings;
+  if ((p.template === 'kb1' || p.template === 'kb2') && sameMap(b.gamepad, oldPad)) b.gamepad = now.gamepad;
+  if (p.template === 'kb2' && sameMap(b.keyboard, OLD_KB2)) b.keyboard = now.keyboard;
+  if (p.template === 'pad2' && sameMap(b.gamepad, oldPad)) b.gamepad = now.gamepad;
+  return { ...p, defaults: DEFAULTS_VERSION };
+}
+
 export function newControlProfile(template: ControlTemplate, id = `cp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`): ControlProfile {
-  return { id, template, name: null, gamepadMode: true, bindings: templateBindings(template) };
+  return { id, template, name: null, gamepadMode: true, bindings: templateBindings(template), defaults: DEFAULTS_VERSION };
 }
 
 /** Cztery profile na start: Klawiatura 1, Klawiatura 2 (numeryczna), Pad 1, Pad 2. */
@@ -101,13 +148,16 @@ export function normalizeControlProfiles(saved: unknown): ControlProfile[] {
     for (const p of migrateFirstLayout(saved as Partial<ControlProfile>[])) {
       if (!p || typeof p.id !== 'string' || list.some((q) => q.id === p.id)) continue;
       const template = TEMPLATES.includes(p.template as ControlTemplate) ? (p.template as ControlTemplate) : 'custom';
-      list.push({
-        id: p.id,
-        template,
-        name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 24) : null,
-        gamepadMode: p.gamepadMode !== false,
-        bindings: normalizeBindingsFor(template, p.bindings),
-      });
+      list.push(
+        migrateDefaults({
+          id: p.id,
+          template,
+          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 24) : null,
+          gamepadMode: p.gamepadMode !== false,
+          bindings: normalizeBindingsFor(template, p.bindings),
+          defaults: typeof p.defaults === 'number' ? p.defaults : 1,
+        }),
+      );
       if (list.length >= MAX_CONTROL_PROFILES) break;
     }
   }

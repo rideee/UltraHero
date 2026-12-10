@@ -550,8 +550,7 @@ export class ControlsScreen extends Screen {
       .join('');
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('cp.people.title'))}</div>` +
-      `<div class="screen-panel ctl-list cp-list">${rows}</div>` +
-      `<div class="ctl-wait">${esc(t('cp.people.info'))}</div>` +
+      `<div class="screen-panel ctl-list cp-list cp-people">${rows}<div class="cp-people-info">${esc(t('cp.people.info'))}</div></div>` +
       `<div class="screen-hint"><button data-act="back">${esc(t('cp.people.hint'))}</button></div>`;
   }
 

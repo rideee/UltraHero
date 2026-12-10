@@ -1,7 +1,7 @@
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
 import type { LobbyMemory } from './ui/lobby';
-import { defaultControlProfiles, normalizeControlProfiles, type ControlProfile } from './input/controlProfiles';
+import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
 export type Background = 'stage' | 'static' | 'dark';
 export const BACKGROUNDS: Background[] = ['stage', 'static', 'dark'];
@@ -122,7 +122,7 @@ export function loadSettings(): Settings {
       }
       if ((saved.padLayout ?? 1) < PAD_LAYOUT) {
         // Nowy domyślny układ pada w profilach z wzoru (własne profile zostają).
-        for (const p of s.controlProfiles) if (p.template !== 'custom') p.bindings.gamepad = normalizeBindings(undefined).gamepad;
+        for (const p of s.controlProfiles) if (p.template !== 'custom') p.bindings.gamepad = templateBindings(p.template).gamepad;
       }
       // Identyfikatory z pierwszej wersji profili (numpad → Klawiatura 2, pad → Pad 1).
       const renamed: Record<string, string> = { numpad: 'kb2', pad: 'pad1' };

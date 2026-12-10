@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { defaultControlProfiles, MIN_CONTROL_PROFILES, newControlProfile, normalizeControlProfiles, toggleBinding } from './controlProfiles';
-import { GAME_ACTIONS, STICK } from './input';
+import { defaultBindings, GAME_ACTIONS, STICK } from './input';
 import { loadSettings } from '../settings';
 
 describe('profile sterowania', () => {
   it('domyślnie są 4 profile, pierwszy: strum Spacja, whammy Q', () => {
     const list = defaultControlProfiles();
     expect(list.map((p) => p.id)).toEqual(['kb1', 'kb2', 'pad1', 'pad2']);
-    expect(list[1].bindings.keyboard.fret0).toEqual(['Numpad7']);
+    expect(list[1].bindings.keyboard.fret0).toEqual(['Period']);
     expect(list[0].bindings.keyboard.strumDown).toEqual(['Space']);
     expect(list[0].bindings.keyboard.whammy).toEqual(['KeyQ']);
     // Profile klawiatury nie dzielą klawiszy progów.
@@ -26,7 +26,36 @@ describe('profile sterowania', () => {
     const list = normalizeControlProfiles(first);
     expect(list.map((p) => p.id)).toEqual(['kb1', 'kb2', 'pad1', 'pad2']);
     expect(list[1].gamepadMode).toBe(false);
-    expect(list[1].bindings.keyboard.fret0).toEqual(['Numpad7']);
+    expect(list[1].bindings.keyboard.fret0).toEqual(['Period']);
+  });
+
+  it('0.2.15: klawiatury bez pada, Pad XBOX - A w środku; niezmienione stare profile przechodzą na nowe domyślne', () => {
+    const list = defaultControlProfiles();
+    expect(list[0].bindings.gamepad.fret0).toEqual([]);
+    expect(list[1].bindings.gamepad.strumDown).toEqual([]);
+    expect(list[1].bindings.keyboard.whammy).toEqual(['ShiftRight']);
+    expect(list[2].bindings.gamepad.fret2).toEqual([5]);
+    expect([0, 1, 2, 3, 4].map((i) => list[3].bindings.gamepad[`fret${i}` as 'fret0'][0])).toEqual([6, 4, 0, 5, 7]);
+    // Zapis sprzed 0.2.15: kb1 z padem, kb2 na numerycznej, pad2 jak pad1; kb1 ma własny próg, pad2 własny strum.
+    const pad = defaultBindings().gamepad;
+    const kb = (k: Record<string, string[]>) => ({ fret0: [], fret1: [], fret2: [], fret3: [], fret4: [], strumUp: [], strumDown: [], ultra: [], whammy: [], pause: [], ...k });
+    const saved = [
+      { id: 'kb1', template: 'kb1', name: null, gamepadMode: true, bindings: { keyboard: kb({ fret0: ['KeyZ'] }), gamepad: pad } },
+      { id: 'kb2', template: 'kb2', name: null, gamepadMode: true, bindings: { keyboard: kb({ fret0: ['Numpad7'], fret1: ['Numpad8'], fret2: ['Numpad9'], fret3: ['NumpadSubtract'], fret4: ['NumpadAdd'], strumUp: ['NumpadDecimal'], strumDown: ['Numpad0'], ultra: ['NumpadEnter'], whammy: ['Numpad1'], pause: ['Escape'] }), gamepad: pad } },
+      { id: 'pad1', template: 'pad1', name: null, gamepadMode: true, bindings: { keyboard: kb({ pause: ['Escape'] }), gamepad: pad } },
+      { id: 'pad2', template: 'pad2', name: null, gamepadMode: true, bindings: { keyboard: kb({ pause: ['Escape'] }), gamepad: { ...pad, strumUp: [12] } } },
+    ];
+    const out = normalizeControlProfiles(saved);
+    expect(out[0].bindings.keyboard.fret0).toEqual(['KeyZ']);
+    expect(out[0].bindings.gamepad.fret0).toEqual([]);
+    expect(out[1].bindings.keyboard.fret0).toEqual(['Period']);
+    expect(out[1].bindings.gamepad.fret0).toEqual([]);
+    expect(out[2].bindings.gamepad.fret2).toEqual([5]);
+    // Zmieniony przez gracza pad2 zostaje.
+    expect(out[3].bindings.gamepad.fret2).toEqual([5]);
+    expect(out.every((p) => p.defaults === 2)).toBe(true);
+    // Drugi raz niczego nie zmienia.
+    expect(normalizeControlProfiles(out)).toEqual(out);
   });
 
   it('nowy profil jest pusty, pad domyślnie ma strum i whammy na gałkach', () => {

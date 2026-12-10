@@ -146,6 +146,7 @@ export function cleanPrefs(body) {
           name: shortStr(p.name, 24),
           gamepadMode: p.gamepadMode !== false,
           bindings: { keyboard: map(p.bindings?.keyboard, 'kb'), gamepad: map(p.bindings?.gamepad, 'pad') },
+          ...(Number.isInteger(p.defaults) && p.defaults > 0 && p.defaults < 100 ? { defaults: p.defaults } : {}),
         },
       ];
     });

@@ -2676,3 +2676,19 @@ body.muted .menu-keys {
 }
 .ctl-wiz .wiz-got.skip { color: #77708f; }
 .ctl-wiz .wiz-hint { margin-top: 4px; }
+
+/* Lista osób w sterowaniu (0.2.14): informacja na dole okna, w jego szerokości, pikselową czcionką (autor 2026-12-10). */
+.ctl-list.cp-people {
+  display: flex;
+  flex-direction: column;
+}
+.cp-people .cp-people-info {
+  margin-top: auto;
+  padding: 6px 8px 2px;
+  border-top: 1px solid rgba(255, 227, 106, 0.25);
+  text-align: center;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.1;
+  color: #ffe36a;
+}

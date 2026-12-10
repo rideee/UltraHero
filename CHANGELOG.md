@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.15 (2026-12-10)
+
+- New default control profiles: Keyboard 1 and Keyboard 2 have keys only (no pad buttons). Keyboard 2 moves to the right side: frets `.` `/` `Num 1` `Num 2` `Num 3`, strum `Num Enter` (down) / `Num 9` (up), Ultra `Num 0`, whammy right Shift. Pad 1 is now "Xbox pad" (unchanged buttons), Pad 2 is "Xbox pad - A in the middle" (frets LT LB A RB RT). Saved profiles that still had the old defaults switch to the new ones; profiles changed by hand stay as they are.
+- "Who is playing?" suggests a pad profile when you are playing on a pad (and a keyboard profile on the keyboard) if the last one does not fit.
+- Controls → whose profiles: the info line sits at the bottom of the window, in the pixel font.
+
 ## 0.2.14 (2026-12-10)
 
 - Player settings live in the player profile on the server (database): control profiles, note speed, colour-blind mode, auto Ultra and calibration (calibration separately for each device, because it depends on speakers and screen). Each player gets them on any device after logging in; a new player starts from the defaults. Volume, fullscreen, language, background, menu music and live notices stay with the computer.
@@ -118,6 +124,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.15 (2026-12-10)
+
+- Nowe domyślne profile sterowania: Klawiatura 1 i Klawiatura 2 mają tylko klawisze (bez przycisków pada). Klawiatura 2 przechodzi na prawą stronę: progi `.` `/` `Num 1` `Num 2` `Num 3`, strum `Num Enter` (w dół) / `Num 9` (w górę), Ultra `Num 0`, whammy prawy Shift. Pad 1 to teraz „Pad XBOX” (przyciski bez zmian), Pad 2 to „Pad XBOX - A w środku” (progi LT LB A RB RT). Zapisane profile, które miały jeszcze stare domyślne, przechodzą na nowe; zmienione ręcznie zostają.
+- „Kto gra?” podsuwa profil pada, gdy grasz na padzie (a profil klawiatury na klawiaturze), jeśli ostatni nie pasuje.
+- Sterowanie → czyje profile: informacja jest na dole okna, pikselową czcionką.
 
 ## 0.2.14 (2026-12-10)
 

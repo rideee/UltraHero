@@ -201,8 +201,11 @@ Sterowanie jest zapisane w **profilach sterowania**: każdy profil ma swoje klaw
 | Profil | Progi | Strum | Ultra | Whammy |
 |---|---|---|---|---|
 | Klawiatura 1 | `A` `S` `D` `F` `G` | `Spacja` | `X` | `Q` |
-| Klawiatura 2 (numeryczna) | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
-| Pad 1, Pad 2 | `LT` `LB` `RB` `RT` `A` | Krzyżak albo dowolna gałka góra / dół | `Y` / `Back` | Dowolna gałka w lewo / prawo |
+| Klawiatura 2 (prawa strona) | `.` `/` `Num 1` `Num 2` `Num 3` | `Num Enter` (w dół) / `Num 9` (w górę) | `Num 0` | `prawy Shift` |
+| Pad XBOX | `LT` `LB` `RB` `RT` `A` | Krzyżak albo dowolna gałka góra / dół | `Y` / `Back` | Dowolna gałka w lewo / prawo |
+| Pad XBOX - A w środku | `LT` `LB` `A` `RB` `RT` | Krzyżak albo dowolna gałka góra / dół | `Y` / `Back` | Dowolna gałka w lewo / prawo |
+
+Profile klawiatury nie mają przycisków pada, a profile pada nie mają klawiszy (poza `Esc` do pauzy), więc grając na padzie wybierz w „Kto gra?” profil pada.
 
 Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
 
@@ -212,7 +215,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 
 **Wielu graczy** w menu głównym otwiera listę utworów; po wyborze utworu otwiera się lobby:
 
-- Każdy gracz dołącza, naciskając próg lub strum na swoim urządzeniu: padzie albo klawiszach profilu klawiatury. Klawiatura 1 i Klawiatura 2 (numeryczna) liczą się jako dwa urządzenia, więc dwie osoby zagrają na jednej klawiaturze.
+- Każdy gracz dołącza, naciskając próg lub strum na swoim urządzeniu: padzie albo klawiszach profilu klawiatury. Klawiatura 1 i Klawiatura 2 (prawa strona) liczą się jako dwa urządzenia, więc dwie osoby zagrają na jednej klawiaturze.
 - Każdy wybiera swój profil (gdy jest zalogowany), profil sterowania, tryb, partię i poziom. `Del` usuwa gracza. `Tab` (pad: X) przeskakuje do następnego gracza (`Shift+Tab` wstecz), `PgUp` do trybu gry, `PgDn` do GRAJ.
 - Gra wieloosobowa wymaga co najmniej 2 graczy; w pojedynkę służy Graj solo.
 - **Rywalizacja**: każdy gra na siebie, wygrywa najwyższy wynik. **Kooperacja**: liczy się wspólny wynik zespołu. Ultra zespołu: gdy kilku graczy ma Ultra włączone naraz, każdy dostaje ×3 (dwóch graczy) albo ×4 (trzech, czterech) zamiast ×2.

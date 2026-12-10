@@ -201,8 +201,11 @@ Controls live in **control profiles**: each profile has its own keys, pad button
 | Profile | Frets | Strum | Ultra | Whammy |
 |---|---|---|---|---|
 | Keyboard 1 | `A` `S` `D` `F` `G` | `Space` | `X` | `Q` |
-| Keyboard 2 (numpad) | `Num 7` `Num 8` `Num 9` `Num −` `Num +` | `Num 0` / `Num ,` | `Num Enter` | `Num 1` |
-| Gamepad 1, Gamepad 2 | `LT` `LB` `RB` `RT` `A` | D-pad or either stick up / down | `Y` / `Back` | Either stick left / right |
+| Keyboard 2 (right side) | `.` `/` `Num 1` `Num 2` `Num 3` | `Num Enter` (down) / `Num 9` (up) | `Num 0` | `Right Shift` |
+| Xbox pad | `LT` `LB` `RB` `RT` `A` | D-pad or either stick up / down | `Y` / `Back` | Either stick left / right |
+| Xbox pad - A in the middle | `LT` `LB` `A` `RB` `RT` | D-pad or either stick up / down | `Y` / `Back` | Either stick left / right |
+
+Keyboard profiles have no pad buttons and pad profiles have no keys (except `Esc` for pause), so pick a pad profile in “Who is playing?” when you play on a pad.
 
 Every profile also works with a pad. Before each song (solo too) the **Who is playing?** box lets you pick the player, the control profile and the mode, so someone else can play on their own keys without opening the options. The game remembers the last profile of each player. Manage profiles in **Options → Controls**: rename, change the mode, add keys (one action can have several keys or buttons: press a key to add it, press it again to remove it), add new profiles (at least four always stay). The *How to play* screen always shows the keys of the profile in use.
 
@@ -212,7 +215,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 
 **Multiplayer** in the main menu opens the song list; after choosing a song the lobby opens:
 
-- Each player joins by pressing a fret or strum on their own device: a pad, or the keys of a keyboard profile. Keyboard 1 and Keyboard 2 (numpad) count as two devices, so two people can share one keyboard.
+- Each player joins by pressing a fret or strum on their own device: a pad, or the keys of a keyboard profile. Keyboard 1 and Keyboard 2 (right side) count as two devices, so two people can share one keyboard.
 - Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player. `Tab` (pad: X) jumps to the next player (`Shift+Tab` back), `PgUp` to the game mode, `PgDn` to PLAY.
 - Multiplayer needs at least 2 players; for one player use Play solo.
 - **Versus**: everyone plays for themselves and the highest score wins. **Co-op**: the band score counts. Band Ultra: when several players have Ultra on at once, each gets ×3 (two players) or ×4 (three or four) instead of ×2.
