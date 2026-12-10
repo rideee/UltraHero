@@ -1,3 +1,4 @@
+import type { PlayDevice } from './playStyle';
 /**
  * Najlepsze wyniki gracza, zapisywane lokalnie w przeglądarce (bez serwera i kont).
  * Klucz: utwór + instrument + poziom; dla każdego trzymamy kilka najlepszych podejść.
@@ -11,6 +12,10 @@ export interface ScoreRecord {
   maxCombo: number;
   /** Data w ms od 1970. */
   date: number;
+  /** Czym grał (autor 2026-12-10); brak = klawiatura (wyniki sprzed tej zmiany). */
+  device?: PlayDevice;
+  /** Tryb ze strumem; brak = bez strumu. */
+  strum?: boolean;
 }
 
 export interface SongScores {
@@ -85,6 +90,8 @@ export interface TeamPlayer {
   difficulty: string;
   /** Gość bez profilu. */
   guest?: boolean;
+  device?: PlayDevice;
+  strum?: boolean;
 }
 
 export interface TeamRecord {

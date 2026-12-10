@@ -1201,7 +1201,7 @@ body.game-paused .hud-hint {
 }
 .hs-row {
   display: grid;
-  grid-template-columns: 1fr 70px 60px 14px 44px;
+  grid-template-columns: 1fr 70px 24px 60px 14px 44px;
   gap: 4px;
   align-items: center;
   font-size: 8px;
@@ -1482,7 +1482,7 @@ body.game-paused .hud-hint {
   color: #1a1030;
 }
 .hs-list.all .hs-row {
-  grid-template-columns: 1fr 70px 64px 60px 14px;
+  grid-template-columns: 1fr 70px 64px 24px 60px 14px;
 }
 .hs-row.me .hs-nick {
   color: #ffe36a;
@@ -2757,4 +2757,17 @@ body.muted .menu-keys {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Ikonki „czym i jak grał” (autor 2026-12-10): pikselowe SVG w skali 1 piksel ikony = 1 piksel interfejsu. */
+.play-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  vertical-align: middle;
+  line-height: 0;
+}
+.play-icons svg {
+  display: block;
+  image-rendering: pixelated;
 }

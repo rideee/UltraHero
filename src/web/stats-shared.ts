@@ -11,6 +11,8 @@ export interface Score {
   accuracy: number;
   maxCombo: number;
   date: number;
+  device?: 'keyboard' | 'gamepad' | 'guitar';
+  strum?: boolean;
 }
 export interface Board {
   key: string;
@@ -45,7 +47,7 @@ export interface Stats {
   players: Player[];
   recent: { t: number; nicks: (string | null)[]; title: string; artist: string; mode: string }[];
   boards: Board[];
-  coop: { key: string; title: string; artist: string; scores: { score: number; stars: number; date: number; players: { nick: string; instrument: string; difficulty: string; guest?: boolean }[] }[] }[];
+  coop: { key: string; title: string; artist: string; scores: { score: number; stars: number; date: number; players: { nick: string; instrument: string; difficulty: string; guest?: boolean; device?: 'keyboard' | 'gamepad' | 'guitar'; strum?: boolean }[] }[] }[];
 }
 
 

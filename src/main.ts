@@ -29,6 +29,7 @@ import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type Game
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
+import { deviceOf, emptyUse, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
@@ -432,7 +433,7 @@ function showResults(): void {
       table,
       key,
       { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty },
-      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now() },
+      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()) },
     );
     if (player) {
       const rec = table[key]!.scores[place];
@@ -468,6 +469,11 @@ function showResults(): void {
   sfx('confirm');
 }
 
+/** Czym i jak grał gracz w slocie (autor 2026-12-10): urządzenie z jego zdarzeń w tym podejściu, tryb z profilu sterowania. */
+function playStyleOf(slot: number, cp: ControlProfile): { device: PlayDevice; strum: boolean } {
+  return { device: deviceOf(input.usage[slot] ?? emptyUse(), cp), strum: !cp.gamepadMode };
+}
+
 /** Tabela najlepszych graczy z serwera na ekran wyników. */
 function loadBoard(key: string): void {
   void profiles
@@ -494,6 +500,7 @@ function muteStem(stem: string, on: boolean): void {
 }
 
 function restartSong(): void {
+  input.resetUsage();
   for (const stem of [...mutedStems]) muteStem(stem, false);
   sectionIdx = -1;
   beatClock = new BeatClock(chart.beats);
@@ -1037,7 +1044,7 @@ function showMpResults(): void {
       if (r.score <= 0) return;
       const key = scoreKey(currentEntry.id, L.part.instrument, L.part.difficulty);
       const meta = { title: currentEntry.title, artist: currentEntry.artist, instrument: L.part.instrument, difficulty: L.part.difficulty };
-      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now() };
+      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls) };
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
@@ -1079,13 +1086,13 @@ function saveTeam(lanes: Lane[], score: number, stars: number): void {
     if (!sender) return;
     const players = lanes.map((L) =>
       L.playerId && profiles.session(L.playerId)
-        ? { profileId: L.playerId, instrument: L.part.instrument, difficulty: L.part.difficulty }
-        : { nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty },
+        ? { profileId: L.playerId, instrument: L.part.instrument, difficulty: L.part.difficulty, ...playStyleOf(L.slot, L.controls) }
+        : { nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, ...playStyleOf(L.slot, L.controls) },
     );
     void profiles.submitTeam(sender.playerId!, key, info, { score: Math.floor(score), stars, players }).catch(() => hud.toast(t('pf.err.network'), 5000));
     return;
   }
-  const players = lanes.map((L) => ({ nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, guest: true }));
+  const players = lanes.map((L) => ({ nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, guest: true, ...playStyleOf(L.slot, L.controls) }));
   addTeamScore(teams, key, info, { score: Math.floor(score), stars, date: Date.now(), players });
   saveTeams(teams);
 }

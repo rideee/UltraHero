@@ -5,6 +5,7 @@
  * Czas zdarzenia (a nie czas klatki) jest kluczowy: uderzenie oceniamy co do milisekundy,
  * nawet jeśli klatka narysuje się 16 ms później.
  */
+import { emptyUse, type DeviceUse } from '../game/playStyle';
 
 /** Akcje rozgrywki: te gracz może przypisać do dowolnych klawiszy i przycisków pada. */
 export type GameAction = 'fret0' | 'fret1' | 'fret2' | 'fret3' | 'fret4' | 'strumUp' | 'strumDown' | 'ultra' | 'whammy' | 'pause';
@@ -272,6 +273,9 @@ export class InputManager {
   }
 
   private queue: InputEvent[] = [];
+  /** Z czego gracz w danym slocie grał w tym podejściu (statystyki urządzeń, autor 2026-12-10). */
+  usage: DeviceUse[] = [];
+  private padIdNow = '';
   private keysDown = new Set<string>();
   private padButtons = new Map<number, boolean[]>();
   private pollTimer: number;
@@ -411,6 +415,7 @@ export class InputManager {
           return;
         }
         if (pressed && this.rawListener?.('gamepad', i, gp.index)) return;
+        this.padIdNow = gp.id;
         this.slots.forEach((sl, slot) => {
           if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
           for (const a of GAME_ACTIONS) if (sl.gamepad[a].includes(i)) this.emit(slot, a, pressed, time, 'gamepad');
@@ -438,6 +443,16 @@ export class InputManager {
       st.held = st.fretCount.reduce((m, c, i) => (c > 0 ? m | (1 << i) : m), 0);
     }
     this.queue.push({ action, pressed, time, source, held: st.held, slot });
+    if (pressed) {
+      const u = (this.usage[slot] ??= emptyUse());
+      u[source]++;
+      if (source === 'gamepad') u.padId = this.padIdNow;
+    }
+  }
+
+  /** Nowe podejście: liczenie urządzeń od zera. */
+  resetUsage(): void {
+    this.usage = [];
   }
 
   private releaseAll(): void {

@@ -2,7 +2,7 @@
 // serwera, potem zakładki: przegląd ze statystykami, dziennik z filtrami, profile, wyniki, biblioteka, kopia bazy.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { DIFF, INSTR, LOGO, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr } from './common';
+import { DIFF, INSTR, LOGO, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Stats } from './stats-shared';
 
@@ -51,6 +51,8 @@ interface ScoreRow {
   accuracy: number;
   maxCombo: number;
   date: number;
+  device?: 'keyboard' | 'gamepad' | 'guitar';
+  strum?: boolean;
   nick: string;
   deleted: boolean;
   title: string;
@@ -377,21 +379,21 @@ function scoresTab(): string {
     <form class="toolbar" id="score-f"><input type="search" name="q" value="${esc(scoreF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:420px">
       <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
     <p class="hint">${tr(
-      'Wszystkie zapisane wyniki (do 5 najlepszych na gracza i partię), najnowsze na górze. Usunięcie przyda się np. po grze na autoplay albo na cudzym profilu.',
-      'All stored scores (up to 5 best per player and part), newest first. Deleting helps e.g. after an autoplay game or a game on someone else’s profile.',
+      'Wszystkie zapisane wyniki (każde ukończone podejście), najnowsze na górze. Usunięcie przyda się np. po grze na autoplay albo na cudzym profilu.',
+      'All stored scores (every finished attempt), newest first. Deleting helps e.g. after an autoplay game or a game on someone else’s profile.',
     )}</p>
-    <div class="table-wrap"><table><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
+    <div class="table-wrap"><table><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th><th>${tr('Czym', 'Played on')}</th>
       <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th></th></tr></thead><tbody>${
         d?.entries.length
           ? d.entries
               .map(
                 (s) => `<tr><td class="muted">${dateTime(s.date)}</td><td class="nick">${esc(s.nick)}${s.deleted ? ` <span class="pill">${tr('usunięty', 'deleted')}</span>` : ''}</td>
-            <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td>
+            <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td><td>${playIconsWeb(s.device, s.strum)}</td>
             <td class="n">${num(s.score)}</td><td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td>
             <td class="n"><button class="btn small danger" data-del-score="${s.id}">${tr('Usuń', 'Delete')}</button></td></tr>`,
               )
               .join('')
-          : `<tr><td colspan="9" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`
+          : `<tr><td colspan="10" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`
       }</tbody></table></div>${pager(d, 'scores')}</section>`;
 }
 

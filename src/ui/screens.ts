@@ -7,6 +7,17 @@ import type { ScoreRecord, ScoreTable, SongTeams } from '../game/highScores';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
+import { playIcons } from './playIcons';
+import type { PlayDevice } from '../game/playStyle';
+
+/** Ikonki „czym i jak grał” z podpisami w języku gry (autor 2026-12-10). */
+export function playIconsHtml(device?: PlayDevice, strum?: boolean): string {
+  return playIcons(device, strum, {
+    device: { keyboard: t('ps.dev.keyboard'), gamepad: t('ps.dev.gamepad'), guitar: t('ps.dev.guitar') },
+    strum: t('ps.strum'),
+    noStrum: t('ps.noStrum'),
+  });
+}
 
 /**
  * Ekrany menu (HTML w warstwie 640×360). Każdy ekran dostaje nawigację z jednego miejsca
@@ -205,12 +216,12 @@ export class ResultsScreen extends Screen {
     const row = (label: string, value: string, cls = '') => `<div class="res-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
     const top = d.top
       .slice(0, 3)
-      .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) · ${starsHtml(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
+      .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) ${playIconsHtml(s.device, s.strum)} · ${starsHtml(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
       .join('');
     const board = d.board?.length
       ? d.board
           .slice(0, 3)
-          .map((s, i) => `<div class="res-top-row${s.nick === d.me ? ' me' : ''}">${i + 1}. ${esc(s.nick)} · ${formatScore(s.score)} (${s.rank}) · ${starsHtml(s.stars)}</div>`)
+          .map((s, i) => `<div class="res-top-row${s.nick === d.me ? ' me' : ''}">${i + 1}. ${esc(s.nick)} · ${formatScore(s.score)} (${s.rank}) ${playIconsHtml(s.device, s.strum)} · ${starsHtml(s.stars)}</div>`)
           .join('')
       : null;
     const topBox = board
@@ -347,7 +358,7 @@ export class HighScoresScreen extends Screen {
                 .map(
                   (p) =>
                     `<span class="hs-member${p.nick === this.me && !p.guest ? ' me' : ''}">${esc(p.nick)}${p.guest && this.boards ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
-                    `<small>${esc(instrumentLabel(p.instrument))} ${esc(difficultyLabel(p.difficulty))}</small></span>`,
+                    `<small>${esc(instrumentLabel(p.instrument))} ${esc(difficultyLabel(p.difficulty))} ${playIconsHtml(p.device, p.strum)}</small></span>`,
                 )
                 .join('');
               return (
@@ -388,7 +399,7 @@ export class HighScoresScreen extends Screen {
               (r, i) =>
                 `<div class="hs-row${r.nick === this.me ? ' me' : ''}${i === 0 ? ' first' : ''}"><span class="hs-song">${i === 0 ? `${esc(song.title)}<small>${esc(song.artist)}</small>` : ''}</span>` +
                 `<span class="hs-part">${esc(instrumentLabel(r.instrument))} ${esc(difficultyLabel(r.difficulty))}</span>` +
-                `<span class="hs-nick">${esc(r.nick)}</span><span class="hs-score">${formatScore(r.score)}</span><span class="hs-rank rank-${r.rank}">${r.rank}</span></div>`,
+                `<span class="hs-nick">${esc(r.nick)}</span>${playIconsHtml(r.device, r.strum)}<span class="hs-score">${formatScore(r.score)}</span><span class="hs-rank rank-${r.rank}">${r.rank}</span></div>`,
             )
             .join(''),
         )
@@ -401,15 +412,18 @@ export class HighScoresScreen extends Screen {
     const rows = all
       .filter((s) => this.matches(this.me ?? '', s.title, s.artist, instrumentLabel(s.instrument), difficultyLabel(s.difficulty)))
       .sort((a, b) => a.title.localeCompare(b.title) || a.instrument.localeCompare(b.instrument))
-      .map((s) => {
-        const b = s.scores[0];
-        return (
-          `<div class="hs-row"><span class="hs-song">${esc(s.title)}<small>${esc(s.artist)}</small></span>` +
-          `<span class="hs-part">${esc(instrumentLabel(s.instrument))} ${esc(difficultyLabel(s.difficulty))}</span>` +
-          `<span class="hs-score">${formatScore(b.score)}</span><span class="hs-rank rank-${b.rank}">${b.rank}</span>` +
-          `<span class="hs-stars">${starsHtml(b.stars)}</span></div>`
-        );
-      })
+      // Każdy wynik gracza (autor 2026-12-10), w partii od najlepszego; tytuł tylko przy pierwszym.
+      .map((s) =>
+        s.scores
+          .map(
+            (b, i) =>
+              `<div class="hs-row${i === 0 ? ' first' : ''}"><span class="hs-song">${i === 0 ? `${esc(s.title)}<small>${esc(s.artist)}</small>` : ''}</span>` +
+              `<span class="hs-part">${esc(instrumentLabel(s.instrument))} ${esc(difficultyLabel(s.difficulty))}</span>` +
+              `${playIconsHtml(b.device, b.strum)}<span class="hs-score">${formatScore(b.score)}</span><span class="hs-rank rank-${b.rank}">${b.rank}</span>` +
+              `<span class="hs-stars">${starsHtml(b.stars)}</span></div>`,
+          )
+          .join(''),
+      )
       .join('');
     list.classList.remove('all');
     list.innerHTML = rows || empty(all.length > 0 && !!this.query.trim());

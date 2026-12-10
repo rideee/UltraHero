@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.23 (2026-12-10)
+
+- Every score now records what it was played on (keyboard, gamepad or guitar) and the mode (with or without strum). The device is the one the player actually used during the song; a gamepad counts as a guitar when the browser reports a guitar or the control profile came from the guitar wizard.
+- Small pixel-art icons show this next to every score: in-game high scores (all scores of a part are listed now), co-op teams, results screen, /stats (high scores and co-op, which now lists every team score) and /admin.
+- Older scores are treated as keyboard without strum.
+
 ## 0.2.22 (2026-12-10)
 
 - Every score is kept forever: no more limit of 5 per player and part (and 10 co-op teams per song). High scores in the game and on /stats list every attempt, sorted, even if one player plays a song for the hundredth time.
@@ -160,6 +166,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.23 (2026-12-10)
+
+- Każdy wynik zapisuje teraz, czym grano (klawiatura, pad albo gitara) i w jakim trybie (ze strumem albo bez). Urządzenie to to, którego gracz naprawdę używał w utworze; pad liczy się jako gitara, gdy przeglądarka zgłasza gitarę albo profil sterowania pochodzi z kreatora gitary.
+- Małe pikselowe ikonki pokazują to przy każdym wyniku: w najlepszych wynikach w grze (teraz z wszystkimi wynikami partii), w kooperacji, na ekranie wyników, na /stats (najlepsze wyniki i kooperacja, która pokazuje teraz każdy wynik drużyny) i w /admin.
+- Dawne wyniki liczą się jako klawiatura bez strumu.
 
 ## 0.2.22 (2026-12-10)
 

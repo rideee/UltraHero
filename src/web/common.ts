@@ -1,6 +1,8 @@
 // Wspólne części stron /stats i /admin (autor 2026-12-10): teksty PL/EN, formatowanie, budowanie HTML.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { playIcons } from '../ui/playIcons';
+import type { PlayDevice } from '../game/playStyle';
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
 import '@fontsource/exo-2/latin-700.css';
@@ -29,6 +31,15 @@ document.documentElement.lang = lang;
 /** Tekst w bieżącym języku: `tr({pl, en})` albo `tr('pl', 'en')`. */
 export function tr(pl: string, en: string): string {
   return lang === 'pl' ? pl : en;
+}
+
+/** Pikselowe ikonki „czym i jak grał” (autor 2026-12-10) z podpisami w języku strony. */
+export function playIconsWeb(device?: PlayDevice, strum?: boolean): string {
+  return playIcons(device, strum, {
+    device: { keyboard: tr('Klawiatura', 'Keyboard'), gamepad: tr('Pad', 'Gamepad'), guitar: tr('Gitara', 'Guitar') },
+    strum: tr('Ze strumem', 'With strum'),
+    noStrum: tr('Bez strumu', 'No strum'),
+  });
 }
 
 export const esc = (s: unknown): string =>

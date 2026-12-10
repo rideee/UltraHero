@@ -61,7 +61,9 @@ describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
     expect(await checkPassword('gitara1', s.byNick('ola'))).toBe(true);
     expect(await checkPassword('tajne', s.admin)).toBe(true);
     expect(s.session('tok1')?.nick).toBe('Michał');
-    expect(s.tableOf('p1')).toEqual(old.scores.p1);
+    // Dawne wyniki dostają „klawiatura, bez strumu” (autor 2026-12-10, 0.2.23).
+    const withStyle = (t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, { ...v, scores: v.scores.map((r) => ({ ...r, device: 'keyboard', strum: false })) }]));
+    expect(s.tableOf('p1')).toEqual(withStyle(old.scores.p1));
     expect(s.board('song|guitar|expert').map((r) => [r.nick, r.score])).toEqual([['Ola', 1200], ['Michał', 900], ['Michał', 500]]);
     expect(s.allBoards()[0].best.map((r) => r.nick)).toEqual(['Ola', 'Michał', 'Michał']);
     expect(s.coopAll()).toEqual([old.coop.song]);
@@ -101,5 +103,33 @@ describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
     await expect(s.deleteProfile(p.id)).rejects.toThrow('missing');
     // Nick jest wolny dla nowego profilu.
     expect((await s.createProfile('Gracz', 'haslo2')).nick).toBe('Gracz');
+  });
+});
+
+describe('czym i jak grał', () => {
+  it('zapisuje urządzenie i tryb, a starsza baza dostaje klawiaturę bez strumu', async () => {
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { DatabaseSync } = await import('node:sqlite');
+    const dir = mkdtempSync(join(tmpdir(), 'uh-style-'));
+    // Baza sprzed 0.2.23: wynik zapisany, potem kolumny device i strum usunięte (tak wyglądała stara tabela).
+    const first = new Store(dir);
+    const p = await first.createProfile('Ola', 'haslo1');
+    const info = { title: 'S', artist: 'B', instrument: 'guitar', difficulty: 'hard' };
+    await first.addScore(p.id, 'k', info, { score: 100, stars: 1, rank: 'C', accuracy: 0.5, maxCombo: 3, date: 5 });
+    first.close();
+    const raw = new DatabaseSync(join(dir, 'ultrahero.db'));
+    raw.exec('ALTER TABLE scores DROP COLUMN device; ALTER TABLE scores DROP COLUMN strum;');
+    raw.close();
+    const s = new Store(dir);
+    try {
+      await s.addScore(p.id, 'k', info, { score: 200, stars: 2, rank: 'B', accuracy: 0.8, maxCombo: 9, date: 6, device: 'guitar', strum: true });
+      expect(s.board('k').map((r) => [r.score, r.device, r.strum])).toEqual([
+        [200, 'guitar', true],
+        [100, 'keyboard', false],
+      ]);
+    } finally {
+      s.close();
+    }
   });
 });

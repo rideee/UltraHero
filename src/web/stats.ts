@@ -2,7 +2,7 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr } from './common';
+import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Player, type Stats } from './stats-shared';
 
@@ -61,10 +61,10 @@ function boardHtml(d: Stats): string {
     .join('');
   const table = cur
     ? `<h3>${esc(cur.title)}</h3><p class="hint">${esc(cur.artist)} · ${esc(INSTR(cur.instrument))} · ${esc(DIFF(cur.difficulty))}</p>
-      <div class="table-wrap"><table><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
+      <div class="table-wrap"><table><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Czym', 'Played on')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
       <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${cur.best
         .map(
-          (s, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td class="n">${num(s.score)}</td>
+          (s, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td>
           <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td><td class="muted">${date(s.date)}</td></tr>`,
         )
@@ -77,14 +77,13 @@ const DIFF_ORDER = (d: string): number => ['expert', 'hard', 'medium', 'easy'].i
 
 function coopHtml(d: Stats): string {
   const rows = d.coop
-    .flatMap((s) => s.scores.slice(0, 1).map((sc) => ({ s, sc })))
-    .sort((a, b) => b.sc.score - a.sc.score)
-    .slice(0, 12);
+    .flatMap((s) => s.scores.map((sc) => ({ s, sc })))
+    .sort((a, b) => b.sc.score - a.sc.score);
   if (!rows.length) return `<p class="empty">${tr('Nikt jeszcze nie grał w kooperacji.', 'No co-op games yet.')}</p>`;
   return `<div class="table-wrap"><table><thead><tr><th>${tr('Utwór', 'Song')}</th><th>${tr('Drużyna', 'Team')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${rows
     .map(
       ({ s, sc }) => `<tr><td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td>
-      <td class="wrap-cell">${sc.players.map((p) => (p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${esc(p.nick)}</b>`)).join(', ')}</td>
+      <td class="wrap-cell">${sc.players.map((p) => `${p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${esc(p.nick)}</b>`} ${playIconsWeb(p.device, p.strum)}`).join(', ')}</td>
       <td class="n">${num(sc.score)}</td><td>${stars(Math.min(5, sc.stars), 5)}</td><td class="muted">${date(sc.date)}</td></tr>`,
     )
     .join('')}</tbody></table></div>`;
@@ -123,7 +122,7 @@ function render(): void {
   <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
     ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
   <div class="grid g2">
-    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Najlepsza drużyna w każdym utworze', 'Best team per song')}</p>${coopHtml(d)}</section>
+    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Wszystkie wyniki drużyn, od najlepszego', 'Every team score, best first')}</p>${coopHtml(d)}</section>
     <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
       ${
         d.recent.length

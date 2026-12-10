@@ -122,6 +122,9 @@ const str = (v, max) => typeof v === 'string' && v.length <= max;
 const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 /** Sprawdza wynik przysłany przez grę (rozsądne zakresy, bez dodatkowych pól). */
+/** Czym i jak grał (autor 2026-12-10): znane urządzenie albo klawiatura, strum tak/nie. */
+const playStyle = (r) => ({ device: ['keyboard', 'gamepad', 'guitar'].includes(r?.device) ? r.device : 'keyboard', strum: r?.strum === true });
+
 function cleanScore(body) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec) return null;
@@ -130,7 +133,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now() },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec) },
   };
 }
 
@@ -200,11 +203,11 @@ function cleanTeam(store, body, sender) {
     if (p.profileId) {
       const prof = store.byId(String(p.profileId));
       if (!prof) return null;
-      players.push({ nick: prof.nick, profileId: prof.id, instrument: p.instrument, difficulty: p.difficulty });
+      players.push({ nick: prof.nick, profileId: prof.id, instrument: p.instrument, difficulty: p.difficulty, ...playStyle(p) });
     } else {
       const nick = String(p.nick ?? '').trim().slice(0, 16);
       if (!nick) return null;
-      players.push({ nick, guest: true, instrument: p.instrument, difficulty: p.difficulty });
+      players.push({ nick, guest: true, instrument: p.instrument, difficulty: p.difficulty, ...playStyle(p) });
     }
   }
   if (!players.some((p) => p.profileId === sender.id)) return null;

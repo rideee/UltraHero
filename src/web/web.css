@@ -766,3 +766,18 @@ tr.faint td {
   white-space: nowrap;
   padding: 0 6px;
 }
+
+/* Ikonki „czym i jak grał” (pikselowe, ×2). */
+.play-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  vertical-align: middle;
+  line-height: 0;
+}
+.play-icons svg {
+  display: block;
+  height: 21px;
+  width: auto;
+  image-rendering: pixelated;
+}

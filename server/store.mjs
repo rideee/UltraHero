@@ -73,7 +73,8 @@ CREATE TABLE IF NOT EXISTS player_prefs (
 `;
 
 const ORDER = 'score DESC, date ASC, id ASC';
-const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date });
+const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum });
+export const DEVICES = ['keyboard', 'gamepad', 'guitar'];
 const profileRec = (r) => (r ? { id: r.id, nick: r.nick, salt: r.salt, hash: r.hash, created: r.created } : null);
 
 export class Store {
@@ -87,6 +88,10 @@ export class Store {
     // 0.2.9: usunięty profil zostaje jako nick przy swoich wynikach (autor 2026-12-10), bez hasła i logowania.
     if (!this.db.prepare('PRAGMA table_info(profiles)').all().some((c) => c.name === 'deleted')) {
       this.db.exec('ALTER TABLE profiles ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0');
+    }
+    // 0.2.23: czym i jak grał (autor 2026-12-10); dawne wyniki = klawiatura bez strumu.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'device')) {
+      this.db.exec("ALTER TABLE scores ADD COLUMN device TEXT NOT NULL DEFAULT 'keyboard'; ALTER TABLE scores ADD COLUMN strum INTEGER NOT NULL DEFAULT 0;");
     }
     this.importOld();
   }
@@ -192,8 +197,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0).lastInsertRowid,
     );
   }
 
