@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addScore, bestForSong, bestScore, KEEP_PER_PART, scoreKey, type ScoreRecord, type ScoreTable } from './highScores';
+import { addScore, addTeamScore, bestForSong, bestScore, KEEP_PER_PART, KEEP_TEAMS, scoreKey, type ScoreRecord, type ScoreTable, type TeamTable } from './highScores';
 import { missingKeys } from '../i18n';
 import { defaultBindings, normalizeBindings, rebind } from '../input/input';
 
@@ -7,6 +7,16 @@ const info = { title: 'T', artist: 'A', instrument: 'guitar', difficulty: 'exper
 const rec = (score: number, date = score): ScoreRecord => ({ score, stars: 3, rank: 'A', accuracy: 0.9, maxCombo: 10, date });
 
 describe('najlepsze wyniki', () => {
+  it('wyniki drużyn: sortuje, przycina do KEEP_TEAMS, trzyma skład', () => {
+    const table: TeamTable = {};
+    const players = [{ nick: 'A', instrument: 'guitar', difficulty: 'expert' }, { nick: 'Gość', instrument: 'bass', difficulty: 'easy', guest: true }];
+    for (let i = 1; i <= KEEP_TEAMS + 2; i++) addTeamScore(table, 'song', { title: 'T', artist: 'A' }, { score: i * 100, stars: 2, date: i, players });
+    expect(table.song.scores).toHaveLength(KEEP_TEAMS);
+    expect(table.song.scores[0].score).toBe((KEEP_TEAMS + 2) * 100);
+    expect(addTeamScore(table, 'song', { title: 'T', artist: 'A' }, { score: 1, stars: 0, date: 99, players })).toBe(-1);
+    expect(table.song.scores[0].players[1].guest).toBe(true);
+  });
+
   it('sortuje, przycina i zwraca miejsce', () => {
     const t: ScoreTable = {};
     const k = scoreKey('s1', 'guitar', 'expert');

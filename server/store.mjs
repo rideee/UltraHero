@@ -8,6 +8,7 @@ import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const KEEP_PER_PART = 5;
+export const KEEP_TEAMS = 10;
 export const NICK_RE = /^[\p{L}\p{N} _.\-]{2,16}$/u;
 export const MIN_PASSWORD = 4;
 
@@ -45,7 +46,7 @@ export class Store {
   constructor(dir) {
     this.file = join(dir, 'ultrahero-data.json');
     mkdirSync(dir, { recursive: true });
-    this.data = { version: 1, admin: null, profiles: [], sessions: {}, scores: {} };
+    this.data = { version: 1, admin: null, profiles: [], sessions: {}, scores: {}, coop: {} };
     try {
       this.data = { ...this.data, ...JSON.parse(readFileSync(this.file, 'utf8')) };
     } catch (e) {
@@ -180,6 +181,22 @@ export class Store {
       part.best.length = Math.min(part.best.length, perPart);
       return part;
     });
+  }
+
+  /** Wynik drużyny z kooperacji (tabela na utwór, `KEEP_TEAMS` najlepszych). Zwraca miejsce albo -1. */
+  async addTeam(key, info, rec) {
+    const coop = (this.data.coop ??= {});
+    const entry = (coop[key] ??= { key, ...info, scores: [] });
+    Object.assign(entry, info);
+    entry.scores.push(rec);
+    entry.scores.sort((a, b) => b.score - a.score || a.date - b.date);
+    entry.scores.length = Math.min(entry.scores.length, KEEP_TEAMS);
+    await this.save();
+    return entry.scores.indexOf(rec);
+  }
+
+  coopAll() {
+    return Object.values(this.data.coop ?? {}).filter((e) => e.scores.length);
   }
 
   adminList() {

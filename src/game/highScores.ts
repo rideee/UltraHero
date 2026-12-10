@@ -73,3 +73,62 @@ export function saveScores(table: ScoreTable): void {
     // zapis się nie udał: wyniki zostają do końca sesji
   }
 }
+
+/**
+ * Wyniki drużyn z kooperacji (autor 2026-12-10): osobna tabela na utwór, wynik zespołu i skład (nicki, partie;
+ * goście też, gdy grali z kimś z profilem).
+ */
+export interface TeamPlayer {
+  nick: string;
+  instrument: string;
+  difficulty: string;
+  /** Gość bez profilu. */
+  guest?: boolean;
+}
+
+export interface TeamRecord {
+  score: number;
+  stars: number;
+  date: number;
+  players: TeamPlayer[];
+}
+
+export interface SongTeams {
+  key: string;
+  title: string;
+  artist: string;
+  scores: TeamRecord[];
+}
+
+export type TeamTable = Record<string, SongTeams>;
+
+export const KEEP_TEAMS = 10;
+const TEAM_KEY = 'ultrahero.coop';
+
+/** Dodaje wynik drużyny (czysta funkcja). Zwraca miejsce albo -1. */
+export function addTeamScore(table: TeamTable, key: string, info: { title: string; artist: string }, rec: TeamRecord): number {
+  const entry = (table[key] ??= { key, ...info, scores: [] });
+  Object.assign(entry, info);
+  entry.scores.push(rec);
+  entry.scores.sort((a, b) => b.score - a.score || a.date - b.date);
+  entry.scores.length = Math.min(entry.scores.length, KEEP_TEAMS);
+  return entry.scores.indexOf(rec);
+}
+
+export function loadTeams(): TeamTable {
+  try {
+    const raw = localStorage.getItem(TEAM_KEY);
+    if (raw) return JSON.parse(raw) as TeamTable;
+  } catch {
+    // jak przy wynikach graczy
+  }
+  return {};
+}
+
+export function saveTeams(table: TeamTable): void {
+  try {
+    localStorage.setItem(TEAM_KEY, JSON.stringify(table));
+  } catch {
+    // zapis się nie udał
+  }
+}

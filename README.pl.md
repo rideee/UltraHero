@@ -231,7 +231,8 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 - **Bez serwera** (sama przeglądarka): nie ma profili, wyniki zostają w przeglądarce.
 - **Na serwerze i w aplikacji** gra wymaga profilu. Po *Naciśnij dowolny klawisz* logujesz się, wpisując nick i hasło, albo zakładasz nowy profil. Lista profili nie jest publiczna.
 - **Kilku graczy na jednym urządzeniu:** kolejne profile logujesz w **Profile**; profil domyślny (★) gra solo. Gdy zalogowanych jest kilku graczy, *Graj* pyta, kto gra, i wynik trafia do tej osoby. **Wyloguj** pozwala wylogować jednego gracza albo wszystkich. To czyści tylko pamięć przeglądarki; profile zostają na serwerze.
-- **Najlepsze wyniki** domyślnie pokazują wszystkich graczy, pogrupowanych po utworze (wyżej trudniejszy poziom i wyższy wynik). ← → przełącza na Twoje wyniki, a szukać można po graczu, tytule, wykonawcy i poziomie.
+- **Najlepsze wyniki** domyślnie pokazują wszystkich graczy, pogrupowanych po utworze (wyżej trudniejszy poziom i wyższy wynik). ← → przełącza zakładki *Moje*, *Wszyscy gracze* i *Kooperacja*, a szukać można po graczu, tytule, wykonawcy i poziomie.
+- **Kooperacja** ma osobną tabelę: wynik drużyny z każdego ukończonego utworu w kooperacji razem ze składem (gracze, partie, poziomy). Na serwerze wynik drużyny zapisuje się, gdy choć jeden gracz ma profil; goście, którzy z nim grali, też są w składzie. Bez serwera wyniki drużyn zostają w przeglądarce. W grze wieloosobowej wynik każdego gracza z profilem trafia też do jego wyników, jak w solo; własne wyniki gości zapisują się tylko bez serwera.
 - **Administrator** (Profile → Administrator): lista profili, nowe hasło dla gracza, usuwanie profilu. Na serwerze hasło to `ADMIN_PASSWORD`; w aplikacji ustawiasz je przy pierwszym wejściu.
 
 ## Licencje i autorzy

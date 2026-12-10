@@ -3,7 +3,7 @@ import { btn, language, t, type Key } from '../i18n';
 import highScoresArtUrl from '../../assets/ui/highscores.webp';
 import highScoresArtEnUrl from '../../assets/ui/highscores-en.webp';
 import logoUrl from '../../assets/ui/logo.webp';
-import type { ScoreRecord, ScoreTable } from '../game/highScores';
+import type { ScoreRecord, ScoreTable, SongTeams } from '../game/highScores';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
@@ -243,8 +243,15 @@ export class HighScoresScreen extends Screen {
   table: ScoreTable = {};
   /** Najlepsi gracze serwera na każdej partii (gdy są profile). */
   boards: PartBoard[] | null = null;
+  /** Wyniki drużyn z kooperacji (serwer albo lokalne). */
+  teams: SongTeams[] | null = null;
   me: string | null = null;
-  tab: 'mine' | 'all' = 'mine';
+  tab: 'mine' | 'all' | 'coop' = 'mine';
+
+  /** Zakładki: MOJE, WSZYSCY GRACZE (z serwerem), KOOPERACJA (autor 2026-12-10). */
+  private tabs(): ('mine' | 'all' | 'coop')[] {
+    return ['mine', ...(this.boards ? (['all'] as const) : []), 'coop'];
+  }
   onTab: () => void = () => {};
 
   constructor(
@@ -254,7 +261,11 @@ export class HighScoresScreen extends Screen {
     super(parent, 'highscores');
     this.el.addEventListener('click', (e) => {
       const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab;
-      if (tab && this.boards && tab !== this.tab) return this.nav('right');
+      if (tab && tab !== this.tab) {
+        this.tab = tab as 'mine' | 'all' | 'coop';
+        this.onTab();
+        return this.render();
+      }
       if ((e.target as HTMLElement).closest('[data-act="back"]')) this.onBack();
     });
   }
@@ -314,12 +325,40 @@ export class HighScoresScreen extends Screen {
   private fill(): void {
     const bar = this.el.querySelector<HTMLElement>('.hs-bar')!;
     const tabsEl = bar.querySelector<HTMLElement>('.hs-tabs')!;
-    tabsEl.innerHTML = this.boards
-      ? `<span class="${this.tab === 'mine' ? 'on' : ''}" data-tab="mine">${esc(t('hs.mine'))}</span><span class="${this.tab === 'all' ? 'on' : ''}" data-tab="all">${esc(t('hs.all'))}</span>`
-      : '';
-    this.el.querySelector('.screen-hint button')!.innerHTML = esc(t('hs.hint')) + (this.boards ? ` · ${esc(t('hs.tabsHint'))}` : '');
+    const tabs = this.tabs();
+    if (!tabs.includes(this.tab)) this.tab = 'mine';
+    tabsEl.innerHTML = tabs.map((k) => `<span class="${this.tab === k ? 'on' : ''}" data-tab="${k}">${esc(t(`hs.${k}` as Key))}</span>`).join('');
+    this.el.querySelector('.screen-hint button')!.innerHTML = esc(t('hs.hint')) + ` · ${esc(t('hs.tabsHint'))}`;
     const list = this.el.querySelector<HTMLElement>('.hs-list')!;
     const empty = (any: boolean) => `<div class="hs-empty">${esc(t(any ? 'hs.noMatch' : 'hs.empty'))}</div>`;
+    list.classList.toggle('coop', this.tab === 'coop');
+    if (this.tab === 'coop') {
+      // Kooperacja: utwory po tytule, w utworze drużyny od najlepszego wyniku; skład z partiami.
+      const songs = [...(this.teams ?? [])].sort((a, b) => a.title.localeCompare(b.title) || a.artist.localeCompare(b.artist));
+      const rowsCoop = songs
+        .map((song) =>
+          song.scores
+            .filter((r) => this.matches(song.title, song.artist, ...r.players.flatMap((p) => [p.nick, instrumentLabel(p.instrument), difficultyLabel(p.difficulty)])))
+            .map((r, i) => {
+              const team = r.players
+                .map(
+                  (p) =>
+                    `<span class="hs-member${p.nick === this.me && !p.guest ? ' me' : ''}">${esc(p.nick)}${p.guest && this.boards ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
+                    `<small>${esc(instrumentLabel(p.instrument))} ${esc(difficultyLabel(p.difficulty))}</small></span>`,
+                )
+                .join('');
+              return (
+                `<div class="hs-row${i === 0 ? ' first' : ''}"><span class="hs-song">${i === 0 ? `${esc(song.title)}<small>${esc(song.artist)}</small>` : ''}</span>` +
+                `<span class="hs-team">${team}</span><span class="hs-score">${formatScore(r.score)}</span><span class="hs-stars">${starsHtml(r.stars)}</span></div>`
+              );
+            })
+            .join(''),
+        )
+        .join('');
+      list.classList.add('all');
+      list.innerHTML = rowsCoop || (this.teams === null ? '' : `<div class="hs-empty">${esc(t(songs.length && this.query.trim() ? 'hs.noMatch' : 'hs.coopEmpty'))}</div>`);
+      return;
+    }
     if (this.tab === 'all' && this.boards) {
       // Wszyscy gracze, pogrupowani po utworze (autor): w utworze wyżej trudniejszy poziom, potem wyższy wynik.
       const level = (d: string) => {
@@ -375,8 +414,10 @@ export class HighScoresScreen extends Screen {
 
   nav(n: Nav): void {
     const list = this.el.querySelector('.hs-list');
-    if ((n === 'left' || n === 'right') && this.boards) {
-      this.tab = this.tab === 'mine' ? 'all' : 'mine';
+    if (n === 'left' || n === 'right') {
+      const tabs = this.tabs();
+      const i = tabs.indexOf(this.tab);
+      this.tab = tabs[(i + (n === 'right' ? 1 : tabs.length - 1)) % tabs.length];
       this.onTab();
       return this.render();
     }

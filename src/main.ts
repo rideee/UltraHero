@@ -28,7 +28,7 @@ import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type InputSlot, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
-import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
+import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
@@ -88,6 +88,8 @@ const menuAudio = new MenuAudio(audio.ctx, audio.master);
 const input = new InputManager(controls().bindings);
 // Wyniki: bez serwera lokalnie w przeglądarce, z serwerem wyniki zalogowanego profilu (etap 10).
 let scores = loadScores();
+/** Wyniki drużyn z kooperacji bez serwera (z serwerem są wspólne na serwerze). */
+const teams = loadTeams();
 const profiles = new ProfileClient();
 const darkScene = new THREE.Scene();
 darkScene.background = new THREE.Color(0x0b0a1a);
@@ -669,7 +671,8 @@ highScores.onTab = () => sfx('move');
 function openHighScores(): void {
   highScores.table = scores;
   highScores.boards = null;
-  highScores.tab = 'all';
+  highScores.teams = profiles.available ? null : Object.values(teams);
+  if (highScores.tab !== 'coop') highScores.tab = 'all';
   highScores.me = profiles.profile?.nick ?? null;
   pushScreen(highScores);
   if (!profiles.available) return;
@@ -677,6 +680,13 @@ function openHighScores(): void {
     .allBoards()
     .then((b) => {
       highScores.boards = b;
+      if (top() === highScores) highScores.render();
+    })
+    .catch(() => undefined);
+  void profiles
+    .coopAll()
+    .then((c) => {
+      highScores.teams = c;
       if (top() === highScores) highScores.render();
     })
     .catch(() => undefined);
@@ -891,6 +901,7 @@ function showMpResults(): void {
   }
   const teamScore = rows.reduce((sum, r) => sum + r.score, 0);
   const teamBase = m.lanes.reduce((sum, L) => sum + L.baseScore, 0);
+  if (m.mode === 'coop' && !autoplayUsed && currentEntry.origin !== 'metronome' && teamScore > 0) saveTeam(m.lanes, teamScore, starsFor(teamScore, teamBase));
   mpResults.data = {
     title: currentEntry.title,
     mode: m.mode,
@@ -904,6 +915,29 @@ function showMpResults(): void {
   energy = best === 'S' ? 1 : best === 'A' ? 0.85 : 0.6;
   if (best !== 'B') stage.celebrate(best === 'S' ? 6 : 3);
   sfx('confirm');
+}
+
+/**
+ * Wynik drużyny do tabeli kooperacji (autor 2026-12-10): z serwerem, gdy w składzie jest choć jeden profil (goście
+ * zapisują się razem z nim); bez serwera lokalnie.
+ */
+function saveTeam(lanes: Lane[], score: number, stars: number): void {
+  const key = currentEntry.id;
+  const info = { title: currentEntry.title, artist: currentEntry.artist };
+  if (profiles.available) {
+    const sender = lanes.find((L) => L.playerId && profiles.session(L.playerId));
+    if (!sender) return;
+    const players = lanes.map((L) =>
+      L.playerId && profiles.session(L.playerId)
+        ? { profileId: L.playerId, instrument: L.part.instrument, difficulty: L.part.difficulty }
+        : { nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty },
+    );
+    void profiles.submitTeam(sender.playerId!, key, info, { score: Math.floor(score), stars, players }).catch(() => hud.toast(t('pf.err.network'), 5000));
+    return;
+  }
+  const players = lanes.map((L) => ({ nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, guest: true }));
+  addTeamScore(teams, key, info, { score: Math.floor(score), stars, date: Date.now(), players });
+  saveTeams(teams);
 }
 
 /** Wyniki i menu według zalogowanego profilu. */

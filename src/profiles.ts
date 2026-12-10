@@ -1,4 +1,4 @@
-import type { ScoreRecord, ScoreTable, SongScores } from './game/highScores';
+import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
 
 /**
  * Profile graczy na serwerze gry (etap 10): nick + hasło, kilka profili zalogowanych naraz (lista w przeglądarce),
@@ -206,6 +206,22 @@ export class ProfileClient {
     const s = this.session(profileId);
     if (!s) return;
     await this.call('POST', '/api/scores', { key, info, rec }, s.token);
+  }
+
+  /** Wynik drużyny z kooperacji; wysyła go gracz `profileId` (musi być w składzie). */
+  async submitTeam(
+    profileId: string,
+    key: string,
+    info: { title: string; artist: string },
+    rec: { score: number; stars: number; players: { profileId?: string; nick?: string; instrument: string; difficulty: string }[] },
+  ): Promise<void> {
+    const s = this.session(profileId);
+    if (!s) return;
+    await this.call('POST', '/api/coop', { key, info, rec }, s.token);
+  }
+
+  async coopAll(): Promise<SongTeams[]> {
+    return (await this.call<{ songs: SongTeams[] }>('GET', '/api/coop/all')).songs;
   }
 
   async board(key: string): Promise<BoardRow[]> {

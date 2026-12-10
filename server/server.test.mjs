@@ -111,6 +111,26 @@ describe('profile, wyniki i administrator', () => {
     expect(all[0].best[0].nick).toBe('Ola');
   });
 
+  it('zapisuje wynik drużyny z kooperacji razem z gośćmi', async () => {
+    const login = await (await post('/api/login', { nick: 'Michał', password: 'gitara1' })).json();
+    const ola = (await (await post('/api/login', { nick: 'Ola', password: 'basik' })).json()).profile.id;
+    const team = (n, players) => ({ key: 'song', info: { title: 'Song', artist: 'Band' }, rec: { score: n, stars: 3, players } });
+    const guest = { nick: 'Gracz 2', instrument: 'bass', difficulty: 'easy' };
+    const me = { profileId: login.profile.id, instrument: 'guitar', difficulty: 'expert' };
+    expect((await (await post('/api/coop', team(5000, [me, guest]), login.token)).json()).place).toBe(0);
+    expect((await post('/api/coop', team(9000, [me, guest]), null)).status).toBe(401);
+    // Wysyłający musi grać w drużynie; same goście albo jeden gracz nie przejdą.
+    expect((await post('/api/coop', team(9000, [{ profileId: ola, instrument: 'guitar', difficulty: 'easy' }, guest]), login.token)).status).toBe(400);
+    expect((await post('/api/coop', team(9000, [me]), login.token)).status).toBe(400);
+    await post('/api/coop', team(7000, [me, { profileId: ola, instrument: 'bass', difficulty: 'hard' }]), login.token);
+    const songs = (await (await get('/api/coop/all')).json()).songs;
+    expect(songs[0].scores.map((r) => [r.score, r.players.map((p) => p.nick + (p.guest ? '*' : ''))])).toEqual([
+      [7000, ['Michał', 'Ola']],
+      [5000, ['Michał', 'Gracz 2*']],
+    ]);
+    expect(JSON.stringify(songs)).not.toContain('profileId');
+  });
+
   it('blokuje zgadywanie hasła po 5 próbach', async () => {
     for (let i = 0; i < 5; i++) await post('/api/login', { nick: 'Ola', password: 'nie' });
     expect((await post('/api/login', { nick: 'Ola', password: 'basik' })).status).toBe(429);

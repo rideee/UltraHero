@@ -110,6 +110,36 @@ function cleanScore(body) {
   };
 }
 
+/**
+ * Wynik drużyny z kooperacji. Wysyła go jeden z graczy z profilem (token); pozostali gracze z profilem są
+ * podani przez id (nick bierzemy z serwera), goście przez nick. Zwraca dane do zapisu albo null.
+ */
+function cleanTeam(store, body, sender) {
+  const { key, info, rec } = body ?? {};
+  if (!str(key, 600) || !key || !info || !rec || !Array.isArray(rec.players)) return null;
+  if (!str(info.title, 300) || !str(info.artist ?? '', 300)) return null;
+  if (!num(rec.score, 0, 4e9) || !num(rec.stars, 0, 7) || rec.players.length < 2 || rec.players.length > 4) return null;
+  const players = [];
+  for (const p of rec.players) {
+    if (!p || !str(p.instrument, 20) || !str(p.difficulty, 20)) return null;
+    if (p.profileId) {
+      const prof = store.byId(String(p.profileId));
+      if (!prof) return null;
+      players.push({ nick: prof.nick, profileId: prof.id, instrument: p.instrument, difficulty: p.difficulty });
+    } else {
+      const nick = String(p.nick ?? '').trim().slice(0, 16);
+      if (!nick) return null;
+      players.push({ nick, guest: true, instrument: p.instrument, difficulty: p.difficulty });
+    }
+  }
+  if (!players.some((p) => p.profileId === sender.id)) return null;
+  return {
+    key,
+    info: { title: info.title, artist: info.artist ?? '' },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), date: Date.now(), players },
+  };
+}
+
 /** Ochrona przed zgadywaniem haseł: po 5 nieudanych próbach w 10 min blokada na minutę. */
 class LoginGuard {
   constructor() {
@@ -246,6 +276,17 @@ export function startServer(opts) {
       return sendJson(res, 200, { board: store.board(key).map(({ profileId, ...r }) => r) });
     }
     if (path === '/api/scores/all' && method === 'GET') return sendJson(res, 200, { parts: store.allBoards() });
+    if (path === '/api/coop' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const s = cleanTeam(store, await readJson(req), p);
+      if (!s) return sendJson(res, 400, { error: 'score' });
+      return sendJson(res, 200, { place: await store.addTeam(s.key, s.info, s.rec) });
+    }
+    if (path === '/api/coop/all' && method === 'GET') {
+      const songs = store.coopAll().map((e) => ({ ...e, scores: e.scores.map((r) => ({ ...r, players: r.players.map(({ profileId, ...q }) => q) })) }));
+      return sendJson(res, 200, { songs });
+    }
 
     // --- Administrator ---
     if (path === '/api/admin/setup' && method === 'POST') {

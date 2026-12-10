@@ -231,7 +231,8 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - **Without a server** (the browser on its own): no profiles, scores are stored in the browser.
 - **On a server or in the desktop app** the game needs a profile. After *Press any button* you log in by typing your nick and password, or create a new profile. Profile names are not listed publicly.
 - **Several players on one device:** log in more profiles under **Profiles**; the default profile (★) plays solo. With more than one player logged in, *Play* asks who is playing and the score goes to that player. **Log out** lets you log out one player or everyone. This only clears the browser's memory; the profiles stay on the server.
-- **High scores** show all players by default, grouped by song (harder level and higher score first). ← → switches to your own scores, and you can search by player, title, artist or level.
+- **High scores** show all players by default, grouped by song (harder level and higher score first). ← → switches between the tabs *Mine*, *All players* and *Co-op*, and you can search by player, title, artist or level.
+- **Co-op** has its own table: the team score of each finished co-op song with the line-up (players, parts, levels). On a server a team score is saved when at least one player has a profile; guests who played with them are listed too. Without a server team scores stay in the browser. In multiplayer the score of each player with a profile also goes to their own scores, like solo; guests' own scores are saved only without a server.
 - **Administrator** (Profiles → Administrator): list of profiles, a new password for a player, deleting a profile. On a server the password is `ADMIN_PASSWORD`; in the desktop app you set it on first use.
 
 ## Licences and credits
