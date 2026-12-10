@@ -4,6 +4,18 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.0 (2026-12-10)
+
+Release that sums up 0.2.1–0.2.25:
+
+- **USB guitar wizard** in the control profile editor: it asks for each fret, strum, whammy, Ultra (tilt or button) and Start, and recognises buttons, axes and the direction switch.
+- **Player settings on the server:** control profiles, note speed, colour-blind mode, auto Ultra, mute on miss and per-device calibration belong to the player's profile; guests borrow a player's control profile.
+- **SQLite database** for profiles, scores, settings and the event log (imported automatically from the old JSON file). **Every score is kept** and shows what it was played on (keyboard, pad, guitar) and whether with strum, as small pixel icons.
+- **`/stats` page** (public: charts, players, every score) and **`/admin` panel** in the browser (event log with filters, profiles, scores, song library with uploads and a bin, database backup).
+- **Live notices** in the game when someone logs in, creates a profile or starts a song; **event log** in the in-game administrator panel, including library problems.
+- Default control profiles: Keyboard 2 on the right side, "Xbox pad" and "Xbox pad - A in the middle"; mute on miss (on by default); interface uses the extra height of 16:10 and 4:3 screens; menu music title in the corner; macOS full-screen shortcut; many interface fixes.
+- Tested in Edge 158 and Firefox 162 (menus, solo and multiplayer, high scores with icons, /stats) and in the portable app.
+
 ## 0.2.25 (2026-12-10)
 
 - Main menu: the shortcut hints stay in the top right corner when the game is muted; the "sound off (F8)" badge is drawn below them.
@@ -174,6 +186,18 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.0 (2026-12-10)
+
+Wydanie zbierające 0.2.1–0.2.25:
+
+- **Kreator gitary USB** w edycji profilu sterowania: prosi po kolei o każdy próg, strum, whammy, Ultra (przechył albo przycisk) i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków.
+- **Ustawienia graczy na serwerze:** profile sterowania, prędkość nut, tryb dla daltonistów, automatyczne Ultra, wyciszanie przy pudle i kalibracja (osobno dla urządzenia) należą do profilu gracza; goście pożyczają profil sterowania gracza.
+- **Baza SQLite** na profile, wyniki, ustawienia i dziennik zdarzeń (dawny plik JSON wczytuje się sam). **Każdy wynik zostaje** i pokazuje pikselowymi ikonkami, czym grano (klawiatura, pad, gitara) i czy ze strumem.
+- **Strona `/stats`** (publiczna: wykresy, gracze, każdy wynik) i **panel `/admin`** w przeglądarce (dziennik z filtrami, profile, wyniki, biblioteka utworów z wgrywaniem i koszem, kopia bazy).
+- **Dymki na żywo** w grze, gdy ktoś się zaloguje, założy profil albo zacznie utwór; **dziennik zdarzeń** w panelu administratora w grze, razem z problemami biblioteki.
+- Domyślne profile sterowania: Klawiatura 2 po prawej stronie, „Pad XBOX” i „Pad XBOX - A w środku”; wyciszanie przy pudle (domyślnie włączone); interfejs korzysta z wysokości ekranów 16:10 i 4:3; tytuł muzyki z menu w rogu; skrót pełnego ekranu na Macu; wiele poprawek interfejsu.
+- Sprawdzone w Edge 158 i Firefoksie 162 (menu, gra solo i wieloosobowa, najlepsze wyniki z ikonkami, /stats) oraz w aplikacji przenośnej.
 
 ## 0.2.25 (2026-12-10)
 

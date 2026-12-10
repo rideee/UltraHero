@@ -34,12 +34,14 @@
 - **Dwa style gry.** *Gamepad mode* (nutę gra samo wciśnięcie progu, wygodne na klawiaturze i padzie) albo klasyczny *tryb ze strumem* (trzymasz próg i uderzasz strum).
 - **Brakujące poziomy liczy gra.** Gdy utwór ma tylko poziom Ekspert, gra sama robi z niego Trudny, Średni i Łatwy (oznaczone ikonką robota).
 - **Uczciwy rytm.** Czas liczony z zegara dźwięku, wbudowana kalibracja opóźnienia, oceny Perfect / Good / OK.
-- **Profile i wspólne wyniki.** Na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Tablicę można przeszukiwać po graczu, utworze, wykonawcy i poziomie.
+- **Profile i wspólne wyniki.** Na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Każdy ukończony utwór zostaje w tablicy na zawsze, z małą ikonką, czym grano (klawiatura, pad, gitara) i czy ze strumem. Tablicę można przeszukiwać po graczu, utworze, wykonawcy i poziomie.
+- **Ustawienia przy graczu.** Profile sterowania, prędkość nut, tryb dla daltonistów, automatyczne Ultra, wyciszanie przy pudle i kalibracja (osobno dla każdego urządzenia) należą do profilu gracza na serwerze, więc idą za nim na każdy komputer.
+- **Dodatki serwera domowego.** Publiczna strona `/stats` z wykresami i wszystkimi wynikami, panel `/admin` w przeglądarce (dziennik zdarzeń, profile, wyniki, biblioteka utworów z wgrywaniem, kopia bazy) i dymki na żywo w grze, gdy ktoś się zaloguje albo zacznie utwór.
 - **Gra wieloosobowa dla 2–4 graczy.** Każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i tabelą wyników drużyn.
 - **Profile sterowania.** Kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry, wybierany przed każdą grą.
 - **Szerokie ekrany.** Wszystko, co ważne, jest w środkowym 16:9; monitory 21:9 i 32:9 pokazują więcej sceny.
-- **Klawiatura, pad, gitara USB.** Każdy klawisz i przycisk można przypisać od nowa; gitary USB działają, jeśli przeglądarka widzi je jako pad.
-- **Polski i angielski**, ekran *Jak grać* z opisem każdej mechaniki i Twoimi aktualnymi klawiszami, tryb dla daltonistów, muzyka w menu, podgląd utworów.
+- **Klawiatura, pad, gitara USB.** Każdy klawisz i przycisk można przypisać od nowa; kreator gitary USB prosi po kolei o każdy próg, strum, whammy i przechył i sam rozpoznaje przyciski i osie (działa, gdy przeglądarka widzi gitarę jako pad).
+- **Polski i angielski**, ekran *Jak grać* z opisem każdej mechaniki i Twoimi aktualnymi klawiszami, tryb dla daltonistów, wyciszanie ścieżki gitary przy pudle, muzyka w menu (jej tytuł widać w rogu), podgląd utworów.
 
 ## Zrzuty ekranu
 
@@ -57,6 +59,13 @@ Czterech graczy na ekranie 16:9, każdy tor w ćwiartce:
 Na monitorze 32:9 tor zostaje tej samej wielkości, a scena wypełnia dodatkową szerokość:
 
 ![Ultrawide](docs/screenshots/pl-ultrawide.webp)
+
+Na serwerze domowym strona `/stats` i panel `/admin` w przeglądarce:
+
+| | |
+|:-:|:-:|
+| ![Statystyki](docs/screenshots/pl-stats.webp) Statystyki (`/stats`) | ![Najlepsze wyniki na /stats](docs/screenshots/pl-stats-scores.webp) Każdy wynik z ikonkami urządzenia i strumu |
+| ![Panel administratora](docs/screenshots/pl-admin.webp) Panel administratora (`/admin`) | |
 
 ## Jak grać: trzy sposoby
 
@@ -207,6 +216,10 @@ Sterowanie jest zapisane w **profilach sterowania**: każdy profil ma swoje klaw
 
 Profile klawiatury nie mają przycisków pada, a profile pada nie mają klawiszy (poza `Esc` do pauzy), więc grając na padzie wybierz w „Kto gra?” profil pada.
 
+Na serwerze profile sterowania należą do zalogowanego gracza (każdy ma swój zestaw; goście pożyczają profil któregoś gracza). **Ustawienia → Sterowanie** najpierw pyta, czyje profile edytujesz; wiersz **GRACZ** na górze ustawień wybiera, czyje ustawienia gry zmieniasz.
+
+**Gitara USB:** otwórz profil sterowania i wybierz **KREATOR GITARY USB…**. Gra prosi po kolei o każdy próg, strum w dół i w górę, whammy, Ultra (przechył albo przycisk) i Start; `Enter` pomija krok, `Esc` anuluje, a na końcu zielony próg zapisuje.
+
 Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
 
 ### Wielu graczy (lokalnie, 2–4 osoby)
@@ -246,8 +259,8 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 - **Najlepsze wyniki** domyślnie pokazują wszystkich graczy, pogrupowanych po utworze (wyżej trudniejszy poziom i wyższy wynik). ← → przełącza zakładki *Moje*, *Wszyscy gracze* i *Kooperacja*, a szukać można po graczu, tytule, wykonawcy i poziomie.
 - **Kooperacja** ma osobną tabelę: wynik drużyny z każdego ukończonego utworu w kooperacji razem ze składem (gracze, partie, poziomy). Na serwerze wynik drużyny zapisuje się, gdy choć jeden gracz ma profil; goście, którzy z nim grali, też są w składzie. Bez serwera wyniki drużyn zostają w przeglądarce. W grze wieloosobowej wynik każdego gracza z profilem trafia też do jego wyników, jak w solo; własne wyniki gości zapisują się tylko bez serwera.
 - **Administrator** (Profile → Administrator): lista profili, nowe hasło dla gracza, usuwanie profilu. Na serwerze hasło to `ADMIN_PASSWORD`; w aplikacji ustawiasz je przy pierwszym wejściu.
-- **Strona statystyk `/stats`** (publiczna, np. `https://twoj-serwer/stats`): gry dziennie, najczęściej grane utwory, rangi, poziomy i tryby gry, tabela graczy z sortowaniem, najlepsze wyniki każdej partii, drużyny kooperacji i ostatnio grane utwory. Odświeża się na żywo, gdy ktoś się zaloguje albo zacznie utwór. Pokazuje tylko to, co i tak widać w grze: bez sesji, ustawień i nieudanych logowań.
-- **Strona administratora `/admin`** (w przeglądarce, poza grą; to samo hasło co w panelu w grze): przegląd z wykresami (gry, logowania i nieudane logowania dziennie, najczęściej grane utwory, najaktywniejsi gracze, stan serwera), dziennik zdarzeń z filtrami (rodzaj, gracz, tekst, daty), profile (szczegóły z ustawieniami i sesjami, nowe hasło, wylogowanie wszędzie, reset ustawień, usunięcie, nowy profil), wszystkie zapisane wyniki z usuwaniem pojedynczych, problemy w bibliotece i pobranie spójnej kopii bazy.
+- **Strona statystyk `/stats`** (publiczna, np. `https://twoj-serwer/stats`), w trzech zakładkach: przegląd (gry dziennie, najczęściej grane utwory, rangi, poziomy i tryby gry), gracze (tabela z sortowaniem, rozpoczęte i ukończone gry, drużyny kooperacji, ostatnio grane utwory) i najlepsze wyniki (każdy wynik każdej partii, z ikonkami urządzenia i strumu). Odświeża się na żywo, gdy ktoś się zaloguje albo zacznie utwór. Pokazuje tylko to, co i tak widać w grze: bez sesji, ustawień i nieudanych logowań.
+- **Strona administratora `/admin`** (w przeglądarce, poza grą; to samo hasło co w panelu w grze): przegląd z wykresami (gry, logowania i nieudane logowania dziennie, najczęściej grane utwory, najaktywniejsi gracze, stan serwera), dziennik zdarzeń z filtrami (rodzaj, gracz, tekst, daty), profile (szczegóły z ustawieniami i sesjami, nowe hasło, wylogowanie wszędzie, reset ustawień, usunięcie, nowy profil), wszystkie zapisane wyniki z usuwaniem pojedynczych, biblioteka utworów (każdy utwór z folderu serwera z szukaniem i sortowaniem; ukrywanie, wgrywanie `.sng`, `.zip` albo folderu utworu, usuwanie do kosza, przywracanie; problemy w bibliotece) i pobranie spójnej kopii bazy. Wgrywanie i usuwanie wymagają zapisu do folderu utworów (`SONGS_PATH` podpięty bez `:ro`).
 
 ## Licencje i autorzy
 
@@ -264,4 +277,5 @@ Autor: Michał Kątnik.
 ## Plany
 
 - **0.2 (gotowe):** gra wieloosobowa dla 2–4 graczy, kooperacja z Ultra zespołu i tabelą drużyn, profile sterowania. Zobacz [CHANGELOG.md](CHANGELOG.md#polski).
-- **0.3:** wygodne przypisywanie gitary USB, docelowa grafika sceny i zespołu.
+- **0.3 (gotowe):** kreator gitary USB, ustawienia graczy na serwerze, strony `/stats` i `/admin`, powiadomienia na żywo, baza SQLite, każdy wynik zapisany z ikonkami urządzenia i strumu.
+- **Dalej:** docelowa grafika sceny i zespołu.

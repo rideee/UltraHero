@@ -34,12 +34,14 @@
 - **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).
 - **Missing difficulties are generated.** When a song only has an Expert chart, the game builds Hard, Medium and Easy from it (marked with a robot icon).
 - **Honest timing.** Time comes from the audio clock; built-in latency calibration; Perfect / Good / OK grades.
-- **Profiles and shared high scores.** On a server every player has a password-protected profile, several players can be logged in on one device, and everyone sees everyone's scores. Search the board by player, song, artist or level.
+- **Profiles and shared high scores.** On a server every player has a password-protected profile, several players can be logged in on one device, and everyone sees everyone's scores. Every finished song stays on the board for good, with a small icon showing what it was played on (keyboard, pad, guitar) and whether with strum. Search the board by player, song, artist or level.
+- **Settings that follow the player.** Control profiles, note speed, colour-blind mode, auto Ultra, mute on miss and calibration (per device) belong to the player's profile on the server, so they follow them to any computer.
+- **Home server extras.** A public `/stats` page with charts and every score, an `/admin` panel in the browser (event log, profiles, scores, song library with uploads, database backup) and live bubbles in the game when someone logs in or starts a song.
 - **Local multiplayer for 2–4 players.** Each player on their own pad or keyboard (two people can share one keyboard), each with their own part and level. Versus, or co-op with a band score, band Ultra and a team leaderboard.
 - **Control profiles.** Several sets of keys and pad buttons, each with its own play mode, picked before every game.
 - **Wide screens.** Everything that matters stays in the middle 16:9; 21:9 and 32:9 monitors show more of the stage.
-- **Keyboard, gamepad, USB guitar.** Every key and button can be remapped; USB guitars work when the browser sees them as a gamepad.
-- **Polish and English**, a *How to play* screen that explains every mechanic with your current key bindings, colour-blind mode, music in the menu, song previews.
+- **Keyboard, gamepad, USB guitar.** Every key and button can be remapped; a USB guitar wizard asks for each fret, strum, whammy and tilt in turn and recognises buttons and axes (works when the browser sees the guitar as a gamepad).
+- **Polish and English**, a *How to play* screen that explains every mechanic with your current key bindings, colour-blind mode, optional guitar track mute on a miss, music in the menu (its title shows in the corner), song previews.
 
 ## Screenshots
 
@@ -57,6 +59,13 @@ Four players on a 16:9 screen, each highway in a quarter:
 On a 32:9 monitor the highway stays the same size and the stage fills the extra width:
 
 ![Ultrawide](docs/screenshots/en-ultrawide.webp)
+
+On a home server, the `/stats` page and the `/admin` panel in the browser:
+
+| | |
+|:-:|:-:|
+| ![Statistics](docs/screenshots/en-stats.webp) Statistics (`/stats`) | ![High scores on /stats](docs/screenshots/en-stats-scores.webp) Every score with device and strum icons |
+| ![Administrator panel](docs/screenshots/en-admin.webp) Administrator panel (`/admin`) | |
 
 ## Ways to play
 
@@ -207,6 +216,10 @@ Controls live in **control profiles**: each profile has its own keys, pad button
 
 Keyboard profiles have no pad buttons and pad profiles have no keys (except `Esc` for pause), so pick a pad profile in “Who is playing?” when you play on a pad.
 
+On a server the control profiles belong to the logged-in player (each player has their own set; guests borrow a player's profile). **Options → Controls** first asks whose profiles to edit; the **PLAYER** row at the top of Options picks whose game settings you change.
+
+**USB guitar:** open a control profile and choose **USB GUITAR WIZARD…**. The game asks for each fret, strum down and up, whammy, Ultra (tilt or a button) and Start; `Enter` skips a step, `Esc` cancels, and at the end the green fret saves.
+
 Every profile also works with a pad. Before each song (solo too) the **Who is playing?** box lets you pick the player, the control profile and the mode, so someone else can play on their own keys without opening the options. The game remembers the last profile of each player. Manage profiles in **Options → Controls**: rename, change the mode, add keys (one action can have several keys or buttons: press a key to add it, press it again to remove it), add new profiles (at least four always stay). The *How to play* screen always shows the keys of the profile in use.
 
 ### Multiplayer (local, 2–4 players)
@@ -246,8 +259,8 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - **High scores** show all players by default, grouped by song (harder level and higher score first). ← → switches between the tabs *Mine*, *All players* and *Co-op*, and you can search by player, title, artist or level.
 - **Co-op** has its own table: the team score of each finished co-op song with the line-up (players, parts, levels). On a server a team score is saved when at least one player has a profile; guests who played with them are listed too. Without a server team scores stay in the browser. In multiplayer the score of each player with a profile also goes to their own scores, like solo; guests' own scores are saved only without a server.
 - **Administrator** (Profiles → Administrator): list of profiles, a new password for a player, deleting a profile. On a server the password is `ADMIN_PASSWORD`; in the desktop app you set it on first use.
-- **Statistics page `/stats`** (public, e.g. `https://your-server/stats`): games per day, most played songs, ranks, difficulties and game modes, a sortable player table, high scores for every part, co-op teams and recently played songs. It refreshes live when someone logs in or starts a song. It shows only what the game shows anyway: no sessions, settings or failed logins.
-- **Administrator page `/admin`** (in the browser, outside the game; same password as the in-game panel): an overview with charts (games, logins and failed logins per day, most played songs, most active players, server state), the event log with filters (event type, player, text, dates), profiles (details with settings and sessions, new password, log out everywhere, reset settings, delete, new profile), all stored scores with deleting single ones, library problems and a download of a consistent database backup.
+- **Statistics page `/stats`** (public, e.g. `https://your-server/stats`), in three tabs: an overview (games per day, most played songs, ranks, difficulties and game modes), players (a sortable table with started and finished games, co-op teams, recently played songs) and high scores (every score of every part, with device and strum icons). It refreshes live when someone logs in or starts a song. It shows only what the game shows anyway: no sessions, settings or failed logins.
+- **Administrator page `/admin`** (in the browser, outside the game; same password as the in-game panel): an overview with charts (games, logins and failed logins per day, most played songs, most active players, server state), the event log with filters (event type, player, text, dates), profiles (details with settings and sessions, new password, log out everywhere, reset settings, delete, new profile), all stored scores with deleting single ones, the song library (every song in the server folder with search and sorting; hide, upload `.sng`, `.zip` or a song folder, delete to a bin, restore; library problems) and a download of a consistent database backup. Uploading and deleting need write access to the songs folder (`SONGS_PATH` mounted without `:ro`).
 
 ## Licences and credits
 
@@ -264,4 +277,5 @@ Created by Michał Kątnik.
 ## Roadmap
 
 - **0.2 (done):** local multiplayer for 2–4 players, co-op with band Ultra and a team leaderboard, control profiles. See [CHANGELOG.md](CHANGELOG.md).
-- **0.3:** easier USB guitar mapping, final stage and band art.
+- **0.3 (done):** USB guitar wizard, player settings stored on the server, `/stats` and `/admin` pages, live notices, SQLite database, every score kept with device and strum icons.
+- **Next:** final stage and band art.

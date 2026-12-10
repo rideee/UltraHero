@@ -14,6 +14,7 @@ services:
       # Hasło panelu administratora (zarządzanie profilami); bez niego panel jest wyłączony.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
+      # Bez :ro panel /admin może wgrywać i usuwać utwory (tylko do odczytu jest bezpieczniejsze).
       - ${SONGS_PATH:-./songs}:/songs:ro
       - ./data:/data
     ports:
