@@ -5,7 +5,7 @@
  * zostają zapamiętane na kolejne sesje.
  */
 import { DIFFICULTIES, INSTRUMENTS } from '../formats/model';
-import { t } from '../i18n';
+import { currentDevice, t } from '../i18n';
 import { controlName, type ControlProfile } from '../input/controlProfiles';
 import type { InputManager } from '../input/input';
 import { difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
@@ -14,6 +14,8 @@ import { esc, Screen, type Nav } from './screens';
 
 export type MpMode = 'versus' | 'coop';
 export const MAX_PLAYERS = 4;
+/** Gra wieloosobowa ma sens od dwóch graczy (autor 2026-12-10). */
+export const MIN_PLAYERS = 2;
 
 export interface LobbyPlayer {
   device: 'keyboard' | 'gamepad';
@@ -113,6 +115,12 @@ export class LobbyScreen extends Screen {
 
   /** Klawiatura w menu nie dochodzi do warstwy wejścia gry: dołączanie z klawiatury idzie tędy. */
   key(e: KeyboardEvent): boolean {
+    // Shift+Tab: poprzedni gracz (sam Tab idzie przez nawigację jako 'alt').
+    if (e.code === 'Tab' && e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat) this.focusPlayer(-1);
+      return true;
+    }
     if (e.repeat) return false;
     if (this.onRaw('keyboard', e.code, -1)) {
       e.preventDefault();
@@ -275,9 +283,9 @@ export class LobbyScreen extends Screen {
       `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}</div>` +
       `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       `<div class="lb-cards">${cards.join('')}</div>` +
-      `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
+      `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
       (this.info ? `<div class="lb-info">${esc(this.info)}</div>` : '') +
-      `<div class="screen-hint"><button data-act="back">${esc(t('mp.hint'))}</button></div>`;
+      `<div class="screen-hint"><button data-act="back">${esc(t('mp.hint') + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</button></div>`;
   }
 
   nav(n: Nav): void {
@@ -291,9 +299,19 @@ export class LobbyScreen extends Screen {
       case 'left':
       case 'right':
         return this.adjust(n === 'left' ? -1 : 1);
+      // Tab / Ⓧ: fokus na następnego gracza; PageUp: wybór trybu gry; PageDown: przycisk GRAJ (autor 2026-12-10).
+      case 'alt':
+        return this.focusPlayer(1);
+      case 'pageUp':
+      case 'pageDown': {
+        const to = rows.findIndex((r) => r.kind === (n === 'pageUp' ? 'mode' : 'play'));
+        if (to !== this.selected) this.d.sfx('move');
+        this.selected = to;
+        return this.render();
+      }
       case 'confirm':
-        if (!this.players.length) {
-          this.info = t('mp.needPlayer');
+        if (this.players.length < MIN_PLAYERS) {
+          this.info = t('mp.needPlayers', { n: MIN_PLAYERS });
           this.d.sfx('error');
           return this.render();
         }
@@ -312,6 +330,17 @@ export class LobbyScreen extends Screen {
         this.d.sfx('back');
         return this.d.back();
     }
+  }
+
+  /** Fokus na pierwszy wiersz następnego (dir 1) albo poprzedniego (-1) gracza, w kółko. */
+  private focusPlayer(dir: number): void {
+    const n = this.players.length;
+    if (!n) return this.d.sfx('error');
+    const cur = this.rows[this.selected]?.p ?? -1;
+    const next = cur < 0 ? (dir > 0 ? 0 : n - 1) : (cur + dir + n) % n;
+    this.selected = this.rows.findIndex((r) => r.p === next);
+    this.d.sfx('move');
+    this.render();
   }
 
   private adjust(step: number): void {

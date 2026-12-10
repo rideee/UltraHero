@@ -206,7 +206,8 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 **Multiplayer** in the main menu opens the song list; after choosing a song the lobby opens:
 
 - Each player joins by pressing a fret or strum on their own device: a pad, or the keys of a keyboard profile. Keyboard 1 and Keyboard 2 (numpad) count as two devices, so two people can share one keyboard.
-- Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player.
+- Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player. `Tab` (pad: X) jumps to the next player (`Shift+Tab` back), `PgUp` to the game mode, `PgDn` to PLAY.
+- Multiplayer needs at least 2 players; for one player use Play solo.
 - **Versus**: everyone plays for themselves and the highest score wins. **Co-op**: the band score counts.
 - The highways stand side by side: full size on ultrawide screens, smaller on 16:9. Four players on 16:9 get a 2×2 grid (each highway in a quarter of the screen). Names, scores and stars stay readable at the top of each player's area. The layout adapts live when the window changes.
 - The game remembers the lobby (players, devices, parts, mode) for the next session.

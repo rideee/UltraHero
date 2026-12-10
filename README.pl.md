@@ -206,7 +206,8 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 **Wielu graczy** w menu głównym otwiera listę utworów; po wyborze utworu otwiera się lobby:
 
 - Każdy gracz dołącza, naciskając próg lub strum na swoim urządzeniu: padzie albo klawiszach profilu klawiatury. Klawiatura 1 i Klawiatura 2 (numeryczna) liczą się jako dwa urządzenia, więc dwie osoby zagrają na jednej klawiaturze.
-- Każdy wybiera swój profil (gdy jest zalogowany), profil sterowania, tryb, partię i poziom. `Del` usuwa gracza.
+- Każdy wybiera swój profil (gdy jest zalogowany), profil sterowania, tryb, partię i poziom. `Del` usuwa gracza. `Tab` (pad: X) przeskakuje do następnego gracza (`Shift+Tab` wstecz), `PgUp` do trybu gry, `PgDn` do GRAJ.
+- Gra wieloosobowa wymaga co najmniej 2 graczy; w pojedynkę służy Graj solo.
 - **Rywalizacja**: każdy gra na siebie, wygrywa najwyższy wynik. **Kooperacja**: liczy się wspólny wynik zespołu.
 - Tory stoją obok siebie: na ekranach ultrawide w pełnym rozmiarze, na 16:9 mniejsze. Czterech graczy na 16:9 gra w siatce 2×2 (każdy tor w ćwiartce ekranu). Nicki, wyniki i gwiazdki są czytelne u góry pasa każdego gracza. Układ zmienia się w locie przy zmianie okna.
 - Gra pamięta lobby (gracze, urządzenia, partie, tryb) na kolejną sesję.
