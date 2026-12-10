@@ -2552,10 +2552,20 @@ body.muted .menu-keys {
 }
 
 /* Dziennik zdarzeń w panelu administratora (autor 2026-12-10): czas i opis, pikselowa VT323, kolor rodzaju. */
+.pf-lpage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 40px;
+  text-align: center;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  color: #bdb6e6;
+}
 .pf-log {
   position: absolute;
   left: 50%;
-  top: 46px;
+  top: 52px;
   bottom: 24px;
   max-height: none;
   transform: translateX(-50%);

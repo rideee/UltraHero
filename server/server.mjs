@@ -395,7 +395,10 @@ export function startServer(opts) {
     if (path.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return sendJson(res, 401, { error: 'admin' });
       if (path === '/api/admin/profiles' && method === 'GET') return sendJson(res, 200, { profiles: store.adminList() });
-      if (path === '/api/admin/log' && method === 'GET') return sendJson(res, 200, { entries: log.list() });
+      if (path === '/api/admin/log' && method === 'GET') {
+        const page = Number(new URL(req.url, 'http://x').searchParams.get('page') ?? 0);
+        return sendJson(res, 200, await log.page(page));
+      }
       if (path === '/api/admin/profiles' && method === 'POST') {
         const { nick, password } = await readJson(req);
         const p = await store.createProfile(nick, password);

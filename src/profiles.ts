@@ -42,6 +42,14 @@ export interface LogEntry {
   mode?: 'solo' | 'versus' | 'coop';
 }
 
+/** Strona dziennika: wpisy, numer strony (od 0), liczba stron i wszystkich wpisów. */
+export interface LogPage {
+  entries: LogEntry[];
+  page: number;
+  pages: number;
+  total: number;
+}
+
 /** off = brak panelu, env = hasło ze zmiennej serwera, setup = trzeba ustawić, ready = ustawione. */
 export type AdminState = 'off' | 'env' | 'setup' | 'ready';
 
@@ -274,9 +282,9 @@ export class ProfileClient {
     this.dropLocal(id);
   }
 
-  /** Dziennik zdarzeń serwera, najnowsze najpierw. */
-  async adminLog(): Promise<LogEntry[]> {
-    return (await this.call<{ entries: LogEntry[] }>('GET', '/api/admin/log', undefined, this.adminToken)).entries;
+  /** Strona dziennika zdarzeń serwera (od 0), najnowsze najpierw. */
+  async adminLog(page = 0): Promise<LogPage> {
+    return this.call<LogPage>('GET', `/api/admin/log?page=${page}`, undefined, this.adminToken);
   }
 
   async adminSetPassword(id: string, password: string): Promise<void> {

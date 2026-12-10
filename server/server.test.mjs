@@ -189,7 +189,10 @@ describe('profile, wyniki i administrator', () => {
     expect((await (await get('/api/info')).json()).admin).toBe('env');
     // Dziennik zdarzeń: tylko dla administratora, najnowsze najpierw, z czasem.
     expect((await get('/api/admin/log')).status).toBe(401);
-    const entries = (await (await get('/api/admin/log', t)).json()).entries;
+    const logPage = await (await get('/api/admin/log?page=0', t)).json();
+    expect(logPage.page).toBe(0);
+    expect(logPage.total).toBe(logPage.entries.length);
+    const entries = logPage.entries;
     expect(entries.every((e) => typeof e.t === 'number')).toBe(true);
     const kinds = entries.map((e) => [e.type, e.nick ?? e.nicks?.join('+') ?? '']);
     expect(kinds.slice(0, 6)).toEqual([

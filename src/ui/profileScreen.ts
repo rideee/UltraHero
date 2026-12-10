@@ -65,6 +65,9 @@ export class ProfileScreen extends Screen {
   private view: View = { kind: 'start' };
   private adminProfiles: AdminProfile[] = [];
   private logEntries: LogEntry[] = [];
+  private logPage = 0;
+  private logPages = 1;
+  private logTotal = 0;
   private selected = 0;
   private error = '';
   private notice = '';
@@ -188,10 +191,14 @@ export class ProfileScreen extends Screen {
   }
 
   /** Dziennik zdarzeń (autor 2026-12-10): logowania, starty utworów, działania administratora, z czasem. */
-  private async openLog(keepSelection = false): Promise<void> {
+  private async openLog(keepSelection = false, page = 0): Promise<void> {
     const sel = this.selected;
     try {
-      this.logEntries = await this.client.adminLog();
+      const r = await this.client.adminLog(page);
+      this.logEntries = r.entries;
+      this.logPage = r.page;
+      this.logPages = r.pages;
+      this.logTotal = r.total;
     } catch (e) {
       if (e instanceof ProfileError && e.code === 'admin') return this.go({ kind: 'adminLogin' });
       this.error = errorText(e);
@@ -387,8 +394,9 @@ export class ProfileScreen extends Screen {
         : `<div class="pf-info">${esc(t('pf.logEmpty'))}</div>`;
       this.el.innerHTML =
         `<div class="screen-title">${esc(t('pf.logTitle'))}</div>` +
+        `<div class="pf-lpage">${esc(t('pf.logPage', { page: this.logPage + 1, pages: this.logPages, total: this.logTotal }))}</div>` +
         `<div class="screen-panel pf-admin pf-log">${rows}</div>${err}` +
-        `<div class="screen-hint">${esc(t('pf.logHint', { n: this.logEntries.length }))}</div>`;
+        `<div class="screen-hint">${esc(t('pf.logHint'))}</div>`;
       this.el.querySelector('.pf-lrow.sel')?.scrollIntoView({ block: 'nearest' });
       return;
     }
@@ -459,9 +467,17 @@ export class ProfileScreen extends Screen {
         this.actions.sfx('move');
         return this.render();
       }
+      // Strony (autor 2026-12-10: dziennik bez limitu): ← → albo PgUp / PgDn; ← nowsze, → starsze.
+      const step = n === 'left' || n === 'pageUp' ? -1 : n === 'right' || n === 'pageDown' ? 1 : 0;
+      if (step) {
+        const page = this.logPage + step;
+        if (page < 0 || page >= this.logPages) return this.actions.sfx('error');
+        this.actions.sfx('move');
+        return void this.openLog(false, page);
+      }
       if (n === 'confirm') {
         this.actions.sfx('confirm');
-        return void this.openLog(true);
+        return void this.openLog(true, this.logPage);
       }
       if (n === 'back') {
         this.actions.sfx('back');

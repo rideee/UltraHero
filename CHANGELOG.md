@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.5 (2026-12-10)
+
+- The event log has no limit any more: each event is appended as one line to a monthly file (`logs/YYYY-MM.jsonl` next to the data file), nothing is removed. The administrator panel shows it in pages of 50 (← → or PgUp / PgDn: newer / older), with the page number and the number of all entries. The 0.2.4 log file is moved over automatically.
+
 ## 0.2.4 (2026-12-10)
 
 - **Event log** in the administrator panel (EVENT LOG): logins and failed logins, new profiles, logouts, started songs (with players, song and mode) and administrator actions, each with date and time, newest first. The server keeps the last 1000 entries in `ultrahero-log.json` next to the data file; passwords are never logged. Enter refreshes the list.
@@ -70,6 +74,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.5 (2026-12-10)
+
+- Dziennik zdarzeń nie ma już limitu: każde zdarzenie jest dopisywane jako jedna linia do pliku miesiąca (`logs/RRRR-MM.jsonl` obok pliku danych), nic nie jest usuwane. Panel administratora pokazuje go stronami po 50 wpisów (← → albo PgUp / PgDn: nowsze / starsze), z numerem strony i liczbą wszystkich wpisów. Plik dziennika z wersji 0.2.4 przenosi się sam.
 
 ## 0.2.4 (2026-12-10)
 
