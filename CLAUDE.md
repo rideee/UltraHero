@@ -15,6 +15,10 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Etap 9 (szlif 0.1): gotowy (Edge sprawdzony 2026-12-09 przez CDP w trybie headless; Firefoksa nie ma na komputerze autora) (wydajność i rozdzielczości sprawdzone, sekcje i solówki, SHA-1 w JS); skupiamy się na Chrome/Chromium; testy w Firefoksie i Edge na samym końcu, przed wydaniem 0.1.
 - Etap 10 (serwer, Docker, aplikacja Electron): gotowy. **Wersja 0.1.0 wydana 2026-12-09** (tag `v0.1.0`) (README po angielsku i `README.pl.md` ze zrzutami w `docs/screenshots/`, wersja z `package.json` na ekranie Informacje przez `__APP_VERSION__`). Część 1: utwory z folderu serwera, Docker z HTTPS, przenośny .exe. Część 2: profile z hasłem, wspólne wyniki, panel administratora. Wdrożenie autora opisuje `CLAUDE.local.md` (poza repozytorium).
 
+## Wersje
+
+- Po każdej skończonej zmianie podbijamy numer poprawki (autor 2026-12-10): `npm version patch --no-git-tag-version` (0.1.0 → 0.1.1 → 0.1.2…), w tym samym commicie co zmiana. Numer widać w grze (`__APP_VERSION__`). Większe wersje (0.2.0) i wydania tylko po zapytaniu autora.
+
 ## Uruchamianie
 
 - Aplikacja: `npm run desktop` (okno Electron), `npm run dist:win` (przenośny .exe w `release/`). Serwer: `npm run build`, `SONGS_DIR=… npm run server`; Docker: `cd docker && docker compose up -d --build`. Test aplikacji bez klikania: uruchomić z `--remote-debugging-port=9333` i czytać stan/zrzuty przez CDP.
