@@ -227,12 +227,58 @@ export class Highway {
     this.sparks.update(dt, t);
   }
 
+  /** Proporcje obrazu (renderW / renderH). */
+  private aspect = 16 / 9;
+
   setAspect(renderW: number, renderH: number): void {
-    this.camera.aspect = renderW / renderH;
+    this.aspect = renderW / renderH;
+    this.camera.aspect = this.aspect;
     this.camera.fov = verticalFovFor(BASE_FOV, renderW, renderH);
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     this.updateLaneLean();
+  }
+
+  /** Rzut punktu toru bez przesunięcia z `place` (pełny kadr). */
+  private projectPlain(x: number, z: number): THREE.Vector3 {
+    const view = this.camera.view;
+    const was = view?.enabled ?? false;
+    if (view) view.enabled = false;
+    this.camera.updateProjectionMatrix();
+    const p = new THREE.Vector3(x, 0, z).project(this.camera);
+    if (view) view.enabled = was;
+    this.camera.updateProjectionMatrix();
+    return p;
+  }
+
+  /** Szerokość toru na linii krążków jako ułamek szerokości obrazu (w pełnym rozmiarze). */
+  widthFraction(): number {
+    const a = this.projectPlain(-HALF - 0.1, 0);
+    const b = this.projectPlain(HALF + 0.1, 0);
+    return Math.min(1, (b.x - a.x) / 2);
+  }
+
+  /** Wysokość linii krążków na obrazie (0 = góra, 1 = dół) w pełnym rozmiarze. */
+  strikeY(): number {
+    return (1 - this.projectPlain(0, 0).y) / 2;
+  }
+
+  /**
+   * Gra wieloosobowa: tor na ekranie ze środkiem w `center` (0–1 szerokości obrazu) i w skali `scale`. Linia krążków
+   * zostaje na tej samej wysokości, tor zmniejsza się wokół niej (to, co pod nią, przycina pas gracza).
+   * Obraz toru się nie zmienia (ta sama perspektywa), tylko przesuwa i zmniejsza.
+   */
+  place(center: number, scale: number): void {
+    if (Math.abs(center - 0.5) < 1e-6 && scale >= 1 - 1e-6) {
+      this.camera.clearViewOffset();
+    } else {
+      // Pełny kadr w proporcjach obrazu (setViewOffset ustawia aspect = fullWidth / fullHeight).
+      const k = 1 / scale;
+      const w = this.aspect;
+      const ys = this.strikeY();
+      this.camera.setViewOffset(w, 1, (0.5 - center * k) * w, ys * (1 - k), k * w, k);
+    }
+    this.camera.updateProjectionMatrix();
   }
 
   /** Ustawia tor dla czasu utworu `t` (sekundy). */

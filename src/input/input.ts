@@ -20,8 +20,34 @@ export interface InputEvent {
   /** Chwila zdarzenia w ms skali `performance.now()`. */
   time: number;
   source: 'keyboard' | 'gamepad';
-  /** Maska progów wciśniętych w chwili zdarzenia (po jego uwzględnieniu). */
+  /** Maska progów wciśniętych w chwili zdarzenia (po jego uwzględnieniu), w slocie tego zdarzenia. */
   held: number;
+  /** Slot gracza (gra wieloosobowa); solo i nawigacja menu = 0. */
+  slot: number;
+}
+
+/**
+ * Slot wejścia = jeden gracz (autor 2026-12-10). Klawiatura: przypisania profilu sterowania (dwie osoby na jednej
+ * klawiaturze mają różne klawisze). Pad: przypisania profilu i numer pada (`padIndex`), `null` = każdy pad (solo).
+ */
+export interface InputSlot {
+  keyboard: Record<GameAction, string[]> | null;
+  gamepad: Record<GameAction, number[]> | null;
+  padIndex: number | null;
+}
+
+/** Surowe wciśnięcie (dołączanie graczy w lobby): zwraca true, gdy zostało zużyte. */
+export type RawListener = (device: 'keyboard' | 'gamepad', code: string | number, padIndex: number) => boolean;
+
+/** Stan wciśnięć jednego slotu. */
+class SlotState {
+  held = 0;
+  fretCount = [0, 0, 0, 0, 0];
+  padWhammy = 0;
+  keyWhammy = false;
+  get whammy(): number {
+    return Math.max(this.padWhammy, this.keyWhammy ? 1 : 0);
+  }
 }
 
 export const FRET_ACTIONS: Action[] = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4'];
@@ -114,25 +140,32 @@ export function padLabel(button: number): string {
 export type Capture = (device: 'keyboard' | 'gamepad', code: string | number) => void;
 
 export class InputManager {
-  /** Maska wciśniętych progów (bit 0 = zielony). */
-  held = 0;
-  /** Wychylenie whammy 0–1: analogowy spust pada albo klawisz (wtedy 1). */
-  get whammy(): number {
-    return Math.max(this.padWhammy, this.keyWhammy ? 1 : 0);
+  private slots: InputSlot[] = [];
+  private state: SlotState[] = [];
+  /** Maska wciśniętych progów slotu 0 (solo; bit 0 = zielony). */
+  get held(): number {
+    return this.state[0]?.held ?? 0;
   }
-  private padWhammy = 0;
-  private keyWhammy = false;
+  /** Wychylenie whammy slotu 0 (0–1): analogowy spust pada albo klawisz (wtedy 1). */
+  get whammy(): number {
+    return this.state[0]?.whammy ?? 0;
+  }
+  heldOf(slot: number): number {
+    return this.state[slot]?.held ?? 0;
+  }
+  whammyOf(slot: number): number {
+    return this.state[slot]?.whammy ?? 0;
+  }
 
   private queue: InputEvent[] = [];
   private keysDown = new Set<string>();
   private padButtons = new Map<number, boolean[]>();
-  /** Liczniki wciśnięć progów z różnych źródeł (klawiatura i pad naraz). */
-  private fretCount = [0, 0, 0, 0, 0];
   private pollTimer: number;
-  private keyboard: Record<string, GameAction[]> = {};
-  private gamepad: Record<number, GameAction[]> = {};
-  private whammyButtons: number[] = [];
+  /** Klawisz → [slot, akcja] (ten sam klawisz może należeć do kilku slotów, np. Esc). */
+  private keyboard: Record<string, [number, GameAction][]> = {};
   private capture: Capture | null = null;
+  /** Lobby gry wieloosobowej: surowe wciśnięcia przed grą. */
+  rawListener: RawListener | null = null;
 
   constructor(bindings: Bindings = defaultBindings()) {
     this.setBindings(bindings);
@@ -143,15 +176,25 @@ export class InputManager {
     this.pollTimer = window.setInterval(() => this.pollGamepads(), 4);
   }
 
+  /** Solo: jeden slot z klawiaturą i każdym padem. */
   setBindings(b: Bindings): void {
+    this.setSlots([{ keyboard: b.keyboard, gamepad: b.gamepad, padIndex: null }]);
+  }
+
+  /** Gra wieloosobowa: slot na gracza. */
+  setSlots(slots: InputSlot[]): void {
     this.releaseAll();
+    this.slots = slots;
+    this.state = slots.map(() => new SlotState());
     this.keyboard = {};
-    this.gamepad = {};
-    for (const a of GAME_ACTIONS) {
-      for (const code of b.keyboard[a]) (this.keyboard[code] ??= []).push(a);
-      for (const btn of b.gamepad[a]) (this.gamepad[btn] ??= []).push(a);
-    }
-    this.whammyButtons = b.gamepad.whammy;
+    slots.forEach((sl, i) => {
+      if (!sl.keyboard) return;
+      for (const a of GAME_ACTIONS) for (const code of sl.keyboard[a]) (this.keyboard[code] ??= []).push([i, a]);
+    });
+  }
+
+  get slotCount(): number {
+    return this.slots.length;
   }
 
   /** Następny wciśnięty klawisz lub przycisk pada trafi do `fn` zamiast do gry (zmiana sterowania). */
@@ -169,6 +212,11 @@ export class InputManager {
     const events = this.queue.sort((a, b) => a.time - b.time);
     this.queue = [];
     return events;
+  }
+
+  /** Podłączone pady: numer i nazwa. */
+  pads(): { index: number; id: string }[] {
+    return [...(navigator.getGamepads?.() ?? [])].filter((g): g is Gamepad => !!g && g.connected).map((g) => ({ index: g.index, id: g.id }));
   }
 
   /** Nazwa pierwszego podłączonego pada (do debugowania). */
@@ -192,6 +240,11 @@ export class InputManager {
       }
       return;
     }
+    if (pressed && !e.repeat && this.rawListener && !(e.target instanceof HTMLInputElement) && this.rawListener('keyboard', e.code, -1)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     const actions = this.keyboard[e.code];
     if (!actions) return;
     // Pisanie w polu tekstowym (np. szukanie w bibliotece) to nie gra; puszczenie klawisza przepuszczamy.
@@ -203,7 +256,7 @@ export class InputManager {
     } else {
       if (!this.keysDown.delete(e.code)) return;
     }
-    for (const action of actions) this.emit(action, pressed, e.timeStamp, 'keyboard');
+    for (const [slot, action] of actions) this.emit(slot, action, pressed, e.timeStamp, 'keyboard');
   }
 
   private pollGamepads(): void {
@@ -224,31 +277,41 @@ export class InputManager {
           }
           return;
         }
-        for (const action of this.gamepad[i] ?? []) this.emit(action, pressed, time, 'gamepad');
+        if (pressed && this.rawListener?.('gamepad', i, gp.index)) return;
+        this.slots.forEach((sl, slot) => {
+          if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
+          for (const a of GAME_ACTIONS) if (sl.gamepad[a].includes(i)) this.emit(slot, a, pressed, time, 'gamepad');
+        });
         const nav = MENU_GAMEPAD[i];
-        if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held });
+        if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held, slot: 0 });
       });
       this.padButtons.set(gp.index, now);
       // Whammy: przypisane przyciski (analogowe spusty dają wartość 0–1) albo wychylenie prawej gałki.
       const stick = Math.hypot(gp.axes[2] ?? 0, gp.axes[3] ?? 0);
-      this.padWhammy = Math.max(stick > 0.25 ? Math.min(1, (stick - 0.25) / 0.65) : 0, ...this.whammyButtons.map((b) => gp.buttons[b]?.value ?? 0));
+      const fromStick = stick > 0.25 ? Math.min(1, (stick - 0.25) / 0.65) : 0;
+      this.slots.forEach((sl, slot) => {
+        if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
+        this.state[slot].padWhammy = Math.max(fromStick, ...sl.gamepad.whammy.map((b) => gp.buttons[b]?.value ?? 0));
+      });
     }
   }
 
-  private emit(action: GameAction, pressed: boolean, time: number, source: InputEvent['source']): void {
-    if (action === 'whammy') this.keyWhammy = pressed;
+  private emit(slot: number, action: GameAction, pressed: boolean, time: number, source: InputEvent['source']): void {
+    const st = this.state[slot];
+    if (!st) return;
+    if (action === 'whammy' && source === 'keyboard') st.keyWhammy = pressed;
     const fret = FRET_ACTIONS.indexOf(action);
     if (fret >= 0) {
-      this.fretCount[fret] = Math.max(0, this.fretCount[fret] + (pressed ? 1 : -1));
-      this.held = this.fretCount.reduce((m, c, i) => (c > 0 ? m | (1 << i) : m), 0);
+      st.fretCount[fret] = Math.max(0, st.fretCount[fret] + (pressed ? 1 : -1));
+      st.held = st.fretCount.reduce((m, c, i) => (c > 0 ? m | (1 << i) : m), 0);
     }
-    this.queue.push({ action, pressed, time, source, held: this.held });
+    this.queue.push({ action, pressed, time, source, held: st.held, slot });
   }
 
   private releaseAll(): void {
     const t = performance.now();
     for (const code of this.keysDown) {
-      for (const action of this.keyboard[code] ?? []) this.emit(action, false, t, 'keyboard');
+      for (const [slot, action] of this.keyboard[code] ?? []) this.emit(slot, action, false, t, 'keyboard');
     }
     this.keysDown.clear();
   }

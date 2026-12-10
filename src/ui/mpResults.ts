@@ -1,0 +1,80 @@
+/**
+ * Wyniki gry wieloosobowej: rywalizacja = ranking graczy i zwycięzca, kooperacja = wspólny wynik zespołu
+ * i wkład każdego gracza.
+ */
+import { t } from '../i18n';
+import { esc, Screen, starsHtml, type Nav } from './screens';
+import type { MpMode } from './lobby';
+
+export interface MpResultRow {
+  name: string;
+  color: string;
+  part: string;
+  score: number;
+  stars: number;
+  rank: string;
+  accuracy: number;
+  maxCombo: number;
+}
+
+export interface MpResultData {
+  title: string;
+  mode: MpMode;
+  rows: MpResultRow[];
+  team: { score: number; stars: number } | null;
+  autoplay: boolean;
+}
+
+export class MpResultsScreen extends Screen {
+  data: MpResultData | null = null;
+
+  constructor(
+    parent: HTMLElement,
+    private onContinue: () => void,
+    private onReplay: () => void,
+  ) {
+    super(parent, 'mpresults');
+    this.el.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-act="next"]')) this.onContinue();
+    });
+  }
+
+  render(): void {
+    const d = this.data;
+    if (!d) return;
+    const rows = d.mode === 'versus' ? [...d.rows].sort((a, b) => b.score - a.score) : d.rows;
+    const best = rows[0]?.score ?? 0;
+    const winners = rows.filter((r) => r.score === best);
+    const headline =
+      d.mode === 'coop'
+        ? `<div class="mr-team"><span>${esc(t('mpres.team'))}</span><b>${Math.floor(d.team?.score ?? 0).toLocaleString()}</b>${starsHtml(d.team?.stars ?? 0)}</div>`
+        : rows.length > 1
+          ? `<div class="mr-winner">${esc(winners.length > 1 ? t('mpres.draw') : t('mpres.winner', { name: winners[0].name }))}</div>`
+          : '';
+    const body = rows
+      .map((r, i) => {
+        const place = d.mode === 'versus' ? `${rows.findIndex((q) => q.score === r.score) + 1}.` : '';
+        return (
+          `<div class="mr-row"><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${esc(r.name)}</span>` +
+          `<span class="mr-part">${esc(r.part)}</span><span class="mr-score">${Math.floor(r.score).toLocaleString()}</span>` +
+          `<span class="mr-stars">${starsHtml(r.stars)}</span><span class="mr-rank">${esc(r.rank)}</span>` +
+          `<span class="mr-acc">${Math.round(r.accuracy * 100)}%</span><span class="mr-combo">${r.maxCombo}</span></div>` +
+          (i === 0 && d.mode === 'versus' && rows.length > 1 ? '' : '')
+        );
+      })
+      .join('');
+    this.el.innerHTML =
+      `<div class="screen-title">${esc(d.title)}</div>` +
+      headline +
+      `<div class="screen-panel mr-table"><div class="mr-row mr-head"><span>${d.mode === 'versus' ? esc(t('mpres.place')) : ''}</span>` +
+      `<span>${esc(t('mpres.player'))}</span><span>${esc(t('mpres.part'))}</span><span>${esc(t('mpres.score'))}</span><span></span><span></span>` +
+      `<span>${esc(t('mpres.acc'))}</span><span>${esc(t('mpres.combo'))}</span></div>${body}</div>` +
+      (d.autoplay ? `<div class="mr-note">AUTOPLAY</div>` : '') +
+      `<div class="screen-hint"><button data-act="next">${esc(t('mpres.hint'))}</button></div>`;
+  }
+
+  nav(n: Nav): void {
+    if (n === 'confirm' || n === 'back') this.onContinue();
+    else if (n === 'alt') this.onReplay();
+  }
+}

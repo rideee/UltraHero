@@ -1905,3 +1905,342 @@ body.game-paused .hud-hint {
   font-size: 10px;
   color: #8f86c4;
 }
+
+/* --- Gra wieloosobowa (0.2): HUD torów w warstwie na cały ekran --- */
+.lane-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: 'Exo 2', system-ui, sans-serif;
+}
+.lane-hud {
+  position: absolute;
+  transform-origin: 50% 100%;
+}
+.lh-top {
+  position: absolute;
+  left: 4px;
+  top: 6px;
+}
+.lh-name {
+  font-family: 'VT323', monospace;
+  font-size: 13px;
+  line-height: 1;
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
+}
+.lh-score {
+  margin-top: 1px;
+  white-space: nowrap;
+  font-family: 'Jersey 10', 'VT323', monospace;
+}
+.lh-value {
+  display: inline-block;
+  padding: 0 4px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #fff;
+  background: rgba(10, 6, 24, 0.75);
+  border: 1px solid #6e6a88;
+}
+.lh-mult {
+  font-size: 12px;
+  color: #ffb84a;
+  text-shadow: 1px 1px 0 #000;
+}
+.lh-mult.ultra {
+  color: #8ff0ff;
+}
+.lh-ultra {
+  position: relative;
+  margin-top: 3px;
+  width: 70px;
+  height: 4px;
+  background: rgba(10, 6, 24, 0.85);
+  border: 1px solid #3a5a7a;
+}
+.lh-ultra-fill {
+  height: 100%;
+  width: 0;
+  background: #3fa9ff;
+}
+.lh-ultra-half {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.lh-ultra.ready .lh-ultra-fill { background: #8ff0ff; }
+.lh-ultra.active { border-color: #8ff0ff; box-shadow: 0 0 4px #3fa9ff; }
+.lh-ultra.flash { animation: lh-flash 0.5s ease-out; }
+@keyframes lh-flash { 0% { box-shadow: 0 0 8px #fff; } 100% { box-shadow: none; } }
+.lh-stars {
+  position: absolute;
+  right: 4px;
+  top: 6px;
+  font-size: 10px;
+  line-height: 1;
+  filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.7));
+}
+.lh-ready {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46px;
+  text-align: center;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 13px;
+  color: #8ff0ff;
+  text-shadow: 1px 1px 0 #000;
+  animation: lh-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes lh-pulse { from { opacity: 0.6; } to { opacity: 1; } }
+.lh-combo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  text-align: center;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 12px;
+  color: #ffb84a;
+  text-shadow: 1px 1px 0 #000;
+}
+.lh-grade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  text-align: center;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 14px;
+  letter-spacing: 1px;
+  opacity: 0;
+  text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
+}
+.lh-grade.pop { animation: judge-pop 0.45s ease-out forwards; }
+.lh-grade[data-grade='perfect'] { color: #ffe36a; }
+.lh-grade[data-grade='good'] { color: #6ad8ff; }
+.lh-grade[data-grade='ok'] { color: #c08aff; }
+.lh-grade[data-grade='miss'],
+.lh-grade[data-grade='overstrum'] { color: #ff5a5a; }
+/* W grze wieloosobowej HUD solo pokazuje tylko wspólne rzeczy (baner, sekcje, podpowiedzi). */
+body.mp .hud-score,
+body.mp .hud-stars,
+body.mp .hud-ultra,
+body.mp .hud-ultra-ready,
+body.mp .hud-judgement,
+body.mp .hud-combo,
+body.mp .hud-counters,
+body.mp .hud-solo,
+body.mp .hud-countdown {
+  display: none !important;
+}
+
+/* Lobby gry wieloosobowej */
+.lobby .lb-song {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  color: #c9c3e6;
+}
+.lobby .lb-mode {
+  position: absolute;
+  top: 64px;
+  left: 200px;
+  width: 240px;
+}
+.lobby .lb-desc {
+  position: absolute;
+  top: 82px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #9a93bf;
+}
+.lobby .lb-cards {
+  position: absolute;
+  top: 98px;
+  left: 16px;
+  right: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.lobby .lb-card {
+  min-height: 150px;
+  padding: 4px;
+  background: rgba(10, 6, 24, 0.78);
+  border: 1px solid #4a4470;
+  border-radius: 6px;
+}
+.lobby .lb-card.cur {
+  border-color: #6ad8ff;
+}
+.lobby .lb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+}
+.lobby .lb-join {
+  padding: 6px;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  line-height: 1.1;
+  color: #9a93bf;
+}
+.lobby .lb-head {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+  font-family: 'VT323', monospace;
+  font-size: 13px;
+  line-height: 1;
+}
+.lobby .lb-head small {
+  font-size: 10px;
+  color: #9a93bf;
+}
+.lobby .lb-row {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 3px;
+  border-radius: 4px;
+  font-size: 8px;
+  line-height: 1.2;
+  color: #e8e4ff;
+}
+.lobby .lb-mode .lb-row {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  font-size: 10px;
+}
+.lobby .lb-row.sel {
+  background: rgba(106, 216, 255, 0.15);
+  outline: 1px solid #6ad8ff;
+}
+.lobby .lb-label {
+  font-size: 7px;
+  color: #9a93bf;
+}
+.lobby .lb-value {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lobby .lb-value b {
+  display: inline-block;
+  min-width: 7px;
+  color: #ff9a2e;
+}
+.lobby .lb-play {
+  position: absolute;
+  top: 300px;
+  left: 270px;
+  width: 100px;
+  padding: 3px 0;
+  text-align: center;
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 14px;
+  color: #ffe36a;
+  border-radius: 6px;
+}
+.lobby .lb-play.sel {
+  background: rgba(255, 154, 46, 0.18);
+  outline: 1px solid #ff9a2e;
+}
+.lobby .lb-play.off {
+  color: #6e6a88;
+}
+.lobby .lb-info {
+  position: absolute;
+  top: 322px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #ff8a8a;
+}
+
+/* Wyniki gry wieloosobowej */
+.mpresults .mr-winner,
+.mpresults .mr-team {
+  position: absolute;
+  top: 56px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 22px;
+  color: #ffe36a;
+  text-shadow: 1px 1px 0 #000;
+}
+.mpresults .mr-team span {
+  margin-right: 8px;
+  font-size: 14px;
+  color: #c9c3e6;
+}
+.mpresults .mr-team b {
+  margin-right: 8px;
+  font-weight: normal;
+}
+.mpresults .mr-team .star-run {
+  font-size: 14px;
+}
+.mpresults .mr-table {
+  position: absolute;
+  top: 92px;
+  left: 40px;
+  right: 40px;
+  padding: 6px 8px;
+}
+.mpresults .mr-row {
+  display: grid;
+  grid-template-columns: 28px 1.4fr 1.6fr 1fr 64px 22px 46px 40px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  font-size: 10px;
+  color: #e8e4ff;
+  border-bottom: 1px solid rgba(110, 106, 136, 0.35);
+}
+.mpresults .mr-head {
+  font-size: 7px;
+  color: #9a93bf;
+}
+.mpresults .mr-name {
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+}
+.mpresults .mr-score,
+.mpresults .mr-rank,
+.mpresults .mr-place {
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 14px;
+}
+.mpresults .mr-stars {
+  font-size: 9px;
+}
+.mpresults .mr-note {
+  position: absolute;
+  top: 310px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 9px;
+  color: #ff9a2e;
+}

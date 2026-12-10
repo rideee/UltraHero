@@ -199,6 +199,16 @@ Sterowanie jest zapisane w **profilach sterowania**: każdy profil ma swoje klaw
 
 Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
 
+### Wielu graczy (lokalnie, 2–4 osoby)
+
+**Wielu graczy** w menu głównym otwiera listę utworów; po wyborze utworu otwiera się lobby:
+
+- Każdy gracz dołącza, naciskając próg lub strum na swoim urządzeniu: padzie albo klawiszach profilu klawiatury. Klawiatura 1 i Klawiatura 2 (numeryczna) liczą się jako dwa urządzenia, więc dwie osoby zagrają na jednej klawiaturze.
+- Każdy wybiera swój profil (gdy jest zalogowany), profil sterowania, tryb, partię i poziom. `Del` usuwa gracza.
+- **Rywalizacja**: każdy gra na siebie, wygrywa najwyższy wynik. **Kooperacja**: liczy się wspólny wynik zespołu.
+- Tory stoją obok siebie: na ekranach ultrawide w pełnym rozmiarze, na 16:9 mniejsze. Układ zmienia się w locie przy zmianie okna.
+- Gra pamięta lobby (gracze, urządzenia, partie, tryb) na kolejną sesję.
+
 | Akcja | Klawiatura (pierwszy profil) | Pad |
 |---|---|---|
 | Progi (zielony, czerwony, żółty, niebieski, pomarańczowy) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |

@@ -199,6 +199,16 @@ Controls live in **control profiles**: each profile has its own keys, pad button
 
 Every profile also works with a pad. Before each song (solo too) the **Who is playing?** box lets you pick the player, the control profile and the mode, so someone else can play on their own keys without opening the options. The game remembers the last profile of each player. Manage profiles in **Options → Controls**: rename, change the mode, add keys (one action can have several keys or buttons: press a key to add it, press it again to remove it), add new profiles (at least four always stay). The *How to play* screen always shows the keys of the profile in use.
 
+### Multiplayer (local, 2–4 players)
+
+**Multiplayer** in the main menu opens the song list; after choosing a song the lobby opens:
+
+- Each player joins by pressing a fret or strum on their own device: a pad, or the keys of a keyboard profile. Keyboard 1 and Keyboard 2 (numpad) count as two devices, so two people can share one keyboard.
+- Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player.
+- **Versus**: everyone plays for themselves and the highest score wins. **Co-op**: the band score counts.
+- The highways stand side by side: full size on ultrawide screens, smaller on 16:9. The layout adapts live when the window changes.
+- The game remembers the lobby (players, devices, parts, mode) for the next session.
+
 | Action | Keyboard (first profile) | Gamepad |
 |---|---|---|
 | Frets (green, red, yellow, blue, orange) | `A` `S` `D` `F` `G` | `LT` `LB` `RB` `RT` `A` |

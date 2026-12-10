@@ -1,5 +1,6 @@
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
+import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, type ControlProfile } from './input/controlProfiles';
 
 export type Background = 'stage' | 'static' | 'dark';
@@ -35,6 +36,8 @@ export interface Settings {
   controlProfiles: ControlProfile[];
   /** Profil sterowania używany teraz (ostatnio wybrany przed grą). */
   controlProfile: string;
+  /** Ostatnie lobby gry wieloosobowej (gracze, urządzenia, partie, tryb), przywracane przy kolejnej grze. */
+  lobby: LobbyMemory | null;
   /** Ostatni profil sterowania każdego gracza (id profilu gracza → id profilu sterowania; `_` = bez profili). */
   playerControls: Record<string, string>;
   /** Ostatnio grany utwór i partia (GRAJ w menu głównym, domyślna partia w wyborze utworu). */
@@ -73,6 +76,7 @@ function defaults(): Settings {
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
     playerControls: {},
+    lobby: null,
     lastSong: null,
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',

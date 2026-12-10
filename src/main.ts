@@ -25,7 +25,7 @@ import { Hud } from './ui/hud';
 import { AudioEngine } from './audio/audioEngine';
 import { LEAD_IN, SongPlayer } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
-import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type NavAction } from './input/input';
+import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type InputSlot, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, bestScore, loadScores, saveScores, scoreKey } from './game/highScores';
@@ -42,7 +42,11 @@ import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
-import { controlName } from './input/controlProfiles';
+import { controlName, type ControlProfile } from './input/controlProfiles';
+import { LANE_GAP, laneLayout } from './render/laneLayout';
+import { LaneHud, LaneLayer } from './ui/laneHud';
+import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
+import { MpResultsScreen } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
 import { currentDevice, setDevice, setLanguage, t, type Device } from './i18n';
@@ -61,6 +65,9 @@ app.appendChild(screenDim);
 /** Kursor chowamy w grze; ruch myszą pokazuje go na chwilę. */
 let lastMouseMove = 0;
 window.addEventListener('mousemove', () => (lastMouseMove = performance.now()), { passive: true });
+// HUD torów gry wieloosobowej pod ekranami menu (warstwa na cały ekran: tory wychodzą poza 16:9).
+const laneLayer = new LaneLayer(app);
+laneLayer.visible = false;
 const ui = new UiLayer(app);
 const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
@@ -106,6 +113,28 @@ let autoplayUsed = false;
 function newJudge(c: Chart): Judge {
   return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos });
 }
+
+/** Tor jednego gracza w grze wieloosobowej (tor 0 to `highway`, `judge`, `chart` i `part`). */
+interface Lane {
+  slot: number;
+  part: Part;
+  chart: Chart;
+  judge: Judge;
+  highway: Highway;
+  hud: LaneHud;
+  controls: ControlProfile;
+  playerId: string | null;
+  name: string;
+  color: string;
+  baseScore: number;
+}
+/** Gra wieloosobowa (autor 2026-12-10: 2–4 tory, rywalizacja albo kooperacja); null = solo. */
+let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: { centers: number[]; scale: number; width: number } } | null = null;
+/** Tory graczy 2–4 (tworzone raz, potem używane ponownie). */
+const extraHighways: Highway[] = [];
+/** Wybór utworu otwarty z WIELU GRACZY: GRAJ prowadzi do lobby. */
+let multiMode = false;
+
 let loading: Promise<void> = Promise.resolve();
 highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
 
@@ -141,6 +170,29 @@ function applyViewport(): void {
   overlay.setViewport(v);
   ui.setViewport(v);
   debug.setViewport(v);
+  layoutLanes();
+}
+
+/** Tory obok siebie (ultrawide: pełny rozmiar, wąski ekran: mniejsze), HUD-y nad torami; zmienia się w locie. */
+function layoutLanes(): void {
+  const v = pixels.viewport;
+  if (!mp) {
+    highway.place(0.5, 1);
+    return;
+  }
+  for (const L of mp.lanes) {
+    L.highway.setAspect(v.renderW, v.renderH);
+    L.highway.setPixelScale(pixels.smoothScale);
+  }
+  // Szerokość na linii krążków z zapasem; dół toru szerszy od pasa gracza przycina `drawHighways`.
+  const w = highway.widthFraction() * 1.1;
+  const ys = highway.strikeY();
+  const lay = laneLayout(mp.lanes.length, w);
+  mp.layout = { ...lay, width: w };
+  mp.lanes.forEach((L, i) => {
+    L.highway.place(lay.centers[i], lay.scale);
+    L.hud.place(v, lay.centers[i], lay.scale, w, ys);
+  });
 }
 
 function applyAudioAndStatus(): void {
@@ -163,12 +215,25 @@ function toggleMute(): void {
   applyAudioAndStatus();
 }
 
+/** Przypisania wejścia: solo = bieżący profil sterowania, gra wieloosobowa = slot na gracza. */
+function applyInput(): void {
+  if (!mp) return input.setBindings(controls().bindings);
+  const slots: InputSlot[] = mp.memory.players.map((p, i) => {
+    const c = mp!.lanes[i].controls;
+    return p.device === 'keyboard'
+      ? { keyboard: c.bindings.keyboard, gamepad: null, padIndex: null }
+      : { keyboard: null, gamepad: c.bindings.gamepad, padIndex: p.padIndex };
+  });
+  input.setSlots(slots);
+}
+
 /** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
 let appliedLanguage = settings.language;
 function applySettings(): void {
   highway.speed = NOTE_SPEEDS.includes(settings.noteSpeed) ? settings.noteSpeed : 1.5;
   setColorblind(settings.colorblind);
-  input.setBindings(controls().bindings);
+  applyInput();
+  for (const h of extraHighways) h.speed = highway.speed;
   if (settings.language !== appliedLanguage) {
     appliedLanguage = settings.language;
     setLanguage(settings.language);
@@ -261,15 +326,17 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
     player = new SongPlayer(audio, stems);
     chart = chartFor(entry, part);
+    if (mp) setLaneCharts(entry);
     restartSong();
     if (wasPlaying && mode === 'play') player.play();
-    if (mode === 'play') hud.toast(`${entry.title} · ${entry.artist} · ${partLabel(part)}`);
+    if (mode === 'play') hud.toast(mp ? `${entry.title} · ${entry.artist}` : `${entry.title} · ${entry.artist} · ${partLabel(part)}`);
   });
   return loading;
 }
 
 /** Wyniki po ostatniej nucie: zapis najlepszych (bez autoplay i metronomu) i ekran wyników. */
 function showResults(): void {
+  if (mp) return showMpResults();
   resultShown = true;
   const st = judge.stats;
   const acc = judge.accuracy();
@@ -351,27 +418,45 @@ function restartSong(): void {
   applyAudioAndStatus();
   if (mode === 'play') hud.setBanner('');
   highway.setChart(chart, judge.noteState, judge.tailState);
+  if (mp) {
+    for (const L of mp.lanes) {
+      if (L.highway === highway) {
+        L.judge = judge;
+        L.chart = chart;
+      } else {
+        L.judge = newJudge(L.chart);
+        L.highway.setChart(L.chart, L.judge.noteState, L.judge.tailState);
+      }
+      L.baseScore = L.judge.baseScore();
+      L.hud.setStats(L.judge.stats);
+      L.hud.setScore(0, 1, false);
+    }
+  }
   player.restart();
   hud.setStats(judge.stats);
 }
 
-function handleJudgeEvents(events: JudgeEvent[]): void {
+function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
+  const hw = lane?.highway ?? highway;
+  const h = lane?.hud ?? hud;
+  const j = lane?.judge ?? judge;
   for (const e of events) {
     if (e.kind === 'hit') {
-      highway.flashHit(e.group.mask, songTime, e.grade === 'perfect');
-      hud.showGrade(e.grade, Math.round(e.offset * 1000));
-      energy = Math.min(1, energy + (e.grade === 'perfect' ? 0.035 : 0.02));
-      const combo = judge.stats.combo;
+      hw.flashHit(e.group.mask, songTime, e.grade === 'perfect');
+      if (lane) lane.hud.showGrade(e.grade);
+      else hud.showGrade(e.grade, Math.round(e.offset * 1000));
+      energy = Math.min(1, energy + (e.grade === 'perfect' ? 0.035 : 0.02) / (mp ? mp.lanes.length : 1));
+      const combo = j.stats.combo;
       if (combo > 0 && combo % 50 === 0) stage.cheer();
     } else if (e.kind === 'phrase') {
-      hud.flashUltra();
+      h.flashUltra();
     } else if (e.kind === 'ultraOn') {
-      hud.flashUltra();
+      h.flashUltra();
       stage.ultraBurst();
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
-      hud.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
-      energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05));
-      if (e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
+      h.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
+      energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05) / (mp ? mp.lanes.length : 1));
+      if (!mp && e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         const pad = currentDevice() === 'gamepad';
         const label = (a: GameAction) =>
           pad ? controls().bindings.gamepad[a].map(padLabel) : controls().bindings.keyboard[a].map(keyLabel);
@@ -381,7 +466,7 @@ function handleJudgeEvents(events: JudgeEvent[]): void {
       }
     }
   }
-  if (events.length) hud.setStats(judge.stats);
+  if (events.length) h.setStats(j.stats);
 }
 
 // --- Ekrany i tryby -----------------------------------------------------------
@@ -479,6 +564,8 @@ function enterPause(): void {
 }
 
 function toMainMenu(): void {
+  disposeMp();
+  multiMode = false;
   player.pause();
   menuAudio.stopPreview();
   mode = 'menu';
@@ -517,12 +604,8 @@ const mainMenu = new MainMenu(
   [
     // Kolejność według autora: GRAJ SOLO (wybór utworu), WIELU GRACZY (wkrótce), NAJLEPSZE WYNIKI, USTAWIENIA,
     // INFORMACJE, a z serwerem jeszcze PROFILE i WYLOGUJ (dokłada `applyProfile`).
-    { label: () => t('menu.play'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
-    {
-      label: () => t('menu.multi'),
-      cls: () => 'off',
-      run: () => (sfx('error'), hud.toast(t('menu.soonToast'), 3000)),
-    },
+    { label: () => t('menu.play'), run: () => (sfx('confirm'), (multiMode = false), pushScreen(songSelect)) },
+    { label: () => t('menu.multi'), run: () => (sfx('confirm'), (multiMode = true), pushScreen(songSelect)) },
     { label: () => t('menu.highScores'), run: () => (sfx('confirm'), openHighScores()) },
     { label: () => t('menu.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
     { label: () => t('menu.howto'), run: () => (sfx('confirm'), pushScreen(howTo)) },
@@ -555,7 +638,7 @@ pauseMenu.onAdjust = (step) => {
 };
 
 const songSelect = new SongSelect(ui.root, library, {
-  play: (entry, p) => choosePlayerAndPlay(entry, p),
+  play: (entry, p) => (multiMode ? openLobby(entry, p) : choosePlayerAndPlay(entry, p)),
   back: () => popScreen(),
   preview: (entry) => void startPreview(entry),
   importFiles: (files) => void importFiles(files),
@@ -642,6 +725,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
   // Enter w każdym wierszu gra (← → zmienia wartość).
   const play = () => {
     sfx('confirm');
+    disposeMp();
     playerId = many ? profiles.sessions[pickPlayer].profile.id : null;
     settings.controlProfile = cp().id;
     settings.playerControls[playerId ?? '_'] = cp().id;
@@ -679,6 +763,146 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
   };
   playerPick.selected = items.length - 1;
   pushScreen(playerPick);
+}
+
+// --- Gra wieloosobowa (0.2) ------------------------------------------------------
+
+/** Kolor gracza w grze wieloosobowej: profil ma swój kolor, gość kolor nuty swojego miejsca. */
+function laneColor(i: number, playerId: string | null): string {
+  return playerId ? playerColor(playerId) : NOTE_HEX[i % NOTE_HEX.length];
+}
+
+let lobbyEntry: LibraryEntry | null = null;
+const lobby = new LobbyScreen(ui.root, {
+  settings,
+  input,
+  sessions: () => profiles.sessions.map((x) => ({ id: x.profile.id, nick: x.profile.nick })),
+  color: laneColor,
+  start: (m) => lobbyEntry && startMp(lobbyEntry, m),
+  back: () => popScreen(),
+  changed: () => saveSettings(settings),
+  sfx,
+});
+
+function openLobby(entry: LibraryEntry, p: Part): void {
+  sfx('confirm');
+  lobbyEntry = entry;
+  lobby.open(entry, p);
+  pushScreen(lobby);
+}
+
+/** Partie i charty torów dla wczytanego utworu (tor 0 = globalne `part` i `chart`). */
+function setLaneCharts(entry: LibraryEntry): void {
+  if (!mp) return;
+  for (const L of mp.lanes) {
+    const want = L.part;
+    L.part = entry.parts.find((q) => q.instrument === want.instrument && q.difficulty === want.difficulty) ?? entry.parts[0];
+    L.chart = L.highway === highway ? chart : chartFor(entry, L.part);
+  }
+}
+
+/** Start gry wieloosobowej z lobby. */
+function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
+  disposeMp();
+  sfx('confirm');
+  const lanes: Lane[] = memory.players.map((p, i) => {
+    const c = settings.controlProfiles.find((x) => x.id === p.controls) ?? settings.controlProfiles[0];
+    let hw = highway;
+    if (i > 0) {
+      hw = extraHighways[i - 1] ??= new Highway();
+      hw.speed = highway.speed;
+    }
+    const name = lobby.nameOf(p, i);
+    const color = laneColor(i, p.playerId);
+    const laneHud = new LaneHud(laneLayer);
+    laneHud.setName(name, color);
+    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, name, color, baseScore: 0 };
+  });
+  mp = { mode: memory.mode, lanes, memory };
+  document.body.classList.add('mp');
+  applyInput();
+  layoutLanes();
+  settings.lastSong = entry.id;
+  saveSettings(settings);
+  setStack([]);
+  menuAudio.stopPreview();
+  mode = 'play';
+  hud.setBanner('');
+  if (entry === currentEntry && entry.stems) {
+    part = lanes[0].part;
+    chart = chartFor(entry, part);
+    setLaneCharts(entry);
+    restartSong();
+    player.play();
+  } else void loadEntry(entry, lanes[0].part);
+}
+
+/** Koniec gry wieloosobowej: tor solo wraca na środek, wejście na bieżący profil sterowania. */
+function disposeMp(): void {
+  if (!mp) return;
+  for (const L of mp.lanes) L.hud.dispose();
+  mp = null;
+  document.body.classList.remove('mp');
+  laneLayer.visible = false;
+  layoutLanes();
+  applyInput();
+}
+
+const mpResults = new MpResultsScreen(
+  ui.root,
+  () => {
+    sfx('confirm');
+    openSongSelectFromMenu();
+  },
+  () => {
+    sfx('confirm');
+    restartSong();
+    enterPlay();
+  },
+);
+
+/** Wyniki gry wieloosobowej; każdy wynik zapisuje się graczowi z profilem (bez serwera lokalnie). */
+function showMpResults(): void {
+  const m = mp!;
+  resultShown = true;
+  const rows = m.lanes.map((L) => {
+    const st = L.judge.stats;
+    const acc = L.judge.accuracy();
+    return { name: L.name, color: L.color, part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo };
+  });
+  if (!autoplayUsed && currentEntry.origin !== 'metronome') {
+    m.lanes.forEach((L, i) => {
+      const r = rows[i];
+      if (r.score <= 0) return;
+      const key = scoreKey(currentEntry.id, L.part.instrument, L.part.difficulty);
+      const meta = { title: currentEntry.title, artist: currentEntry.artist, instrument: L.part.instrument, difficulty: L.part.difficulty };
+      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now() };
+      const session = L.playerId ? profiles.session(L.playerId) : null;
+      if (session) {
+        const place = addScore(session.scores, key, meta, rec);
+        if (place >= 0) void profiles.submit(session.profile.id, key, meta, session.scores[key]!.scores[place]).catch(() => hud.toast(t('pf.err.network'), 5000));
+      } else if (!profiles.available) {
+        addScore(scores, key, meta, rec);
+        saveScores(scores);
+      }
+    });
+    songSelect.clearRecords();
+  }
+  const teamScore = rows.reduce((sum, r) => sum + r.score, 0);
+  const teamBase = m.lanes.reduce((sum, L) => sum + L.baseScore, 0);
+  mpResults.data = {
+    title: currentEntry.title,
+    mode: m.mode,
+    rows,
+    team: m.mode === 'coop' ? { score: teamScore, stars: starsFor(teamScore, teamBase) } : null,
+    autoplay: autoplayUsed,
+  };
+  mode = 'results';
+  setStack([mpResults]);
+  const best = rows.some((r) => r.rank === 'S') ? 'S' : rows.some((r) => r.rank === 'A') ? 'A' : 'B';
+  energy = best === 'S' ? 1 : best === 'A' ? 0.85 : 0.6;
+  if (best !== 'B') stage.celebrate(best === 'S' ? 6 : 3);
+  sfx('confirm');
 }
 
 /** Wyniki i menu według zalogowanego profilu. */
@@ -926,23 +1150,27 @@ function onAction(e: InputEvent): void {
   const fret = FRET_ACTIONS.indexOf(e.action);
   switch (mode) {
     case 'play': {
+      // Gra wieloosobowa: zdarzenie należy do toru gracza ze slotu wejścia.
+      const L = mp ? mp.lanes[e.slot] : undefined;
+      if (mp && !L) return;
+      const j = L?.judge ?? judge;
       if (e.pressed && e.action === 'pause') return enterPause();
-      if (e.pressed && e.action === 'ultra') return handleJudgeEvents(judge.activateUltra());
+      if (e.pressed && e.action === 'ultra') return handleJudgeEvents(j.activateUltra(), L);
       if (autoplay) return;
       const t = songTimeOf(e) - settings.calibrationMs / 1000;
-      if (controls().gamepadMode) {
+      if ((L?.controls ?? controls()).gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
-          handleJudgeEvents(judge.tap(t, fret, e.held));
+          handleJudgeEvents(j.tap(t, fret, e.held), L);
         } else if (strum) {
           // Strum w gamepad mode gra nuty open.
-          handleJudgeEvents(judge.openStrum(t));
+          handleJudgeEvents(j.openStrum(t), L);
         }
       } else if (strum) {
         noteInput();
-        handleJudgeEvents(judge.strum(t, e.held));
+        handleJudgeEvents(j.strum(t, e.held), L);
       } else if (fret >= 0) {
-        handleJudgeEvents(judge.fretChange(t, e.held));
+        handleJudgeEvents(j.fretChange(t, e.held), L);
       }
       return;
     }
@@ -1013,6 +1241,12 @@ window.addEventListener(
       if (calibrationResult !== null && (e.code === 'Tab' || e.code === 'KeyR')) return stop(), enterCalibration();
     }
     const sc = top();
+    // Gra wieloosobowa: Esc zawsze pauzuje (także gdy grają same pady).
+    if (!sc && mp && mode === 'play' && e.code === 'Escape' && !e.repeat) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return enterPause();
+    }
     if (!sc) return;
     e.stopImmediatePropagation();
     if (sc.key(e)) return;
@@ -1100,6 +1334,25 @@ hud.setBanner('');
 hud.setHint('');
 applyAudioAndStatus();
 
+/** Warstwa gładka: tor solo albo tory wszystkich graczy. */
+function drawHighways(gl: THREE.WebGLRenderer): void {
+  const rt = gl.getRenderTarget();
+  if (!mp?.layout || !rt) return gl.render(highway.scene, highway.camera);
+  // Każdy tor przycięty do swojego pasa (dół toru jest szerszy niż odstęp między torami).
+  const { centers, scale, width } = mp.layout;
+  const half = (width * (1 + LANE_GAP) * scale * rt.width) / 2;
+  mp.lanes.forEach((L, i) => {
+    const cx = centers[i] * rt.width;
+    rt.scissor.set(Math.max(0, Math.round(cx - half)), 0, Math.round(half * 2), rt.height);
+    rt.scissorTest = true;
+    gl.setRenderTarget(rt);
+    gl.clearDepth();
+    gl.render(L.highway.scene, L.highway.camera);
+  });
+  rt.scissorTest = false;
+  gl.setRenderTarget(rt);
+}
+
 const start = performance.now();
 let last = start;
 function frame(now: number): void {
@@ -1113,8 +1366,11 @@ function frame(now: number): void {
 
   if (mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - settings.calibrationMs / 1000;
-    handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
-    if (judge.finished && !resultShown && chart.notes.length > 0) {
+    if (mp) for (const L of mp.lanes) handleJudgeEvents(L.judge.frame(judgeTime, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
+    else handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
+    const finished = mp ? mp.lanes.every((L) => L.judge.finished) : judge.finished;
+    const hasNotes = mp ? mp.lanes.some((L) => L.chart.notes.length > 0) : chart.notes.length > 0;
+    if (finished && !resultShown && hasNotes) {
       // Wynik dopiero po końcu muzyki (autor: utwór „Alone” kończył się wynikiem w trakcie outro),
       // a przy muzyce krótszej niż ostatnia nuta – 1,5 s po ostatniej nucie.
       resultAt ??= Math.max(songTime + 1.5, player.duration + 0.2);
@@ -1123,7 +1379,7 @@ function frame(now: number): void {
     // Koniec muzyki: po zagranym utworze wynik od razu (muzyka bywa krótsza niż 1,5 s po ostatniej nucie,
     // wtedy gra zaczynała utwór od nowa bez wyniku); utwór bez nut leci od nowa.
     if (mode === 'play' && songTime > player.duration + 0.5) {
-      if (!resultShown && chart.notes.length > 0) showResults();
+      if (!resultShown && hasNotes) showResults();
       else restartSong();
     }
   }
@@ -1160,6 +1416,24 @@ function frame(now: number): void {
   if (mode === 'play' && settings.autoUltra && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive) handleJudgeEvents(judge.activateUltra());
   // Napis tylko przy pełnym pasku (autor); włączyć Ultra można już od połowy (znacznik na pasku).
   hud.setUltraReady(mode === 'play' && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive ? t('ultra.ready') : null);
+  if (mp) {
+    for (const L of mp.lanes) {
+      L.highway.held = input.heldOf(L.slot);
+      L.highway.whammy = input.whammyOf(L.slot);
+      L.highway.ultraActive = L.judge.ultraActive;
+      L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive);
+      L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
+      L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
+      const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
+      if (mode === 'play' && settings.autoUltra && full) handleJudgeEvents(L.judge.activateUltra(), L);
+      L.hud.setUltraReady(mode === 'play' && full);
+      if (L.highway !== highway) {
+        if (inGame) L.highway.update(songTime);
+        L.highway.tick(Math.min(dt, 0.1), now / 1000);
+      }
+    }
+  }
+  laneLayer.visible = !!mp && inGame;
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();
@@ -1169,7 +1443,7 @@ function frame(now: number): void {
     else gl.render(stage.scene, stage.camera);
     gl.clearDepth();
     overlay.render(gl);
-  }, inGame ? (gl) => gl.render(highway.scene, highway.camera) : undefined);
+  }, inGame ? drawHighways : undefined);
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
 }
@@ -1205,6 +1479,10 @@ requestAnimationFrame(frame);
   },
   get judge() {
     return judge;
+  },
+  lobby,
+  get mp() {
+    return mp;
   },
   get chart() {
     return chart;
