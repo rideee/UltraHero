@@ -109,6 +109,20 @@ describe('skan', () => {
     expect(errors).toHaveLength(2);
   });
 
+  it('utwór bez gitary i basu na 5 progów (sama perkusja, GHL) trafia do błędów, nie na listę', async () => {
+    const drumsOnly = `[Song]\n{\n  Resolution = 192\n}\n[SyncTrack]\n{\n  0 = B 120000\n}\n[HardSingle]\n{\n}\n[ExpertDrums]\n{\n  0 = N 1 0\n}\n[ExpertGHLGuitar]\n{\n  0 = N 0 0\n}\n`;
+    const { files } = trackedFiles({
+      'Drums/notes.chart': enc.encode(drumsOnly),
+      'Drums/song.ogg': audio,
+      'Good/notes.chart': enc.encode(chart(0)),
+      'Good/song.ogg': audio,
+    });
+    const { songs, errors } = await scanFiles(files);
+    expect(songs.map((s) => s.key)).toEqual(['Good']);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('brak partii');
+  });
+
   it('okładka bez audio: folder, .sng i ZIP', async () => {
     const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
     const files = memoryFiles(

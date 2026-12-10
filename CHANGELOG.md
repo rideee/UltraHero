@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.11 (2026-12-10)
+
+- Fixed: the song select stayed empty when the library had a song without a 5-fret guitar or bass part (for example drums only, or only a 6-fret GHL guitar). Such songs are now skipped and listed under the errors button with the reason; a previous scan of them is read again.
+
 ## 0.2.10 (2026-12-10)
 
 - Settings: the option list scrolls when it does not fit (16:9), with the same dark scrollbar as other lists; the selected option always stays visible.
@@ -99,6 +103,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.11 (2026-12-10)
+
+- Poprawka: wybór utworu był pusty, gdy w bibliotece był utwór bez partii gitary lub basu na 5 progów (np. sama perkusja albo tylko gitara 6-progowa GHL). Takie utwory są teraz pomijane i widać je z powodem pod przyciskiem błędów; ich dawny skan jest czytany od nowa.
 
 ## 0.2.10 (2026-12-10)
 

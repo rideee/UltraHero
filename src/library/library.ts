@@ -349,7 +349,8 @@ export class Library {
     const metronome = this.entries.find((e) => e.origin === 'metronome') ?? metronomeEntry();
     // Zachowujemy obiekty wpisów (z wczytaną paczką), jeśli id się nie zmieniło.
     const old = new Map(this.entries.map((e) => [e.id, e]));
-    const next = [metronome, ...this.builtin, ...others].map((e) => {
+    // Utwory bez grywalnej partii (np. z pamięci skanu sprzed tej poprawki) pomijamy: wybór utworu potrzebuje partii.
+    const next = [metronome, ...this.builtin, ...others.filter((e) => e.parts.length > 0)].map((e) => {
       const prev = old.get(e.id);
       if (prev && prev !== e && prev.pkg && e.origin !== 'builtin') {
         e.pkg = prev.pkg;
