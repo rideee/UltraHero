@@ -38,6 +38,7 @@ import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
 import { ProfileClient } from './profiles';
+import { LiveFeed } from './live';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
@@ -626,6 +627,8 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   settings.lastInstrument = wanted.instrument;
   settings.lastDifficulty = wanted.difficulty;
   saveSettings(settings);
+  const who = profiles.available ? (playerId && profiles.session(playerId)) || profiles.sessions[0] : null;
+  if (who) live.announcePlay(who.token, entry.title, entry.artist, 'solo');
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
@@ -885,6 +888,8 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, name, color, baseScore: 0 };
   });
   mp = { mode: memory.mode, lanes, memory };
+  const sender = profiles.available ? lanes.find((L) => L.playerId && profiles.session(L.playerId)) : undefined;
+  if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, entry.title, entry.artist, memory.mode, lanes.filter((L) => L !== sender).map((L) => L.name));
   document.body.classList.add('mp');
   applyInput();
   layoutLanes();
@@ -1059,6 +1064,10 @@ function hexHue(c: string): number {
   return (h * 60 + 360) % 360;
 }
 const profilesReady = profiles.init().then(applyProfile);
+/** Dymki na żywo z serwera (autor 2026-12-10): tylko gdy serwer ma profile. */
+const live = new LiveFeed(ui.root, () => settings.liveNotices);
+void profilesReady.then(() => profiles.available && live.start());
+(window as unknown as { ultraHeroLive: LiveFeed }).ultraHeroLive = live;
 const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
 // Biblioteka wczytuje się w tle: gdy dojdą utwory gracza, muzyka w menu może ruszyć.
 {

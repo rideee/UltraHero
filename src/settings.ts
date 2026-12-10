@@ -29,6 +29,8 @@ export interface Settings {
   colorblind: boolean;
   /** Ultra włącza się samo, gdy pasek się zapełni (domyślnie tak, decyzja autora); wyłączone = przycisk. */
   autoUltra: boolean;
+  /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
+  liveNotices: boolean;
   /**
    * Profile sterowania (autor 2026-12-10): przypisania klawiatury i pada razem z trybem gry (gamepad mode
    * albo ze strumem). Co najmniej 4, pod grę wieloosobową.
@@ -80,6 +82,7 @@ function defaults(): Settings {
     background: 'stage',
     colorblind: false,
     autoUltra: true,
+    liveNotices: true,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
     playerControls: {},

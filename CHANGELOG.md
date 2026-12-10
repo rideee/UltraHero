@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.1 (2026-12-10)
+
+- **Live notifications** on a server: a small pixel-art bubble on the left when someone else logs in, creates a profile or starts a song (solo, versus or co-op, with the players' nicks). It fades after a few seconds. Can be turned off in Options (LIVE NOTIFICATIONS).
+
 ## 0.2.0 (2026-12-10)
 
 Release with everything from 0.1.1 and 0.1.2: **local multiplayer for 2–4 players** (versus and co-op with band Ultra and a team leaderboard), **control profiles**, pad sticks, volume keys. Also: the About screen and README describe multiplayer, new screenshots.
@@ -51,6 +55,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.1 (2026-12-10)
+
+- **Powiadomienia na żywo** na serwerze: drobny pikselowy dymek po lewej, gdy ktoś inny się zaloguje, założy profil albo zacznie grać utwór (solo, rywalizacja lub kooperacja, z nickami graczy). Znika po kilku sekundach. Można je wyłączyć w ustawieniach (POWIADOMIENIA NA ŻYWO).
 
 ## 0.2.0 (2026-12-10)
 

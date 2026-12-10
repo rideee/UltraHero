@@ -2408,3 +2408,101 @@ body.muted .menu-keys {
 .lh-keys .lk-name {
   color: #bdb6e6;
 }
+
+/* Dymki na żywo z serwera (autor 2026-12-10): po lewej, pixel art, znikają po chwili. Współrzędne 640×360,
+   więc 1px = jeden piksel sztuki. Ramka ze schodkowymi rogami z cieni, ogonek ze schodków w lewo w dół. */
+.live-feed {
+  position: absolute;
+  left: 8px;
+  top: 112px;
+  z-index: 880;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  pointer-events: none;
+}
+.live-bubble {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 170px;
+  padding: 3px 6px 4px 5px;
+  margin: 0 2px 3px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  line-height: 10px;
+  color: #f2ecff;
+  background: #24163f;
+  box-shadow:
+    0 -1px 0 0 #8f6bff,
+    0 1px 0 0 #8f6bff,
+    -1px 0 0 0 #8f6bff,
+    1px 0 0 0 #8f6bff,
+    0 -2px 0 0 #120a24,
+    0 2px 0 0 #120a24,
+    -2px 0 0 0 #120a24,
+    2px 0 0 0 #120a24,
+    3px 3px 0 0 rgba(0, 0, 0, 0.35);
+  image-rendering: pixelated;
+  animation: live-in 0.22s steps(4) both;
+}
+/* Ogonek: dwa schodki pod lewym dolnym rogiem. */
+.live-bubble::before,
+.live-bubble::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  background: #24163f;
+  box-shadow:
+    -1px 0 0 0 #8f6bff,
+    1px 0 0 0 #8f6bff,
+    0 1px 0 0 #8f6bff;
+}
+.live-bubble::before {
+  bottom: -3px;
+  width: 4px;
+  height: 2px;
+}
+.live-bubble::after {
+  bottom: -5px;
+  left: 3px;
+  width: 2px;
+  height: 2px;
+}
+.live-bubble.out {
+  animation: live-out 0.4s steps(4) both;
+}
+.lv-icon {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 1px;
+}
+.lv-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lv-mode {
+  color: #b9a8e8;
+}
+.lv-song {
+  color: #ffd27a;
+}
+@keyframes live-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes live-out {
+  to {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}

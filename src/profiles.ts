@@ -1,3 +1,4 @@
+import { LIVE_CLIENT } from './live';
 import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
 
 /**
@@ -167,12 +168,12 @@ export class ProfileClient {
   }
 
   async create(nick: string, password: string): Promise<Profile> {
-    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/profiles', { nick, password });
+    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/profiles', { nick, password, client: LIVE_CLIENT });
     return this.add(r.token, r.profile);
   }
 
   async login(nick: string, password: string): Promise<Profile> {
-    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/login', { nick, password });
+    const r = await this.call<{ token: string; profile: Profile }>('POST', '/api/login', { nick, password, client: LIVE_CLIENT });
     return this.add(r.token, r.profile);
   }
 

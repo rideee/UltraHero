@@ -131,6 +131,43 @@ describe('profile, wyniki i administrator', () => {
     expect(JSON.stringify(songs)).not.toContain('profileId');
   });
 
+  it('rozsyła na żywo logowanie i start utworu, bez własnych zdarzeń klienta', async () => {
+    const ctrl = new AbortController();
+    const res = await fetch(`${base}/api/live?c=sluchacz-123`, { signal: ctrl.signal });
+    expect(res.headers.get('content-type')).toContain('text/event-stream');
+    const reader = res.body.getReader();
+    const events = [];
+    let buf = '';
+    const pump = (async () => {
+      try {
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buf += new TextDecoder().decode(value);
+          for (const m of buf.matchAll(/^data: (.+)$/gm)) events.push(JSON.parse(m[1]));
+          buf = buf.slice(buf.lastIndexOf('\n') + 1);
+        }
+      } catch {
+        /* przerwane na końcu testu */
+      }
+    })();
+    const login = await (await post('/api/login', { nick: 'Ola', password: 'basik', client: 'gracz-ola-1' })).json();
+    // Własne logowanie słuchacza nie wraca do niego.
+    await post('/api/login', { nick: 'Michał', password: 'gitara1', client: 'sluchacz-123' });
+    expect((await post('/api/live/play', { title: 'Song', artist: 'Band', mode: 'solo' }, null)).status).toBe(401);
+    expect((await post('/api/live/play', { title: '', mode: 'solo' }, login.token)).status).toBe(400);
+    await post('/api/live/play', { title: 'Song', artist: 'Band', mode: 'coop', others: ['Gość'], client: 'gracz-ola-1' }, login.token);
+    // Drugie zgłoszenie od razu po pierwszym jest pomijane.
+    await post('/api/live/play', { title: 'Inny', artist: 'Band', mode: 'solo' }, login.token);
+    await new Promise((r) => setTimeout(r, 200));
+    ctrl.abort();
+    await pump;
+    expect(events).toEqual([
+      { type: 'login', nick: 'Ola' },
+      { type: 'play', nicks: ['Ola', 'Gość'], title: 'Song', artist: 'Band', mode: 'coop' },
+    ]);
+  });
+
   it('blokuje zgadywanie hasła po 5 próbach', async () => {
     for (let i = 0; i < 5; i++) await post('/api/login', { nick: 'Ola', password: 'nie' });
     expect((await post('/api/login', { nick: 'Ola', password: 'basik' })).status).toBe(429);

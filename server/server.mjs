@@ -166,6 +166,49 @@ class LoginGuard {
   }
 }
 
+/**
+ * Zdarzenia na żywo (autor 2026-12-10): ktoś się zalogował, ktoś zaczął grać utwór. Gra słucha przez
+ * Server-Sent Events (`GET /api/live?c=<id klienta>`); własnych zdarzeń klient nie dostaje (po id klienta).
+ */
+class LiveHub {
+  constructor() {
+    this.clients = new Set();
+    this.lastPlay = new Map(); // profil → czas ostatniego zgłoszenia gry (ms)
+    this.timer = null;
+  }
+  open(req, res, client) {
+    if (this.clients.size >= 500) return sendJson(res, 503, { error: 'busy' });
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no', // Nginx przed serwerem nie może buforować strumienia
+    });
+    res.write('retry: 5000\n\n');
+    const c = { res, client };
+    this.clients.add(c);
+    req.on('close', () => this.clients.delete(c));
+    // Komentarz co 25 s: pośrednicy nie zamykają cichego połączenia.
+    this.timer ??= setInterval(() => {
+      for (const x of this.clients) x.res.write(': ping\n\n');
+    }, 25e3);
+    this.timer.unref?.();
+  }
+  send(event, from) {
+    const data = `data: ${JSON.stringify(event)}\n\n`;
+    for (const x of this.clients) if (!from || x.client !== from) x.res.write(data);
+  }
+  /** Najwyżej jedno zgłoszenie gry na profil co 3 s. */
+  allowPlay(profileId) {
+    const now = Date.now();
+    if (now - (this.lastPlay.get(profileId) ?? 0) < 3000) return false;
+    this.lastPlay.set(profileId, now);
+    return true;
+  }
+}
+
+const clientId = (v) => (typeof v === 'string' && /^[\w-]{8,64}$/.test(v) ? v : null);
+
 function sendJson(res, status, body) {
   const data = Buffer.from(JSON.stringify(body));
   res.writeHead(status, { 'Content-Type': MIME['.json'], 'Content-Length': data.length, 'Cache-Control': 'no-store' });
@@ -222,6 +265,7 @@ export function startServer(opts) {
   const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword } = opts;
   const store = dataDir ? new Store(dataDir) : null;
   const guard = new LoginGuard();
+  const live = new LiveHub();
   const adminTokens = new Map(); // token → wygasa (ms)
   /** off = brak panelu, env = hasło ze zmiennej, setup = trzeba ustawić (local), ready = ustawione (local). */
   const adminState = () => (!store ? 'off' : mode === 'home' ? (adminPassword ? 'env' : 'off') : store.data.admin ? 'ready' : 'setup');
@@ -239,12 +283,13 @@ export function startServer(opts) {
     const ip = req.socket.remoteAddress ?? '';
     // Listy wszystkich profili nie podajemy (decyzja autora): logowanie przez wpisanie nicku, listę widzi administrator.
     if (path === '/api/profiles' && method === 'POST') {
-      const { nick, password } = await readJson(req);
+      const { nick, password, client } = await readJson(req);
       const p = await store.createProfile(nick, password);
+      live.send({ type: 'login', nick: p.nick, created: true }, clientId(client));
       return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
     }
     if (path === '/api/login' && method === 'POST') {
-      const { nick, password } = await readJson(req);
+      const { nick, password, client } = await readJson(req);
       const key = `${ip}|${String(nick ?? '').toLowerCase()}`;
       if (guard.blocked(key)) return sendJson(res, 429, { error: 'blocked' });
       const p = str(nick, 64) ? store.byNick(nick) : null;
@@ -253,11 +298,25 @@ export function startServer(opts) {
         return sendJson(res, 401, { error: 'login' });
       }
       guard.ok(key);
+      live.send({ type: 'login', nick: p.nick }, clientId(client));
       return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
     }
     if (path === '/api/logout' && method === 'POST') {
       const t = bearer(req);
       if (t) await store.endSession(t);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === '/api/live' && method === 'GET') {
+      live.open(req, res, clientId(new URL(req.url, 'http://x').searchParams.get('c')));
+      return true;
+    }
+    if (path === '/api/live/play' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const b = await readJson(req);
+      if (!str(b.title, 300) || !b.title || !str(b.artist ?? '', 300) || !['solo', 'versus', 'coop'].includes(b.mode)) return sendJson(res, 400, { error: 'live' });
+      const others = Array.isArray(b.others) ? b.others.slice(0, 3).map((n) => String(n ?? '').trim().slice(0, 16)).filter(Boolean) : [];
+      if (live.allowPlay(p.id)) live.send({ type: 'play', nicks: [p.nick, ...others], title: b.title, artist: b.artist ?? '', mode: b.mode }, clientId(b.client));
       return sendJson(res, 200, { ok: true });
     }
     if (path === '/api/me' && method === 'GET') {

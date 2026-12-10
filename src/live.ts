@@ -1,0 +1,77 @@
+// Zdarzenia na żywo z serwera (autor 2026-12-10): dymek po lewej, gdy ktoś inny się zaloguje albo zacznie
+// grać utwór. Serwer rozsyła je przez Server-Sent Events (`/api/live`); własnych zdarzeń nie dostajemy.
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { t } from './i18n';
+import { esc } from './ui/screens';
+
+/** Id tej karty przeglądarki: serwer nie odsyła nam naszych własnych zdarzeń. */
+export const LIVE_CLIENT = Array.from({ length: 16 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
+
+export type LiveEvent =
+  | { type: 'login'; nick: string; created?: boolean }
+  | { type: 'play'; nicks: string[]; title: string; artist: string; mode: 'solo' | 'versus' | 'coop' };
+
+const SHOW_MS = 5500;
+const MAX_BUBBLES = 4;
+
+// Pikselowe ikonki 8×8 (jak robot w icons.ts): ludzik i nuta.
+const px = (rows: string[], color: string) =>
+  `<svg class="lv-icon" viewBox="0 0 8 8" shape-rendering="crispEdges">${rows
+    .flatMap((r, y) => [...r].map((c, x) => (c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>` : '')))
+    .join('')}</svg>`;
+const personIcon = px(['..###...', '..###...', '..###...', '...#....', '.#####..', '#.###.#.', '..#.#...', '.##.##..'], '#7CF27A');
+const noteIcon = px(['...####.', '...#..#.', '...#..#.', '...#..#.', '...#..#.', '.###.##.', '####.##.', '.##.....'], '#FFB13B');
+
+export class LiveFeed {
+  private readonly el: HTMLDivElement;
+  private source: EventSource | null = null;
+
+  /** `enabled` czytane przy każdym zdarzeniu (przełącznik w ustawieniach działa od razu). */
+  constructor(parent: HTMLElement, private readonly enabled: () => boolean) {
+    this.el = document.createElement('div');
+    this.el.className = 'live-feed';
+    parent.appendChild(this.el);
+  }
+
+  start(): void {
+    if (this.source || typeof EventSource === 'undefined') return;
+    this.source = new EventSource(`/api/live?c=${LIVE_CLIENT}`);
+    this.source.onmessage = (e) => {
+      try {
+        this.show(JSON.parse(e.data) as LiveEvent);
+      } catch {
+        /* nieznane zdarzenie */
+      }
+    };
+  }
+
+  /** Zgłasza serwerowi, że ten gracz (token profilu) zaczyna utwór. */
+  announcePlay(token: string, title: string, artist: string, mode: 'solo' | 'versus' | 'coop', others: string[] = []): void {
+    void fetch('/api/live/play', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ title, artist, mode, others, client: LIVE_CLIENT }),
+    }).catch(() => undefined);
+  }
+
+  show(ev: LiveEvent): void {
+    if (!this.enabled()) return;
+    const b = document.createElement('div');
+    b.className = 'live-bubble';
+    if (ev.type === 'login') {
+      b.innerHTML = `${personIcon}<div class="lv-text">${esc(t(ev.created ? 'live.created' : 'live.login', { nick: ev.nick }))}</div>`;
+    } else if (ev.type === 'play') {
+      const nicks = ev.nicks.join(', ');
+      const head = t(ev.nicks.length > 1 ? 'live.playMany' : 'live.play', { nicks });
+      const mode = ev.mode === 'solo' ? '' : ` <span class="lv-mode">(${esc(t(ev.mode === 'coop' ? 'live.coop' : 'live.versus'))})</span>`;
+      const song = ev.artist ? `${ev.title} – ${ev.artist}` : ev.title;
+      b.innerHTML = `${noteIcon}<div class="lv-text">${esc(head)}${mode}<div class="lv-song">${esc(song)}</div></div>`;
+    } else return;
+    this.el.prepend(b);
+    while (this.el.children.length > MAX_BUBBLES) this.el.lastElementChild?.remove();
+    window.setTimeout(() => {
+      b.classList.add('out');
+      window.setTimeout(() => b.remove(), 400);
+    }, SHOW_MS);
+  }
+}

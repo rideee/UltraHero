@@ -175,6 +175,13 @@ export class SettingsScreen extends Screen {
         adjust: () => (s.colorblind = !s.colorblind),
         reset: () => (s.colorblind = d.colorblind),
       },
+      {
+        label: 'set.live',
+        desc: 'set.desc.live',
+        value: () => `[ ${esc(t(s.liveNotices ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (s.liveNotices = !s.liveNotices),
+        reset: () => (s.liveNotices = d.liveNotices),
+      },
     ];
     this.el.addEventListener('click', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
