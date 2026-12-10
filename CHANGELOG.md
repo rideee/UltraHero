@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.18 (2026-12-10)
+
+- New **statistics page `/stats`** (public): games per day, most played songs, record ranks, difficulties and game modes, a sortable player table, high scores per part with search, co-op teams and recently played songs. It refreshes live. No sensitive data: no sessions, settings or failed logins.
+- New **administrator page `/admin`** in the browser (same password as the in-game panel): overview with charts and server state, event log with filters (type, player, text, dates), profiles (details, new password, log out everywhere, reset settings, delete, new profile), all stored scores with deleting single ones, library problems, and a database backup download.
+- New log entries for administrator actions: score deleted, settings reset, logged out everywhere, backup downloaded (also shown in the in-game log).
+- Fixed: the desktop app package was missing the server's event log file since 0.2.4.
+
 ## 0.2.17 (2026-12-10)
 
 - New option MUTE ON MISS (per player, off by default): a miss or overstrum mutes your instrument's track (guitar, bass or rhythm) until the next hit, like in guitar games. Works with songs that have separate instrument tracks.
@@ -133,6 +140,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.18 (2026-12-10)
+
+- Nowa **strona statystyk `/stats`** (publiczna): gry dziennie, najczęściej grane utwory, rangi rekordów, poziomy i tryby gry, tabela graczy z sortowaniem, najlepsze wyniki każdej partii z szukaniem, drużyny kooperacji i ostatnio grane utwory. Odświeża się na żywo. Bez danych wrażliwych: bez sesji, ustawień i nieudanych logowań.
+- Nowa **strona administratora `/admin`** w przeglądarce (to samo hasło co w panelu w grze): przegląd z wykresami i stanem serwera, dziennik zdarzeń z filtrami (rodzaj, gracz, tekst, daty), profile (szczegóły, nowe hasło, wylogowanie wszędzie, reset ustawień, usunięcie, nowy profil), wszystkie zapisane wyniki z usuwaniem pojedynczych, problemy w bibliotece i pobranie kopii bazy.
+- Nowe wpisy dziennika dla działań administratora: usunięty wynik, reset ustawień, wylogowanie wszędzie, pobrana kopia bazy (widać je też w dzienniku w grze).
+- Poprawka: paczka aplikacji na komputer od 0.2.4 nie zawierała pliku dziennika zdarzeń serwera.
 
 ## 0.2.17 (2026-12-10)
 

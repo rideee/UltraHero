@@ -310,3 +310,85 @@ describe('ustawienia graczy', () => {
     }
   });
 });
+
+describe('statystyki i panel /admin', () => {
+  it('podaje publiczne statystyki bez danych wrażliwych, a administratorowi filtry, wyniki, sesje i kopię bazy', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-stats-'));
+    mkdirSync(join(root, 'dist'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    writeFileSync(join(root, 'dist', 'admin.html'), 'panel');
+    writeFileSync(join(root, 'dist', 'stats.html'), 'statystyki');
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), adminPassword: 'tajne', port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const kasia = (await (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).json()).token;
+      const bartek = (await (await send('POST', '/api/profiles', { nick: 'Bartek', password: 'haslo2' })).json()).token;
+      await send('POST', '/api/login', { nick: 'Kasia', password: 'zle!!' });
+      await send('POST', '/api/live/play', { title: 'Free Bird', artist: 'Lynyrd Skynyrd', mode: 'versus', others: ['Bartek', 'Gość 2'] }, kasia);
+      const sc = (n) => ({ key: 'fb|guitar|hard', info: { title: 'Free Bird', artist: 'Lynyrd Skynyrd', instrument: 'guitar', difficulty: 'hard' }, rec: { score: n, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 50, date: n } });
+      await send('POST', '/api/scores', sc(1000), kasia);
+      await send('POST', '/api/scores', sc(2000), kasia);
+      await send('POST', '/api/scores', sc(1500), bartek);
+
+      // Strony
+      expect(await (await fetch(`${base}/admin`)).text()).toBe('panel');
+      expect(await (await fetch(`${base}/stats`)).text()).toBe('statystyki');
+
+      // Publiczne: gracze, utwory, ostatnie gry; bez nieudanych logowań, sesji, ustawień i id profili.
+      const pub = await (await send('GET', '/api/stats')).json();
+      expect(pub.totals).toMatchObject({ players: 2, plays: 1, songs: 1, records: 2 });
+      expect(pub.players.map((p) => [p.nick, p.plays, p.records, p.total])).toEqual([['Kasia', 1, 1, 2000], ['Bartek', 1, 1, 1500]]);
+      expect(pub.topSongs[0]).toMatchObject({ title: 'Free Bird', plays: 1 });
+      expect(pub.recent[0].nicks).toEqual(['Kasia', 'Bartek', null]);
+      expect(pub.playsPerDay).toHaveLength(30);
+      const text = JSON.stringify(pub);
+      expect(text).not.toMatch(/loginFail|haslo|token|"id"|sessions|prefs/);
+
+      // Administrator: bez tokenu nic.
+      expect((await send('GET', '/api/admin/stats')).status).toBe(401);
+      const admin = (await (await send('POST', '/api/admin/login', { password: 'tajne' })).json()).token;
+      const st = await (await send('GET', '/api/admin/stats', undefined, admin)).json();
+      expect(st.sessions).toEqual({ open: 2, players: 2 });
+      expect(st.failsWeek).toBe(1);
+      expect(st.scoresStored).toBe(3);
+      expect(st.server.dbBytes).toBeGreaterThan(0);
+
+      // Dziennik z filtrami.
+      const log = async (q) => (await (await send('GET', `/api/admin/log?${q}`, undefined, admin)).json());
+      expect((await log('types=loginFail')).entries.map((e) => e.nick)).toEqual(['Kasia']);
+      expect((await log('nick=bartek')).entries.map((e) => e.type).sort()).toEqual(['created', 'play']);
+      expect((await log('q=free%20bird')).total).toBe(1);
+      expect((await log(`from=${Date.now() + 60000}`)).total).toBe(0);
+
+      // Wyniki: lista wszystkich i usunięcie jednego.
+      const list = await (await send('GET', '/api/admin/scores?q=kasia', undefined, admin)).json();
+      expect(list.entries.map((e) => e.score).sort()).toEqual([1000, 2000]);
+      const top = list.entries.find((e) => e.score === 2000);
+      expect((await send('DELETE', `/api/admin/scores/${top.id}`, undefined, admin)).status).toBe(200);
+      const board = (await (await send('GET', '/api/scores/board?key=' + encodeURIComponent('fb|guitar|hard'))).json()).board;
+      expect(board.map((r) => [r.nick, r.score])).toEqual([['Bartek', 1500], ['Kasia', 1000]]);
+
+      // Profil: szczegóły, reset ustawień, wylogowanie wszędzie.
+      const kid = (await (await send('GET', '/api/admin/profiles', undefined, admin)).json()).profiles.find((p) => p.nick === 'Kasia').id;
+      await send('PUT', '/api/prefs', { noteSpeed: 2 }, kasia);
+      expect((await (await send('GET', `/api/admin/profiles/${kid}`, undefined, admin)).json()).prefs.noteSpeed).toBe(2);
+      await send('DELETE', `/api/admin/profiles/${kid}/prefs`, undefined, admin);
+      await send('DELETE', `/api/admin/profiles/${kid}/sessions`, undefined, admin);
+      const d = await (await send('GET', `/api/admin/profiles/${kid}`, undefined, admin)).json();
+      expect(d.prefs).toBeNull();
+      expect(d.sessions).toEqual([]);
+      expect((await send('GET', '/api/me', undefined, kasia)).status).toBe(401);
+
+      // Kopia bazy: plik SQLite do pobrania.
+      const bk = await send('GET', '/api/admin/backup', undefined, admin);
+      expect(bk.headers.get('content-disposition')).toMatch(/attachment; filename="ultrahero-.*\.db"/);
+      expect(Buffer.from(await bk.arrayBuffer()).subarray(0, 15).toString()).toBe('SQLite format 3');
+      expect((await log('types=adminScore,adminPrefs,adminSessions,adminBackup')).total).toBe(4);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

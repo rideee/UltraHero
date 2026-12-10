@@ -8,6 +8,9 @@ import { basename, extname, join, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { Store, UserError, checkPassword, hashPassword, MIN_PASSWORD } from './store.mjs';
 import { ActivityLog } from './activity.mjs';
+import { adminStats, filteredLog, profileDetail, publicStats, scoreList } from './stats.mjs';
+import { tmpdir } from 'node:os';
+import { rm } from 'node:fs/promises';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
 const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
@@ -439,6 +442,9 @@ export function startServer(opts) {
       return sendJson(res, 200, { songs });
     }
 
+    // Publiczne statystyki (strona /stats, autor 2026-12-10): tylko to, co i tak widać w grze.
+    if (path === '/api/stats' && method === 'GET') return sendJson(res, 200, publicStats(store));
+
     // --- Administrator ---
     if (path === '/api/admin/setup' && method === 'POST') {
       if (adminState() !== 'setup') return sendJson(res, 403, { error: 'admin' });
@@ -475,9 +481,73 @@ export function startServer(opts) {
     if (path.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return sendJson(res, 401, { error: 'admin' });
       if (path === '/api/admin/profiles' && method === 'GET') return sendJson(res, 200, { profiles: store.adminList() });
+      const qs = new URL(req.url, 'http://x').searchParams;
       if (path === '/api/admin/log' && method === 'GET') {
-        const page = Number(new URL(req.url, 'http://x').searchParams.get('page') ?? 0);
-        return sendJson(res, 200, await log.page(page));
+        // Filtry (strona /admin): typy po przecinku, nick, tekst, zakres dat w ms.
+        return sendJson(
+          res,
+          200,
+          filteredLog(store.db, {
+            page: Number(qs.get('page') ?? 0),
+            types: (qs.get('types') ?? '').split(',').filter(Boolean),
+            nick: (qs.get('nick') ?? '').trim().slice(0, 40),
+            q: (qs.get('q') ?? '').trim().slice(0, 100),
+            from: Number(qs.get('from') ?? 0) || 0,
+            to: Number(qs.get('to') ?? 0) || 0,
+          }),
+        );
+      }
+      if (path === '/api/admin/stats' && method === 'GET') {
+        const dir = songsDir();
+        const songs = dir ? (await listSongFiles(dir).catch(() => [])).filter((f) => /\.(sng|zip|chart|mid)$/i.test(f.path)).length : 0;
+        const size = async (f) => (await stat(f).catch(() => null))?.size ?? 0;
+        return sendJson(
+          res,
+          200,
+          adminStats(store, {
+            server: { version, mode, uptime: Math.round(process.uptime()), songs, dbBytes: (await size(store.file)) + (await size(`${store.file}-wal`)) },
+          }),
+        );
+      }
+      if (path === '/api/admin/scores' && method === 'GET') {
+        return sendJson(res, 200, scoreList(store.db, { page: Number(qs.get('page') ?? 0), q: (qs.get('q') ?? '').trim().slice(0, 100) }));
+      }
+      const sm = /^\/api\/admin\/scores\/(\d+)$/.exec(path);
+      if (sm && method === 'DELETE') {
+        const r = store.db
+          .prepare('SELECT s.score, p.nick, pt.title, pt.difficulty FROM scores s JOIN profiles p ON p.id = s.profile_id JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key WHERE s.id = ?')
+          .get(Number(sm[1]));
+        if (!r) return sendJson(res, 404, { error: 'missing' });
+        store.db.prepare('DELETE FROM scores WHERE id = ?').run(Number(sm[1]));
+        log.add({ type: 'adminScore', nick: r.nick, title: r.title, score: r.score, difficulty: r.difficulty });
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === '/api/admin/library' && method === 'GET') {
+        return sendJson(res, 200, { issues: store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all() });
+      }
+      if (path === '/api/admin/library' && method === 'DELETE') {
+        // Wyczyszczone problemy gra zgłosi ponownie przy następnym skanie, jeśli pliki dalej są złe.
+        store.db.prepare('DELETE FROM library_issues').run();
+        return sendJson(res, 200, { ok: true });
+      }
+      if (path === '/api/admin/backup' && method === 'GET') {
+        const d = new Date();
+        const p2 = (n) => String(n).padStart(2, '0');
+        const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+        const file = join(tmpdir(), `ultrahero-${stamp}-${randomBytes(4).toString('hex')}.db`);
+        store.backupTo(file);
+        log.add({ type: 'adminBackup' });
+        const s = await stat(file);
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.sqlite3',
+          'Content-Length': s.size,
+          'Content-Disposition': `attachment; filename="ultrahero-${stamp}.db"`,
+          'Cache-Control': 'no-store',
+        });
+        const stream = createReadStream(file);
+        stream.pipe(res);
+        stream.on('close', () => void rm(file, { force: true }));
+        return;
       }
       if (path === '/api/admin/profiles' && method === 'POST') {
         const { nick, password } = await readJson(req);
@@ -485,14 +555,26 @@ export function startServer(opts) {
         log.add({ type: 'adminCreate', nick: p.nick });
         return sendJson(res, 200, { profile: store.publicProfile(p) });
       }
-      const m = /^\/api\/admin\/profiles\/([\w-]+)(\/password)?$/.exec(path);
+      const m = /^\/api\/admin\/profiles\/([\w-]+)(\/password|\/prefs|\/sessions)?$/.exec(path);
+      if (m && !m[2] && method === 'GET') {
+        const d = profileDetail(store, m[1]);
+        return d ? sendJson(res, 200, d) : sendJson(res, 404, { error: 'missing' });
+      }
+      if (m && (m[2] === '/prefs' || m[2] === '/sessions') && method === 'DELETE') {
+        const p = store.byId(m[1]);
+        if (!p) return sendJson(res, 404, { error: 'missing' });
+        if (m[2] === '/prefs') store.db.prepare('DELETE FROM player_prefs WHERE profile_id = ?').run(p.id);
+        else store.dropSessions(p.id);
+        log.add({ type: m[2] === '/prefs' ? 'adminPrefs' : 'adminSessions', nick: p.nick });
+        return sendJson(res, 200, { ok: true });
+      }
       if (m && !m[2] && method === 'DELETE') {
         const nick = store.byId(m[1])?.nick;
         await store.deleteProfile(m[1]);
         if (nick) log.add({ type: 'adminDelete', nick });
         return sendJson(res, 200, { ok: true });
       }
-      if (m && m[2] && method === 'POST') {
+      if (m && m[2] === '/password' && method === 'POST') {
         const { password } = await readJson(req);
         await store.setPassword(m[1], password);
         log.add({ type: 'adminPassword', nick: store.byId(m[1])?.nick ?? '?' });
@@ -538,8 +620,9 @@ export function startServer(opts) {
       }
       if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'unknown api' });
 
-      // Gra: pliki z dist/, a każdy inny adres to index.html.
-      const file = safeJoin(distDir, path === '/' ? 'index.html' : path);
+      // Gra: pliki z dist/, a każdy inny adres to index.html. /admin i /stats to osobne strony (autor 2026-12-10).
+      const page = { '/': 'index.html', '/admin': 'admin.html', '/admin/': 'admin.html', '/stats': 'stats.html', '/stats/': 'stats.html' }[path];
+      const file = safeJoin(distDir, page ?? path);
       const s = file ? await stat(file).catch(() => null) : null;
       if (file && s?.isFile()) {
         return sendFile(req, res, file, path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache');

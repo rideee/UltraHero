@@ -35,7 +35,22 @@ export interface AdminProfile extends Profile {
 /** Wpis dziennika zdarzeń serwera (panel administratora, autor 2026-12-10). */
 export interface LogEntry {
   t: number;
-  type: 'login' | 'loginFail' | 'created' | 'logout' | 'play' | 'admin' | 'adminFail' | 'adminCreate' | 'adminPassword' | 'adminDelete' | 'library';
+  type:
+    | 'login'
+    | 'loginFail'
+    | 'created'
+    | 'logout'
+    | 'play'
+    | 'admin'
+    | 'adminFail'
+    | 'adminCreate'
+    | 'adminPassword'
+    | 'adminDelete'
+    | 'adminScore'
+    | 'adminPrefs'
+    | 'adminSessions'
+    | 'adminBackup'
+    | 'library';
   nick?: string;
   nicks?: string[];
   title?: string;
@@ -44,6 +59,8 @@ export interface LogEntry {
   /** `library`: plik w folderze utworów i opis problemu. */
   path?: string;
   message?: string;
+  /** `adminScore`: usunięty wynik. */
+  score?: number;
 }
 
 /** Strona dziennika: wpisy, numer strony (od 0), liczba stron i wszystkich wpisów. */

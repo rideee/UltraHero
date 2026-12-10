@@ -1,0 +1,223 @@
+// Strona /stats (autor 2026-12-10): publiczne statystyki serwera, najlepsze wyniki, gracze i wykresy.
+// Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr } from './common';
+import { SERIES, bindTips, columns, hbars } from './charts';
+import { dayBars, type Player, type Stats } from './stats-shared';
+
+const root = document.getElementById('root')!;
+let data: Stats | null = null;
+let sortKey: keyof Player = 'total';
+let sortAsc = false;
+let boardKey: string | null = null;
+let boardQuery = '';
+let live = false;
+
+const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${esc(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
+
+function playersTable(players: Player[]): string {
+  const cols: { k: keyof Player; label: string; n?: boolean }[] = [
+    { k: 'nick', label: tr('Gracz', 'Player') },
+    { k: 'total', label: tr('Suma rekordów', 'Record total'), n: true },
+    { k: 'records', label: tr('Rekordy', 'Records'), n: true },
+    { k: 'plays', label: tr('Gry', 'Games'), n: true },
+    { k: 'accuracy', label: tr('Celność', 'Accuracy'), n: true },
+    { k: 'stars', label: tr('Gwiazdki', 'Stars'), n: true },
+    { k: 'lastPlay', label: tr('Ostatnia gra', 'Last game') },
+    { k: 'joined', label: tr('Dołączył(a)', 'Joined') },
+  ];
+  const sorted = [...players].sort((a, b) => {
+    const va = a[sortKey] ?? -1;
+    const vb = b[sortKey] ?? -1;
+    const c = typeof va === 'string' ? va.localeCompare(String(vb), 'pl') : (va as number) - (vb as number);
+    return sortAsc ? c : -c;
+  });
+  return `<div class="table-wrap"><table><thead><tr><th class="n">#</th>${cols
+    .map((c) => `<th class="sortable ${c.n ? 'n' : ''} ${sortKey === c.k ? `sorted ${sortAsc ? 'asc' : ''}` : ''}" data-sort="${c.k}">${esc(c.label)}</th>`)
+    .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
+    .map(
+      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${esc(p.nick)}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
+      <td class="n">${num(p.plays)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
+      <td class="muted">${p.lastPlay ? ago(p.lastPlay) : '–'}</td><td class="muted">${date(p.joined)}</td>
+      <td>${['S', 'A', 'B', 'C', 'D']
+        .filter((r) => p.ranks[r])
+        .map((r) => `<span class="rank rank-${r}">${r}</span><span class="faint">×${p.ranks[r]}</span>`)
+        .join(' ')}</td></tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+}
+
+function boardHtml(d: Stats): string {
+  const q = boardQuery.trim().toLowerCase();
+  const list = d.boards
+    .filter((b) => !q || `${b.title} ${b.artist} ${b.best.map((s) => s.nick).join(' ')}`.toLowerCase().includes(q))
+    .sort((a, b) => a.title.localeCompare(b.title, 'pl') || a.instrument.localeCompare(b.instrument) || DIFF_ORDER(a.difficulty) - DIFF_ORDER(b.difficulty));
+  if (!boardKey || !d.boards.some((b) => b.key === boardKey)) boardKey = list[0]?.key ?? null;
+  const cur = d.boards.find((b) => b.key === boardKey);
+  const songs = list
+    .map((b) => `<button class="${b.key === boardKey ? 'on' : ''}" data-board="${esc(b.key)}"><b>${esc(b.title)}</b><span>${esc(b.artist)} · ${esc(INSTR(b.instrument))} · ${esc(DIFF(b.difficulty))}</span></button>`)
+    .join('');
+  const table = cur
+    ? `<h3>${esc(cur.title)}</h3><p class="hint">${esc(cur.artist)} · ${esc(INSTR(cur.instrument))} · ${esc(DIFF(cur.difficulty))}</p>
+      <div class="table-wrap"><table><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
+      <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${cur.best
+        .map(
+          (s, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td class="n">${num(s.score)}</td>
+          <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
+          <td class="n">${num(s.maxCombo)}</td><td class="muted">${date(s.date)}</td></tr>`,
+        )
+        .join('')}</tbody></table></div>`
+    : `<p class="empty">${tr('Brak wyników.', 'No scores yet.')}</p>`;
+  return `<div class="board"><div><input type="search" id="board-q" placeholder="${tr('Szukaj utworu lub gracza…', 'Search song or player…')}" value="${esc(boardQuery)}" style="width:100%;margin-bottom:8px">
+    <div class="board-songs">${songs || `<p class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</p>`}</div></div><div>${table}</div></div>`;
+}
+const DIFF_ORDER = (d: string): number => ['expert', 'hard', 'medium', 'easy'].indexOf(d);
+
+function coopHtml(d: Stats): string {
+  const rows = d.coop
+    .flatMap((s) => s.scores.slice(0, 1).map((sc) => ({ s, sc })))
+    .sort((a, b) => b.sc.score - a.sc.score)
+    .slice(0, 12);
+  if (!rows.length) return `<p class="empty">${tr('Nikt jeszcze nie grał w kooperacji.', 'No co-op games yet.')}</p>`;
+  return `<div class="table-wrap"><table><thead><tr><th>${tr('Utwór', 'Song')}</th><th>${tr('Drużyna', 'Team')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${rows
+    .map(
+      ({ s, sc }) => `<tr><td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td>
+      <td class="wrap-cell">${sc.players.map((p) => (p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${esc(p.nick)}</b>`)).join(', ')}</td>
+      <td class="n">${num(sc.score)}</td><td>${stars(Math.min(5, sc.stars), 5)}</td><td class="muted">${date(sc.date)}</td></tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+}
+
+function render(): void {
+  const d = data;
+  const head = header(tr('Statystyki', 'Statistics'), [{ href: '/', label: tr('Zagraj', 'Play') }]);
+  if (!d) {
+    root.innerHTML = `${head}<p class="sub">${tr('Wczytywanie…', 'Loading…')}</p>`;
+    return;
+  }
+  const t = d.totals;
+  const dist = (o: Record<string, number>, keys: string[], label: (k: string) => string, color: string, aria: string): string =>
+    columns(
+      keys.map((k) => ({ label: label(k), tip: label(k), value: o[k] ?? 0 })),
+      { color, aria, height: 180, width: 320 },
+    );
+  root.innerHTML = `${head}
+  <p class="sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</p>
+  <div class="tiles">
+    ${tile(tr('Graczy', 'Players'), num(t.players))}
+    ${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}
+    ${tile(tr('Różnych utworów', 'Different songs'), num(t.songs))}
+    ${tile(tr('Rekordów', 'Records'), num(t.records), tr('najlepszy wynik gracza na partię', "a player's best per part"))}
+    ${tile(tr('Wyników kooperacji', 'Co-op scores'), num(t.coop))}
+  </div>
+  <div class="grid g2">
+    <section class="card"><h2>${tr('Gry dziennie', 'Games per day')}</h2><p class="hint">${tr('Rozpoczęte utwory z profilem, ostatnie 30 dni', 'Songs started with a profile, last 30 days')}</p>
+      ${columns(dayBars(d.playsPerDay), { aria: tr('Gry dziennie', 'Games per day'), labelEvery: 5 })}</section>
+    <section class="card"><h2>${tr('Najczęściej grane utwory', 'Most played songs')}</h2><p class="hint">${tr('Liczba rozpoczętych gier', 'Games started')}</p>
+      ${hbars(
+        d.topSongs.map((s) => ({ label: s.title, sub: s.artist, value: s.plays })),
+        { color: SERIES.orange, empty: tr('Jeszcze nikt nie grał.', 'Nobody has played yet.') },
+      )}</section>
+  </div>
+  <div class="grid g3">
+    <section class="card"><h2>${tr('Rangi rekordów', 'Record ranks')}</h2><p class="hint">${tr('Ile rekordów ma każdą rangę', 'How many records have each rank')}</p>
+      ${dist(d.ranks, ['S', 'A', 'B', 'C', 'D'], (k) => k, SERIES.violet, tr('Rangi', 'Ranks'))}</section>
+    <section class="card"><h2>${tr('Poziomy trudności', 'Difficulties')}</h2><p class="hint">${tr('Rekordy na każdym poziomie', 'Records per difficulty')}</p>
+      ${dist(d.difficulties, ['easy', 'medium', 'hard', 'expert'], DIFF, SERIES.orange, tr('Poziomy', 'Difficulties'))}</section>
+    <section class="card"><h2>${tr('Tryby gry', 'Game modes')}</h2><p class="hint">${tr('Rozpoczęte gry w każdym trybie', 'Games started per mode')}</p>
+      ${dist(d.modes, ['solo', 'versus', 'coop'], MODE, SERIES.violet, tr('Tryby', 'Modes'))}</section>
+  </div>
+  <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
+    ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
+  <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Najlepszy wynik każdego gracza w danej partii', "Each player's best in a part")}</p>
+    ${boardHtml(d)}</section>
+  <div class="grid g2">
+    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Najlepsza drużyna w każdym utworze', 'Best team per song')}</p>${coopHtml(d)}</section>
+    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
+      ${
+        d.recent.length
+          ? `<ul class="feed">${d.recent
+              .map(
+                (r) => `<li><div>${recentNames(r.nicks)} ${r.mode !== 'solo' ? `<span class="pill">${esc(MODE(r.mode))}</span>` : ''}</div><div class="when" title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</div>
+                <div class="song">${esc(r.title)}${r.artist ? ` – ${esc(r.artist)}` : ''}</div></li>`,
+              )
+              .join('')}</ul>`
+          : `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`
+      }</section>
+  </div>
+  <p class="foot">Ultra Hero v${esc(VERSION)} · Open Source (GPL-3.0) · github.com/rideee/UltraHero</p>`;
+}
+
+async function load(): Promise<void> {
+  try {
+    data = await api<Stats>('/api/stats');
+    render();
+  } catch {
+    root.innerHTML = `${header(tr('Statystyki', 'Statistics'), [{ href: '/', label: tr('Zagraj', 'Play') }])}<p class="sub">${tr(
+      'Statystyki są dostępne tylko na serwerze gry z profilami.',
+      'Statistics are only available on a game server with profiles.',
+    )}</p>`;
+  }
+}
+
+root.addEventListener('click', (e) => {
+  const el = e.target as HTMLElement;
+  const lang = el.closest<HTMLElement>('[data-lang]');
+  if (lang) {
+    setLang(lang.dataset.lang as 'pl' | 'en');
+    render();
+    return;
+  }
+  const s = el.closest<HTMLElement>('[data-sort]');
+  if (s) {
+    const k = s.dataset.sort as keyof Player;
+    if (sortKey === k) sortAsc = !sortAsc;
+    else {
+      sortKey = k;
+      sortAsc = k === 'nick';
+    }
+    render();
+    return;
+  }
+  const b = el.closest<HTMLElement>('[data-board]');
+  if (b) {
+    boardKey = b.dataset.board!;
+    const top = document.querySelector('.board-songs')?.scrollTop ?? 0;
+    render();
+    document.querySelector('.board-songs')!.scrollTop = top;
+  }
+});
+root.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.id !== 'board-q') return;
+  boardQuery = el.value;
+  const pos = el.selectionStart;
+  render();
+  const again = document.getElementById('board-q') as HTMLInputElement;
+  again.focus();
+  again.setSelectionRange(pos, pos);
+});
+bindTips(root);
+
+// Na żywo: po zalogowaniu albo starcie utworu odświeżamy (najwyżej raz na 3 s).
+let pending = 0;
+if (typeof EventSource !== 'undefined') {
+  const es = new EventSource(`/api/live?c=stats-${Math.random().toString(36).slice(2, 12)}`);
+  es.onopen = () => {
+    live = true;
+    if (data) render();
+  };
+  es.onerror = () => {
+    live = false;
+  };
+  es.onmessage = () => {
+    if (pending) return;
+    pending = window.setTimeout(() => {
+      pending = 0;
+      void load();
+    }, 3000);
+  };
+}
+render();
+void load();

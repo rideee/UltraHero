@@ -244,7 +244,12 @@ export class ProfileScreen extends Screen {
       case 'adminCreate':
       case 'adminPassword':
       case 'adminDelete':
+      case 'adminPrefs':
+      case 'adminSessions':
+      case 'adminBackup':
         return t(`log.${e.type}` as TKey, { nick: e.nick ?? '' });
+      case 'adminScore':
+        return t('log.adminScore', { nick: e.nick ?? '', song: e.title ?? '', score: String(e.score ?? 0) });
       case 'library':
         return t('log.library', { path: e.path ?? '', message: e.message ?? '' });
       default:

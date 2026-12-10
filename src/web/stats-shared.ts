@@ -1,0 +1,58 @@
+// Typy danych /api/stats i osie dni, wspólne dla /stats i /admin.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { date } from './common';
+
+export interface Score {
+  nick: string;
+  score: number;
+  stars: number;
+  rank: string;
+  accuracy: number;
+  maxCombo: number;
+  date: number;
+}
+export interface Board {
+  key: string;
+  title: string;
+  artist: string;
+  instrument: string;
+  difficulty: string;
+  best: Score[];
+}
+export interface Player {
+  nick: string;
+  joined: number;
+  plays: number;
+  lastPlay: number | null;
+  records: number;
+  total: number;
+  accuracy: number | null;
+  ranks: Record<string, number>;
+  stars: number;
+}
+export interface Stats {
+  generated: number;
+  totals: { players: number; plays: number; songs: number; records: number; coop: number; playsWeek: number };
+  playsPerDay: { day: string; n: number }[];
+  modes: Record<string, number>;
+  ranks: Record<string, number>;
+  difficulties: Record<string, number>;
+  instruments: Record<string, number>;
+  topSongs: { title: string; artist: string; plays: number; last: number }[];
+  players: Player[];
+  recent: { t: number; nicks: (string | null)[]; title: string; artist: string; mode: string }[];
+  boards: Board[];
+  coop: { key: string; title: string; artist: string; scores: { score: number; stars: number; date: number; players: { nick: string; instrument: string; difficulty: string; guest?: boolean }[] }[] }[];
+}
+
+
+/** Etykieta dnia na osi (np. „12.12”) i pełna data w podpowiedzi. */
+export function dayBars(days: { day: string; n: number }[]): { label: string; tip: string; value: number }[] {
+  return days.map((d) => {
+    const [y, m, dd] = d.day.split('-').map(Number);
+    const t = new Date(y, m - 1, dd).getTime();
+    return { label: `${dd}.${String(m).padStart(2, '0')}`, tip: date(t), value: d.n };
+  });
+}
+
