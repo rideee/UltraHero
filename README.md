@@ -223,6 +223,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 | Anywhere | |
 |---|---|
 | `F8` | Mute / unmute everything |
+| `Num +` / `=`, `Num −` / `-` | Master volume up / down (keys can be changed in Settings; during play a key bound to a player stays with the game) |
 | `F11` | Full screen |
 | `F3` | Debug overlay (frame time, audio clock, resolution) |
 | `Backspace` / right mouse button | Back |

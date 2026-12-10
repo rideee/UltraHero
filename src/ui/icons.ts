@@ -51,3 +51,14 @@ export function robotIcon(): string {
   return robotSvg;
 }
 
+
+// Drobne ikonki skrótów (podpowiedzi w menu głównym, wskaźnik głośności): obrys w kolorze tekstu, 12×12.
+const svg = (body: string) =>
+  `<svg class="kicon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const speaker = '<path d="M1.5 4.5h2l2.5-2v7l-2.5-2h-2z" fill="currentColor" stroke="none"/>';
+/** Głośnik przekreślony (wyciszenie). */
+export const muteIcon = svg(`${speaker}<path d="M8 4.5l3 3M11 4.5l-3 3"/>`);
+/** Głośnik z falami (głośność). */
+export const volumeIcon = svg(`${speaker}<path d="M8 4.2a2.5 2.5 0 0 1 0 3.6M9.6 2.8a4.5 4.5 0 0 1 0 6.4"/>`);
+/** Cztery narożniki (pełny ekran). */
+export const fullscreenIcon = svg('<path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8"/>');

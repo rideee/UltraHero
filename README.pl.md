@@ -223,6 +223,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 | Wszędzie | |
 |---|---|
 | `F8` | Wyciszenie / włączenie dźwięku |
+| `Num +` / `=`, `Num −` / `-` | Głośność ogólna w górę / w dół (klawisze do zmiany w ustawieniach; w czasie gry klawisz przypisany graczowi zostaje dla gry) |
 | `F11` | Pełny ekran |
 | `F3` | Nakładka debugowa (czas klatki, zegar dźwięku, rozdzielczość) |
 | `Backspace` / prawy przycisk myszy | Wstecz |

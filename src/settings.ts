@@ -44,6 +44,9 @@ export interface Settings {
   lastSong: string | null;
   lastInstrument: string;
   lastDifficulty: string;
+  /** Globalne klawisze głośności ogólnej, działają wszędzie (autor 2026-12-10); konfigurowalne w ustawieniach. */
+  volumeUpKeys: string[];
+  volumeDownKeys: string[];
   /** Wersja domyślnych przypisań pada (zmiana układu resetuje zapisany układ pada). */
   padLayout: number;
   /** Wersja domyślnych przypisań klawiatury. */
@@ -59,6 +62,10 @@ const KEY_LAYOUT = 5;
 
 /** 2: progi na LT LB RB RT A (wcześniej A B Y X LB). 3: strum i whammy na gałkach (autor 2026-12-10). */
 const PAD_LAYOUT = 3;
+
+/** Domyślne klawisze głośności: + i − na numerycznej oraz = i - na głównej (bez Shifta). */
+export const DEFAULT_VOLUME_UP = ['NumpadAdd', 'Equal'];
+export const DEFAULT_VOLUME_DOWN = ['NumpadSubtract', 'Minus'];
 
 const KEY = 'ultrahero.settings';
 function defaults(): Settings {
@@ -80,6 +87,8 @@ function defaults(): Settings {
     lastSong: null,
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',
+    volumeUpKeys: [...DEFAULT_VOLUME_UP],
+    volumeDownKeys: [...DEFAULT_VOLUME_DOWN],
     padLayout: PAD_LAYOUT,
     keyLayout: KEY_LAYOUT,
   };
@@ -99,6 +108,9 @@ export function loadSettings(): Settings {
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
       if (!s.playerControls || typeof s.playerControls !== 'object') s.playerControls = {};
+      const keyList = (v: unknown, def: string[]) => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : [...def]);
+      s.volumeUpKeys = keyList(saved.volumeUpKeys, DEFAULT_VOLUME_UP);
+      s.volumeDownKeys = keyList(saved.volumeDownKeys, DEFAULT_VOLUME_DOWN);
       if (!Array.isArray(saved.controlProfiles)) {
         // Zapis sprzed profili sterowania: dawne przypisania i tryb gry trafiają do pierwszego profilu.
         const first = s.controlProfiles[0];

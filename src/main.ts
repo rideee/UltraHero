@@ -41,7 +41,9 @@ import { ProfileClient } from './profiles';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
-import { CreditsScreen, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
+import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
+import { fullscreenIcon, muteIcon, volumeIcon } from './ui/icons';
+import { fullscreenSupported } from './fullscreen';
 import { controlName, type ControlProfile } from './input/controlProfiles';
 import { laneLayout, type LaneLayout } from './render/laneLayout';
 import { LaneHud, LaneLayer } from './ui/laneHud';
@@ -205,6 +207,7 @@ function applyAudioAndStatus(): void {
   hud.setStatus(autoplay ? ['AUTOPLAY'] : []);
   muteBadge.textContent = t('hud.muted');
   muteBadge.style.display = settings.muted ? '' : 'none';
+  document.body.classList.toggle('muted', settings.muted);
 }
 
 /** Znaczek wyciszenia w rogu, widoczny wszędzie (w menu HUD jest schowany). */
@@ -216,6 +219,39 @@ ui.root.appendChild(muteBadge);
 function toggleMute(): void {
   settings.muted = !settings.muted;
   applyAudioAndStatus();
+}
+
+/** Chwilowy wskaźnik głośności po globalnym klawiszu (autor 2026-12-10). */
+const volumeBadge = document.createElement('div');
+volumeBadge.className = 'volume-badge';
+ui.root.appendChild(volumeBadge);
+let volumeBadgeTimer = 0;
+function showVolumeBadge(): void {
+  const pct = Math.round(settings.masterVolume * 100);
+  volumeBadge.innerHTML = `${volumeIcon}<span class="vb-bar"><span style="width:${pct}%"></span></span><span>${pct}%</span>`;
+  volumeBadge.classList.add('on');
+  clearTimeout(volumeBadgeTimer);
+  volumeBadgeTimer = window.setTimeout(() => volumeBadge.classList.remove('on'), 1200);
+}
+
+/** Klawisz używany teraz przez grę (w czasie gry): taki zostaje dla gracza, nie zmienia głośności. */
+function gameUsesKey(code: string): boolean {
+  const lists = mp
+    ? mp.memory.players.flatMap((p, i) => (p.device === 'keyboard' ? [mp!.lanes[i].controls.bindings.keyboard] : []))
+    : [controls().bindings.keyboard];
+  return lists.some((k) => Object.values(k).some((codes) => codes.includes(code)));
+}
+
+/** Globalne klawisze głośności: krok 5%, zwraca kierunek albo 0. */
+function volumeStepOf(code: string): number {
+  if (settings.volumeUpKeys.includes(code)) return 1;
+  if (settings.volumeDownKeys.includes(code)) return -1;
+  return 0;
+}
+function stepVolume(step: number): void {
+  setMasterVolume(settings.masterVolume + step * 0.05);
+  showVolumeBadge();
+  if (mode !== 'play') sfx('move');
 }
 
 /** Przypisania wejścia: solo = bieżący profil sterowania, gra wieloosobowa = slot na gracza. */
@@ -661,6 +697,7 @@ const settingsScreen = new SettingsScreen(ui.root, settings, {
   changed: applySettings,
   calibrate: () => enterCalibration(),
   controls: () => pushScreen(controlsScreen),
+  captureKey: (done) => input.captureNext(done && ((device, code) => done(device === 'keyboard' ? (code as string) : null))),
   back: () => popScreen(),
   sfx,
 });
@@ -957,6 +994,16 @@ const profileItems = [
   { label: () => t('menu.logout'), run: () => (sfx('confirm'), openProfiles('logout')) },
 ];
 // Zalogowani na samym dole ekranu (autor): same nicki po przecinku, profil główny pierwszy, każdy innym kolorem.
+// Skróty u góry po prawej (autor 2026-12-10): drobno, z ikonkami zamiast opisu.
+const shortKey = (code: string | undefined) =>
+  code ? ({ NumpadAdd: '+', NumpadSubtract: '−', Minus: '-', Equal: '=' } as Record<string, string>)[code] ?? keyLabel(code) : '';
+mainMenu.shortcuts = () => {
+  const vol = [shortKey(settings.volumeDownKeys[0]), shortKey(settings.volumeUpKeys[0])].filter(Boolean).join(' ');
+  const items = [`<span>F8 ${muteIcon}</span>`];
+  if (fullscreenSupported()) items.push(`<span>F11 ${fullscreenIcon}</span>`);
+  if (vol) items.push(`<span>${esc(vol)} ${volumeIcon}</span>`);
+  return items.join('');
+};
 mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id) }));
 
 // Kolory graczy: najpierw kolory nut (zielony, czerwony, żółty, niebieski, pomarańczowy), dalej losowe odcienie
@@ -1282,9 +1329,30 @@ window.addEventListener(
       e.stopImmediatePropagation();
       return enterPause();
     }
-    if (!sc) return;
+    // Globalna głośność (autor 2026-12-10): w grze tylko klawisz, którego nie używa żaden gracz. W polach tekstowych
+    // nie (nick, hasło, nazwa); wyjątek: puste pole szukania (ma fokus zawsze), tam pierwszy znak i tak nic nie znaczy.
+    const vol = volumeStepOf(e.code);
+    const field = (e.target as HTMLElement | null)?.closest?.('input, textarea') as HTMLInputElement | null;
+    const volumeKey = vol !== 0 && (!field || (field.type === 'search' && field.value === ''));
+    if (!sc) {
+      if (volumeKey && !(mode === 'play' && gameUsesKey(e.code))) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        stepVolume(vol);
+      }
+      return;
+    }
     e.stopImmediatePropagation();
+    // Lobby najpierw: klawisz progu dołącza gracza (np. Num + w Klawiaturze 2).
+    if (volumeKey && sc !== lobby) {
+      e.preventDefault();
+      return stepVolume(vol);
+    }
     if (sc.key(e)) return;
+    if (volumeKey) {
+      e.preventDefault();
+      return stepVolume(vol);
+    }
     const nav = KEY_NAV[e.code];
     if (nav) {
       e.preventDefault();

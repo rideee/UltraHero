@@ -23,6 +23,8 @@ export interface SettingsActions {
   changed(): void;
   calibrate(): void;
   controls(): void;
+  /** Czeka na jeden klawisz (code null = przycisk pada); done null przerywa czekanie. */
+  captureKey(done: ((code: string | null) => void) | null): void;
   back(): void;
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
 }
@@ -45,16 +47,24 @@ function choice<T>(options: T[], current: T, label: (o: T) => string): string {
   return options.map((o) => (o === current ? `<b class="on">${esc(label(o))}</b>` : `<span>${esc(label(o))}</span>`)).join(' | ');
 }
 
+/** Lista klawiszy po nazwach; pusta = kreska. */
+function keyList(codes: string[]): string {
+  return codes.length ? codes.map((c) => `<span class="set-key">${esc(keyLabel(c))}</span>`).join(' ') : '—';
+}
+
 export class SettingsScreen extends Screen {
   private selected = 0;
   private rows: Row[];
+  /** Wiersz klawiszy głośności czekający na klawisz. */
+  private waiting: number | null = null;
 
   constructor(
     parent: HTMLElement,
-    s: Settings,
+    private settings: Settings,
     private actions: SettingsActions,
   ) {
     super(parent, 'settings');
+    const s = settings;
     const d = defaultSettings();
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
@@ -93,6 +103,21 @@ export class SettingsScreen extends Screen {
         value: () => bar(s.sfxVolume),
         adjust: (st) => (s.sfxVolume = clamp(s.sfxVolume + st * 0.1)),
         reset: () => (s.sfxVolume = d.sfxVolume),
+      },
+      // Globalne klawisze głośności (autor 2026-12-10): Enter i klawisz dokłada, ten sam klawisz zdejmuje.
+      {
+        label: 'set.volUp',
+        desc: 'set.desc.volKeys',
+        value: () => keyList(s.volumeUpKeys),
+        open: () => this.captureVolumeKey('volumeUpKeys'),
+        reset: () => (s.volumeUpKeys = [...d.volumeUpKeys]),
+      },
+      {
+        label: 'set.volDown',
+        desc: 'set.desc.volKeys',
+        value: () => keyList(s.volumeDownKeys),
+        open: () => this.captureVolumeKey('volumeDownKeys'),
+        reset: () => (s.volumeDownKeys = [...d.volumeDownKeys]),
       },
       {
         label: 'set.speed',
@@ -170,6 +195,41 @@ export class SettingsScreen extends Screen {
     onFullscreenChange(() => this.el.isConnected && this.render());
   }
 
+  private captureVolumeKey(which: 'volumeUpKeys' | 'volumeDownKeys'): void {
+    const row = this.selected;
+    this.waiting = row;
+    this.render();
+    // Po chwili, żeby Enter, który otworzył zmianę, nie został od razu przypisany.
+    setTimeout(() => {
+      if (this.waiting !== row) return;
+      this.actions.captureKey((code) => {
+        this.waiting = null;
+        if (code && code !== 'Escape') {
+          const s = this.settings;
+          const other = which === 'volumeUpKeys' ? 'volumeDownKeys' : 'volumeUpKeys';
+          const list = s[which];
+          const i = list.indexOf(code);
+          if (i >= 0) list.splice(i, 1);
+          else {
+            list.push(code);
+            s[other] = s[other].filter((c) => c !== code);
+          }
+          this.actions.sfx(i >= 0 ? 'back' : 'confirm');
+          this.actions.changed();
+        } else this.actions.sfx('back');
+        this.render();
+      });
+    }, 150);
+  }
+
+  hide(): void {
+    super.hide();
+    if (this.waiting !== null) {
+      this.waiting = null;
+      this.actions.captureKey(null);
+    }
+  }
+
   private change(r: Row, step: number): void {
     r.adjust!(step);
     this.actions.sfx('move');
@@ -183,7 +243,7 @@ export class SettingsScreen extends Screen {
       `<div class="screen-title">⚙ ${esc(t('set.title'))}</div>` +
       '<div class="set-body"><div class="screen-panel set-list">' +
       this.rows
-        .map((r, i) => `<div class="set-row${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}:</span> <span class="set-value">${r.value()}</span></div>`)
+        .map((r, i) => `<div class="set-row${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}:</span> <span class="set-value">${i === this.waiting ? esc(t('set.pressKey')) : r.value()}</span></div>`)
         .join('') +
       `</div><div class="screen-panel set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div>${esc(t(sel.desc))}</div></div>` +
       `<div class="screen-hint"><button data-act="back">${esc(t('set.hint'))}</button></div>`;

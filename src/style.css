@@ -2287,3 +2287,79 @@ body.mp .hud-countdown {
   font-size: 6px;
   color: #aab4dc;
 }
+
+/* Skróty w menu głównym (autor 2026-12-10): drobno u góry po prawej, ikonki zamiast opisu, przygaszone. */
+.menu-keys {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  display: flex;
+  gap: 9px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  line-height: 10px;
+  color: #bdb6e6;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.menu-keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.kicon {
+  width: 8px;
+  height: 8px;
+  flex: none;
+}
+/* Przy wyciszeniu w rogu stoi znaczek: skróty schodzą pod niego. */
+body.muted .menu-keys {
+  top: 22px;
+}
+
+/* Chwilowy wskaźnik głośności po globalnym klawiszu. */
+.volume-badge {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  transform: translateX(-50%);
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  color: #e8e4ff;
+  background: rgba(20, 12, 40, 0.75);
+  border: 1px solid #4a3a7a;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.volume-badge.on {
+  opacity: 1;
+  transition: opacity 0.08s;
+}
+.volume-badge .kicon {
+  width: 9px;
+  height: 9px;
+}
+.vb-bar {
+  width: 50px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.vb-bar span {
+  display: block;
+  height: 100%;
+  background: #ff9a3c;
+}
+.set-key {
+  padding: 0 3px;
+  border: 1px solid rgba(189, 182, 230, 0.35);
+  border-radius: 3px;
+}

@@ -148,11 +148,14 @@ export class ListMenu extends Screen {
 export class MainMenu extends ListMenu {
   /** Przed pierwszym gestem gracza (przeglądarka nie pozwala jeszcze grać dźwięku). */
   waiting = true;
+  /** Podpowiedź skrótów u góry po prawej (HTML z ikonkami), drobnym pismem jak stopka. */
+  shortcuts: (() => string) | null = null;
 
   protected frame(box: string): string {
     const logo = `<img class="logo" src="${logoUrl}" alt="Ultra Hero" draggable="false">`;
     const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
-    return `${logo}${body}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))}</div>`;
+    const keys = this.shortcuts ? `<div class="menu-keys">${this.shortcuts()}</div>` : '';
+    return `${logo}${body}${keys}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))}</div>`;
   }
 }
 
