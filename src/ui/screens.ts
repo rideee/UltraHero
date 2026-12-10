@@ -8,6 +8,7 @@ import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
 import { playIcons } from './playIcons';
+import { musicNoteIcon } from './icons';
 import type { PlayDevice } from '../game/playStyle';
 
 /** Ikonki „czym i jak grał” z podpisami w języku gry (autor 2026-12-10). */
@@ -161,12 +162,28 @@ export class MainMenu extends ListMenu {
   waiting = true;
   /** Podpowiedź skrótów u góry po prawej (HTML z ikonkami), drobnym pismem jak stopka. */
   shortcuts: (() => string) | null = null;
+  /** Muzyka w menu (autor 2026-12-10): utwór, który gra, u góry po lewej; null = cisza. */
+  nowPlaying: { title: string; artist: string } | null = null;
+
+  /** Odświeża sam napis z utworem (bez przerysowania menu). */
+  setNowPlaying(np: { title: string; artist: string } | null): void {
+    this.nowPlaying = np;
+    const el = this.el.querySelector<HTMLElement>('.menu-np');
+    if (el) el.outerHTML = this.npHtml();
+  }
+
+  private npHtml(): string {
+    const np = this.nowPlaying;
+    if (!np || this.waiting) return '<div class="menu-np" hidden></div>';
+    const text = np.artist ? `${np.title} · ${np.artist}` : np.title;
+    return `<div class="menu-np" title="${esc(text)}">${musicNoteIcon}<span>${esc(text)}</span></div>`;
+  }
 
   protected frame(box: string): string {
     const logo = `<img class="logo" src="${logoUrl}" alt="Ultra Hero" draggable="false">`;
     const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
     const keys = this.shortcuts ? `<div class="menu-keys">${this.shortcuts()}</div>` : '';
-    return `${logo}${body}${keys}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))}</div>`;
+    return `${logo}${body}${keys}${this.npHtml()}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))}</div>`;
   }
 }
 

@@ -73,3 +73,18 @@ const glyph = (rows: string[]) =>
 export const macCtrlGlyph = glyph(['.......', '...#...', '..#.#..', '.#...#.', '#.....#', '.......', '.......']);
 /** ⌘ (Command). */
 export const macCmdGlyph = glyph(['##...##', '#.#.#.#', '.#####.', '..#.#..', '.#####.', '#.#.#.#', '##...##']);
+
+/** Pikselowa nuta (muzyka w menu, autor 2026-12-10): ósemka z chorągiewką, 7×9, kolor tekstu. */
+export const musicNoteIcon = `<svg class="knote" viewBox="0 0 7 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${[
+  '...##..',
+  '...#.#.',
+  '...#..#',
+  '...#..#',
+  '...#.#.',
+  '...#...',
+  '.###...',
+  '####...',
+  '.##....',
+]
+  .flatMap((r, y) => [...r].map((ch, x) => (ch === '#' ? `M${x} ${y}h1v1h-1z` : '')))
+  .join('')}"/></svg>`;

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.24 (2026-12-10)
+
+- Main menu: the song playing as menu music is shown in the top left corner (title · artist, with a pixel-art note icon), in the same small style as the shortcuts on the right. It disappears when the music stops.
+
 ## 0.2.23 (2026-12-10)
 
 - Every score now records what it was played on (keyboard, gamepad or guitar) and the mode (with or without strum). The device is the one the player actually used during the song; a gamepad counts as a guitar when the browser reports a guitar or the control profile came from the guitar wizard.
@@ -166,6 +170,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.24 (2026-12-10)
+
+- Menu główne: utwór grający jako muzyka w menu jest w lewym górnym rogu (tytuł · wykonawca, z pikselową nutką), tym samym drobnym stylem co skróty po prawej. Znika, gdy muzyka cichnie.
 
 ## 0.2.23 (2026-12-10)
 

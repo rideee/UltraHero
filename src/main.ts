@@ -604,6 +604,7 @@ function syncMenuMusic(): void {
 function stopMenuMusic(): void {
   menuMusicToken++;
   menuAudio.stopMusic();
+  mainMenu.setNowPlaying(null);
   const e = menuMusicEntry;
   menuMusicEntry = null;
   if (e && e !== currentEntry && e !== previewEntry) releaseEntry(e);
@@ -622,9 +623,11 @@ async function startMenuMusic(previous: LibraryEntry | null = null): Promise<voi
     menuAudio.startMusic(stems, () => {
       if (token !== menuMusicToken) return;
       menuMusicEntry = null;
+      mainMenu.setNowPlaying(null);
       if (entry !== currentEntry && entry !== previewEntry) releaseEntry(entry);
       if (wantsMenuMusic()) void startMenuMusic(entry);
     });
+    mainMenu.setNowPlaying({ title: entry.title, artist: entry.artist });
   } catch {
     if (token === menuMusicToken) menuMusicEntry = null;
   }

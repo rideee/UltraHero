@@ -2771,3 +2771,33 @@ body.muted .menu-keys {
   display: block;
   image-rendering: pixelated;
 }
+
+/* Muzyka w menu (autor 2026-12-10): tytuł grającego utworu u góry po lewej, jak skróty po prawej. */
+.menu-np {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  max-width: 230px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  line-height: 10px;
+  color: #bdb6e6;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.menu-np[hidden] {
+  display: none;
+}
+.menu-np span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.knote {
+  width: 6px;
+  height: 8px;
+  flex: none;
+}
