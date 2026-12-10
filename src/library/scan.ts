@@ -56,6 +56,8 @@ export interface SongSummary {
 export interface ScanResult {
   songs: SongSummary[];
   errors: string[];
+  /** Te same błędy z plikiem osobno (do zgłoszenia serwerowi). */
+  issues: { path: string; message: string }[];
 }
 
 const ZIP_SEP = '::';
@@ -192,6 +194,7 @@ export interface ScanOptions {
 export async function scanIndex(index: FileIndex, opts: ScanOptions = {}): Promise<ScanResult> {
   const songs: SongSummary[] = [];
   const errors: string[] = [];
+  const issues: { path: string; message: string }[] = [];
   const jobs: { key: string; mtime: number; run: () => Promise<SongSummary | SongSummary[]> }[] = [];
   for (const dir of index.songFolders()) {
     const files = index.folders.get(dir)!;
@@ -213,10 +216,15 @@ export async function scanIndex(index: FileIndex, opts: ScanOptions = {}): Promi
       }
     } catch (e) {
       errors.push(`${job.key}: ${(e as Error).message}`);
+      // Opis bez powtórzonej nazwy utworu na początku (błędy paczek zaczynają się od niej).
+      let message = (e as Error).message;
+      const head = /^(.*?): /.exec(message);
+      if (head && job.key.toLowerCase().includes(head[1].toLowerCase())) message = message.slice(head[0].length);
+      issues.push({ path: job.key, message });
     }
     opts.onProgress?.(++done, jobs.length);
   }
-  return { songs, errors };
+  return { songs, errors, issues };
 }
 
 export function scanFiles(files: Iterable<ScanFile>, opts?: ScanOptions): Promise<ScanResult> {

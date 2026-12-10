@@ -84,6 +84,8 @@ export class Library {
   lastErrors: string[] = [];
   /** Wołane po każdej zmianie listy lub stanu. */
   onChange?: () => void;
+  /** Pliki z folderu serwera, których nie da się grać (zgłaszane administratorowi, autor 2026-12-10). */
+  onServerIssues?: (issues: { path: string; message: string }[]) => void;
 
   private builtin: LibraryEntry[] = [];
   private stored: LibraryEntry[] = [];
@@ -207,10 +209,11 @@ export class Library {
       const cacheList = dbAvailable() ? ((await dbGet<SongSummary[]>('kv', SERVER_SCAN_KEY).catch(() => undefined)) ?? []) : [];
       const cache = new Map(cacheList.map((s) => [s.key, s]));
       const index = new FileIndex(files);
-      const { songs, errors } = await scanIndex(index, {
+      const { songs, errors, issues } = await scanIndex(index, {
         cached: (k) => cache.get(k),
         onProgress: (done, total) => done % 10 === 0 && this.setBusy(t('lib.reading', { done, total })),
       });
+      if (issues.length) this.onServerIssues?.(issues);
       if (dbAvailable()) await dbPut('kv', songs, SERVER_SCAN_KEY).catch(() => undefined);
       this.linked = songs.map((s) =>
         entryFromSummary(`linked:${s.key}`, 'linked', s, () => loadPackage(s, index), s.art ? () => loadArt(s, index) : undefined),

@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS coop_scores (
   id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL REFERENCES coop_songs(key) ON DELETE CASCADE,
   score INTEGER NOT NULL, stars INTEGER NOT NULL, date INTEGER NOT NULL, players TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS coop_key ON coop_scores(key);
+CREATE TABLE IF NOT EXISTS library_issues (
+  path TEXT NOT NULL, message TEXT NOT NULL, first INTEGER NOT NULL, PRIMARY KEY (path, message));
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS events_t ON events(t);
 `;
@@ -378,6 +380,14 @@ export class Store {
       .all()
       .map((r) => ({ id: r.id, nick: r.nick, created: r.created, parts: r.parts, lastSeen: r.last_seen || null }))
       .sort((a, b) => a.nick.localeCompare(b.nick, 'pl'));
+  }
+
+  /**
+   * Problem w bibliotece utworów zgłoszony przez grę (autor 2026-12-10: do wglądu administratora).
+   * Zwraca true tylko za pierwszym razem dla danego pliku i opisu, żeby każdy skan nie dublował wpisów.
+   */
+  noteLibraryIssue(path, message) {
+    return this.db.prepare('INSERT OR IGNORE INTO library_issues (path, message, first) VALUES (?, ?, ?)').run(path, message, Date.now()).changes > 0;
   }
 
   /** Spójna kopia bazy do pliku (działa przy pracującym serwerze). */

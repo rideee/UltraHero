@@ -117,10 +117,11 @@ describe('skan', () => {
       'Good/notes.chart': enc.encode(chart(0)),
       'Good/song.ogg': audio,
     });
-    const { songs, errors } = await scanFiles(files);
+    const { songs, errors, issues } = await scanFiles(files);
     expect(songs.map((s) => s.key)).toEqual(['Good']);
     expect(errors).toHaveLength(1);
     expect(errors[0]).toContain('brak partii');
+    expect(issues).toEqual([{ path: 'Drums', message: expect.stringMatching(/^brak partii/) }]);
   });
 
   it('okładka bez audio: folder, .sng i ZIP', async () => {

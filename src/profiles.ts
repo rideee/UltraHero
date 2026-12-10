@@ -34,12 +34,15 @@ export interface AdminProfile extends Profile {
 /** Wpis dziennika zdarzeń serwera (panel administratora, autor 2026-12-10). */
 export interface LogEntry {
   t: number;
-  type: 'login' | 'loginFail' | 'created' | 'logout' | 'play' | 'admin' | 'adminFail' | 'adminCreate' | 'adminPassword' | 'adminDelete';
+  type: 'login' | 'loginFail' | 'created' | 'logout' | 'play' | 'admin' | 'adminFail' | 'adminCreate' | 'adminPassword' | 'adminDelete' | 'library';
   nick?: string;
   nicks?: string[];
   title?: string;
   artist?: string;
   mode?: 'solo' | 'versus' | 'coop';
+  /** `library`: plik w folderze utworów i opis problemu. */
+  path?: string;
+  message?: string;
 }
 
 /** Strona dziennika: wpisy, numer strony (od 0), liczba stron i wszystkich wpisów. */
@@ -145,6 +148,7 @@ export class ProfileClient {
       }),
     );
     this.sessions = results.filter((r): r is Session => !!r && typeof r === 'object');
+    queueMicrotask(() => this.flushIssues());
     const main = readStorage(MAIN_KEY);
     const i = this.sessions.findIndex((s) => s.profile.id === main);
     if (i > 0) this.sessions.unshift(...this.sessions.splice(i, 1));
@@ -183,6 +187,7 @@ export class ProfileClient {
       Object.assign(old, { token, profile, scores: me.scores ?? {} });
     } else this.sessions.push({ token, profile, scores: me.scores ?? {} });
     this.persist();
+    this.flushIssues();
     return profile;
   }
 
@@ -280,6 +285,22 @@ export class ProfileClient {
   async adminDelete(id: string): Promise<void> {
     await this.call('DELETE', `/api/admin/profiles/${encodeURIComponent(id)}`, undefined, this.adminToken);
     this.dropLocal(id);
+  }
+
+  /** Zgłasza serwerowi pliki z biblioteki, których nie da się grać (trafiają do dziennika administratora). */
+  reportLibraryIssues(issues: { path: string; message: string }[]): void {
+    this.pendingIssues = issues.slice(0, 50);
+    this.flushIssues();
+  }
+
+  /** Skan przy starcie gry idzie zwykle przed zalogowaniem: zgłoszenie czeka na pierwszy zalogowany profil. */
+  private pendingIssues: { path: string; message: string }[] = [];
+  private flushIssues(): void {
+    const token = this.sessions[0]?.token;
+    if (!this.available || !token || !this.pendingIssues.length) return;
+    const problems = this.pendingIssues;
+    this.pendingIssues = [];
+    void this.call('POST', '/api/library/problems', { problems }, token).catch(() => undefined);
   }
 
   /** Strona dziennika zdarzeń serwera (od 0), najnowsze najpierw. */

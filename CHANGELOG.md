@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.12 (2026-12-10)
+
+- Library problems go to the administrator's event log: when the game scans the server's song folder and finds a file it cannot play (for example no 5-fret guitar or bass part, or a broken file), it reports it and the log shows "Library problem: file: reason" in orange. Each problem is logged once, not on every scan. If nobody is logged in during the scan, the report waits for the first login. The server accepts reports only from a logged-in profile and only for files that exist in the song folder.
+
 ## 0.2.11 (2026-12-10)
 
 - Fixed: the song select stayed empty when the library had a song without a 5-fret guitar or bass part (for example drums only, or only a 6-fret GHL guitar). Such songs are now skipped and listed under the errors button with the reason; a previous scan of them is read again.
@@ -103,6 +107,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.12 (2026-12-10)
+
+- Problemy z biblioteką trafiają do dziennika administratora: gdy gra przy skanie folderu utworów serwera znajdzie plik, którego nie da się grać (np. bez partii gitary lub basu na 5 progów albo uszkodzony), zgłasza go, a dziennik pokazuje na pomarańczowo „Problem w bibliotece: plik: powód”. Każdy problem zapisuje się raz, nie przy każdym skanie. Gdy podczas skanu nikt nie jest zalogowany, zgłoszenie czeka na pierwsze logowanie. Serwer przyjmuje zgłoszenia tylko od zalogowanego profilu i tylko o plikach, które są w folderze utworów.
 
 ## 0.2.11 (2026-12-10)
 

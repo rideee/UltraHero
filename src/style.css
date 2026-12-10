@@ -2618,6 +2618,7 @@ body.muted .menu-keys {
   overflow-wrap: anywhere;
 }
 .pf-l-play .pf-ltext { color: #ffd27a; }
+.pf-l-library .pf-ltext { color: #ff9f4a; }
 /* Lista profili w panelu administratora: ten sam wygląd co dziennik, nick w stałej kolumnie. */
 .pf-prow .pf-pnick {
   flex: none;

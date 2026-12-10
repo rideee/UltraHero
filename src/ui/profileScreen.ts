@@ -245,6 +245,8 @@ export class ProfileScreen extends Screen {
       case 'adminPassword':
       case 'adminDelete':
         return t(`log.${e.type}` as TKey, { nick: e.nick ?? '' });
+      case 'library':
+        return t('log.library', { path: e.path ?? '', message: e.message ?? '' });
       default:
         return String((e as { type?: string }).type ?? '?');
     }

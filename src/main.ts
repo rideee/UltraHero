@@ -99,6 +99,8 @@ darkScene.background = new THREE.Color(0x0b0a1a);
 
 // Bieżący utwór. Zaczynamy od metronomu; biblioteka (wbudowane, zapisane, folder) dochodzi w tle.
 const library = new Library();
+// Pliki serwera, których nie da się grać, trafiają do dziennika administratora (autor 2026-12-10).
+library.onServerIssues = (issues) => profiles.reportLibraryIssues(issues);
 /** Metronom (utwór testowy i kalibracja); na liście jest na końcu, więc szukamy go po pochodzeniu. */
 const metronomeOf = (): LibraryEntry => library.entries.find((e) => e.origin === 'metronome') ?? library.entries[0];
 let currentEntry: LibraryEntry = metronomeOf();

@@ -231,3 +231,35 @@ describe('administrator w aplikacji (tryb local)', () => {
     }
   });
 });
+
+describe('problemy w bibliotece utworów', () => {
+  it('zapisuje w dzienniku administratora tylko nowe problemy z istniejącymi plikami i tylko od zalogowanego', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-lib-'));
+    mkdirSync(join(root, 'dist'));
+    mkdirSync(join(root, 'songs'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    writeFileSync(join(root, 'songs', 'Bad.sng'), 'SNGPKG');
+    const srv = await startServer({ mode: 'home', songsDir: () => join(root, 'songs'), distDir: join(root, 'dist'), dataDir: join(root, 'data'), adminPassword: 'tajne', port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const post = (p, b, tok) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify(b) });
+    try {
+      const problems = [
+        { path: 'Bad.sng', message: 'brak partii gitary' },
+        { path: 'Nie ma.sng', message: 'cokolwiek' },
+        { path: '../poza.sng', message: 'poza folderem' },
+      ];
+      expect((await post('/api/library/problems', { problems })).status).toBe(401);
+      const tok = (await (await post('/api/profiles', { nick: 'Gracz', password: 'haslo1' })).json()).token;
+      expect(await (await post('/api/library/problems', { problems }, tok)).json()).toEqual({ logged: 1 });
+      // Ten sam problem przy kolejnym skanie nie dubluje wpisu.
+      expect(await (await post('/api/library/problems', { problems }, tok)).json()).toEqual({ logged: 0 });
+      const admin = (await (await post('/api/admin/login', { password: 'tajne' })).json()).token;
+      const entries = (await (await fetch(`${base}/api/admin/log`, { headers: { Authorization: `Bearer ${admin}` } })).json()).entries;
+      const lib = entries.filter((e) => e.type === 'library');
+      expect(lib).toEqual([expect.objectContaining({ type: 'library', path: 'Bad.sng', message: 'brak partii gitary', nick: 'Gracz' })]);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

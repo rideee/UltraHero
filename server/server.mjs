@@ -2,7 +2,7 @@
 // Podaje zbudowaną grę (dist/) i utwory z folderu na dysku. Tylko moduły wbudowane Node, bez zależności.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { createServer } from 'node:http';
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { readdir, stat, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -329,6 +329,27 @@ export function startServer(opts) {
         log.add(ev);
       }
       return sendJson(res, 200, { ok: true });
+    }
+    // Problemy w bibliotece utworów (autor 2026-12-10): gra skanuje pliki serwera i zgłasza te, których nie da się
+    // grać; nowe trafiają do dziennika administratora. Tylko zalogowany profil i tylko pliki, które są w folderze.
+    if (path === '/api/library/problems' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const b = await readJson(req);
+      const dir = songsDir();
+      const list = Array.isArray(b.problems) ? b.problems.slice(0, 50) : [];
+      let logged = 0;
+      for (const it of list) {
+        const rel = String(it?.path ?? '').split('::')[0]; // utwór w ZIP-ie: sam plik ZIP
+        const msg = String(it?.message ?? '').trim().slice(0, 300);
+        const file = dir && rel && rel.length <= 600 ? safeJoin(dir, rel) : null;
+        if (!file || !msg || !existsSync(file)) continue;
+        if (store.noteLibraryIssue(rel, msg)) {
+          log.add({ type: 'library', path: rel, message: msg, nick: p.nick });
+          logged++;
+        }
+      }
+      return sendJson(res, 200, { logged });
     }
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
