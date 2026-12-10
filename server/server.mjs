@@ -7,6 +7,7 @@ import { readdir, stat, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { Store, UserError, checkPassword, hashPassword, MIN_PASSWORD } from './store.mjs';
+import { ActivityLog } from './activity.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
 const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
@@ -264,6 +265,7 @@ async function sendFile(req, res, file, cache) {
 export function startServer(opts) {
   const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword } = opts;
   const store = dataDir ? new Store(dataDir) : null;
+  const log = dataDir ? new ActivityLog(dataDir) : null;
   const guard = new LoginGuard();
   const live = new LiveHub();
   const adminTokens = new Map(); // token → wygasa (ms)
@@ -286,6 +288,7 @@ export function startServer(opts) {
       const { nick, password, client } = await readJson(req);
       const p = await store.createProfile(nick, password);
       live.send({ type: 'login', nick: p.nick, created: true }, clientId(client));
+      log.add({ type: 'created', nick: p.nick });
       return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
     }
     if (path === '/api/login' && method === 'POST') {
@@ -295,14 +298,18 @@ export function startServer(opts) {
       const p = str(nick, 64) ? store.byNick(nick) : null;
       if (!p || !(await checkPassword(password, p))) {
         guard.fail(key);
+        log.add({ type: 'loginFail', nick: p?.nick ?? String(nick ?? '').slice(0, 32) });
         return sendJson(res, 401, { error: 'login' });
       }
       guard.ok(key);
       live.send({ type: 'login', nick: p.nick }, clientId(client));
+      log.add({ type: 'login', nick: p.nick });
       return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
     }
     if (path === '/api/logout' && method === 'POST') {
       const t = bearer(req);
+      const who = t ? store.session(t) : null;
+      if (who) log.add({ type: 'logout', nick: who.nick });
       if (t) await store.endSession(t);
       return sendJson(res, 200, { ok: true });
     }
@@ -316,7 +323,11 @@ export function startServer(opts) {
       const b = await readJson(req);
       if (!str(b.title, 300) || !b.title || !str(b.artist ?? '', 300) || !['solo', 'versus', 'coop'].includes(b.mode)) return sendJson(res, 400, { error: 'live' });
       const others = Array.isArray(b.others) ? b.others.slice(0, 3).map((n) => String(n ?? '').trim().slice(0, 16)).filter(Boolean) : [];
-      if (live.allowPlay(p.id)) live.send({ type: 'play', nicks: [p.nick, ...others], title: b.title, artist: b.artist ?? '', mode: b.mode }, clientId(b.client));
+      if (live.allowPlay(p.id)) {
+        const ev = { type: 'play', nicks: [p.nick, ...others], title: b.title, artist: b.artist ?? '', mode: b.mode };
+        live.send(ev, clientId(b.client));
+        log.add(ev);
+      }
       return sendJson(res, 200, { ok: true });
     }
     if (path === '/api/me' && method === 'GET') {
@@ -354,6 +365,7 @@ export function startServer(opts) {
       if (String(password ?? '').length < MIN_PASSWORD) throw new UserError('password');
       store.data.admin = await hashPassword(String(password));
       await store.save();
+      log.add({ type: 'admin' });
       const t = randomBytes(32).toString('base64url');
       adminTokens.set(t, Date.now() + 12 * 3600e3);
       return sendJson(res, 200, { token: t });
@@ -371,9 +383,11 @@ export function startServer(opts) {
             : false;
       if (!ok) {
         guard.fail(key);
+        log.add({ type: 'adminFail' });
         return sendJson(res, 401, { error: 'login' });
       }
       guard.ok(key);
+      log.add({ type: 'admin' });
       const t = randomBytes(32).toString('base64url');
       adminTokens.set(t, Date.now() + 12 * 3600e3);
       return sendJson(res, 200, { token: t });
@@ -381,19 +395,24 @@ export function startServer(opts) {
     if (path.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return sendJson(res, 401, { error: 'admin' });
       if (path === '/api/admin/profiles' && method === 'GET') return sendJson(res, 200, { profiles: store.adminList() });
+      if (path === '/api/admin/log' && method === 'GET') return sendJson(res, 200, { entries: log.list() });
       if (path === '/api/admin/profiles' && method === 'POST') {
         const { nick, password } = await readJson(req);
         const p = await store.createProfile(nick, password);
+        log.add({ type: 'adminCreate', nick: p.nick });
         return sendJson(res, 200, { profile: store.publicProfile(p) });
       }
       const m = /^\/api\/admin\/profiles\/([\w-]+)(\/password)?$/.exec(path);
       if (m && !m[2] && method === 'DELETE') {
+        const nick = store.byId(m[1])?.nick;
         await store.deleteProfile(m[1]);
+        if (nick) log.add({ type: 'adminDelete', nick });
         return sendJson(res, 200, { ok: true });
       }
       if (m && m[2] && method === 'POST') {
         const { password } = await readJson(req);
         await store.setPassword(m[1], password);
+        log.add({ type: 'adminPassword', nick: store.byId(m[1])?.nick ?? '?' });
         return sendJson(res, 200, { ok: true });
       }
       if (path === '/api/admin/logout' && method === 'POST') {
@@ -455,7 +474,15 @@ export function startServer(opts) {
     server.once('error', fail);
     server.listen(port, host, () => {
       server.off('error', fail);
-      ok({ server, port: server.address().port, close: () => new Promise((r) => server.close(() => r())) });
+      ok({
+        server,
+        port: server.address().port,
+        close: async () => {
+          await log?.flush();
+          server.closeAllConnections?.();
+          await new Promise((r) => server.close(() => r()));
+        },
+      });
     });
   });
 }

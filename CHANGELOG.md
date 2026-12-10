@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.4 (2026-12-10)
+
+- **Event log** in the administrator panel (EVENT LOG): logins and failed logins, new profiles, logouts, started songs (with players, song and mode) and administrator actions, each with date and time, newest first. The server keeps the last 1000 entries in `ultrahero-log.json` next to the data file; passwords are never logged. Enter refreshes the list.
+
 ## 0.2.3 (2026-12-10)
 
 - On screens taller than 16:9 the centre content (logo and menu, pause, "Who is playing?", profiles, lobby, results, in-game messages near the highway) sits in the middle of the screen instead of at the top edge. Hints, footer and corners stay at the edges; list screens still use the full height.
@@ -66,6 +70,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.4 (2026-12-10)
+
+- **Dziennik zdarzeń** w panelu administratora (DZIENNIK ZDARZEŃ): logowania i nieudane logowania, nowe profile, wylogowania, rozpoczęte utwory (z graczami, utworem i trybem) oraz działania administratora, każde z datą i godziną, najnowsze na górze. Serwer trzyma 1000 ostatnich wpisów w `ultrahero-log.json` obok pliku danych; hasła nigdy nie trafiają do dziennika. Enter odświeża listę.
 
 ## 0.2.3 (2026-12-10)
 

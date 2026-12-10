@@ -1,6 +1,6 @@
 import logoUrl from '../../assets/ui/logo.webp';
-import { t, type TKey } from '../i18n';
-import { ProfileError, type AdminProfile, type ProfileClient } from '../profiles';
+import { language, t, type TKey } from '../i18n';
+import { ProfileError, type AdminProfile, type LogEntry, type ProfileClient } from '../profiles';
 import { esc, Screen, type Nav } from './screens';
 
 /**
@@ -32,6 +32,7 @@ type View =
   | { kind: 'create' }
   | { kind: 'adminLogin' }
   | { kind: 'admin' }
+  | { kind: 'adminLog' }
   | { kind: 'adminCreate' }
   | { kind: 'adminPassword'; id: string; nick: string }
   | { kind: 'adminDelete'; id: string; nick: string };
@@ -63,6 +64,7 @@ export class ProfileScreen extends Screen {
   private mode: ProfileMode = 'start';
   private view: View = { kind: 'start' };
   private adminProfiles: AdminProfile[] = [];
+  private logEntries: LogEntry[] = [];
   private selected = 0;
   private error = '';
   private notice = '';
@@ -166,6 +168,7 @@ export class ProfileScreen extends Screen {
         return [
           ...this.adminProfiles.map((p) => ({ label: p.nick, admin: p, run: () => this.go({ kind: 'adminPassword', id: p.id, nick: p.nick }) })),
           { label: t('pf.new'), run: () => this.go({ kind: 'adminCreate' }) },
+          { label: t('pf.adminLog'), run: () => void this.openLog() },
           { label: t('pf.adminExit'), run: () => void this.leaveAdmin() },
         ];
       default:
@@ -182,6 +185,44 @@ export class ProfileScreen extends Screen {
     this.go({ kind: this.client.sessions.length ? this.view.kind as ProfileMode : 'start' });
     this.notice = notice;
     this.render();
+  }
+
+  /** Dziennik zdarzeń (autor 2026-12-10): logowania, starty utworów, działania administratora, z czasem. */
+  private async openLog(keepSelection = false): Promise<void> {
+    const sel = this.selected;
+    try {
+      this.logEntries = await this.client.adminLog();
+    } catch (e) {
+      if (e instanceof ProfileError && e.code === 'admin') return this.go({ kind: 'adminLogin' });
+      this.error = errorText(e);
+      return this.render();
+    }
+    this.go({ kind: 'adminLog' });
+    if (keepSelection) this.selected = Math.min(sel, Math.max(0, this.logEntries.length - 1));
+    this.render();
+  }
+
+  private logText(e: LogEntry): string {
+    switch (e.type) {
+      case 'play': {
+        const song = e.artist ? `${e.title} – ${e.artist}` : (e.title ?? '');
+        const mode = e.mode === 'coop' ? ` (${t('live.coop')})` : e.mode === 'versus' ? ` (${t('live.versus')})` : '';
+        const nicks = e.nicks ?? [];
+        return t(nicks.length > 1 ? 'log.playMany' : 'log.play', { nicks: nicks.join(', '), song }) + mode;
+      }
+      case 'login':
+      case 'loginFail':
+      case 'created':
+      case 'logout':
+      case 'admin':
+      case 'adminFail':
+      case 'adminCreate':
+      case 'adminPassword':
+      case 'adminDelete':
+        return t(`log.${e.type}` as TKey, { nick: e.nick ?? '' });
+      default:
+        return String((e as { type?: string }).type ?? '?');
+    }
   }
 
   private async leaveAdmin(): Promise<void> {
@@ -333,6 +374,24 @@ export class ProfileScreen extends Screen {
         `${note}${err}</div><div class="screen-hint">${esc(t('pf.adminHint'))}</div>`;
       return;
     }
+    if (v.kind === 'adminLog') {
+      const when = (ms: number) => new Date(ms).toLocaleString(language() === 'pl' ? 'pl-PL' : 'en-GB');
+      const rows = this.logEntries.length
+        ? this.logEntries
+            .map(
+              (e, i) =>
+                `<div class="pf-lrow pf-l-${e.type}${i === this.selected ? ' sel' : ''}"><span class="pf-ltime">${esc(when(e.t))}</span>` +
+                `<span class="pf-ltext">${esc(this.logText(e))}</span></div>`,
+            )
+            .join('')
+        : `<div class="pf-info">${esc(t('pf.logEmpty'))}</div>`;
+      this.el.innerHTML =
+        `<div class="screen-title">${esc(t('pf.logTitle'))}</div>` +
+        `<div class="screen-panel pf-admin pf-log">${rows}</div>${err}` +
+        `<div class="screen-hint">${esc(t('pf.logHint', { n: this.logEntries.length }))}</div>`;
+      this.el.querySelector('.pf-lrow.sel')?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     if (v.kind === 'adminDelete') {
       this.el.innerHTML =
         logo +
@@ -393,6 +452,24 @@ export class ProfileScreen extends Screen {
 
   nav(n: Nav): void {
     const v = this.view;
+    if (v.kind === 'adminLog') {
+      const n0 = this.logEntries.length;
+      if ((n === 'up' || n === 'down') && n0) {
+        this.selected = Math.max(0, Math.min(n0 - 1, this.selected + (n === 'up' ? -1 : 1)));
+        this.actions.sfx('move');
+        return this.render();
+      }
+      if (n === 'confirm') {
+        this.actions.sfx('confirm');
+        return void this.openLog(true);
+      }
+      if (n === 'back') {
+        this.actions.sfx('back');
+        this.go({ kind: 'admin' });
+        void this.refreshAdmin();
+      }
+      return;
+    }
     const isList = v.kind === 'start' || v.kind === 'manage' || v.kind === 'logout' || v.kind === 'admin';
     if (isList) {
       const items = this.items();

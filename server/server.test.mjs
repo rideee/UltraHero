@@ -187,6 +187,24 @@ describe('profile, wyniki i administrator', () => {
     expect((await (await get('/api/admin/profiles', t)).json()).profiles.map((p) => p.nick)).toEqual(['Ola']);
     expect((await get('/api/profiles')).status).toBe(404);
     expect((await (await get('/api/info')).json()).admin).toBe('env');
+    // Dziennik zdarzeń: tylko dla administratora, najnowsze najpierw, z czasem.
+    expect((await get('/api/admin/log')).status).toBe(401);
+    const entries = (await (await get('/api/admin/log', t)).json()).entries;
+    expect(entries.every((e) => typeof e.t === 'number')).toBe(true);
+    const kinds = entries.map((e) => [e.type, e.nick ?? e.nicks?.join('+') ?? '']);
+    expect(kinds.slice(0, 6)).toEqual([
+      ['adminDelete', 'Michał'],
+      ['login', 'Michał'],
+      ['loginFail', 'Michał'],
+      ['adminPassword', 'Michał'],
+      ['admin', ''],
+      ['adminFail', ''],
+    ]);
+    expect(kinds).toContainEqual(['created', 'Ola']);
+    expect(kinds).toContainEqual(['play', 'Ola+Gość']);
+    expect(kinds).toContainEqual(['logout', 'Michał']);
+    // Hasła nie trafiają do dziennika.
+    expect(JSON.stringify(entries)).not.toMatch(/gitara1|nowe1|tajne/);
   });
 });
 

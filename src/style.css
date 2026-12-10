@@ -2550,3 +2550,38 @@ body.muted .menu-keys {
   height: 6px;
   flex: none;
 }
+
+/* Dziennik zdarzeń w panelu administratora (autor 2026-12-10): czas i opis, pikselowa VT323, kolor rodzaju. */
+.pf-log {
+  position: absolute;
+  left: 50%;
+  top: 46px;
+  bottom: 24px;
+  max-height: none;
+  transform: translateX(-50%);
+}
+.pf-lrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 6px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  line-height: 11px;
+  border-bottom: 1px solid #221d48;
+}
+.pf-lrow.sel {
+  background: rgba(255, 210, 63, 0.18);
+}
+.pf-ltime {
+  flex: none;
+  color: #8f88c0;
+}
+.pf-ltext {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-l-play .pf-ltext { color: #ffd27a; }
+.pf-l-login .pf-ltext, .pf-l-created .pf-ltext { color: #8ff28d; }
+.pf-l-loginFail .pf-ltext, .pf-l-adminFail .pf-ltext, .pf-l-adminDelete .pf-ltext { color: #ff8a8a; }
+.pf-l-admin .pf-ltext, .pf-l-adminCreate .pf-ltext, .pf-l-adminPassword .pf-ltext { color: #9fc4ff; }
