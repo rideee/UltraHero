@@ -29,6 +29,8 @@ export interface Settings {
   colorblind: boolean;
   /** Ultra włącza się samo, gdy pasek się zapełni (domyślnie tak, decyzja autora); wyłączone = przycisk. */
   autoUltra: boolean;
+  /** Pudło wycisza ścieżkę instrumentu do następnego trafienia (autor 2026-12-10: opcja, domyślnie wyłączona). */
+  missMute: boolean;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
   /**
@@ -82,6 +84,7 @@ function defaults(): Settings {
     background: 'stage',
     colorblind: false,
     autoUltra: true,
+    missMute: false,
     liveNotices: true,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',

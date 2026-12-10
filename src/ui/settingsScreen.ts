@@ -79,7 +79,7 @@ export class SettingsScreen extends Screen {
     const s = settings;
     const d = defaultSettings();
     // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
-    const g = (): { noteSpeed: number; colorblind: boolean; autoUltra: boolean } => prefs.prefs(this.owner) ?? s;
+    const g = (): { noteSpeed: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
     const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
@@ -165,6 +165,14 @@ export class SettingsScreen extends Screen {
         value: () => `[ ${esc(t(g().autoUltra ? 'set.on' : 'set.off'))} ]`,
         adjust: () => (g().autoUltra = !g().autoUltra),
         reset: () => (g().autoUltra = d.autoUltra),
+      },
+      {
+        label: 'set.missMute',
+        desc: 'set.desc.missMute',
+        player: true,
+        value: () => `[ ${esc(t(g().missMute ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (g().missMute = !g().missMute),
+        reset: () => (g().missMute = d.missMute),
       },
       {
         label: 'set.controls',

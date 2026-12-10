@@ -45,6 +45,14 @@ export class LiveFeed {
     };
   }
 
+  /**
+   * W grze wieloosobowej dymki zasłaniałyby tor gracza po lewej: wtedy są małe, w samym rogu
+   * (autor 2026-12-10: gdy nic nie zasłaniają, zwykłe także w grze).
+   */
+  setCompact(on: boolean): void {
+    this.el.classList.toggle('compact', on);
+  }
+
   /** Zgłasza serwerowi, że ten gracz (token profilu) zaczyna utwór. */
   announcePlay(token: string, title: string, artist: string, mode: 'solo' | 'versus' | 'coop', others: string[] = []): void {
     void fetch('/api/live/play', {

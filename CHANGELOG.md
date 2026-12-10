@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.17 (2026-12-10)
+
+- New option MUTE ON MISS (per player, off by default): a miss or overstrum mutes your instrument's track (guitar, bass or rhythm) until the next hit, like in guitar games. Works with songs that have separate instrument tracks.
+- Live notices during a multiplayer game: when the bubbles would cover a player's lane, they are small and sit at the top centre, under the players' scores. Otherwise (solo, or when nothing is covered) they look as before.
+
 ## 0.2.16 (2026-12-10)
 
 - Fixed: "How to play" showed no buttons on a pad after keyboard profiles lost their pad buttons in 0.2.15. It now shows the keys of a profile that fits the device you are using.
@@ -128,6 +133,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.17 (2026-12-10)
+
+- Nowa opcja WYCISZANIE PRZY PUDLE (dla gracza, domyślnie wyłączona): pudło albo overstrum wycisza ścieżkę twojego instrumentu (gitara, bas albo rytmiczna) do następnego trafienia, jak w grach na gitarę. Działa w utworach z osobnymi ścieżkami instrumentów.
+- Powiadomienia na żywo w grze wieloosobowej: gdy dymki zasłaniałyby tor gracza, są małe i stoją u góry na środku, pod wynikami graczy. W pozostałych przypadkach (solo albo gdy nic nie zasłaniają) wyglądają jak dotąd.
 
 ## 0.2.16 (2026-12-10)
 

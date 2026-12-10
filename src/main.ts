@@ -214,7 +214,18 @@ function layoutLanes(): void {
     L.highway.place(s.center, lay.scale, s.strike);
     L.hud.place(v, s, lay.scale, w, ys);
   });
+  // Czy pas któregoś gracza leży pod miejscem dymków na żywo (lewa strona obszaru gry, od 1/3 wysokości).
+  const r = ui.root.getBoundingClientRect();
+  const W = window.innerWidth || 1;
+  const H = window.innerHeight || 1;
+  const fx0 = r.left / W;
+  const fx1 = (r.left + (190 / 640) * r.width) / W;
+  const fy0 = (r.top + 0.3 * r.height) / H;
+  const fy1 = (r.top + 0.75 * r.height) / H;
+  liveCovers = lay.slots.some((s) => s.left < fx1 && s.right > fx0 && s.top < fy1 && s.bottom > fy0);
 }
+/** Dymki na żywo zasłaniałyby tor w grze wieloosobowej (wtedy są małe). */
+let liveCovers = false;
 
 function applyAudioAndStatus(): void {
   audio.setVolume(settings.masterVolume * settings.musicVolume, settings.muted);
@@ -469,7 +480,21 @@ function loadBoard(key: string): void {
     .catch(() => undefined);
 }
 
+/** Ścieżka nagrania z partią gracza (kooperacja gra na ścieżce gitary). */
+function stemOfPart(p: Part): string {
+  return p.instrument === 'bass' || p.instrument === 'rhythm' ? p.instrument : 'guitar';
+}
+/** Ścieżki wyciszone po pudle (opcja WYCISZANIE PRZY PUDLE, autor 2026-12-10: domyślnie wyłączona). */
+const mutedStems = new Set<string>();
+function muteStem(stem: string, on: boolean): void {
+  if (on === mutedStems.has(stem)) return;
+  if (on) mutedStems.add(stem);
+  else mutedStems.delete(stem);
+  player.setStemVolume(stem, on ? 0.12 : 1);
+}
+
 function restartSong(): void {
+  for (const stem of [...mutedStems]) muteStem(stem, false);
   sectionIdx = -1;
   beatClock = new BeatClock(chart.beats);
   energy = 0.5;
@@ -510,6 +535,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
   const j = lane?.judge ?? judge;
   for (const e of events) {
     if (e.kind === 'hit') {
+      if (mutedStems.size) muteStem(stemOfPart(lane?.part ?? part), false);
       hw.flashHit(e.group.mask, songTime, e.grade === 'perfect');
       if (lane) lane.hud.showGrade(e.grade);
       else hud.showGrade(e.grade, Math.round(e.offset * 1000));
@@ -522,6 +548,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       h.flashUltra();
       stage.ultraBurst();
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
+      if (!autoplay && prefs.missMute(lane ? lane.owner : soloOwner())) muteStem(stemOfPart(lane?.part ?? part), true);
       h.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
       energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05) / (mp ? mp.lanes.length : 1));
       if (!mp && e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
@@ -1648,6 +1675,7 @@ function frame(now: number): void {
     }
   }
   laneLayer.visible = !!mp && inGame;
+  live.setCompact(!!mp && inGame && liveCovers);
   if (inGame) highway.update(songTime);
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();

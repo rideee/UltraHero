@@ -2692,3 +2692,14 @@ body.muted .menu-keys {
   line-height: 1.1;
   color: #ffe36a;
 }
+
+/* Dymki na żywo w grze wieloosobowej, gdy zasłaniałyby tor: małe, w samym rogu (autor 2026-12-10). */
+.live-feed.compact {
+  /* Środek u góry, pod nickami i wynikami graczy: tam tory są wąskie, a pasy graczy się stykają. */
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%) scale(0.7);
+  transform-origin: top center;
+  align-items: center;
+  opacity: 0.92;
+}

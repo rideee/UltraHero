@@ -19,6 +19,8 @@ export interface PlayerPrefs {
   noteSpeed: number;
   colorblind: boolean;
   autoUltra: boolean;
+  /** Pudło wycisza ścieżkę instrumentu (domyślnie wyłączone). */
+  missMute: boolean;
   /** Kalibracja na urządzenie: id urządzenia → ms. */
   calibration: Record<string, number>;
   /** Ostatnio wybrany profil sterowania gracza. */
@@ -59,6 +61,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     noteSpeed: typeof s.noteSpeed === 'number' && NOTE_SPEEDS.includes(s.noteSpeed) ? s.noteSpeed : 1.5,
     colorblind: s.colorblind === true,
     autoUltra: s.autoUltra !== false,
+    missMute: s.missMute === true,
     calibration,
     lastControls: typeof s.lastControls === 'string' ? s.lastControls : null,
   };
@@ -182,6 +185,10 @@ export class PrefsManager {
 
   autoUltra(owner: string | null): boolean {
     return this.prefs(owner)?.autoUltra ?? this.settings.autoUltra;
+  }
+
+  missMute(owner: string | null): boolean {
+    return this.prefs(owner)?.missMute ?? this.settings.missMute;
   }
 
   /** Kalibracja gracza na tym urządzeniu; bez własnej ta z przeglądarki. */

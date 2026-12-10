@@ -154,6 +154,7 @@ export function cleanPrefs(body) {
   if (typeof body.noteSpeed === 'number' && body.noteSpeed >= 0.5 && body.noteSpeed <= 5) out.noteSpeed = body.noteSpeed;
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
+  if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
   if (body.calibration && typeof body.calibration === 'object') {
     out.calibration = {};
