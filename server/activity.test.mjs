@@ -62,8 +62,8 @@ describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
     expect(await checkPassword('tajne', s.admin)).toBe(true);
     expect(s.session('tok1')?.nick).toBe('Michał');
     expect(s.tableOf('p1')).toEqual(old.scores.p1);
-    expect(s.board('song|guitar|expert').map((r) => [r.nick, r.score])).toEqual([['Ola', 1200], ['Michał', 900]]);
-    expect(s.allBoards()[0].best.map((r) => r.nick)).toEqual(['Ola', 'Michał']);
+    expect(s.board('song|guitar|expert').map((r) => [r.nick, r.score])).toEqual([['Ola', 1200], ['Michał', 900], ['Michał', 500]]);
+    expect(s.allBoards()[0].best.map((r) => r.nick)).toEqual(['Ola', 'Michał', 'Michał']);
     expect(s.coopAll()).toEqual([old.coop.song]);
     expect((await new ActivityLog(s.db).page(0)).entries.map((e) => e.type)).toEqual(['play', 'login']);
     // Dawne pliki zostają obok jako kopia.
@@ -74,27 +74,27 @@ describe('baza SQLite: dziennik i wczytanie dawnych plików', () => {
     s.close();
     stores.pop();
     const again = open(dir);
-    expect(again.board('song|guitar|expert')).toHaveLength(2);
+    expect(again.board('song|guitar|expert')).toHaveLength(3);
     expect(again.tableOf('p1')['song|guitar|expert'].scores).toHaveLength(2);
   });
 
-  it('trzyma 5 najlepszych na partię i 10 drużyn na utwór, usunięty profil zostawia wyniki', async () => {
+  it('trzyma każdy wynik (bez limitu) i każdą drużynę, usunięty profil zostawia wyniki', async () => {
     const s = open(join(root, 'c'));
     const p = await s.createProfile('Gracz', 'haslo1');
     const info = { title: 'S', artist: 'B', instrument: 'guitar', difficulty: 'easy' };
     const r = (score) => ({ score, stars: 1, rank: 'C', accuracy: 0.5, maxCombo: 1, date: score });
     for (const sc of [10, 50, 30, 20, 40]) await s.addScore(p.id, 'k', info, r(sc));
-    expect(await s.addScore(p.id, 'k', info, r(5))).toBe(-1);
+    expect(await s.addScore(p.id, 'k', info, r(5))).toBe(5);
     expect(await s.addScore(p.id, 'k', info, r(45))).toBe(1);
-    expect(s.tableOf(p.id).k.scores.map((x) => x.score)).toEqual([50, 45, 40, 30, 20]);
+    expect(s.tableOf(p.id).k.scores.map((x) => x.score)).toEqual([50, 45, 40, 30, 20, 10, 5]);
     for (let i = 0; i < 12; i++) await s.addTeam('t', { title: 'S', artist: 'B' }, { score: i, stars: 1, date: i, players: [] });
-    expect(s.coopAll()[0].scores.map((x) => x.score)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+    expect(s.coopAll()[0].scores.map((x) => x.score)).toEqual([11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);
     const token = await s.newSession(p.id);
     await s.deleteProfile(p.id);
     // Wyniki zostają z dawnym nickiem; profil nie loguje się i nie ma go na liście administratora.
-    expect(s.board('k').map((r) => [r.nick, r.score])).toEqual([['Gracz', 50]]);
-    expect(s.allBoards()[0].best[0].nick).toBe('Gracz');
-    expect(Number(s.db.prepare('SELECT COUNT(*) n FROM scores').get().n)).toBe(5);
+    expect(s.board('k').map((r) => r.score)).toEqual([50, 45, 40, 30, 20, 10, 5]);
+    expect(s.allBoards()[0].best.map((x) => x.nick)).toEqual(Array(7).fill('Gracz'));
+    expect(Number(s.db.prepare('SELECT COUNT(*) n FROM scores').get().n)).toBe(7);
     expect(s.session(token)).toBe(null);
     expect(s.byNick('Gracz')).toBe(null);
     expect(s.adminList()).toEqual([]);

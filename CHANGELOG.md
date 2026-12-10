@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.2.22 (2026-12-10)
+
+- Every score is kept forever: no more limit of 5 per player and part (and 10 co-op teams per song). High scores in the game and on /stats list every attempt, sorted, even if one player plays a song for the hundredth time.
+- "Play again" from the pause menu and from the results now counts as a game start (live bubbles, event log, /stats games), like starting from song select.
+- /stats: new "Scores" tile (all finished games) next to records; ranks and difficulties count all finished games; the players table has Started and Finished columns.
+
 ## 0.2.21 (2026-12-10)
 
 - Song select: the library scan progress ("Reading songs… n / total") is now a pixel-art box in the middle of the screen instead of text in the button row, so the buttons no longer move or change shape during a scan.
@@ -154,6 +160,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.2.22 (2026-12-10)
+
+- Każdy wynik zostaje na zawsze: nie ma już limitu 5 na gracza i partię (ani 10 drużyn kooperacji na utwór). Najlepsze wyniki w grze i na /stats pokazują każde podejście, posortowane, nawet gdy jeden gracz gra utwór setny raz.
+- „Zagraj ponownie” z pauzy i z ekranu wyników liczy się teraz jako rozpoczęta gra (dymki na żywo, dziennik, gry w /stats), tak jak start z wyboru utworu.
+- /stats: nowy kafel „Wyników” (wszystkie ukończone gry) obok rekordów; rangi i poziomy liczą wszystkie ukończone gry; w tabeli graczy kolumny Rozpoczęte i Ukończone.
 
 ## 0.2.21 (2026-12-10)
 

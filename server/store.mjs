@@ -10,8 +10,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-export const KEEP_PER_PART = 5;
-export const KEEP_TEAMS = 10;
+// Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
+export const KEEP_PER_PART = Infinity;
+export const KEEP_TEAMS = Infinity;
 export const NICK_RE = /^[\p{L}\p{N} _.\-]{2,16}$/u;
 export const MIN_PASSWORD = 4;
 
@@ -312,7 +313,7 @@ export class Store {
 
   // --- Wyniki ---
 
-  /** Tabela gracza jak w grze: klucz partii → dane partii i `KEEP_PER_PART` najlepszych wyników. */
+  /** Tabela gracza jak w grze: klucz partii → dane partii i wszystkie jego wyniki, od najlepszego. */
   tableOf(profileId) {
     const out = {};
     for (const p of this.db.prepare('SELECT * FROM parts WHERE profile_id = ?').all(profileId)) {
@@ -323,7 +324,7 @@ export class Store {
     return out;
   }
 
-  /** Dopisuje wynik i zostawia `KEEP_PER_PART` najlepszych. Zwraca miejsce (od 0) albo -1. */
+  /** Dopisuje wynik (nic nie usuwa). Zwraca miejsce wśród wyników gracza na tej partii (od 0). */
   async addScore(profileId, key, info, rec) {
     return this.tx(() => {
       this.putPart(profileId, key, info);
@@ -336,28 +337,22 @@ export class Store {
     });
   }
 
-  /** Najlepszy wynik każdego gracza na partii, od najlepszego. */
-  board(key, limit = 10) {
+  /** Wszystkie wyniki partii (każde podejście każdego gracza), od najlepszego. */
+  board(key, limit = -1) {
     return this.db
-      .prepare(
-        `SELECT * FROM (
-           SELECT s.*, p.nick, ROW_NUMBER() OVER (PARTITION BY s.profile_id ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n
-           FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ?)
-         WHERE n = 1 ORDER BY ${ORDER} LIMIT ?`,
-      )
+      .prepare(`SELECT s.*, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ? ORDER BY ${ORDER} LIMIT ?`)
       .all(key, limit)
       .map((r) => ({ nick: r.nick, profileId: r.profile_id, ...scoreRec(r) }));
   }
 
-  /** Wszystkie partie z najlepszymi graczami (do ekranu najlepszych wyników). */
+  /** Wszystkie partie ze wszystkimi wynikami (do ekranu najlepszych wyników; autor 2026-12-10: każdy wynik). */
   allBoards(perPart = Infinity) {
     const rows = this.db
       .prepare(
-        `SELECT b.*, pt.title, pt.artist, pt.instrument, pt.difficulty FROM (
-           SELECT s.*, p.nick, ROW_NUMBER() OVER (PARTITION BY s.profile_id, s.key ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n
-           FROM scores s JOIN profiles p ON p.id = s.profile_id) b
-         JOIN parts pt ON pt.profile_id = b.profile_id AND pt.key = b.key
-         WHERE b.n = 1 ORDER BY b.key, b.score DESC, b.date ASC, b.id ASC`,
+        `SELECT s.*, p.nick, pt.title, pt.artist, pt.instrument, pt.difficulty
+         FROM scores s JOIN profiles p ON p.id = s.profile_id
+         JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key
+         ORDER BY s.key, s.score DESC, s.date ASC, s.id ASC`,
       )
       .all();
     const parts = new Map();
@@ -369,7 +364,7 @@ export class Store {
     return [...parts.values()];
   }
 
-  /** Wynik drużyny z kooperacji (tabela na utwór, `KEEP_TEAMS` najlepszych). Zwraca miejsce albo -1. */
+  /** Wynik drużyny z kooperacji (nic nie usuwa). Zwraca miejsce. */
   async addTeam(key, info, rec) {
     return this.tx(() => {
       this.putCoopSong(key, info);

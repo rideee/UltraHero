@@ -7,26 +7,28 @@ const info = { title: 'T', artist: 'A', instrument: 'guitar', difficulty: 'exper
 const rec = (score: number, date = score): ScoreRecord => ({ score, stars: 3, rank: 'A', accuracy: 0.9, maxCombo: 10, date });
 
 describe('najlepsze wyniki', () => {
-  it('wyniki drużyn: sortuje, przycina do KEEP_TEAMS, trzyma skład', () => {
+  it('wyniki drużyn: sortuje, trzyma wszystkie i skład', () => {
     const table: TeamTable = {};
     const players = [{ nick: 'A', instrument: 'guitar', difficulty: 'expert' }, { nick: 'Gość', instrument: 'bass', difficulty: 'easy', guest: true }];
-    for (let i = 1; i <= KEEP_TEAMS + 2; i++) addTeamScore(table, 'song', { title: 'T', artist: 'A' }, { score: i * 100, stars: 2, date: i, players });
-    expect(table.song.scores).toHaveLength(KEEP_TEAMS);
-    expect(table.song.scores[0].score).toBe((KEEP_TEAMS + 2) * 100);
-    expect(addTeamScore(table, 'song', { title: 'T', artist: 'A' }, { score: 1, stars: 0, date: 99, players })).toBe(-1);
+    for (let i = 1; i <= 30; i++) addTeamScore(table, 'song', { title: 'T', artist: 'A' }, { score: i * 100, stars: 2, date: i, players });
+    expect(table.song.scores).toHaveLength(30);
+    expect(table.song.scores[0].score).toBe(3000);
+    expect(addTeamScore(table, 'song', { title: 'T', artist: 'A' }, { score: 1, stars: 0, date: 99, players })).toBe(30);
     expect(table.song.scores[0].players[1].guest).toBe(true);
   });
 
-  it('sortuje, przycina i zwraca miejsce', () => {
+  it('sortuje, trzyma każdy wynik (bez limitu, autor 2026-12-10) i zwraca miejsce', () => {
     const t: ScoreTable = {};
     const k = scoreKey('s1', 'guitar', 'expert');
     expect(addScore(t, k, info, rec(100))).toBe(0);
     expect(addScore(t, k, info, rec(300))).toBe(0);
     expect(addScore(t, k, info, rec(200))).toBe(1);
-    for (let i = 0; i < KEEP_PER_PART; i++) addScore(t, k, info, rec(1000 + i));
-    expect(t[k].scores).toHaveLength(KEEP_PER_PART);
-    expect(addScore(t, k, info, rec(5))).toBe(-1);
-    expect(bestScore(t, k)?.score).toBe(1004);
+    for (let i = 0; i < 100; i++) addScore(t, k, info, rec(1000 + i));
+    expect(t[k].scores).toHaveLength(103);
+    expect(addScore(t, k, info, rec(5))).toBe(103);
+    expect(bestScore(t, k)?.score).toBe(1099);
+    expect(KEEP_PER_PART).toBe(Infinity);
+    expect(KEEP_TEAMS).toBe(Infinity);
   });
 
   it('remis nie jest nowym rekordem', () => {

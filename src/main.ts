@@ -676,6 +676,21 @@ function openSongSelectFromMenu(): void {
   setStack([mainMenu, songSelect]);
 }
 
+/**
+ * Zgłasza start utworu (dymki na żywo i dziennik → statystyki „gier”). Autor 2026-12-10: każde podejście
+ * się liczy, także „zagraj ponownie” z pauzy i z wyników.
+ */
+function announceRetry(): void {
+  if (!profiles.available || !currentEntry || currentEntry.origin === 'metronome') return;
+  if (mp) {
+    const sender = mp.lanes.find((L) => L.playerId && profiles.session(L.playerId));
+    if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, currentEntry.title, currentEntry.artist, mp.mode, mp.lanes.filter((L) => L !== sender).map((L) => L.name));
+    return;
+  }
+  const who = (playerId && profiles.session(playerId)) || profiles.sessions[0];
+  if (who) live.announcePlay(who.token, currentEntry.title, currentEntry.artist, 'solo');
+}
+
 /** Gra utwór od początku (zapamiętuje go jako ostatnio grany). */
 function playSong(entry: LibraryEntry, wanted: Part): void {
   settings.lastSong = entry.id;
@@ -718,7 +733,7 @@ const pauseMenu = new ListMenu(
   () => t('pause.title'),
   [
     { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
-    { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), enterPlay()) },
+    { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), announceRetry(), enterPlay()) },
     { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
     { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
     { label: () => t('pause.mainMenu'), run: () => (sfx('back'), toMainMenu()) },
@@ -1002,6 +1017,7 @@ const mpResults = new MpResultsScreen(
   () => {
     sfx('confirm');
     restartSong();
+    announceRetry();
     enterPlay();
   },
 );
@@ -1176,6 +1192,7 @@ const results = new ResultsScreen(
   () => {
     sfx('confirm');
     restartSong();
+    announceRetry();
     enterPlay();
   },
 );

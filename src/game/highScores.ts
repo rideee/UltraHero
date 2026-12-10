@@ -23,7 +23,8 @@ export interface SongScores {
 
 export type ScoreTable = Record<string, SongScores>;
 
-export const KEEP_PER_PART = 5;
+/** Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze. */
+export const KEEP_PER_PART = Infinity;
 const KEY = 'ultrahero.scores';
 
 export function scoreKey(songId: string, instrument: string, difficulty: string): string {
@@ -102,7 +103,8 @@ export interface SongTeams {
 
 export type TeamTable = Record<string, SongTeams>;
 
-export const KEEP_TEAMS = 10;
+/** Bez limitu, jak wyniki graczy. */
+export const KEEP_TEAMS = Infinity;
 const TEAM_KEY = 'ultrahero.coop';
 
 /** Dodaje wynik drużyny (czysta funkcja). Zwraca miejsce albo -1. */

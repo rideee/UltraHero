@@ -26,6 +26,8 @@ export interface Player {
   plays: number;
   lastPlay: number | null;
   records: number;
+  /** Wszystkie ukończone gry gracza (każdy zapisany wynik). */
+  finished: number;
   total: number;
   accuracy: number | null;
   ranks: Record<string, number>;
@@ -33,7 +35,7 @@ export interface Player {
 }
 export interface Stats {
   generated: number;
-  totals: { players: number; plays: number; songs: number; records: number; coop: number; playsWeek: number };
+  totals: { players: number; plays: number; songs: number; records: number; scores: number; coop: number; playsWeek: number };
   playsPerDay: { day: string; n: number }[];
   modes: Record<string, number>;
   ranks: Record<string, number>;

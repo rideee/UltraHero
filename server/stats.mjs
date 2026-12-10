@@ -44,6 +44,10 @@ export function publicStats(store, now = Date.now()) {
   const plays = events(db, ['play']);
   const nickOf = new Map(active.map((p) => [p.nick.toLowerCase(), p.nick]));
 
+  // Wszystkie ukończone gry (każdy zapisany wynik; autor 2026-12-10: liczy się każde podejście).
+  const all = db
+    .prepare('SELECT s.profile_id, s.rank, s.accuracy, pt.difficulty, pt.instrument FROM scores s JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key')
+    .all();
   // Gracze: rozegrane utwory (z dziennika), rekordy (najlepszy wynik na partię), średnia celność rekordów.
   const best = db
     .prepare(
@@ -53,7 +57,7 @@ export function publicStats(store, now = Date.now()) {
     )
     .all();
   const players = new Map(
-    active.map((p) => [p.id, { nick: p.nick, joined: p.created, plays: 0, lastPlay: null, records: 0, total: 0, accSum: 0, ranks: { S: 0, A: 0, B: 0, C: 0, D: 0 }, stars: 0 }]),
+    active.map((p) => [p.id, { nick: p.nick, joined: p.created, plays: 0, lastPlay: null, records: 0, finished: 0, total: 0, accSum: 0, ranks: { S: 0, A: 0, B: 0, C: 0, D: 0 }, stars: 0 }]),
   );
   const byNick = new Map([...players.values()].map((p) => [p.nick.toLowerCase(), p]));
   for (const e of plays) {
@@ -67,10 +71,14 @@ export function publicStats(store, now = Date.now()) {
   const ranks = { S: 0, A: 0, B: 0, C: 0, D: 0 };
   const diffs = { expert: 0, hard: 0, medium: 0, easy: 0 };
   const instruments = {};
-  for (const r of best) {
+  for (const r of all) {
     if (RANKS.includes(r.rank)) ranks[r.rank]++;
     if (DIFFS.includes(r.difficulty)) diffs[r.difficulty]++;
     instruments[r.instrument] = (instruments[r.instrument] ?? 0) + 1;
+    const p = players.get(r.profile_id);
+    if (p) p.finished++;
+  }
+  for (const r of best) {
     const p = players.get(r.profile_id);
     if (!p) continue;
     p.records++;
@@ -111,6 +119,7 @@ export function publicStats(store, now = Date.now()) {
       plays: plays.length,
       songs: songs.size,
       records: best.length,
+      scores: all.length,
       coop: Number(db.prepare('SELECT COUNT(*) AS n FROM coop_scores').get().n),
       playsWeek: plays.filter((e) => e.t >= now - 7 * DAY).length,
     },
@@ -126,7 +135,7 @@ export function publicStats(store, now = Date.now()) {
     topSongs,
     players: list,
     recent,
-    boards: store.allBoards(10),
+    boards: store.allBoards(),
     coop: store.coopAll(),
   };
 }

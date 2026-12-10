@@ -21,7 +21,8 @@ function playersTable(players: Player[]): string {
     { k: 'nick', label: tr('Gracz', 'Player') },
     { k: 'total', label: tr('Suma rekordów', 'Record total'), n: true },
     { k: 'records', label: tr('Rekordy', 'Records'), n: true },
-    { k: 'plays', label: tr('Gry', 'Games'), n: true },
+    { k: 'plays', label: tr('Rozpoczęte', 'Started'), n: true },
+    { k: 'finished', label: tr('Ukończone', 'Finished'), n: true },
     { k: 'accuracy', label: tr('Celność', 'Accuracy'), n: true },
     { k: 'stars', label: tr('Gwiazdki', 'Stars'), n: true },
     { k: 'lastPlay', label: tr('Ostatnia gra', 'Last game') },
@@ -38,7 +39,7 @@ function playersTable(players: Player[]): string {
     .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
     .map(
       (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${esc(p.nick)}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
-      <td class="n">${num(p.plays)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
+      <td class="n">${num(p.plays)}</td><td class="n">${num(p.finished)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
       <td class="muted">${p.lastPlay ? ago(p.lastPlay) : '–'}</td><td class="muted">${date(p.joined)}</td>
       <td>${['S', 'A', 'B', 'C', 'D']
         .filter((r) => p.ranks[r])
@@ -110,7 +111,7 @@ function render(): void {
   const tabs: { id: Tab; label: string; count?: number }[] = [
     { id: 'overview', label: tr('Przegląd', 'Overview') },
     { id: 'players', label: tr('Gracze', 'Players'), count: t.players },
-    { id: 'scores', label: tr('Najlepsze wyniki', 'High scores'), count: t.records },
+    { id: 'scores', label: tr('Najlepsze wyniki', 'High scores'), count: t.scores },
   ];
   const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
   const tabsLine = `<div class="tabs">${tabs
@@ -139,7 +140,7 @@ function render(): void {
   }
   if (tab === 'scores') {
     root.innerHTML = `${head}${tabsLine}
-  <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Najlepszy wynik każdego gracza w danej partii', "Each player's best in a part")}</p>
+  <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Wszystkie wyniki w danej partii, od najlepszego', 'Every score in a part, best first')}</p>
     ${boardHtml(d)}</section>${foot}`;
     return;
   }
@@ -148,7 +149,7 @@ function render(): void {
     ${tile(tr('Graczy', 'Players'), num(t.players))}
     ${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}
     ${tile(tr('Różnych utworów', 'Different songs'), num(t.songs))}
-    ${tile(tr('Rekordów', 'Records'), num(t.records), tr('najlepszy wynik gracza na partię', "a player's best per part"))}
+    ${tile(tr('Wyników', 'Scores'), num(t.scores), `${num(t.records)} ${tr('rekordów (najlepszy gracza na partię)', "records (a player's best per part)")}`)}
     ${tile(tr('Wyników kooperacji', 'Co-op scores'), num(t.coop))}
   </div>
   <div class="grid g2">
@@ -161,9 +162,9 @@ function render(): void {
       )}</section>
   </div>
   <div class="grid g3">
-    <section class="card"><h2>${tr('Rangi rekordów', 'Record ranks')}</h2><p class="hint">${tr('Ile rekordów ma każdą rangę', 'How many records have each rank')}</p>
+    <section class="card"><h2>${tr('Rangi', 'Ranks')}</h2><p class="hint">${tr('Wszystkie ukończone gry według rangi', 'All finished games by rank')}</p>
       ${dist(d.ranks, ['S', 'A', 'B', 'C', 'D'], (k) => k, SERIES.violet, tr('Rangi', 'Ranks'))}</section>
-    <section class="card"><h2>${tr('Poziomy trudności', 'Difficulties')}</h2><p class="hint">${tr('Rekordy na każdym poziomie', 'Records per difficulty')}</p>
+    <section class="card"><h2>${tr('Poziomy trudności', 'Difficulties')}</h2><p class="hint">${tr('Ukończone gry na każdym poziomie', 'Finished games per difficulty')}</p>
       ${dist(d.difficulties, ['easy', 'medium', 'hard', 'expert'], DIFF, SERIES.orange, tr('Poziomy', 'Difficulties'))}</section>
     <section class="card"><h2>${tr('Tryby gry', 'Game modes')}</h2><p class="hint">${tr('Rozpoczęte gry w każdym trybie', 'Games started per mode')}</p>
       ${dist(d.modes, ['solo', 'versus', 'coop'], MODE, SERIES.violet, tr('Tryby', 'Modes'))}</section>
