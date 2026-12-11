@@ -111,8 +111,8 @@ const PART_LABEL: Record<string, [string, string]> = {
   keys: ['Klawisze', 'Keys'],
   vocals: ['Wokal', 'Vocals'],
 };
-const PLAYABLE = new Set(['guitar', 'bass', 'rhythm', 'coop']);
-const STEM_PART: Record<string, string> = { guitar: 'guitar', bass: 'bass', rhythm: 'rhythm', coop: 'guitar' };
+const PLAYABLE = new Set(['guitar', 'bass', 'rhythm', 'coop', 'keys']);
+const STEM_PART: Record<string, string> = { guitar: 'guitar', bass: 'bass', rhythm: 'rhythm', coop: 'guitar', keys: 'keys' };
 const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, '0')}`;
 
 /** Okładka, partie, ścieżki i karaoke w wierszu biblioteki (autor 2026-12-11). */
@@ -205,7 +205,7 @@ function exportCsv(list: Song[]): void {
     tr('Wykonawca', 'Artist'), tr('Tytuł', 'Title'), tr('Album', 'Album'), tr('Rok', 'Year'), tr('Gatunek', 'Genre'), tr('Charter', 'Charter'), tr('Długość', 'Length'),
     tr('Gitara', 'Guitar'), tr('Gitara: poziomy', 'Guitar: levels'), tr('Gitara: trudność', 'Guitar: intensity'), tr('Ścieżka gitary', 'Guitar track'),
     tr('Bas', 'Bass'), tr('Bas: poziomy', 'Bass: levels'), tr('Bas: trudność', 'Bass: intensity'), tr('Ścieżka basu', 'Bass track'),
-    tr('Rytmiczna', 'Rhythm'), tr('Gitara co-op', 'Guitar co-op'), tr('Perkusja', 'Drums'), tr('Perkusja: poziomy', 'Drums: levels'), tr('Klawisze', 'Keys'),
+    tr('Rytmiczna', 'Rhythm'), tr('Gitara co-op', 'Guitar co-op'), tr('Perkusja', 'Drums'), tr('Perkusja: poziomy', 'Drums: levels'), tr('Klawisze', 'Keys'), tr('Klawisze: poziomy', 'Keys: levels'), tr('Ścieżka klawiszy', 'Keys track'),
     tr('Karaoke', 'Karaoke'), tr('Ścieżki audio', 'Audio tracks'), tr('Okładka', 'Cover'), tr('Ukryty', 'Hidden'), tr('Problem', 'Problem'), tr('Gry', 'Games'),
     tr('Rozmiar (MB)', 'Size (MB)'), tr('Plik', 'File'), tr('Zmieniony', 'Modified'),
   ];
@@ -216,7 +216,7 @@ function exportCsv(list: Song[]): void {
       x.artist, x.title, x.album ?? '', x.year ?? '', x.genre ?? '', x.charter, x.lengthMs ? mmss(x.lengthMs) : '',
       yes(has('guitar')), lv(x, 'guitar'), d('guitar'), yes(!!x.stems?.includes('guitar')),
       yes(has('bass')), lv(x, 'bass'), d('bass'), yes(!!x.stems?.includes('bass')),
-      yes(has('rhythm')), yes(has('coop')), yes(has('drums')), lv(x, 'drums'), yes(has('keys')),
+      yes(has('rhythm')), yes(has('coop')), yes(has('drums')), lv(x, 'drums'), yes(has('keys')), lv(x, 'keys'), yes(!!x.stems?.includes('keys')),
       yes(!!x.lyrics), (x.stems ?? []).join(' '), yes(!!x.art), yes(x.hidden), x.problem ?? '', String(x.plays),
       (x.size / 1048576).toFixed(1).replace('.', tr(',', '.')), x.path, new Date(x.mtime).toISOString().slice(0, 10),
     ];

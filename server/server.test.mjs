@@ -272,6 +272,38 @@ describe('problemy w bibliotece utworów', () => {
   });
 });
 
+describe('wspólny indeks biblioteki (autor 2026-12-11)', () => {
+  it('zapisuje opisy utworów od zalogowanego, tylko dla plików z folderu, i oddaje je każdemu', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-idx-'));
+    mkdirSync(join(root, 'dist'));
+    mkdirSync(join(root, 'songs'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    writeFileSync(join(root, 'songs', 'A.sng'), 'SNGPKG');
+    writeFileSync(join(root, 'songs', 'B.sng'), 'SNGPKG');
+    const srv = await startServer({ mode: 'home', songsDir: () => join(root, 'songs'), distDir: join(root, 'dist'), dataDir: join(root, 'data'), adminPassword: 'tajne', port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const put = (b, tok) => fetch(base + '/api/library/index', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: JSON.stringify(b) });
+    const song = (key, mtime = 1) => ({ key, kind: 'sng', mtime, v: 2, meta: { title: key, artist: 'X' }, parts: [{ instrument: 'keys', difficulty: 'expert' }], audio: [], chartFile: 'notes.mid', lyrics: false });
+    try {
+      expect(await (await fetch(base + '/api/library/index')).json()).toEqual({ songs: [] });
+      expect((await put({ songs: [song('A.sng')] })).status).toBe(401);
+      const tok = (await (await fetch(base + '/api/profiles', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick: 'Gracz', password: 'haslo1' }) })).json()).token;
+      const bad = [song('Nie ma.sng'), song('../poza.sng'), song('x.zip::w środku'), { key: 'B.sng', mtime: 'zle' }];
+      expect(await (await put({ songs: [song('A.sng'), song('B.sng'), ...bad] }, tok)).json()).toEqual({ saved: 2 });
+      expect(await (await put({ songs: [song('A.sng', 5)] }, tok)).json()).toEqual({ saved: 1 });
+      const got = (await (await fetch(base + '/api/library/index', { headers: { 'Accept-Encoding': 'gzip' } })).json()).songs;
+      expect(got.map((s) => [s.key, s.mtime]).sort()).toEqual([['A.sng', 5], ['B.sng', 1]]);
+      // Usunięty plik znika z indeksu przy kolejnym zapisie.
+      rmSync(join(root, 'songs', 'B.sng'));
+      await put({ songs: [] }, tok);
+      expect((await (await fetch(base + '/api/library/index')).json()).songs.map((s) => s.key)).toEqual(['A.sng']);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('ustawienia graczy', () => {
   it('zapisuje ustawienia profilu w bazie, oddaje je w /api/me i odrzuca bez logowania', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-prefs-'));

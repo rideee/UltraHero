@@ -1,4 +1,4 @@
-import type { ScanFile } from './scan';
+import type { ScanFile, SongSummary } from './scan';
 
 /**
  * Serwer gry (etap 10): serwer domowy w Dockerze albo aplikacja Electron na komputerze gracza.
@@ -49,6 +49,18 @@ function fileUrl(path: string): string {
 async function bytes(res: Response): Promise<Uint8Array> {
   if (!res.ok && res.status !== 206) throw new Error(`serwer: ${res.status} ${res.statusText}`);
   return new Uint8Array(await res.arrayBuffer());
+}
+
+/** Wspólny indeks biblioteki z bazy serwera (autor 2026-12-11): opisy utworów z poprzednich skanów; pusty, gdy go nie ma. */
+export async function fetchServerIndex(): Promise<SongSummary[]> {
+  try {
+    const res = await fetch('/api/library/index', { cache: 'no-store' });
+    if (!res.ok) return [];
+    const { songs } = (await res.json()) as { songs?: SongSummary[] };
+    return Array.isArray(songs) ? songs : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Pliki utworów z serwera jako `ScanFile` (czytane przez HTTP, wycinki nagłówkiem Range). */

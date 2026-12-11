@@ -53,7 +53,12 @@ export interface SongSummary {
   chartFile: string;
   /** Chart ma tekst piosenki (karaoke, autor 2026-12-11); brak w pamięci skanu sprzed 0.3.10 = czytamy od nowa. */
   lyrics?: boolean;
+  /** Wersja opisu (`SCAN_VERSION`); inna = wpis z pamięci skanu czytamy od nowa. */
+  v?: number;
 }
+
+/** Podbić, gdy skan zaczyna wyciągać z chartu coś nowego (2: partia klawiszy, autor 2026-12-11). */
+export const SCAN_VERSION = 2;
 
 export interface ScanResult {
   songs: SongSummary[];
@@ -131,7 +136,7 @@ function summarizeFiles(key: string, kind: SongKind, mtime: number, source: stri
   // (autor 2026-12-10: taki utwór wywracał listę w wyborze utworu).
   const parts = partsOf(chart);
   if (parts.length === 0) throw new SongPackageError(`${source}: brak partii gitary ani basu na 5 progów (np. sama perkusja albo gitara 6-progowa).`);
-  return { key, kind, mtime, meta: metaFrom(source, iniFrom(data, sngMeta), chartSong), parts, audio, art: pickAlbumArt(names), chartFile, lyrics: !!chart.lyrics?.length };
+  return { key, kind, mtime, meta: metaFrom(source, iniFrom(data, sngMeta), chartSong), parts, audio, art: pickAlbumArt(names), chartFile, lyrics: !!chart.lyrics?.length, v: SCAN_VERSION };
 }
 
 async function summarizeFolder(dir: string, files: Map<string, ScanFile>): Promise<SongSummary> {
@@ -211,7 +216,7 @@ export async function scanIndex(index: FileIndex, opts: ScanOptions = {}): Promi
     const hit = job.key.endsWith('.zip') ? undefined : opts.cached?.(job.key);
     try {
       // Wpis bez partii z pamięci sprzed sprawdzania partii czytamy od nowa (trafi do błędów).
-      if (hit && hit.mtime === job.mtime && hit.parts.length > 0 && hit.lyrics !== undefined) songs.push(hit);
+      if (hit && hit.mtime === job.mtime && hit.parts.length > 0 && hit.v === SCAN_VERSION) songs.push(hit);
       else {
         const r = await job.run();
         songs.push(...(Array.isArray(r) ? r : [r]));

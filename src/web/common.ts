@@ -68,7 +68,7 @@ export function ago(t: number | null): string {
 export const DIFF = (d: string): string =>
   ({ expert: tr('Ekspert', 'Expert'), hard: tr('Trudny', 'Hard'), medium: tr('Średni', 'Medium'), easy: tr('Łatwy', 'Easy') })[d] ?? d;
 export const INSTR = (i: string): string =>
-  ({ guitar: tr('Gitara', 'Guitar'), bass: tr('Bas', 'Bass'), rhythm: tr('Rytmiczna', 'Rhythm'), coop: tr('Gitara (koop.)', 'Guitar (co-op)') })[i] ?? i;
+  ({ guitar: tr('Gitara', 'Guitar'), bass: tr('Bas', 'Bass'), rhythm: tr('Rytmiczna', 'Rhythm'), coop: tr('Gitara (koop.)', 'Guitar (co-op)'), keys: tr('Klawisze', 'Keys') })[i] ?? i;
 export const MODE = (m: string): string => ({ solo: 'Solo', versus: tr('Rywalizacja', 'Versus'), coop: tr('Kooperacja', 'Co-op') })[m] ?? m;
 
 /** Gwiazdki jako tekst (pełne i puste). */

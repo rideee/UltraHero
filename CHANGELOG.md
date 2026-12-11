@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.24 (2026-12-11)
+
+- Shared library index in the server database: after a scan the game saves the song descriptions (`/api/library/index`, logged-in profile, files from the song folder only), and every other device takes them from there instead of reading each chart. A new device or browser has the library ready in about a second; only new or changed files are read.
+- Keys part: `[*Keyboard]` in .chart and `PART KEYS` in .mid are played like guitar (5 lanes); a separate `keys` track mutes on a miss; shown in the song panel, live "Playing now", /admin and the CSV (levels and track).
+- Scan version in the song descriptions (`SCAN_VERSION`): older scan caches are read again once, so keys appear in songs already in the library.
+
 ## 0.3.23 (2026-12-11)
 
 - README (EN and PL): the main menu footer under the logo, with the version in the repository; `npm version` updates it by itself (`tools/readme-version.mjs`).
@@ -302,6 +308,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.24 (2026-12-11)
+
+- Wspólny indeks biblioteki w bazie serwera: po skanie gra zapisuje opisy utworów (`/api/library/index`, zalogowany profil, tylko pliki z folderu utworów), a każde kolejne urządzenie bierze je stąd zamiast czytać chart z każdego pliku. Nowe urządzenie lub przeglądarka ma bibliotekę gotową po ok. sekundzie; czytane są tylko nowe albo zmienione pliki.
+- Partia klawiszy: `[*Keyboard]` w .chart i `PART KEYS` w .mid gra się jak gitarą (5 torów); osobna ścieżka `keys` wycisza się przy pudle; widać ją w panelu utworu, w „Teraz gra”, w /admin i w CSV (poziomy i ścieżka).
+- Wersja opisu w skanie (`SCAN_VERSION`): starsza pamięć skanu jest czytana jeszcze raz, więc klawisze pojawią się też w utworach, które już są w bibliotece.
 
 ## 0.3.23 (2026-12-11)
 

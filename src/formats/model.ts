@@ -3,10 +3,11 @@
  * Z niego `buildPlayable` liczy nuty w sekundach (tempo, HOPO, sustainy).
  */
 
-export type Instrument = 'guitar' | 'bass' | 'rhythm' | 'coop';
+/** keys = klawisze z chartu Clone Hero (5 torów, gra się jak gitarą; autor 2026-12-11). */
+export type Instrument = 'guitar' | 'bass' | 'rhythm' | 'coop' | 'keys';
 export type Difficulty = 'expert' | 'hard' | 'medium' | 'easy';
 
-export const INSTRUMENTS: Instrument[] = ['guitar', 'bass', 'rhythm', 'coop'];
+export const INSTRUMENTS: Instrument[] = ['guitar', 'bass', 'rhythm', 'coop', 'keys'];
 export const DIFFICULTIES: Difficulty[] = ['expert', 'hard', 'medium', 'easy'];
 
 export interface TickNote {

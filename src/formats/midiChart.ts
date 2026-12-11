@@ -16,6 +16,7 @@ const TRACKS: Record<string, Instrument> = {
   'PART BASS': 'bass',
   'PART RHYTHM': 'rhythm',
   'PART GUITAR COOP': 'coop',
+  'PART KEYS': 'keys',
 };
 
 const DIFF_BASE: [Difficulty, number][] = [

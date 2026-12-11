@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, t INTEG
 CREATE INDEX IF NOT EXISTS events_t ON events(t);
 CREATE TABLE IF NOT EXISTS hidden_songs (path TEXT PRIMARY KEY, t INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS song_trash (name TEXT PRIMARY KEY, path TEXT NOT NULL, t INTEGER NOT NULL, size INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS song_index (key TEXT PRIMARY KEY, mtime INTEGER NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS player_prefs (
   profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, data TEXT NOT NULL, updated INTEGER NOT NULL);
 `;
@@ -423,6 +424,39 @@ export class Store {
    */
   noteLibraryIssue(path, message) {
     return this.db.prepare('INSERT OR IGNORE INTO library_issues (path, message, first) VALUES (?, ?, ?)').run(path, message, Date.now()).changes > 0;
+  }
+
+  /** Wspólny indeks biblioteki (autor 2026-12-11): opisy utworów z gry (`SongSummary`), żeby kolejne urządzenia nie czytały chartów. */
+  songIndex() {
+    const out = [];
+    for (const r of this.db.prepare('SELECT data FROM song_index').all()) {
+      try {
+        out.push(JSON.parse(r.data));
+      } catch {
+        /* zepsuty wpis: gra przeczyta plik sama */
+      }
+    }
+    return out;
+  }
+
+  putSongIndex(list) {
+    const put = this.db.prepare(
+      'INSERT INTO song_index (key, mtime, data, updated) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET mtime = excluded.mtime, data = excluded.data, updated = excluded.updated',
+    );
+    const now = Date.now();
+    this.db.exec('BEGIN');
+    try {
+      for (const s of list) put.run(s.key, s.mtime, JSON.stringify(s), now);
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  dropSongIndex(keys) {
+    const del = this.db.prepare('DELETE FROM song_index WHERE key = ?');
+    for (const k of keys) del.run(k);
   }
 
   /** Spójna kopia bazy do pliku (działa przy pracującym serwerze). */

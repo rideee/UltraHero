@@ -90,7 +90,7 @@ export function entryFromPackage(id: string, origin: Origin, pkg: SongPackage, p
   };
 }
 
-const INTENSITY_KEYS: Record<string, string> = { guitar: 'diff_guitar', bass: 'diff_bass', rhythm: 'diff_rhythm', coop: 'diff_guitar_coop' };
+const INTENSITY_KEYS: Record<string, string> = { guitar: 'diff_guitar', bass: 'diff_bass', rhythm: 'diff_rhythm', coop: 'diff_guitar_coop', keys: 'diff_keys' };
 
 /** Podgląd, długość i trudności z metadanych utworu. */
 export function metaExtras(m: SongMeta): Pick<LibraryEntry, 'previewMs' | 'lengthMs' | 'intensity'> {
@@ -192,7 +192,7 @@ export function canPlayAudio(fileName: string): boolean {
 /** Utwór, którego żadnej ścieżki przeglądarka nie odtworzy. */
 /** Ścieżka audio partii (wyciszanie przy pudle): bas i rytmiczna mają swoje, reszta gra na ścieżce gitary. */
 export function partStem(instrument: string): string {
-  return instrument === 'bass' || instrument === 'rhythm' ? instrument : 'guitar';
+  return instrument === 'bass' || instrument === 'rhythm' || instrument === 'keys' ? instrument : 'guitar';
 }
 
 /** Czy utwór ma osobny plik audio dla tej partii (np. `guitar.ogg`); tylko wtedy pudło może ją wyciszyć. */

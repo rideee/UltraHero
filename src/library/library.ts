@@ -5,8 +5,8 @@ import { availableParts } from '../formats/model';
 import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './db';
 import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras, withGeneratedParts } from './entry';
 import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
-import { desktopBridge, fetchServerInfo, serverSongFiles, type ServerInfo } from './server';
-import { FileIndex, loadArt, loadPackage, loadSongFiles, scanIndex, type ScanFile, type SongSummary } from './scan';
+import { desktopBridge, fetchServerIndex, fetchServerInfo, serverSongFiles, type ServerInfo } from './server';
+import { FileIndex, loadArt, loadPackage, loadSongFiles, SCAN_VERSION, scanIndex, type ScanFile, type SongSummary } from './scan';
 
 /**
  * Biblioteka gracza:
@@ -88,6 +88,8 @@ export class Library {
   onChange?: () => void;
   /** Pliki z folderu serwera, których nie da się grać (zgłaszane administratorowi, autor 2026-12-10). */
   onServerIssues?: (issues: { path: string; message: string }[]) => void;
+  /** Opisy utworów, których brakowało we wspólnym indeksie serwera (zapisuje je zalogowany profil, autor 2026-12-11). */
+  onServerIndex?: (songs: SongSummary[]) => void;
 
   private builtin: LibraryEntry[] = [];
   private stored: LibraryEntry[] = [];
@@ -207,15 +209,26 @@ export class Library {
     if (this.busy) return;
     try {
       this.setBusy(t('lib.scanning'));
-      const files = await serverSongFiles();
-      const cacheList = dbAvailable() ? ((await dbGet<SongSummary[]>('kv', SERVER_SCAN_KEY).catch(() => undefined)) ?? []) : [];
-      const cache = new Map(cacheList.map((s) => [s.key, s]));
+      // Wspólny indeks z bazy serwera (autor 2026-12-11): czytamy tylko pliki, których nikt jeszcze nie opisał.
+      const [files, shared, cacheList] = await Promise.all([
+        serverSongFiles(),
+        fetchServerIndex(),
+        dbAvailable() ? dbGet<SongSummary[]>('kv', SERVER_SCAN_KEY).catch(() => undefined) : undefined,
+      ]);
+      const cache = new Map((cacheList ?? []).map((s) => [s.key, s]));
+      const sharedBy = new Map(shared.map((s) => [s.key, s]));
+      for (const s of shared) if (s.v === SCAN_VERSION) cache.set(s.key, s);
       const index = new FileIndex(files);
       const { songs, errors, issues } = await scanIndex(index, {
         cached: (k) => cache.get(k),
         onProgress: (done, total) => done % 10 === 0 && this.setBusy(t('lib.reading', { done, total })),
       });
       if (issues.length) this.onServerIssues?.(issues);
+      const missing = songs.filter((s) => {
+        const o = sharedBy.get(s.key);
+        return !s.key.includes('::') && (!o || o.mtime !== s.mtime || o.v !== s.v);
+      });
+      if (missing.length) this.onServerIndex?.(missing);
       if (dbAvailable()) await dbPut('kv', songs, SERVER_SCAN_KEY).catch(() => undefined);
       this.linked = songs.map((s) =>
         entryFromSummary(`linked:${s.key}`, 'linked', s, () => loadPackage(s, index), s.art ? () => loadArt(s, index) : undefined),

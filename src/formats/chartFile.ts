@@ -15,6 +15,7 @@ const INSTRUMENTS: Record<string, Instrument> = {
   doublebass: 'bass',
   doublerhythm: 'rhythm',
   doubleguitar: 'coop',
+  keyboard: 'keys',
 };
 
 export interface ChartFileResult {
@@ -58,7 +59,7 @@ export function parseChartFile(text: string): ChartFileResult {
     if (header) {
       section = header[1].trim();
       track = null;
-      const m = /^(expert|hard|medium|easy)(single|doublebass|doublerhythm|doubleguitar)$/i.exec(section);
+      const m = /^(expert|hard|medium|easy)(single|doublebass|doublerhythm|doubleguitar|keyboard)$/i.exec(section);
       if (m) {
         const diff = DIFFS[m[1].toLowerCase()];
         const inst = INSTRUMENTS[m[2].toLowerCase()];

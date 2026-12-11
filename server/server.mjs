@@ -10,6 +10,7 @@ import { Store, UserError, checkPassword, hashPassword, MIN_PASSWORD } from './s
 import { ActivityLog } from './activity.mjs';
 import { adminStats, filteredLog, profileDetail, publicStats, scoreList } from './stats.mjs';
 import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
 import { rm } from 'node:fs/promises';
 import { emptyTrash, entryArt, entryMeta, groupEntries, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 
@@ -314,6 +315,14 @@ function sendJson(res, status, body) {
   res.end(data);
 }
 
+/** Duża odpowiedź JSON skompresowana, gdy klient to przyjmuje (indeks biblioteki: setki opisów utworów). */
+function sendJsonGz(req, res, body) {
+  if (!/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) return sendJson(res, 200, body);
+  const data = gzipSync(Buffer.from(JSON.stringify(body)));
+  res.writeHead(200, { 'Content-Type': MIME['.json'], 'Content-Encoding': 'gzip', 'Content-Length': data.length, 'Cache-Control': 'no-store', Vary: 'Accept-Encoding' });
+  res.end(data);
+}
+
 /** Plik z obsługą nagłówka Range (gra czyta z .sng tylko wycinki). */
 async function sendFile(req, res, file, cache) {
   let s;
@@ -431,7 +440,7 @@ export function startServer(opts) {
         title: b.title,
         artist: b.artist ?? '',
         mode: b.mode,
-        part: pick(b.part, ['guitar', 'bass', 'rhythm', 'coop']),
+        part: pick(b.part, ['guitar', 'bass', 'rhythm', 'coop', 'keys']),
         difficulty: pick(b.difficulty, ['easy', 'medium', 'hard', 'expert']),
         since: Date.now(),
         until: Date.now() + lengthMs * 1.5 + 60e3,
@@ -472,6 +481,27 @@ export function startServer(opts) {
         }
       }
       return sendJson(res, 200, { logged });
+    }
+    // Wspólny indeks biblioteki (autor 2026-12-11): gra po skanie zapisuje opisy utworów, kolejne urządzenia biorą je
+    // stąd zamiast czytać charty z każdego pliku. Zapis tylko z zalogowanym profilem i tylko dla plików z folderu.
+    if (path === '/api/library/index' && method === 'PUT') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const b = await readJson(req, 8 * 1024 * 1024);
+      const dir = songsDir();
+      if (!dir || !Array.isArray(b.songs)) return sendJson(res, 400, { error: 'index' });
+      const ok = [];
+      for (const s of b.songs.slice(0, 500)) {
+        if (!s || typeof s !== 'object' || typeof s.key !== 'string' || s.key.length > 600 || s.key.includes('::')) continue;
+        if (!Number.isFinite(s.mtime) || !Number.isInteger(s.v) || typeof s.meta !== 'object' || !Array.isArray(s.parts) || !Array.isArray(s.audio)) continue;
+        if (JSON.stringify(s).length > 64 * 1024) continue;
+        const file = safeJoin(dir, s.key);
+        if (file && existsSync(file)) ok.push(s);
+      }
+      store.putSongIndex(ok);
+      // Przy okazji wpisy plików, których już nie ma.
+      store.dropSongIndex(store.songIndex().map((s) => s.key).filter((k) => { const f = safeJoin(dir, k); return !f || !existsSync(f); }));
+      return sendJson(res, 200, { saved: ok.length });
     }
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
@@ -781,6 +811,12 @@ export function startServer(opts) {
         const hidden = store ? hiddenSet() : [];
         const files = dir ? await listSongFiles(dir) : [];
         return sendJson(res, 200, { files: hidden.length ? files.filter((f) => !hiddenBy(f.path, hidden)) : files });
+      }
+      if (path === '/api/library/index' && method === 'GET') {
+        const dir = songsDir();
+        const hidden = store ? hiddenSet() : [];
+        const songs = dir && store ? store.songIndex().filter((s) => !hidden.length || !hiddenBy(s.key, hidden)) : [];
+        return sendJsonGz(req, res, { songs });
       }
       if (path === '/api/songs/file') {
         const dir = songsDir();

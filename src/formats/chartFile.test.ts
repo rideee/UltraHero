@@ -87,3 +87,13 @@ describe('parseChartFile', () => {
     expect(c.ultra![0]).toEqual({ time: 2, end: 4 });
   });
 });
+
+describe('partia klawiszy (autor 2026-12-11)', () => {
+  it('[ExpertKeyboard] to partia keys, perkusja dalej pominięta', () => {
+    const t = SAMPLE + '[ExpertKeyboard]\n{\n  0 = N 2 0\n  192 = N 4 96\n}\n';
+    const parts = availableParts(parseChartFile(t).chart);
+    expect(parts.filter((p) => p.instrument === 'keys')).toEqual([{ instrument: 'keys', difficulty: 'expert', notes: 2 }]);
+    const keys = buildPlayable(parseChartFile(t).chart, 'keys', 'expert');
+    expect(keys.notes.map((n) => n.lane)).toEqual([2, 4]);
+  });
+});

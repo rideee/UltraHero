@@ -327,11 +327,28 @@ export class ProfileClient {
     this.flushIssues();
   }
 
+  /** Opisy utworów do wspólnego indeksu biblioteki na serwerze (autor 2026-12-11); czekają na zalogowany profil jak zgłoszenia. */
+  saveLibraryIndex(songs: unknown[]): void {
+    this.pendingIndex = songs;
+    this.flushIssues();
+  }
+  private pendingIndex: unknown[] = [];
+
   /** Skan przy starcie gry idzie zwykle przed zalogowaniem: zgłoszenie czeka na pierwszy zalogowany profil. */
   private pendingIssues: { path: string; message: string }[] = [];
   private flushIssues(): void {
     const token = this.sessions[0]?.token;
-    if (!this.available || !token || !this.pendingIssues.length) return;
+    if (!this.available || !token) return;
+    if (this.pendingIndex.length) {
+      const songs = this.pendingIndex;
+      this.pendingIndex = [];
+      void (async () => {
+        for (let i = 0; i < songs.length; i += 100) {
+          await this.call('PUT', '/api/library/index', { songs: songs.slice(i, i + 100) }, token).catch(() => undefined);
+        }
+      })();
+    }
+    if (!this.pendingIssues.length) return;
     const problems = this.pendingIssues;
     this.pendingIssues = [];
     void this.call('POST', '/api/library/problems', { problems }, token).catch(() => undefined);
