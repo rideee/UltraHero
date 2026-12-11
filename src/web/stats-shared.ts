@@ -13,6 +13,8 @@ export interface Score {
   date: number;
   device?: 'keyboard' | 'gamepad' | 'guitar';
   strum?: boolean;
+  /** Trafienia w sekcjach (autor 2026-12-11, od 0.3.7; dawne wyniki bez). */
+  sections?: { name: string | null; hit: number; total: number }[];
 }
 export interface Board {
   key: string;

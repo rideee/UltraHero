@@ -673,7 +673,7 @@ export class SongSelect extends Screen {
       html +=
         `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
         `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
-        `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
+        `<span class="ss-name"><span class="mq"><span class="mq-in">${esc(e.title)}</span></span><small>${esc(e.artist)}</small></span>` +
         // Stałe miejsca (autor 2026-12-11): serduszko, ranga, trudność (gwiazdki do prawej); nic się nie przesuwa, gdy czegoś brakuje.
         `<span class="ss-meta"><span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : ''}</span>` +
         `<span class="ss-rank${best ? ` rank-${best.rank}` : ''}">${best ? best.rank : ''}</span>` +
@@ -681,6 +681,7 @@ export class SongSelect extends Screen {
         `</span></div>`;
     }
     this.rows.innerHTML = html;
+    marquee(this.rows);
   }
 
   private renderDetails(): void {
@@ -713,7 +714,7 @@ export class SongSelect extends Screen {
         ? `<div class="ss-confirm">${esc(t('lib.deleteConfirm', { title: e.title }))}<br><button data-act="delete-yes">${esc(t('lib.delete'))}</button> <button data-act="delete-no">${esc(t('lib.cancel'))}</button></div>`
         : '';
     this.details.innerHTML =
-      `<div class="ss-d-title">${esc(e.title)}</div><div class="ss-d-artist">${esc(e.artist)}</div>` +
+      `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
       `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div>${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}</div>` +
@@ -728,6 +729,7 @@ export class SongSelect extends Screen {
       (e.charter ? `<div class="ss-facts">${esc(t('ss.charter', { name: e.charter }))}</div>` : '') +
       warn +
       del;
+    marquee(this.details);
     void this.showArt(e);
   }
 
@@ -784,5 +786,28 @@ export class SongSelect extends Screen {
       const el = this.footer.querySelector('.ss-storage');
       if (el && est) el.textContent = t('lib.storage', { used: mb(est.usage), quota: mb(est.quota) });
     });
+  }
+}
+
+/**
+ * Tytuł, który się nie mieści, przesuwa się powoli w jedną i drugą stronę (autor 2026-12-11).
+ * Faza liczona z zegara, więc po przerysowaniu listy (przewijanie) napis nie zaczyna od nowa.
+ */
+function marquee(root: HTMLElement): void {
+  const now = performance.now();
+  for (const box of root.querySelectorAll<HTMLElement>('.mq')) {
+    const inner = box.firstElementChild as HTMLElement | null;
+    if (!inner) continue;
+    const over = inner.scrollWidth - box.clientWidth;
+    if (over <= 1) {
+      box.classList.remove('run');
+      continue;
+    }
+    // Ok. 14 pikseli sztuki na sekundę; ruch zajmuje 70% cyklu, reszta to postoje na końcach.
+    const ms = Math.max(4000, ((over + 4) / 14) * 2 * 1000 / 0.7);
+    box.style.setProperty('--mq-d', `${-(over + 4)}px`);
+    box.style.setProperty('--mq-t', `${Math.round(ms)}ms`);
+    box.style.setProperty('--mq-delay', `${-Math.round(now % ms)}ms`);
+    box.classList.add('run');
   }
 }

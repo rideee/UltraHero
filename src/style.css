@@ -3046,3 +3046,37 @@ body.on-main-menu .mute-badge {
 .res-rank.still {
   animation: none;
 }
+
+/* Długie tytuły na liście i w panelu przesuwają się powoli w tę i z powrotem (autor 2026-12-11, 0.3.7; `marquee` w songSelect.ts). */
+.mq {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mq.run {
+  text-overflow: clip;
+}
+.mq-in {
+  display: inline-block;
+}
+.mq.run .mq-in {
+  animation: mq-slide var(--mq-t, 6s) linear var(--mq-delay, 0s) infinite;
+}
+@keyframes mq-slide {
+  0%,
+  15% {
+    transform: translateX(0);
+  }
+  50%,
+  65% {
+    transform: translateX(var(--mq-d, 0));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+/* Przewijany tytuł w panelu zaczyna od lewej krawędzi (wyśrodkowany ucinał się z obu stron). */
+.ss-d-title.mq.run {
+  text-align: left;
+}

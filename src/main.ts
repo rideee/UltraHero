@@ -434,6 +434,9 @@ function showResults(): void {
   const player = (playerId && profiles.session(playerId)) || profiles.sessions[0] || null;
   const table = player ? player.scores : scores;
   const prevBest = bestScore(table, key);
+  // Trafienia w sekcjach (autor 2026-12-11): zakładka SEKCJE na wynikach, „Ćwicz tę sekcję” i zapis w bazie serwera.
+  resultSections = practiceSections(chart, 0);
+  const secStats = sectionStats(chart, resultSections, (i) => judge.noteState[i] === NoteState.Hit);
   let place = -1;
   if (!autoplayUsed && currentEntry.origin !== 'metronome' && st.score > 0) {
     place = addScore(
@@ -443,7 +446,8 @@ function showResults(): void {
       { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()) },
     );
     if (player) {
-      const rec = table[key]!.scores[place];
+      // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
+      const rec = { ...table[key]!.scores[place]!, sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
       void profiles
         .submit(player.profile.id, key, { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty }, rec)
         .catch(() => hud.toast(t('pf.err.network'), 5000))
@@ -452,9 +456,6 @@ function showResults(): void {
   }
   if (profiles.available && place < 0) loadBoard(key);
   songSelect.clearRecords();
-  // Trafienia w sekcjach (autor 2026-12-11): zakładka SEKCJE na wynikach i „Ćwicz tę sekcję”.
-  resultSections = practiceSections(chart, 0);
-  const secStats = sectionStats(chart, resultSections, (i) => judge.noteState[i] === NoteState.Hit);
   results.data = {
     title: currentEntry.title,
     partText: partLabel(part),

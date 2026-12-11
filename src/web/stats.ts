@@ -4,7 +4,7 @@
 
 import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
 import { SERIES, bindTips, columns, hbars } from './charts';
-import { dayBars, type Player, type Stats } from './stats-shared';
+import { dayBars, type Player, type Score, type Stats } from './stats-shared';
 
 const root = document.getElementById('root')!;
 let data: Stats | null = null;
@@ -12,6 +12,39 @@ let sortKey: keyof Player = 'total';
 let sortAsc = false;
 let boardKey: string | null = null;
 let boardQuery = '';
+/** Rozwinięte sekcje wyniku w tabeli najlepszych wyników (klucz partii + data). */
+let openSecs: string | null = null;
+
+/** Nazwa sekcji albo „część n” (utwory bez sekcji: kawałki ~20 s). */
+const secName = (s: { name: string | null }, i: number): string => (s.name ? s.name.charAt(0).toUpperCase() + s.name.slice(1) : tr(`Część ${i + 1}`, `Part ${i + 1}`));
+const secPct = (s: { hit: number; total: number }): number => (s.total ? Math.floor((s.hit / s.total) * 100) : 100);
+
+/** Pasek sekcji: komórka na sekcję, jasność rośnie z procentem trafień (jeden odcień), podpowiedź z liczbami. */
+function secStrip(list: NonNullable<Score['sections']>): string {
+  return `<span class="sec-strip">${list
+    .map((s, i) => {
+      const p = secPct(s);
+      return `<i class="hit" style="--p:${p / 100}" data-tip="${esc(`${secName(s, i)}: ${p}% (${s.hit}/${s.total})`)}"></i>`;
+    })
+    .join('')}</span>`;
+}
+
+/** Szczegóły sekcji pod wierszem: nazwa, pasek, procent, pudła; najsłabsza wyróżniona. */
+function secDetail(list: NonNullable<Score['sections']>): string {
+  let weak = -1;
+  list.forEach((s, i) => {
+    if (s.total && s.hit < s.total && (weak < 0 || s.hit / s.total < list[weak]!.hit / list[weak]!.total)) weak = i;
+  });
+  return `<div class="sec-detail">${list
+    .map((s, i) => {
+      const p = secPct(s);
+      const miss = s.total - s.hit;
+      return `<div class="sec-row${i === weak ? ' weak' : ''}"><span class="sec-name">${esc(secName(s, i))}${i === weak ? ` <em>${tr('najsłabsza', 'weakest')}</em>` : ''}</span>
+        <span class="sec-bar"><i style="width:${p}%"></i></span><span class="n">${p}%</span><span class="n muted">${s.hit}/${s.total}</span>
+        <span class="n miss">${miss ? tr(`${miss} pudeł`, `${miss} misses`) : ''}</span></div>`;
+    })
+    .join('')}</div>`;
+}
 let live = false;
 
 const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${esc(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
@@ -62,11 +95,17 @@ function boardHtml(d: Stats): string {
   const table = cur
     ? `<h3>${esc(cur.title)}</h3><p class="hint">${esc(cur.artist)} · ${esc(INSTR(cur.instrument))} · ${esc(DIFF(cur.difficulty))}</p>
       <div class="table-wrap"><table><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Czym', 'Played on')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
-      <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${cur.best
+      <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Sekcje', 'Sections')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${cur.best
         .map(
-          (s, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td>
+          (s, i) => {
+            const id = `${cur.key}|${s.date}|${s.nick}`;
+            const open = openSecs === id && !!s.sections?.length;
+            return `<tr class="${open ? 'sec-open' : ''}"><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td>
           <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
-          <td class="n">${num(s.maxCombo)}</td><td class="muted">${date(s.date)}</td></tr>`,
+          <td class="n">${num(s.maxCombo)}</td>
+          <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
+          <td class="muted">${date(s.date)}</td></tr>${open ? `<tr class="sec-tr"><td colspan="10">${secDetail(s.sections!)}</td></tr>` : ''}`;
+          },
         )
         .join('')}</tbody></table></div>`
     : `<p class="empty">${tr('Brak wyników.', 'No scores yet.')}</p>`;
@@ -208,6 +247,16 @@ root.addEventListener('click', (e) => {
       sortAsc = k === 'nick';
     }
     render();
+    return;
+  }
+  const sb = el.closest<HTMLElement>('[data-secs]');
+  if (sb) {
+    openSecs = openSecs === sb.dataset.secs ? null : sb.dataset.secs!;
+    const top = document.querySelector('.board-songs')?.scrollTop ?? 0;
+    const y = scrollY;
+    render();
+    document.querySelector('.board-songs')!.scrollTop = top;
+    scrollTo(0, y);
     return;
   }
   const b = el.closest<HTMLElement>('[data-board]');

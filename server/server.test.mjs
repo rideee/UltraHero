@@ -395,6 +395,33 @@ describe('statystyki i panel /admin', () => {
   });
 });
 
+describe('trafienia w sekcjach przy wyniku', () => {
+  it('zapisuje sekcje w bazie, pokazuje je w /api/stats, a zły wpis odrzuca bez psucia wyniku', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-secs-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const tok = (await (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).json()).token;
+      const sc = (n, sections) => ({ key: 'fb|guitar|hard', info: { title: 'Free Bird', artist: 'Lynyrd Skynyrd', instrument: 'guitar', difficulty: 'hard' }, rec: { score: n, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 50, date: n, sections } });
+      const secs = [{ name: 'Intro', hit: 10, total: 10 }, { name: null, hit: 3, total: 8 }];
+      expect((await send('POST', '/api/scores', sc(2000, secs), tok)).status).toBe(200);
+      expect((await send('POST', '/api/scores', sc(1000, [{ name: 'Zła', hit: 9, total: 3 }]), tok)).status).toBe(200);
+      const pub = await (await send('GET', '/api/stats')).json();
+      const best = pub.boards[0].best;
+      expect(best[0]).toMatchObject({ score: 2000, sections: secs });
+      expect(best[1].score).toBe(1000);
+      expect(best[1].sections).toBeUndefined();
+      // Gra (/api/me) nie dostaje sekcji.
+      expect(JSON.stringify(await (await send('GET', '/api/me', undefined, tok)).json())).not.toMatch(/sections/);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('biblioteka utworów w panelu /admin', () => {
   it('pokazuje utwory, ukrywa je przed grą, wgrywa w kawałkach i usuwa do kosza z przywracaniem', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-lib-'));

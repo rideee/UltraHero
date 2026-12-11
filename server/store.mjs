@@ -73,6 +73,15 @@ CREATE TABLE IF NOT EXISTS player_prefs (
 `;
 
 const ORDER = 'score DESC, date ASC, id ASC';
+/** Sekcje wyniku z bazy (JSON); zepsuty zapis = brak. */
+const parseSections = (s) => {
+  try {
+    const v = JSON.parse(s);
+    return Array.isArray(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
+};
 const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum });
 export const DEVICES = ['keyboard', 'gamepad', 'guitar'];
 const profileRec = (r) => (r ? { id: r.id, nick: r.nick, salt: r.salt, hash: r.hash, created: r.created } : null);
@@ -92,6 +101,10 @@ export class Store {
     // 0.2.23: czym i jak grał (autor 2026-12-10); dawne wyniki = klawiatura bez strumu.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'device')) {
       this.db.exec("ALTER TABLE scores ADD COLUMN device TEXT NOT NULL DEFAULT 'keyboard'; ALTER TABLE scores ADD COLUMN strum INTEGER NOT NULL DEFAULT 0;");
+    }
+    // 0.3.7: trafienia w sekcjach przy wyniku (autor 2026-12-11), JSON [{name, hit, total}]; dawne wyniki bez.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'sections')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN sections TEXT');
     }
     this.importOld();
   }
@@ -197,8 +210,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null).lastInsertRowid,
     );
   }
 
@@ -351,7 +364,7 @@ export class Store {
   }
 
   /** Wszystkie partie ze wszystkimi wynikami (do ekranu najlepszych wyników; autor 2026-12-10: każdy wynik). */
-  allBoards(perPart = Infinity) {
+  allBoards(perPart = Infinity, withSections = false) {
     const rows = this.db
       .prepare(
         `SELECT s.*, p.nick, pt.title, pt.artist, pt.instrument, pt.difficulty
@@ -363,7 +376,7 @@ export class Store {
     const parts = new Map();
     for (const r of rows) {
       const part = parts.get(r.key) ?? { key: r.key, title: r.title, artist: r.artist, instrument: r.instrument, difficulty: r.difficulty, best: [] };
-      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r) });
+      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r), ...(withSections && r.sections ? { sections: parseSections(r.sections) } : {}) });
       parts.set(r.key, part);
     }
     return [...parts.values()];

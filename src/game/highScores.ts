@@ -16,6 +16,8 @@ export interface ScoreRecord {
   device?: PlayDevice;
   /** Tryb ze strumem; brak = bez strumu. */
   strum?: boolean;
+  /** Trafienia w sekcjach (tylko wysyłane na serwer, autor 2026-12-11). */
+  sections?: { name: string | null; hit: number; total: number }[];
 }
 
 export interface SongScores {

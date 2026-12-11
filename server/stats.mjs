@@ -135,7 +135,7 @@ export function publicStats(store, now = Date.now()) {
     topSongs,
     players: list,
     recent,
-    boards: store.allBoards(),
+    boards: store.allBoards(Infinity, true),
     coop: store.coopAll(),
   };
 }

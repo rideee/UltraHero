@@ -781,3 +781,83 @@ tr.faint td {
   width: auto;
   image-rendering: pixelated;
 }
+
+/* Sekcje wyniku (autor 2026-12-11, 0.3.7): pasek komórek w tabeli najlepszych wyników, szczegóły po kliknięciu. */
+.sec-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  padding: 3px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--muted);
+}
+.sec-btn:hover {
+  background: var(--surface-2);
+}
+.sec-strip {
+  display: inline-flex;
+  gap: 2px;
+  height: 18px;
+}
+.sec-strip i {
+  width: 9px;
+  border-radius: 3px;
+  /* Jeden odcień: im więcej trafień, tym jaśniej (0% = prawie tło). */
+  background: color-mix(in oklab, #8b6cf0 calc(var(--p) * 100%), #2a2048);
+}
+.sec-strip i.on {
+  outline: 2px solid #fff;
+}
+tr.sec-open td {
+  border-bottom: 0;
+}
+tr.sec-tr td {
+  padding-top: 0;
+}
+.sec-detail {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0 12px;
+}
+.sec-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 260px) minmax(120px, 1fr) 60px 80px 110px;
+  align-items: center;
+  gap: 12px;
+  font-size: 19px;
+}
+.sec-name em {
+  font-style: normal;
+  color: #e07a1a;
+  font-size: 16px;
+}
+.sec-row.weak .sec-name {
+  color: #f0a060;
+}
+.sec-bar {
+  height: 9px;
+  border-radius: 5px;
+  background: #2a2048;
+  overflow: hidden;
+}
+.sec-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: #8b6cf0;
+}
+.sec-row .miss {
+  color: #ff8a8a;
+}
+@media (max-width: 760px) {
+  .sec-row {
+    grid-template-columns: 1fr 70px 60px;
+  }
+  .sec-row .sec-bar,
+  .sec-row .miss {
+    display: none;
+  }
+}

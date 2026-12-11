@@ -125,6 +125,18 @@ const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >=
 /** Czym i jak grał (autor 2026-12-10): znane urządzenie albo klawiatura, strum tak/nie. */
 const playStyle = (r) => ({ device: ['keyboard', 'gamepad', 'guitar'].includes(r?.device) ? r.device : 'keyboard', strum: r?.strum === true });
 
+/** Trafienia w sekcjach (autor 2026-12-11): do 300 sekcji {name, hit, total}; zły wpis = bez sekcji. */
+function cleanSections(list) {
+  if (!Array.isArray(list) || list.length === 0 || list.length > 300) return undefined;
+  const out = [];
+  for (const s of list) {
+    if (!s || !(s.name === null || str(s.name, 80)) || !Number.isInteger(s.hit) || !Number.isInteger(s.total)) return undefined;
+    if (s.total < 0 || s.total > 100000 || s.hit < 0 || s.hit > s.total) return undefined;
+    out.push({ name: s.name, hit: s.hit, total: s.total });
+  }
+  return out;
+}
+
 function cleanScore(body) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec) return null;
@@ -133,7 +145,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec) },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections) },
   };
 }
 

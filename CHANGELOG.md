@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.7 (2026-12-11)
+
+- Section hits are saved with every score in the server database (sections column; older scores have none). The game does not show them in its tables; /stats → Best scores has a Sections column with a strip of cells (brighter = more hits, tooltip with numbers) and a click opens the list: name, bar, percent, hits and misses, weakest marked.
+- Long song titles on the song list and in the details panel slowly scroll back and forth when they do not fit.
+
 ## 0.3.6 (2026-12-11)
 
 - Song list rows: heart on the left, then rank, difficulty stars on the right (fixed places as before).
@@ -218,6 +223,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.7 (2026-12-11)
+
+- Trafienia w sekcjach zapisują się przy każdym wyniku w bazie serwera (kolumna sections; dawne wyniki ich nie mają). Gra nie pokazuje ich w swoich tabelach; na /stats → Najlepsze wyniki jest kolumna Sekcje z paskiem komórek (jaśniej = więcej trafień, podpowiedź z liczbami), a kliknięcie rozwija listę: nazwa, pasek, procent, trafienia i pudła, najsłabsza wyróżniona.
+- Długie tytuły na liście utworów i w panelu podglądu przesuwają się powoli w tę i z powrotem, gdy się nie mieszczą.
 
 ## 0.3.6 (2026-12-11)
 
