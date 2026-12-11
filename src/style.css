@@ -3652,18 +3652,6 @@ body.game-paused .hud .hud-section {
   font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
   font-weight: 400;
 }
-.ss-d-title {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
-  font-size: 19px;
-  line-height: 1.05;
-  letter-spacing: 0.3px;
-}
-.mainmenu .menu-box .menu-item {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
-  font-size: 16px;
-  line-height: 1;
-  letter-spacing: 0.8px;
-}
 /* W grze wieloosobowej po prawej stoi tor, więc napis idzie na środek, między tory. */
 body.mp .hud .hud-hint {
   left: 50%;

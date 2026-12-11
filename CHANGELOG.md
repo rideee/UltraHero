@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.15 (2026-12-11)
+
+- Song title in the song select panel and main menu items are back to their previous font (New Rocker).
+
 ## 0.3.14 (2026-12-11)
 
 - In-game hints and the song title at the start are shown beside the highway (on the right); in multiplayer between the highways.
@@ -258,6 +262,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.15 (2026-12-11)
+
+- Tytuł utworu w panelu wyboru i pozycje menu głównego wracają do poprzedniej czcionki (New Rocker).
 
 ## 0.3.14 (2026-12-11)
 
