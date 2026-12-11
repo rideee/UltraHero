@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.4 (2026-12-11)
+
+- Song select: the search field keeps its size when the selected song changes (the song counter has a fixed width).
+- The sort button uses the author's pixel sort icon.
+
 ## 0.3.3 (2026-12-11)
 
 - Practice mode: a PRACTICE button next to PLAY in song select. Pick the fragment from section to section (songs without sections are split into ~20 s parts) and the speed 100 / 90 / 75 / 60 / 50%; slower speeds keep the original pitch (own time-stretching in a worker, no new libraries). The fragment loops with a 3 s run-up; practice results are not saved and do not count as games.
@@ -204,6 +209,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.4 (2026-12-11)
+
+- Wybór utworu: szukajka ma stały rozmiar przy zmianie zaznaczonego utworu (licznik utworów ma stałą szerokość).
+- Przycisk sortowania ma pikselową ikonkę autora.
 
 ## 0.3.3 (2026-12-11)
 

@@ -705,7 +705,8 @@ body.game-paused .hud-hint {
   white-space: nowrap;
 }
 .ss-search {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   font: inherit;
   font-size: 9px;
   color: #fff;
@@ -719,6 +720,12 @@ body.game-paused .hud-hint {
   border-color: #7a66d6;
 }
 .ss-count {
+  /* Stała szerokość (autor 2026-12-11): licznik „12 / 296” nie przesuwa szukajki przy zmianie utworu. */
+  flex: none;
+  width: 52px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   font-size: 7px;
   color: #bdb6e6;
 }
@@ -738,7 +745,7 @@ body.game-paused .hud-hint {
 }
 .ss-sortmark {
   flex: none;
-  width: 10px;
+  width: 15px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -748,8 +755,10 @@ body.game-paused .hud-hint {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ss-sort-arrow {
-  color: #ff9d2e;
+.ksort {
+  display: block;
+  width: 15px;
+  height: 10px;
 }
 .kheart {
   display: block;

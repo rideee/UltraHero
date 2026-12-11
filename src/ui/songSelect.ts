@@ -5,7 +5,7 @@ import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { favHeartIcon, originIcon, robotIcon } from './icons';
+import { favHeartIcon, sortIcon, originIcon, robotIcon } from './icons';
 import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
@@ -646,7 +646,7 @@ export class SongSelect extends Screen {
     this.selectedId = this.filtered[this.selected]?.id ?? null;
     this.el.querySelector('.ss-count')!.textContent = `${this.filtered.length ? this.selected + 1 : 0} / ${this.filtered.length}`;
     const sortBtn = this.el.querySelector<HTMLElement>('.ss-sort')!;
-    sortBtn.innerHTML = `<span class="ss-sortmark">${this.sort === 'favorites' ? favHeartIcon() : '<span class="ss-sort-arrow">⇅</span>'}</span><span class="ss-sortname">${esc(t(`ss.sort.${this.sort}` as TKey))}</span>`;
+    sortBtn.innerHTML = `<span class="ss-sortmark">${this.sort === 'favorites' ? favHeartIcon() : sortIcon()}</span><span class="ss-sortname">${esc(t(`ss.sort.${this.sort}` as TKey))}</span>`;
     sortBtn.title = t('ss.sortHint');
 
     this.spacer.style.height = `${this.filtered.length * ROW_H + 4}px`;

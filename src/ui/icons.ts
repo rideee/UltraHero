@@ -7,6 +7,7 @@ import type { Origin } from '../library/entry';
 
 import builtinUrl from '../../assets/ui/origin-builtin.webp';
 import heartUrl from '../../assets/ui/heart.webp';
+import sortUrl from '../../assets/ui/sort.webp';
 import linkedUrl from '../../assets/ui/origin-linked.webp';
 import metronomeUrl from '../../assets/ui/origin-metronome.webp';
 import storedUrl from '../../assets/ui/origin-stored.webp';
@@ -91,6 +92,11 @@ export const musicNoteIcon = `<svg class="knote" viewBox="0 0 7 9" shape-renderi
   .join('')}"/></svg>`;
 
 /** Serduszko ulubionych (grafika autora 2026-12-11, 21×19 pikseli). */
+/** Ikonka sortowania z grafiki autora (2026-12-11), przycisk sortowania w wyborze utworu. */
+export function sortIcon(): string {
+  return `<img class="ksort" src="${sortUrl}" alt="" draggable="false">`;
+}
+
 export function favHeartIcon(): string {
   return `<img class="kheart" src="${heartUrl}" alt="" draggable="false">`;
 }
