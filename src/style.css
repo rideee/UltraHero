@@ -3748,3 +3748,19 @@ body.game-paused .hud .hud-solo {
 .ss-details > .ss-notes {
   margin-top: 3px;
 }
+/* Kontur serduszka przy utworach spoza ulubionych (autor 2026-12-11): wtopiony, mocniejszy pod myszą. */
+.ss-fav .kheart-outline {
+  display: block;
+  width: 10px;
+  height: 9px;
+  color: #c9b8ff;
+  opacity: 0.22;
+  transition: opacity 0.12s;
+}
+.ss-row:hover .ss-fav .kheart-outline {
+  opacity: 0.45;
+}
+.ss-fav:hover .kheart-outline {
+  opacity: 0.85;
+  color: #ff8aa8;
+}

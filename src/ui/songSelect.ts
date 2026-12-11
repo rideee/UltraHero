@@ -5,7 +5,7 @@ import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { favHeartIcon, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
+import { favHeartIcon, favHeartOutline, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
 import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
@@ -675,7 +675,7 @@ export class SongSelect extends Screen {
         `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
         `<span class="ss-name"><span class="mq"><span class="mq-in">${esc(e.title)}</span></span><small>${esc(e.artist)}</small></span>` +
         // Stałe miejsca (autor 2026-12-11): serduszko, ranga, trudność (gwiazdki do prawej); nic się nie przesuwa, gdy czegoś brakuje.
-        `<span class="ss-meta"><span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : ''}</span>` +
+        `<span class="ss-meta"><span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : favHeartOutline()}</span>` +
         `<span class="ss-rank${best ? ` rank-${best.rank}` : ''}">${best ? best.rank : ''}</span>` +
         `<span class="ss-intslot">${intensityStars(e.intensity[part.instrument])}</span>` +
         `</span></div>`;

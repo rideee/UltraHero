@@ -159,13 +159,21 @@ describe('profile, wyniki i administrator', () => {
     await post('/api/live/play', { title: 'Song', artist: 'Band', mode: 'coop', others: ['Gość'], client: 'gracz-ola-1' }, login.token);
     // Drugie zgłoszenie od razu po pierwszym jest pomijane.
     await post('/api/live/play', { title: 'Inny', artist: 'Band', mode: 'solo' }, login.token);
+    // „Teraz gra” (autor 2026-12-11): ostatnie zgłoszenie profilu, publicznie w /api/stats, do zgłoszenia końca.
+    const now = (await (await get('/api/stats')).json()).nowPlaying;
+    expect(now).toMatchObject([{ nicks: ['Ola'], title: 'Inny', artist: 'Band', mode: 'solo' }]);
+    expect(now[0].until).toBeUndefined();
+    expect((await post('/api/live/stop', {}, null)).status).toBe(401);
+    expect((await post('/api/live/stop', { token: login.token }, null)).status).toBe(200); // sendBeacon: token w treści
+    expect((await (await get('/api/stats')).json()).nowPlaying).toEqual([]);
     await new Promise((r) => setTimeout(r, 200));
     ctrl.abort();
     await pump;
-    expect(events).toEqual([
+    expect(events.filter((e) => e.type !== 'playing')).toEqual([
       { type: 'login', nick: 'Ola' },
       { type: 'play', nicks: ['Ola', 'Gość'], title: 'Song', artist: 'Band', mode: 'coop' },
     ]);
+    expect(events.filter((e) => e.type === 'playing').length).toBe(3);
   });
 
   it('blokuje zgadywanie hasła po 5 próbach', async () => {

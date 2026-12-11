@@ -97,6 +97,8 @@ interface Song {
   /** Ścieżki audio (nazwy plików bez rozszerzenia). */
   stems?: string[];
   art?: boolean;
+  /** Poziomy trudności w charcie (bez generowanych przez grę): partia → easy/medium/hard/expert. */
+  levels?: Partial<Record<string, string[]>>;
 }
 
 const PART_LABEL: Record<string, [string, string]> = {
@@ -122,9 +124,12 @@ function songDetails(x: Song): string {
       if (!l) return '';
       const d = x.diff?.[p === 'coop' ? 'guitar' : p];
       const stem = STEM_PART[p] && stems.has(STEM_PART[p]);
+      const lvls = (x.levels?.[p] ?? []).map((l) => LEVEL_SHORT[l] ?? l).join('');
       return `<span class="tag ${PLAYABLE.has(p) ? 'play' : 'other'}" title="${esc(
         PLAYABLE.has(p) ? tr('Partia do zagrania w Ultra Hero', 'Part playable in Ultra Hero') : tr('W charcie, ale Ultra Hero tego nie gra', 'In the chart, but Ultra Hero does not play it'),
-      )}">${esc(tr(l[0], l[1]))}${d != null && d >= 0 ? ` <i>${'★'.repeat(Math.min(6, Math.round(d)))}</i>` : ''}${stem ? ` <b title="${esc(tr('Osobna ścieżka audio: wycisza się przy pudle', 'Separate audio track: muted on a miss'))}">🔊</b>` : ''}</span>`;
+      )}">${esc(tr(l[0], l[1]))}${d != null && d >= 0 ? ` <i>${'★'.repeat(Math.min(6, Math.round(d)))}</i>` : ''}${
+        lvls ? ` <u title="${esc(tr('Poziomy w charcie: E łatwy, M średni, H trudny, X ekspert', 'Levels in the chart: E easy, M medium, H hard, X expert'))}">${lvls}</u>` : ''
+      }${stem ? ` <b title="${esc(tr('Osobna ścieżka audio: wycisza się przy pudle', 'Separate audio track: muted on a miss'))}">🔊</b>` : ''}</span>`;
     })
     .join('');
   const meta = [x.album, x.year, x.genre, x.lengthMs ? mmss(x.lengthMs) : null].filter(Boolean).map((v) => esc(String(v))).join(' · ');
@@ -146,7 +151,84 @@ interface SongList {
   trash: { name: string; path: string; t: number; size: number }[];
 }
 let songs: SongList | null = null;
-const songF = { q: '', show: 'all' as 'all' | 'hidden' | 'problem', sort: 'artist' as 'artist' | 'title' | 'mtime' | 'size' | 'plays' };
+const songF = {
+  q: '',
+  show: 'all' as 'all' | 'hidden' | 'problem',
+  sort: 'artist' as 'artist' | 'title' | 'mtime' | 'size' | 'plays',
+  /** Filtry cech (autor 2026-12-11): 1 = ma, -1 = nie ma; brak klucza = obojętne. */
+  feat: {} as Record<string, 1 | -1>,
+  page: 0,
+};
+const SONGS_PER_PAGE = 50;
+const LEVEL_SHORT: Record<string, string> = { easy: 'E', medium: 'M', hard: 'H', expert: 'X' };
+
+/** Cechy utworu do filtrów i eksportu. */
+const FEATURES: { id: string; label: () => string; has: (x: Song) => boolean }[] = [
+  { id: 'gstem', label: () => tr('Ścieżka gitary', 'Guitar track'), has: (x) => !!x.stems?.includes('guitar') },
+  { id: 'bstem', label: () => tr('Ścieżka basu', 'Bass track'), has: (x) => !!x.stems?.includes('bass') },
+  { id: 'lyrics', label: () => tr('Karaoke', 'Karaoke'), has: (x) => !!x.lyrics },
+  { id: 'bass', label: () => tr('Partia basu', 'Bass part'), has: (x) => !!x.parts?.includes('bass') },
+  { id: 'rhythm', label: () => tr('Rytmiczna', 'Rhythm'), has: (x) => !!x.parts?.includes('rhythm') },
+  { id: 'drums', label: () => tr('Perkusja', 'Drums'), has: (x) => !!x.parts?.includes('drums') },
+  { id: 'keys', label: () => tr('Klawisze', 'Keys'), has: (x) => !!x.parts?.includes('keys') },
+  { id: 'levels', label: () => tr('Gitara: 4 poziomy', 'Guitar: 4 levels'), has: (x) => (x.levels?.guitar?.length ?? 0) >= 4 },
+  { id: 'art', label: () => tr('Okładka', 'Cover'), has: (x) => !!x.art },
+];
+
+/** Utwory po szukaniu, filtrach i sortowaniu (lista, strony i eksport korzystają z tego samego). */
+function filteredSongs(d: SongList): Song[] {
+  const q = songF.q.trim().toLowerCase();
+  const key = songF.sort;
+  const feats = FEATURES.filter((f) => songF.feat[f.id]);
+  return d.songs
+    .filter((x) => (songF.show === 'hidden' ? x.hidden : songF.show === 'problem' ? !!x.problem : true))
+    .filter((x) => !q || `${x.title} ${x.artist} ${x.charter} ${x.path}`.toLowerCase().includes(q))
+    .filter((x) => feats.every((f) => f.has(x) === (songF.feat[f.id] === 1)))
+    .sort((a, b) =>
+      key === 'title'
+        ? a.title.localeCompare(b.title, 'pl')
+        : key === 'mtime'
+          ? b.mtime - a.mtime
+          : key === 'size'
+            ? b.size - a.size
+            : key === 'plays'
+              ? b.plays - a.plays
+              : a.artist.localeCompare(b.artist, 'pl') || a.title.localeCompare(b.title, 'pl'),
+    );
+}
+
+/** Eksport listy do CSV (średnik i BOM, żeby polski Excel otworzył kolumny i znaki). */
+function exportCsv(list: Song[]): void {
+  const lv = (x: Song, p: string) => (x.levels?.[p] ?? []).map((l) => LEVEL_SHORT[l] ?? l).join(' ');
+  const yes = (v: boolean) => (v ? tr('tak', 'yes') : tr('nie', 'no'));
+  const head = [
+    tr('Wykonawca', 'Artist'), tr('Tytuł', 'Title'), tr('Album', 'Album'), tr('Rok', 'Year'), tr('Gatunek', 'Genre'), tr('Charter', 'Charter'), tr('Długość', 'Length'),
+    tr('Gitara', 'Guitar'), tr('Gitara: poziomy', 'Guitar: levels'), tr('Gitara: trudność', 'Guitar: intensity'), tr('Ścieżka gitary', 'Guitar track'),
+    tr('Bas', 'Bass'), tr('Bas: poziomy', 'Bass: levels'), tr('Bas: trudność', 'Bass: intensity'), tr('Ścieżka basu', 'Bass track'),
+    tr('Rytmiczna', 'Rhythm'), tr('Gitara co-op', 'Guitar co-op'), tr('Perkusja', 'Drums'), tr('Perkusja: poziomy', 'Drums: levels'), tr('Klawisze', 'Keys'),
+    tr('Karaoke', 'Karaoke'), tr('Ścieżki audio', 'Audio tracks'), tr('Okładka', 'Cover'), tr('Ukryty', 'Hidden'), tr('Problem', 'Problem'), tr('Gry', 'Games'),
+    tr('Rozmiar (MB)', 'Size (MB)'), tr('Plik', 'File'), tr('Zmieniony', 'Modified'),
+  ];
+  const rows = list.map((x) => {
+    const has = (p: string) => !!x.parts?.includes(p);
+    const d = (p: string) => (x.diff?.[p] != null && x.diff[p]! >= 0 ? String(x.diff[p]) : '');
+    return [
+      x.artist, x.title, x.album ?? '', x.year ?? '', x.genre ?? '', x.charter, x.lengthMs ? mmss(x.lengthMs) : '',
+      yes(has('guitar')), lv(x, 'guitar'), d('guitar'), yes(!!x.stems?.includes('guitar')),
+      yes(has('bass')), lv(x, 'bass'), d('bass'), yes(!!x.stems?.includes('bass')),
+      yes(has('rhythm')), yes(has('coop')), yes(has('drums')), lv(x, 'drums'), yes(has('keys')),
+      yes(!!x.lyrics), (x.stems ?? []).join(' '), yes(!!x.art), yes(x.hidden), x.problem ?? '', String(x.plays),
+      (x.size / 1048576).toFixed(1).replace('.', tr(',', '.')), x.path, new Date(x.mtime).toISOString().slice(0, 10),
+    ];
+  });
+  const cell = (v: string) => (/[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const csv = '\ufeff' + [head, ...rows].map((r) => r.map(cell).join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = `ultrahero-biblioteka-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 let upload: { name: string; done: number; total: number; files: number; current: number } | null = null;
 
 // --- Teksty dziennika (jak w grze, kolory te same) ---
@@ -468,22 +550,22 @@ function libraryTab(): string {
   const d = songs;
   if (!d) return `<p class="sub">${tr('Wczytywanie…', 'Loading…')}</p>`;
   if (!d.folder) return `<section class="card"><p class="empty">${tr('Serwer nie ma folderu z utworami.', 'The server has no song folder.')}</p></section>`;
-  const q = songF.q.trim().toLowerCase();
-  const key = songF.sort;
-  const list = d.songs
-    .filter((x) => (songF.show === 'hidden' ? x.hidden : songF.show === 'problem' ? !!x.problem : true))
-    .filter((x) => !q || `${x.title} ${x.artist} ${x.charter} ${x.path}`.toLowerCase().includes(q))
-    .sort((a, b) =>
-      key === 'title'
-        ? a.title.localeCompare(b.title, 'pl')
-        : key === 'mtime'
-          ? b.mtime - a.mtime
-          : key === 'size'
-            ? b.size - a.size
-            : key === 'plays'
-              ? b.plays - a.plays
-              : a.artist.localeCompare(b.artist, 'pl') || a.title.localeCompare(b.title, 'pl'),
-    );
+  const list = filteredSongs(d);
+  const pages = Math.max(1, Math.ceil(list.length / SONGS_PER_PAGE));
+  songF.page = Math.min(Math.max(0, songF.page), pages - 1);
+  const pageList = list.slice(songF.page * SONGS_PER_PAGE, (songF.page + 1) * SONGS_PER_PAGE);
+  const songPager = `<div class="pager">${tr('utworów', 'songs')}: ${num(list.length)}${list.length !== d.songs.length ? ` ${tr('z', 'of')} ${num(d.songs.length)}` : ''} · ${tr('strona', 'page')} ${songF.page + 1} / ${pages}
+    <button class="btn small" data-spage="0" ${songF.page <= 0 ? 'disabled' : ''}>«</button>
+    <button class="btn small" data-spage="${songF.page - 1}" ${songF.page <= 0 ? 'disabled' : ''}>← ${tr('poprzednia', 'previous')}</button>
+    <button class="btn small" data-spage="${songF.page + 1}" ${songF.page >= pages - 1 ? 'disabled' : ''}>${tr('następna', 'next')} →</button>
+    <button class="btn small" data-spage="${pages - 1}" ${songF.page >= pages - 1 ? 'disabled' : ''}>»</button></div>`;
+  const featChips = FEATURES.map((f) => {
+    const v = songF.feat[f.id];
+    const n = d.songs.filter(f.has).length;
+    return `<button class="chip feat ${v === 1 ? 'on' : v === -1 ? 'neg' : ''}" data-feat="${f.id}" title="${esc(
+      tr('Kliknij: ma → nie ma → obojętne', 'Click: has → has not → any'),
+    )}">${v === 1 ? '✓ ' : v === -1 ? '✕ ' : ''}${esc(f.label())} <span class="faint">${num(v === -1 ? d.songs.length - n : n)}</span></button>`;
+  }).join('');
   const hiddenN = d.songs.filter((x) => x.hidden).length;
   const problemN = d.songs.filter((x) => x.problem).length;
   const total = d.songs.reduce((n, x) => n + x.size, 0);
@@ -521,7 +603,11 @@ function libraryTab(): string {
       )
         .map(([id, l]) => `<option value="${id}" ${songF.sort === id ? 'selected' : ''}>${esc(l)}</option>`)
         .join('')}</select></label>
+      <button class="btn" data-act="export-csv" title="${esc(tr('Lista po bieżących filtrach, wszystkie strony', 'The list with the current filters, all pages'))}">⬇ CSV</button>
     </div>
+    <div class="toolbar feat-bar"><span class="muted small">${tr('Filtry', 'Filters')}:</span><div class="chips">${featChips}</div>${
+      Object.keys(songF.feat).length ? `<button class="btn small" data-act="feat-clear">${tr('Wyczyść filtry', 'Clear filters')}</button>` : ''
+    }</div>
     <div class="toolbar">
       <button class="btn primary" data-act="upload-files" ${d.writable ? '' : 'disabled'}>⬆ ${tr('Wgraj pliki .sng / .zip', 'Upload .sng / .zip files')}</button>
       <button class="btn" data-act="upload-folder" ${d.writable ? '' : 'disabled'}>⬆ ${tr('Wgraj folder utworu', 'Upload a song folder')}</button>
@@ -538,7 +624,8 @@ function libraryTab(): string {
     </div>
     ${up}
     <div class="table-wrap"><table class="songs-table"><thead><tr><th></th><th>${tr('Utwór', 'Song')}</th><th>${tr('Plik', 'File')}</th><th class="n">${tr('Gry', 'Games')}</th><th class="n">${tr('Rozmiar', 'Size')}</th><th>${tr('Zmieniony', 'Modified')}</th><th></th></tr></thead>
-    <tbody>${list.length ? songRows(list) : `<tr><td colspan="7" class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</td></tr>`}</tbody></table></div>
+    <tbody>${pageList.length ? songRows(pageList) : `<tr><td colspan="7" class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</td></tr>`}</tbody></table></div>
+    ${songPager}
     <p class="hint" style="margin-top:15px">${tr(
       'Ukryty utwór zostaje w folderze, ale gra go nie dostaje (zniknie po najbliższym skanie biblioteki). Usunięty trafia do kosza w folderze utworów i można go przywrócić.',
       'A hidden song stays in the folder, but the game does not get it (it disappears on the next library scan). A deleted song goes to a bin in the song folder and can be restored.',
@@ -885,7 +972,25 @@ root.addEventListener('click', async (e) => {
   const sh = el.closest<HTMLElement>('[data-show]');
   if (sh) {
     songF.show = sh.dataset.show as typeof songF.show;
+    songF.page = 0;
     return render();
+  }
+  const ft = el.closest<HTMLElement>('[data-feat]');
+  if (ft) {
+    const id = ft.dataset.feat!;
+    const v = songF.feat[id];
+    if (v === 1) songF.feat[id] = -1;
+    else if (v === -1) delete songF.feat[id];
+    else songF.feat[id] = 1;
+    songF.page = 0;
+    return render();
+  }
+  const sp = el.closest<HTMLElement>('[data-spage]');
+  if (sp) {
+    songF.page = Number(sp.dataset.spage);
+    render();
+    document.querySelector('.songs-table')?.scrollIntoView({ block: 'start' });
+    return;
   }
   const hd = el.closest<HTMLElement>('[data-hide]');
   if (hd) {
@@ -945,6 +1050,12 @@ root.addEventListener('click', async (e) => {
     logF.types.clear();
     await loadLog().catch(() => undefined);
     render();
+  } else if (act === 'export-csv') {
+    if (songs) exportCsv(filteredSongs(songs));
+  } else if (act === 'feat-clear') {
+    songF.feat = {};
+    songF.page = 0;
+    render();
   } else if (act === 'upload-files') {
     document.querySelector<HTMLInputElement>('#up-files')?.click();
   } else if (act === 'upload-folder') {
@@ -993,6 +1104,7 @@ root.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === 'song-sort') {
     songF.sort = (el as unknown as HTMLSelectElement).value as typeof songF.sort;
+    songF.page = 0;
     render();
   } else if (el.id === 'up-files' && el.files) {
     void uploadFiles([...el.files].map((f) => ({ file: f, rel: f.name })));
@@ -1011,6 +1123,7 @@ root.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === 'song-q') {
     songF.q = el.value;
+    songF.page = 0;
     const pos = el.selectionStart;
     render();
     const again = document.getElementById('song-q') as HTMLInputElement;

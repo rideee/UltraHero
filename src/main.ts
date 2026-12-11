@@ -715,11 +715,16 @@ function announceRetry(): void {
   if (!profiles.available || !currentEntry || currentEntry.origin === 'metronome') return;
   if (mp) {
     const sender = mp.lanes.find((L) => L.playerId && profiles.session(L.playerId));
-    if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, currentEntry.title, currentEntry.artist, mp.mode, mp.lanes.filter((L) => L !== sender).map((L) => L.name));
+    if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, currentEntry.title, currentEntry.artist, mp.mode, mp.lanes.filter((L) => L !== sender).map((L) => L.name), { lengthMs: currentEntry.lengthMs });
     return;
   }
   const who = (playerId && profiles.session(playerId)) || profiles.sessions[0];
-  if (who) live.announcePlay(who.token, currentEntry.title, currentEntry.artist, 'solo');
+  if (who) live.announcePlay(who.token, currentEntry.title, currentEntry.artist, 'solo', [], playDetail(currentEntry, part));
+}
+
+/** Partia, poziom i długość utworu do „Teraz gra” na /stats. */
+function playDetail(entry: LibraryEntry, p: Part | null): { part?: string; difficulty?: string; lengthMs?: number } {
+  return { part: p?.instrument, difficulty: p?.difficulty, lengthMs: entry.lengthMs };
 }
 
 /** Gra utwór od początku (zapamiętuje go jako ostatnio grany). */
@@ -729,7 +734,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   settings.lastDifficulty = wanted.difficulty;
   saveSettings(settings);
   const who = profiles.available ? (playerId && profiles.session(playerId)) || profiles.sessions[0] : null;
-  if (who) live.announcePlay(who.token, entry.title, entry.artist, 'solo');
+  if (who) live.announcePlay(who.token, entry.title, entry.artist, 'solo', [], playDetail(entry, wanted));
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
@@ -1134,7 +1139,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
   mp = { mode: memory.mode, lanes, memory };
   applyPlayerPrefs();
   const sender = profiles.available ? lanes.find((L) => L.playerId && profiles.session(L.playerId)) : undefined;
-  if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, entry.title, entry.artist, memory.mode, lanes.filter((L) => L !== sender).map((L) => L.name));
+  if (sender) live.announcePlay(profiles.session(sender.playerId!)!.token, entry.title, entry.artist, memory.mode, lanes.filter((L) => L !== sender).map((L) => L.name), { lengthMs: entry.lengthMs });
   document.body.classList.add('mp');
   applyInput();
   layoutLanes();
@@ -1775,7 +1780,17 @@ function updateTeamUltra(): void {
 
 const start = performance.now();
 let last = start;
+/** Koniec gry dla „Teraz gra”: tryb wyszedł z gry i pauzy (wyniki, menu). */
+let wasPlaying = false;
+function trackPlaying(): void {
+  const on = mode === 'play' || mode === 'paused';
+  if (wasPlaying && !on) live.announceStop();
+  wasPlaying = on;
+}
+window.addEventListener('pagehide', () => live.announceStop(true));
+
 function frame(now: number): void {
+  trackPlaying();
   const cpuStart = performance.now();
   if (pixels.resize()) applyViewport();
   const dt = (now - last) / 1000;

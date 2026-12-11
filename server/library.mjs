@@ -173,10 +173,64 @@ const AUDIO = /\.(ogg|opus|mp3|wav|flac|m4a)$/i;
  * Co jest w chartcie (autor 2026-12-11, panel /admin): partie, perkusja, wokal i tekst (karaoke),
  * bez pełnego parsowania: nazwy ścieżek .mid i sekcji .chart.
  */
+const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+const MID_TRACKS = { 'PART GUITAR': 'guitar', 'T1 GEMS': 'guitar', 'PART BASS': 'bass', 'PART RHYTHM': 'rhythm', 'PART GUITAR COOP': 'coop', 'PART DRUMS': 'drums', 'PART KEYS': 'keys' };
+
+/** Nazwy ścieżek .mid i numery nut w każdej (do poziomów trudności); null przy błędzie. */
+function midTracks(buf) {
+  try {
+    if (buf.toString('latin1', 0, 4) !== 'MThd') return null;
+    let pos = 8 + buf.readUInt32BE(4);
+    const out = [];
+    while (pos + 8 <= buf.length) {
+      const id = buf.toString('latin1', pos, pos + 4);
+      const len = buf.readUInt32BE(pos + 4);
+      const end = Math.min(buf.length, pos + 8 + len);
+      pos += 8;
+      if (id !== 'MTrk') { pos = end; continue; }
+      let name = '';
+      const notes = new Set();
+      let status = 0;
+      const vlq = () => { let v = 0; for (;;) { const b = buf[pos++]; v = (v << 7) | (b & 0x7f); if (!(b & 0x80) || pos >= end) return v; } };
+      while (pos < end) {
+        vlq();
+        let st = buf[pos];
+        if (st & 0x80) pos++; else st = status;
+        if (st === 0xff) {
+          const type = buf[pos++];
+          const l = vlq();
+          if (type === 0x03 && !name) name = buf.toString('latin1', pos, pos + l);
+          pos += l;
+        } else if (st === 0xf0 || st === 0xf7) pos += vlq();
+        else {
+          status = st;
+          const hi = st & 0xf0;
+          if (hi === 0xc0 || hi === 0xd0) pos += 1;
+          else { if (hi === 0x90 && buf[pos + 1] > 0) notes.add(buf[pos]); pos += 2; }
+        }
+      }
+      out.push({ name, notes });
+      pos = end;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export function chartFeatures(buf, isMid) {
   const parts = [];
+  /** Poziomy trudności w charcie (bez generowanych przez grę): partia → easy/medium/hard/expert. */
+  const levels = {};
   let lyrics = false;
   if (isMid) {
+    for (const tr of midTracks(buf) ?? []) {
+      const part = MID_TRACKS[tr.name.trim().toUpperCase()];
+      if (!part) continue;
+      // Nuty poziomów: łatwy 60–64, średni 72–76, trudny 84–88, ekspert 96–100 (perkusja tak samo).
+      const have = LEVELS.filter((_, i) => [0, 1, 2, 3, 4].some((k) => tr.notes.has(60 + i * 12 + k)));
+      if (have.length) levels[part] = [...new Set([...(levels[part] ?? []), ...have])].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b));
+    }
     const t = buf.toString('latin1');
     const has = (re) => re.test(t);
     if (has(/PART GUITAR(?! (COOP|GHL))|T1 GEMS/)) parts.push('guitar');
@@ -200,8 +254,15 @@ export function chartFeatures(buf, isMid) {
     if (sec(/\[(Expert|Hard|Medium|Easy)Keyboard\]/i)) parts.push('keys');
     lyrics = /E\s+"lyric /i.test(t);
     if (lyrics) parts.push('vocals');
+    const SEC = { Single: 'guitar', DoubleBass: 'bass', DoubleRhythm: 'rhythm', DoubleGuitar: 'coop', Drums: 'drums', Keyboard: 'keys' };
+    for (const m of t.matchAll(/\[(Easy|Medium|Hard|Expert)(Single|DoubleBass|DoubleRhythm|DoubleGuitar|Drums|Keyboard)\]\s*\{([^}]*)\}/gi)) {
+      if (!/\bN\s+\d/.test(m[3])) continue; // pusta sekcja to nie poziom
+      const part = SEC[Object.keys(SEC).find((k) => k.toLowerCase() === m[2].toLowerCase())];
+      const lv = m[1].toLowerCase();
+      levels[part] = [...new Set([...(levels[part] ?? []), lv])].sort((a, b) => LEVELS.indexOf(a) - LEVELS.indexOf(b));
+    }
   }
-  return { parts, lyrics };
+  return { parts, lyrics, levels };
 }
 
 /** Nazwy ścieżek audio (bez rozszerzenia): song, guitar, bass, drums… */
@@ -214,7 +275,7 @@ export async function entryMeta(root, e) {
   const key = `${e.path}|${e.mtime}`;
   if (metaCache.has(key)) return metaCache.get(key);
   let m = null;
-  let details = { parts: [], lyrics: false, stems: [], art: false };
+  let details = { parts: [], lyrics: false, levels: {}, stems: [], art: false };
   try {
     if (e.kind === 'sng') {
       const file = join(root, e.path);
@@ -224,7 +285,7 @@ export async function entryMeta(root, e) {
         const names = h.entries.map((x) => x.name);
         const chartName = names.includes('notes.mid') ? 'notes.mid' : names.includes('notes.chart') ? 'notes.chart' : null;
         const chart = chartName ? await sngFile(file, h, chartName) : null;
-        details = { ...(chart ? chartFeatures(chart, chartName === 'notes.mid') : { parts: [], lyrics: false }), stems: stemsOf(names), art: names.some((n) => ART.test(n)) };
+        details = { ...(chart ? chartFeatures(chart, chartName === 'notes.mid') : { parts: [], lyrics: false, levels: {} }), stems: stemsOf(names), art: names.some((n) => ART.test(n)) };
       }
     } else if (e.kind === 'folder') {
       const dir = join(root, e.path);
@@ -232,7 +293,7 @@ export async function entryMeta(root, e) {
       const names = (await readdir(dir).catch(() => [])).map((n) => n.toLowerCase());
       const chartName = names.includes('notes.mid') ? 'notes.mid' : names.includes('notes.chart') ? 'notes.chart' : null;
       const chart = chartName ? await readFile(join(dir, chartName)).catch(() => null) : null;
-      details = { ...(chart ? chartFeatures(chart, chartName === 'notes.mid') : { parts: [], lyrics: false }), stems: stemsOf(names), art: names.some((n) => ART.test(n)) };
+      details = { ...(chart ? chartFeatures(chart, chartName === 'notes.mid') : { parts: [], lyrics: false, levels: {} }), stems: stemsOf(names), art: names.some((n) => ART.test(n)) };
     }
   } catch {
     m = null;

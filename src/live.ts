@@ -53,13 +53,33 @@ export class LiveFeed {
     this.el.classList.toggle('compact', on);
   }
 
-  /** Zgłasza serwerowi, że ten gracz (token profilu) zaczyna utwór. */
-  announcePlay(token: string, title: string, artist: string, mode: 'solo' | 'versus' | 'coop', others: string[] = []): void {
+  /** Token gracza, który zgłosił bieżący utwór (do zgłoszenia końca gry). */
+  private playingToken: string | null = null;
+
+  /** Zgłasza serwerowi, że ten gracz (token profilu) zaczyna utwór; `detail` trafia do „Teraz gra” na /stats. */
+  announcePlay(
+    token: string,
+    title: string,
+    artist: string,
+    mode: 'solo' | 'versus' | 'coop',
+    others: string[] = [],
+    detail: { part?: string; difficulty?: string; lengthMs?: number } = {},
+  ): void {
+    this.playingToken = token;
     void fetch('/api/live/play', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ title, artist, mode, others, client: LIVE_CLIENT }),
+      body: JSON.stringify({ title, artist, mode, others, ...detail, client: LIVE_CLIENT }),
     }).catch(() => undefined);
+  }
+
+  /** Koniec gry (wyniki, wyjście do menu); `beacon` przy zamykaniu karty. */
+  announceStop(beacon = false): void {
+    const token = this.playingToken;
+    if (!token) return;
+    this.playingToken = null;
+    if (beacon) navigator.sendBeacon?.('/api/live/stop', new Blob([JSON.stringify({ token })], { type: 'application/json' }));
+    else void fetch('/api/live/stop', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
   }
 
   show(ev: LiveEvent): void {

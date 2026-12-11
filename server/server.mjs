@@ -266,6 +266,14 @@ class LiveHub {
     this.clients = new Set();
     this.lastPlay = new Map(); // profil → czas ostatniego zgłoszenia gry (ms)
     this.timer = null;
+    /** Kto teraz gra (autor 2026-12-11): profil → {nicks, title, artist, mode, part, difficulty, since, until}. */
+    this.playing = new Map();
+  }
+  /** Gracze w trakcie utworu; wpis bez zgłoszenia końca znika po długości utworu + zapas (karta zamknięta). */
+  nowPlaying() {
+    const now = Date.now();
+    for (const [k, v] of this.playing) if (v.until < now) this.playing.delete(k);
+    return [...this.playing.values()].sort((a, b) => b.since - a.since).map(({ until, ...v }) => v);
   }
   open(req, res, client) {
     if (this.clients.size >= 500) return sendJson(res, 503, { error: 'busy' });
@@ -416,11 +424,32 @@ export function startServer(opts) {
       const b = await readJson(req);
       if (!str(b.title, 300) || !b.title || !str(b.artist ?? '', 300) || !['solo', 'versus', 'coop'].includes(b.mode)) return sendJson(res, 400, { error: 'live' });
       const others = Array.isArray(b.others) ? b.others.slice(0, 3).map((n) => String(n ?? '').trim().slice(0, 16)).filter(Boolean) : [];
+      const lengthMs = Number.isFinite(b.lengthMs) && b.lengthMs > 0 ? Math.min(b.lengthMs, 3 * 3600e3) : 10 * 60e3;
+      const pick = (v, list) => (list.includes(v) ? v : null);
+      live.playing.set(p.id, {
+        nicks: [p.nick, ...others],
+        title: b.title,
+        artist: b.artist ?? '',
+        mode: b.mode,
+        part: pick(b.part, ['guitar', 'bass', 'rhythm', 'coop']),
+        difficulty: pick(b.difficulty, ['easy', 'medium', 'hard', 'expert']),
+        since: Date.now(),
+        until: Date.now() + lengthMs * 1.5 + 60e3,
+      });
+      live.send({ type: 'playing' });
       if (live.allowPlay(p.id)) {
         const ev = { type: 'play', nicks: [p.nick, ...others], title: b.title, artist: b.artist ?? '', mode: b.mode };
         live.send(ev, clientId(b.client));
         log.add(ev);
       }
+      return sendJson(res, 200, { ok: true });
+    }
+    // Koniec gry (wyniki, wyjście do menu, zamknięta karta przez sendBeacon: token w treści, bo beacon nie ma nagłówków).
+    if (path === '/api/live/stop' && method === 'POST') {
+      const b = await readJson(req).catch(() => ({}));
+      const p = store.session(bearer(req) || (typeof b.token === 'string' ? b.token : ''));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      if (live.playing.delete(p.id)) live.send({ type: 'playing' });
       return sendJson(res, 200, { ok: true });
     }
     // Problemy w bibliotece utworów (autor 2026-12-10): gra skanuje pliki serwera i zgłasza te, których nie da się
@@ -484,7 +513,7 @@ export function startServer(opts) {
     }
 
     // Publiczne statystyki (strona /stats, autor 2026-12-10): tylko to, co i tak widać w grze.
-    if (path === '/api/stats' && method === 'GET') return sendJson(res, 200, publicStats(store));
+    if (path === '/api/stats' && method === 'GET') return sendJson(res, 200, { ...publicStats(store), nowPlaying: live.nowPlaying() });
 
     // --- Administrator ---
     if (path === '/api/admin/setup' && method === 'POST') {

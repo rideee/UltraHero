@@ -4,6 +4,15 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.22 (2026-12-11)
+
+- /admin library: feature filters with negation (separate guitar/bass track, karaoke, bass, rhythm, drums, keys, all 4 guitar levels, cover): click once for "has", twice for "has not". Pages of 50 songs.
+- /admin library: CSV export of the filtered list (semicolon, UTF-8 with BOM for Excel): parts, levels in the chart, intensity, separate tracks, karaoke, audio tracks, size, file.
+- The server reads which difficulty levels each part has in the chart (.chart sections, .mid note ranges); shown as E M H X next to each part.
+- "Playing now": the game reports the end of a song (results, quitting, closing the tab); /stats shows a "Playing now" tile (second, instead of co-op scores) and a live list on the Players tab.
+- /stats overview: Ranks, Difficulties and Game modes in the second row; "Games per day" fills its card.
+- Song list: a faint heart outline next to songs outside the favourites, so it is clear the heart can be clicked.
+
 ## 0.3.21 (2026-12-11)
 
 - Song select panel: the middle part (best score, server record, length, album, charter) scrolls with a small scrollbar when it does not fit, so the title and the notes at the bottom stay in place.
@@ -289,6 +298,15 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.22 (2026-12-11)
+
+- Biblioteka w /admin: filtry cech z negacją (osobna ścieżka gitary/basu, karaoke, bas, rytmiczna, perkusja, klawisze, 4 poziomy gitary, okładka): jedno kliknięcie „ma”, drugie „nie ma”. Strony po 50 utworów.
+- Biblioteka w /admin: eksport przefiltrowanej listy do CSV (średnik, UTF-8 z BOM dla Excela): partie, poziomy w charcie, trudność, osobne ścieżki, karaoke, ścieżki audio, rozmiar, plik.
+- Serwer czyta, jakie poziomy trudności ma każda partia w charcie (sekcje .chart, zakresy nut .mid); w /admin jako E M H X przy partii.
+- „Teraz gra”: gra zgłasza koniec utworu (wyniki, wyjście, zamknięcie karty); na /stats kafelek „Teraz gra” (drugi, zamiast wyników kooperacji) i lista na żywo w zakładce Gracze.
+- Przegląd /stats: Rangi, Poziomy trudności i Tryby gry w drugim rzędzie; „Gry dziennie” wypełnia kartę.
+- Lista utworów: delikatny kontur serduszka przy utworach spoza ulubionych, żeby było widać, że można je kliknąć.
 
 ## 0.3.21 (2026-12-11)
 

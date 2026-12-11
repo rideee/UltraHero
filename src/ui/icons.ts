@@ -138,3 +138,8 @@ export function sortIcon(): string {
 export function favHeartIcon(): string {
   return `<img class="kheart" src="${heartUrl}" alt="" draggable="false">`;
 }
+
+/** Kontur serduszka (obrys z `heart.webp` piksel po pikselu) przy utworach spoza ulubionych: wskazówka, że można kliknąć (autor 2026-12-11). */
+export function favHeartOutline(): string {
+  return `<svg class="kheart-outline" viewBox="0 0 21 19" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM17 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM18 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM19 3h1v1h-1zM0 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM20 6h1v1h-1zM0 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM20 8h1v1h-1zM1 9h1v1h-1zM19 9h1v1h-1zM2 10h1v1h-1zM18 10h1v1h-1zM3 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM15 13h1v1h-1zM6 14h1v1h-1zM14 14h1v1h-1zM7 15h1v1h-1zM13 15h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM10 18h1v1h-1z"/></svg>`;
+}

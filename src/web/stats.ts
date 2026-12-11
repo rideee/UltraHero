@@ -128,6 +128,42 @@ function coopHtml(d: Stats): string {
     .join('')}</tbody></table></div>`;
 }
 
+/** „Teraz gra” w zakładce Gracze: kto, co, czym i od kiedy. */
+function nowPlayingHtml(d: Stats): string {
+  const list = d.nowPlaying ?? [];
+  if (!list.length) return `<p class="empty">${tr('Teraz nikt nie gra.', 'Nobody is playing right now.')}</p>`;
+  return `<ul class="feed now">${list
+    .map(
+      (p) => `<li><div><span class="live-dot"></span>${p.nicks.map((n) => `<b>${esc(n)}</b>`).join(', ')} ${p.mode !== 'solo' ? `<span class="pill">${esc(MODE(p.mode))}</span>` : ''}</div>
+      <div class="when" title="${esc(new Date(p.since).toLocaleString())}">${tr('od', 'for')} ${since(p.since)}</div>
+      <div class="song">${esc(p.title)}${p.artist ? ` – ${esc(p.artist)}` : ''}${
+        p.part ? ` <span class="muted">· ${esc(INSTR(p.part))}${p.difficulty ? ` · ${esc(DIFF(p.difficulty))}` : ''}</span>` : ''
+      }</div></li>`,
+    )
+    .join('')}</ul>`;
+}
+/** Czas gry: „2 min 05 s”. */
+function since(t: number): string {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
+}
+
+/** Wykres „Gry dziennie” wypełnia kartę w pionie (autor 2026-12-11): wysokość z miejsca w karcie, szerokość z viewBoxa. */
+function fitDayChart(): void {
+  const box = document.getElementById('day-chart');
+  if (!box || !data) return;
+  const w = box.clientWidth;
+  const h = box.clientHeight;
+  if (w < 50 || h < 50) return;
+  const W = 640;
+  box.innerHTML = columns(dayBars(data.playsPerDay), { aria: tr('Gry dziennie', 'Games per day'), labelEvery: 5, height: Math.max(120, Math.round((W * h) / w)), width: W });
+}
+window.addEventListener('resize', () => fitDayChart());
+// Czas „od …” w „Teraz gra” idzie na bieżąco (zakładka Gracze nie ma pól, więc przerysowanie niczego nie gubi).
+setInterval(() => {
+  if (tab === 'players' && data?.nowPlaying?.length) render();
+}, 10e3);
+
 // Zakładki (autor 2026-12-10): przegląd mieści się na jednym ekranie, reszta osobno; adres #players / #scores.
 type Tab = 'overview' | 'players' | 'scores';
 const TABS: Tab[] = ['overview', 'players', 'scores'];
@@ -158,6 +194,8 @@ function render(): void {
   const foot = `<p class="foot">Ultra Hero v${esc(VERSION)} · Open Source (GPL-3.0) · github.com/rideee/UltraHero</p>`;
   if (tab === 'players') {
     root.innerHTML = `${head}${tabsLine}
+  <section class="card"><h2>${tr('Teraz gra', 'Playing now')}</h2><p class="hint">${tr('Na żywo: od startu utworu do ekranu wyników albo wyjścia', 'Live: from the song start to the results screen or quitting')}</p>
+    ${nowPlayingHtml(d)}</section>
   <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
     ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
   <div class="grid g2">
@@ -185,19 +223,10 @@ function render(): void {
   root.innerHTML = `${head}${tabsLine}
   <div class="tiles">
     ${tile(tr('Graczy', 'Players'), num(t.players))}
+    ${nowTile(d)}
     ${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}
     ${tile(tr('Różnych utworów', 'Different songs'), num(t.songs))}
     ${tile(tr('Wyników', 'Scores'), num(t.scores), `${num(t.records)} ${tr('rekordów (najlepszy gracza na partię)', "records (a player's best per part)")}`)}
-    ${tile(tr('Wyników kooperacji', 'Co-op scores'), num(t.coop))}
-  </div>
-  <div class="grid g2">
-    <section class="card"><h2>${tr('Gry dziennie', 'Games per day')}</h2><p class="hint">${tr('Rozpoczęte utwory z profilem, ostatnie 30 dni', 'Songs started with a profile, last 30 days')}</p>
-      ${columns(dayBars(d.playsPerDay), { aria: tr('Gry dziennie', 'Games per day'), labelEvery: 5, height: 170 })}</section>
-    <section class="card"><h2>${tr('Najczęściej grane utwory', 'Most played songs')}</h2><p class="hint">${tr('Liczba rozpoczętych gier', 'Games started')}</p>
-      ${hbars(
-        d.topSongs.map((s) => ({ label: s.title, sub: s.artist, value: s.plays })),
-        { color: SERIES.orange, empty: tr('Jeszcze nikt nie grał.', 'Nobody has played yet.') },
-      )}</section>
   </div>
   <div class="grid g3">
     <section class="card"><h2>${tr('Rangi', 'Ranks')}</h2><p class="hint">${tr('Wszystkie ukończone gry według rangi', 'All finished games by rank')}</p>
@@ -207,7 +236,29 @@ function render(): void {
     <section class="card"><h2>${tr('Tryby gry', 'Game modes')}</h2><p class="hint">${tr('Rozpoczęte gry w każdym trybie', 'Games started per mode')}</p>
       ${dist(d.modes, ['solo', 'versus', 'coop'], MODE, SERIES.violet, tr('Tryby', 'Modes'))}</section>
   </div>
+  <div class="grid g2">
+    <section class="card fill"><h2>${tr('Gry dziennie', 'Games per day')}</h2><p class="hint">${tr('Rozpoczęte utwory z profilem, ostatnie 30 dni', 'Songs started with a profile, last 30 days')}</p>
+      <div id="day-chart" class="chart-fill">${columns(dayBars(d.playsPerDay), { aria: tr('Gry dziennie', 'Games per day'), labelEvery: 5, height: 170 })}</div></section>
+    <section class="card"><h2>${tr('Najczęściej grane utwory', 'Most played songs')}</h2><p class="hint">${tr('Liczba rozpoczętych gier', 'Games started')}</p>
+      ${hbars(
+        d.topSongs.map((s) => ({ label: s.title, sub: s.artist, value: s.plays })),
+        { color: SERIES.orange, empty: tr('Jeszcze nikt nie grał.', 'Nobody has played yet.') },
+      )}</section>
+  </div>
   ${foot}`;
+  fitDayChart();
+}
+
+/** Kafelek „Teraz gra” (zamiast wyników kooperacji): liczba grających i kto co gra; klik prowadzi do zakładki Gracze. */
+function nowTile(d: Stats): string {
+  const list = d.nowPlaying ?? [];
+  const who = list.length
+    ? list
+        .slice(0, 2)
+        .map((p) => `${esc(p.nicks.join(', '))}: ${esc(p.title)}`)
+        .join('<br>') + (list.length > 2 ? `<br>+${list.length - 2}` : '')
+    : tr('nikt nie gra', 'nobody is playing');
+  return `<a class="tile now-tile" href="#players" data-tab="players"><div class="tile-v">${num(list.length)}</div><div class="tile-l">${list.length ? '<span class="live-dot"></span> ' : ''}${tr('Teraz gra', 'Playing now')}</div><div class="tile-n">${who}</div></a>`;
 }
 
 async function load(): Promise<void> {

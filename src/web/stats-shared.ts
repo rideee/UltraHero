@@ -49,6 +49,8 @@ export interface Stats {
   players: Player[];
   recent: { t: number; nicks: (string | null)[]; title: string; artist: string; mode: string }[];
   boards: Board[];
+  /** Kto teraz gra (autor 2026-12-11): od zgłoszenia startu do wyników, wyjścia albo zamknięcia gry. */
+  nowPlaying?: { nicks: string[]; title: string; artist: string; mode: string; part: string | null; difficulty: string | null; since: number }[];
   coop: { key: string; title: string; artist: string; scores: { score: number; stars: number; date: number; players: { nick: string; instrument: string; difficulty: string; guest?: boolean; device?: 'keyboard' | 'gamepad' | 'guitar'; strum?: boolean }[] }[] }[];
 }
 
