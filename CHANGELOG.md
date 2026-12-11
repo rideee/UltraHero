@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.6 (2026-12-11)
+
+- Song list rows: heart on the left, then rank, difficulty stars on the right (fixed places as before).
+
 ## 0.3.5 (2026-12-11)
 
 - Results split by section: the results screen has SCORE and SECTIONS tabs (← →). SECTIONS lists every section of the chart (or ~20 s parts) with the hit percentage, a bar and the number of misses; the weakest section is marked and selected. Enter (or a click) starts practice of the selected section at the last practice speed.
@@ -214,6 +218,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.6 (2026-12-11)
+
+- Wiersze listy utworów: serduszko z lewej, potem ranga, gwiazdki trudności z prawej (stałe miejsca jak dotąd).
 
 ## 0.3.5 (2026-12-11)
 

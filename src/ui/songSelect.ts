@@ -674,10 +674,10 @@ export class SongSelect extends Screen {
         `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
         `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
         `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
-        // Stałe miejsca (autor 2026-12-11): trudność, ranga i serduszko nie przesuwają się, gdy czegoś brakuje.
-        `<span class="ss-meta"><span class="ss-intslot">${intensityStars(e.intensity[part.instrument])}</span>` +
+        // Stałe miejsca (autor 2026-12-11): serduszko, ranga, trudność (gwiazdki do prawej); nic się nie przesuwa, gdy czegoś brakuje.
+        `<span class="ss-meta"><span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : ''}</span>` +
         `<span class="ss-rank${best ? ` rank-${best.rank}` : ''}">${best ? best.rank : ''}</span>` +
-        `<span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : ''}</span>` +
+        `<span class="ss-intslot">${intensityStars(e.intensity[part.instrument])}</span>` +
         `</span></div>`;
     }
     this.rows.innerHTML = html;
