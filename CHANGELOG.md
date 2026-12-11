@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.26 (2026-12-11)
+
+- Input diagnostics in the F3 overlay: current control profile and mode, the last game input (action, device, button, how long ago), held frets, gamepad timestamp lag and what the judge did with the last hit. To track down strum not registering on gamepads.
+
 ## 0.3.25 (2026-12-11)
 
 - Countdown to the next notes during long breaks in the pixel font (Jersey 10), like the other HUD counters.
@@ -312,6 +316,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.26 (2026-12-11)
+
+- Diagnostyka wejścia w nakładce F3: bieżący profil sterowania i tryb, ostatnie zdarzenie gry (akcja, urządzenie, przycisk, ile temu), wciśnięte progi, opóźnienie znacznika czasu pada i co ocena zrobiła z ostatnim uderzeniem. Do szukania błędu: strum na padzie nie łapie.
 
 ## 0.3.25 (2026-12-11)
 

@@ -1546,19 +1546,24 @@ function onAction(e: InputEvent): void {
       if (e.pressed && e.action === 'ultra') return handleJudgeEvents(j.activateUltra(), L);
       if (autoplay) return;
       const t = songTimeOf(e) - calibrationOf(L) / 1000;
+      // Diagnostyka F3: co ocena zrobiła z ostatnim uderzeniem (autor 2026-12-11).
+      const judged = (what: string, events: JudgeEvent[]) => {
+        if (!L) lastJudged = `${what} ${t.toFixed(3)} s, progi ${fretBits(e.held)} → ${events.map((x) => x.kind).join(', ') || 'nic'}`;
+        handleJudgeEvents(events, L);
+      };
       if ((L?.controls ?? controls()).gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
-          handleJudgeEvents(j.tap(t, fret, e.held), L);
+          judged('tap', j.tap(t, fret, e.held));
         } else if (strum) {
           // Strum w gamepad mode gra nuty open.
-          handleJudgeEvents(j.openStrum(t), L);
+          judged('strum (open)', j.openStrum(t));
         }
       } else if (strum) {
         noteInput();
-        handleJudgeEvents(j.strum(t, e.held), L);
+        judged('strum', j.strum(t, e.held));
       } else if (fret >= 0) {
-        handleJudgeEvents(j.fretChange(t, e.held), L);
+        judged('próg', j.fretChange(t, e.held));
       }
       return;
     }
@@ -1696,13 +1701,30 @@ window.addEventListener('keydown', (e) => {
   applyAudioAndStatus();
 });
 
+/** Wynik ostatniego uderzenia do nakładki F3. */
+let lastJudged = '';
+/** Maska progów jako pięć znaków (zielony pierwszy). */
+function fretBits(mask: number): string {
+  return [0, 1, 2, 3, 4].map((i) => (mask & (1 << i) ? 'X' : '·')).join('');
+}
+function lastInputLine(): string {
+  const ev = input.lastEvent;
+  if (!ev) return 'wejście: brak zdarzeń';
+  const code = ev.source === 'gamepad' ? padLabel(ev.code as number) : keyLabel(String(ev.code));
+  const ago = Math.round(performance.now() - ev.time);
+  return `wejście: ${ev.action} ${ev.pressed ? '↓' : '↑'} (${ev.source} ${code}) ${ago} ms temu · progi ${fretBits(input.held)} · opóźnienie pada ${input.padLagMs.toFixed(0)} ms`;
+}
+
 debug.extra = () => [
   `${currentEntry.title} (${library.entries.indexOf(currentEntry) + 1}/${library.entries.length}) · ${partLabel(part)}`,
   `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${mode}${autoplay ? ' · AUTOPLAY' : ''}`,
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${calibrationOf()} ms`,
   `pad: ${input.padName() ?? 'brak'}`,
-  `${controls().gamepadMode ? 'gamepad mode' : 'strum'} · P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
+  `sterowanie: ${prefs.label(prefs.lastChoice(soloPlayer()), soloPlayer())} · ${controls().gamepadMode ? 'gamepad mode' : 'strum'}`,
+  lastInputLine(),
+  `ocena: ${lastJudged || '—'}`,
+  `P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
 
 // Gra rytmiczna nie może grać w tle: przy ukryciu karty pauzujemy.

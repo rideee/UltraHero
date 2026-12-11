@@ -290,6 +290,12 @@ export class InputManager {
   padMonitor: ((pads: Gamepad[]) => void) | null = null;
   /** Kody osi i przełączników (od 200) przypisane w slotach: tylko je liczymy co odczyt. */
   private extraCodes: number[] = [];
+  /**
+   * Diagnostyka w nakładce F3 (autor 2026-12-11: strum na padzie nie łapał): ostatnie zdarzenie gry i ile
+   * znacznik czasu pada odstawał od chwili odczytu.
+   */
+  lastEvent: { action: GameAction; pressed: boolean; source: InputEvent['source']; code: string | number; time: number; held: number } | null = null;
+  padLagMs = 0;
 
   constructor(bindings: Bindings = defaultBindings()) {
     this.setBindings(bindings);
@@ -383,7 +389,7 @@ export class InputManager {
     } else {
       if (!this.keysDown.delete(e.code)) return;
     }
-    for (const [slot, action] of actions) this.emit(slot, action, pressed, e.timeStamp, 'keyboard');
+    for (const [slot, action] of actions) this.emit(slot, action, pressed, e.timeStamp, 'keyboard', e.code);
   }
 
   private pollGamepads(): void {
@@ -418,9 +424,10 @@ export class InputManager {
         }
         if (pressed && this.rawListener?.('gamepad', i, gp.index)) return;
         this.padIdNow = gp.id;
+        this.padLagMs = performance.now() - time;
         this.slots.forEach((sl, slot) => {
           if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
-          for (const a of GAME_ACTIONS) if (sl.gamepad[a].includes(i)) this.emit(slot, a, pressed, time, 'gamepad');
+          for (const a of GAME_ACTIONS) if (sl.gamepad[a].includes(i)) this.emit(slot, a, pressed, time, 'gamepad', i);
         });
         const nav = MENU_GAMEPAD[i];
         if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held, slot: 0 });
@@ -435,7 +442,7 @@ export class InputManager {
     if (this.padMonitor) this.padMonitor([...pads].filter((g): g is Gamepad => !!g && g.connected));
   }
 
-  private emit(slot: number, action: GameAction, pressed: boolean, time: number, source: InputEvent['source']): void {
+  private emit(slot: number, action: GameAction, pressed: boolean, time: number, source: InputEvent['source'], code: string | number = ''): void {
     const st = this.state[slot];
     if (!st) return;
     if (action === 'whammy' && source === 'keyboard') st.keyWhammy = pressed;
@@ -444,6 +451,7 @@ export class InputManager {
       st.fretCount[fret] = Math.max(0, st.fretCount[fret] + (pressed ? 1 : -1));
       st.held = st.fretCount.reduce((m, c, i) => (c > 0 ? m | (1 << i) : m), 0);
     }
+    if (slot === 0) this.lastEvent = { action, pressed, source, code, time, held: st.held };
     this.queue.push({ action, pressed, time, source, held: st.held, slot });
     if (pressed) {
       const u = (this.usage[slot] ??= emptyUse());
