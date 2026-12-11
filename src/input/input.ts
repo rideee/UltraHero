@@ -25,6 +25,8 @@ export interface InputEvent {
   held: number;
   /** Slot gracza (gra wieloosobowa); solo i nawigacja menu = 0. */
   slot: number;
+  /** Klawisz albo numer przycisku pada (do diagnostyki F3). */
+  code?: string | number;
 }
 
 /**
@@ -312,6 +314,12 @@ export class InputManager {
   }
 
   /** Gra wieloosobowa: slot na gracza. */
+  /** Przyciski pada przypisane strumowi w slocie 0 (diagnostyka F3). */
+  strumCodes(): number[] {
+    const g = this.slots[0]?.gamepad;
+    return g ? [...g.strumDown, ...g.strumUp] : [];
+  }
+
   setSlots(slots: InputSlot[]): void {
     this.releaseAll();
     this.slots = slots;
@@ -452,7 +460,7 @@ export class InputManager {
       st.held = st.fretCount.reduce((m, c, i) => (c > 0 ? m | (1 << i) : m), 0);
     }
     if (slot === 0) this.lastEvent = { action, pressed, source, code, time, held: st.held };
-    this.queue.push({ action, pressed, time, source, held: st.held, slot });
+    this.queue.push({ action, pressed, time, source, held: st.held, slot, code });
     if (pressed) {
       const u = (this.usage[slot] ??= emptyUse());
       u[source]++;

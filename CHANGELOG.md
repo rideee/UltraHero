@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.27 (2026-12-11)
+
+- F3 overlay: history of the last 8 game inputs (song time, offset from the frame clock, action, button, held frets, judge result) and the gamepad strum buttons the game actually uses. The history stops in pause, so after a missed strum press Start and take a screenshot.
+
 ## 0.3.26 (2026-12-11)
 
 - Input diagnostics in the F3 overlay: current control profile and mode, the last game input (action, device, button, how long ago), held frets, gamepad timestamp lag and what the judge did with the last hit. To track down strum not registering on gamepads.
@@ -316,6 +320,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.27 (2026-12-11)
+
+- Nakładka F3: historia ostatnich 8 zdarzeń w grze (czas utworu, odchyłka od zegara klatki, akcja, przycisk, wciśnięte progi, wynik oceny) i przyciski strumu pada, których gra naprawdę używa. W pauzie historia stoi: po nieudanym strumie Start i zrzut ekranu.
 
 ## 0.3.26 (2026-12-11)
 

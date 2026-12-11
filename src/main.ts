@@ -1549,8 +1549,12 @@ function onAction(e: InputEvent): void {
       // Diagnostyka F3: co ocena zrobiła z ostatnim uderzeniem (autor 2026-12-11).
       const judged = (what: string, events: JudgeEvent[]) => {
         if (!L) lastJudged = `${what} ${t.toFixed(3)} s, progi ${fretBits(e.held)} → ${events.map((x) => x.kind).join(', ') || 'nic'}`;
+        if (!L) logInput(e, t, events.map((x) => x.kind).join(',') || 'nic');
         handleJudgeEvents(events, L);
       };
+      // Zdarzenia, których ocena nie dostaje (np. puszczenie progu w gamepad mode), też do historii F3.
+      const counted = (L?.controls ?? controls()).gamepadMode ? (fret >= 0 && e.pressed) || strum : strum || fret >= 0;
+      if (!L && !counted) logInput(e, t, '—');
       if ((L?.controls ?? controls()).gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
@@ -1703,6 +1707,17 @@ window.addEventListener('keydown', (e) => {
 
 /** Wynik ostatniego uderzenia do nakładki F3. */
 let lastJudged = '';
+/**
+ * Historia wejścia w grze do nakładki F3 (autor 2026-12-11: strum na padzie czasem nie łapie). W pauzie stoi,
+ * więc po nieudanym uderzeniu wystarczy Start i zrzut ekranu. Δ = czas zdarzenia minus czas klatki utworu.
+ */
+const inputLog: string[] = [];
+function logInput(e: InputEvent, t: number, result: string): void {
+  const code = e.code === undefined ? '' : e.source === 'gamepad' ? padLabel(e.code as number) : keyLabel(String(e.code));
+  const delta = Math.round((t + calibrationOf(undefined) / 1000 - songTime) * 1000);
+  inputLog.push(`${t.toFixed(3)} Δ${delta} ${e.action}${e.pressed ? '↓' : '↑'} ${e.source === 'gamepad' ? 'pad' : 'kl'} ${code} ${fretBits(e.held)} → ${result}`);
+  if (inputLog.length > 8) inputLog.shift();
+}
 /** Maska progów jako pięć znaków (zielony pierwszy). */
 function fretBits(mask: number): string {
   return [0, 1, 2, 3, 4].map((i) => (mask & (1 << i) ? 'X' : '·')).join('');
@@ -1724,6 +1739,8 @@ debug.extra = () => [
   `sterowanie: ${prefs.label(prefs.lastChoice(soloPlayer()), soloPlayer())} · ${controls().gamepadMode ? 'gamepad mode' : 'strum'}`,
   lastInputLine(),
   `ocena: ${lastJudged || '—'}`,
+  `strum pada w grze: ${input.strumCodes().map(padLabel).join(' ') || 'brak'}`,
+  ...inputLog,
   `P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
 
