@@ -722,12 +722,15 @@ export class SongSelect extends Screen {
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
       `</div>` +
       `</div></div>` +
+      // Statystyki i informacje przewijają się, gdy się nie mieszczą (autor 2026-12-11): tytuł i wyjaśnienia stoją.
+      `<div class="ss-scroll">` +
       `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +
       this.recordHtml(scoreKey(e.id, part.instrument, part.difficulty)) +
       `<div class="ss-stat"><span>${esc(t('ss.length'))}</span><span>${len ? formatTime(len) : esc(t('ss.none'))}</span></div>` +
       (facts ? `<div class="ss-facts">${facts}</div>` : '') +
       (e.charter ? `<div class="ss-facts">${esc(t('ss.charter', { name: e.charter }))}</div>` : '') +
       warn +
+      `</div>` +
       // Wyjaśnienia znaczków na samym dole panelu (autor 2026-12-11): poziom z gry i osobna ścieżka partii.
       (part.generated || e.lyrics || insts.some((i) => hasPartStem(e, i))
         ? `<div class="ss-notes">${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}` +

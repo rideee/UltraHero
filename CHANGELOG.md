@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.21 (2026-12-11)
+
+- Song select panel: the middle part (best score, server record, length, album, charter) scrolls with a small scrollbar when it does not fit, so the title and the notes at the bottom stay in place.
+
 ## 0.3.20 (2026-12-11)
 
 - Song select: the song title in the panel is no longer cut off at the bottom.
@@ -285,6 +289,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.21 (2026-12-11)
+
+- Panel utworu: środkowa część (najlepszy wynik, rekord serwera, długość, album, charter) przewija się z małym paskiem, gdy się nie mieści, więc tytuł i wyjaśnienia na dole stoją na miejscu.
 
 ## 0.3.20 (2026-12-11)
 
