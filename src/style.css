@@ -3707,3 +3707,9 @@ body.mp .hud .hud-hint {
 body.game-paused .hud .hud-solo {
   visibility: hidden;
 }
+/* Tytuł w panelu utworu: New Rocker wystaje poza wysokość linii, a .mq przycina (autor 2026-12-11, 0.3.20). */
+.ss-details .ss-d-title {
+  line-height: 1.25;
+  padding: 1px 0 3px;
+  margin: -1px 0 -3px;
+}
