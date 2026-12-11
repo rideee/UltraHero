@@ -3764,3 +3764,10 @@ body.game-paused .hud .hud-solo {
   opacity: 0.85;
   color: #ff8aa8;
 }
+/* Odliczanie do nut przy długiej przerwie pikselową czcionką, jak liczniki w HUD (autor 2026-12-11). */
+.hud .hud-countdown {
+  font-family: 'Jersey 10', monospace;
+  font-weight: 400;
+  font-size: 26px;
+  letter-spacing: 1px;
+}

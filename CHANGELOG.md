@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.25 (2026-12-11)
+
+- Countdown to the next notes during long breaks in the pixel font (Jersey 10), like the other HUD counters.
+
 ## 0.3.24 (2026-12-11)
 
 - Shared library index in the server database: after a scan the game saves the song descriptions (`/api/library/index`, logged-in profile, files from the song folder only), and every other device takes them from there instead of reading each chart. A new device or browser has the library ready in about a second; only new or changed files are read.
@@ -308,6 +312,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.25 (2026-12-11)
+
+- Odliczanie do następnych nut przy długich przerwach pikselową czcionką (Jersey 10), jak inne liczniki w HUD.
 
 ## 0.3.24 (2026-12-11)
 
