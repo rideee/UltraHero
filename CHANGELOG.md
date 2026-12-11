@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.19 (2026-12-11)
+
+- Results screen windows use the main menu frame style (thin violet border with a glow); the title banner stays.
+
 ## 0.3.18 (2026-12-11)
 
 - Menu frames are back to the previous look (the pixel frame from 0.3.17 is withdrawn).
@@ -277,6 +281,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.19 (2026-12-11)
+
+- Okna ekranu wyników w stylu ramki menu głównego (cienka fioletowa ramka z poświatą); belka z tytułem zostaje.
 
 ## 0.3.18 (2026-12-11)
 

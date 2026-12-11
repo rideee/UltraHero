@@ -9,7 +9,6 @@ import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
 import { playIcons } from './playIcons';
 import { musicNoteIcon } from './icons';
-import panelFrameUrl from '../../assets/ui/results/panel.webp';
 import bannerLUrl from '../../assets/ui/results/banner-l.webp';
 import bannerMUrl from '../../assets/ui/results/banner-m.webp';
 import bannerRUrl from '../../assets/ui/results/banner-r.webp';
@@ -18,7 +17,6 @@ import cupSilverUrl from '../../assets/ui/results/cup-silver.webp';
 import cupBronzeUrl from '../../assets/ui/results/cup-bronze.webp';
 
 /** Grafiki ekranu wyników wycięte z makiety autora (2026-12-11): ramka okien, belka tytułu, puchary. */
-document.documentElement.style.setProperty('--rs-frame', `url(${panelFrameUrl})`);
 document.documentElement.style.setProperty('--rs-banner-m', `url(${bannerMUrl})`);
 const CUPS = [cupGoldUrl, cupSilverUrl, cupBronzeUrl];
 
