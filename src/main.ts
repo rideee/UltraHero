@@ -46,7 +46,7 @@ import { LiveFeed } from './live';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
-import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type Screen } from './ui/screens';
+import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
 import { type ControlProfile } from './input/controlProfiles';
@@ -473,6 +473,7 @@ function showResults(): void {
     autoplay: autoplayUsed,
     board: null,
     me: player?.profile.nick ?? null,
+    current: place >= 0 ? (table[key]?.scores[place]?.date ?? null) : null,
     sections: secStats.map((s) => ({ label: sectionLabel(resultSections, s.index), hit: s.hit, total: s.total })),
     weakest: weakestSection(secStats),
   };
@@ -1318,7 +1319,7 @@ function hexHue(c: string): number {
 const profilesReady = profiles.init().then(applyProfile);
 /** Dymki na żywo z serwera (autor 2026-12-10): tylko gdy serwer ma profile. */
 const live = new LiveFeed(ui.root, () => settings.liveNotices);
-const karaoke = new Karaoke(ui.root);
+const karaoke = new Karaoke(hud.element);
 let karaokeChart: Chart | null = null;
 void profilesReady.then(() => profiles.available && live.start());
 (window as unknown as { ultraHeroLive: LiveFeed }).ultraHeroLive = live;
@@ -1896,6 +1897,13 @@ requestAnimationFrame(frame);
   settings,
   library,
   songSelect,
+  results,
+  /** Podgląd ekranu wyników z danymi z testu. */
+  openResults(d: ResultData) {
+    results.data = d;
+    mode = 'results';
+    setStack([results]);
+  },
   get menuMusic() {
     return menuMusicEntry?.title ?? null;
   },

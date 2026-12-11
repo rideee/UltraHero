@@ -9,6 +9,29 @@ import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
 import { playIcons } from './playIcons';
 import { musicNoteIcon } from './icons';
+import panelFrameUrl from '../../assets/ui/results/panel.webp';
+import bannerLUrl from '../../assets/ui/results/banner-l.webp';
+import bannerMUrl from '../../assets/ui/results/banner-m.webp';
+import bannerRUrl from '../../assets/ui/results/banner-r.webp';
+import cupGoldUrl from '../../assets/ui/results/cup-gold.webp';
+import cupSilverUrl from '../../assets/ui/results/cup-silver.webp';
+import cupBronzeUrl from '../../assets/ui/results/cup-bronze.webp';
+
+/** Grafiki ekranu wyników wycięte z makiety autora (2026-12-11): ramka okien, belka tytułu, puchary. */
+document.documentElement.style.setProperty('--rs-frame', `url(${panelFrameUrl})`);
+document.documentElement.style.setProperty('--rs-banner-m', `url(${bannerMUrl})`);
+const CUPS = [cupGoldUrl, cupSilverUrl, cupBronzeUrl];
+
+/** Skrzydło odznaki rangi (pikselowe, lewe; prawe to odbicie). */
+const WING = ['..kkkkkkkk', '.kwwwwwwwk', 'kwwwwwwwlk', '.kkkkkkkkk', '...kwwwwwk', '..kwwwwwlk', '...kkkkkkk', '.....kwwwk', '....kwwwlk', '.....kkkkk'];
+const WING_COLORS: Record<string, string> = { k: '#2c4f78', w: '#c8ecff', l: '#7fb8e0' };
+function wingSvg(right: boolean): string {
+  let r = '';
+  WING.forEach((row, y) => [...row].forEach((c, x) => {
+    if (c !== '.') r += `<rect x="${right ? 9 - x : x}" y="${y}" width="1" height="1" fill="${WING_COLORS[c]}"/>`;
+  }));
+  return `<svg class="rs-wing" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
 import type { PlayDevice } from '../game/playStyle';
 
 /** Ikonki „czym i jak grał” z podpisami w języku gry (autor 2026-12-10). */
@@ -212,6 +235,8 @@ export interface ResultData {
   sections?: { label: string; hit: number; total: number }[];
   /** Indeks najsłabszej sekcji albo -1 (wszystko trafione). */
   weakest?: number;
+  /** Data zapisanego bieżącego wyniku (do wyróżnienia go w tabeli graczy). */
+  current?: number | null;
 }
 
 /** Ekran wyników po utworze. */
@@ -272,6 +297,58 @@ export class ResultsScreen extends Screen {
     return `<div class="res-secs">${rows}</div>`;
   }
 
+  /** Lewy panel, zakładka WYNIK: wynik, kafelki i paski ocen jak na makiecie autora (2026-12-11). */
+  private statsHtml(d: ResultData): string {
+    const c = d.counts;
+    const all = Math.max(1, c.perfect + c.good + c.ok + c.miss);
+    const bar = (cls: string, label: string, n: number) =>
+      `<div class="rs-bar ${cls}"><i style="width:${Math.max(4, Math.round((n / all) * 100))}%"></i><span>${esc(label)}</span><b>${n}</b></div>`;
+    const tile = (label: string, value: string) => `<div class="rs-tile"><span>${esc(label)}</span><b>${value}</b></div>`;
+    const acc = d.accuracy * 100;
+    const meter = `<span class="rs-meter"><i style="left:${Math.min(100, Math.max(0, acc))}%"></i></span>`;
+    return (
+      `<div class="rs-total"><span>${esc(t('res.total'))}</span><b>${formatScore(d.score)}</b></div>` +
+      `<div class="rs-best">${d.newBest ? `★ ${esc(t('res.newBestShort'))} ★` : ''}</div>` +
+      `<div class="rs-grid"><div class="rs-tiles">` +
+      tile(t('res.maxCombo'), String(d.maxCombo)) +
+      tile(t('res.accuracy'), `${meter}${acc.toFixed(1)}%`) +
+      tile(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars)}</span>`) +
+      tile(t('res.ultra'), `<em>⚡</em>${esc(d.phrases)}`) +
+      `</div><div class="rs-bars">` +
+      bar('c-perfect', t('res.perfect'), c.perfect) +
+      bar('c-good', t('res.good'), c.good) +
+      bar('c-ok', t('res.ok'), c.ok) +
+      bar('c-miss', t('res.miss'), c.miss) +
+      `</div></div>`
+    );
+  }
+
+  /** Prawy panel: najlepsi gracze serwera albo własne wyniki (bez serwera). */
+  private boardHtml(d: ResultData): string {
+    const MAX = 7;
+    type Row = { label: string; score: number; rank: string; stars: number; device?: PlayDevice; strum?: boolean; me: boolean };
+    const rows: Row[] = d.board?.length
+      ? d.board.map((s) => ({ label: s.nick, score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: s.nick === d.me && s.date === d.current }))
+      : d.top.map((s, i) => ({ label: new Date(s.date).toLocaleDateString(), score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: i === d.place }));
+    let shown = rows.slice(0, MAX).map((r, i) => ({ r, i }));
+    const mine = rows.findIndex((r) => r.me);
+    if (mine >= MAX) shown = [...shown.slice(0, MAX - 1), { r: rows[mine]!, i: mine }];
+    const list = shown
+      .map(
+        ({ r, i }) =>
+          `<div class="rs-row${r.me ? ' me' : ''}"><span class="rs-n">${i + 1}.</span><span class="rs-nick">${esc(r.label)}</span>` +
+          `<span class="rs-sc">${formatScore(r.score)} <small>(${r.rank})</small></span>` +
+          `<span class="rs-ic">${i < 3 ? `<img class="rs-cup" src="${CUPS[i]}" alt="" draggable="false">` : ''}${playIconsHtml(r.device, r.strum)}</span>` +
+          `<span class="rs-st">${starsHtml(r.stars)}</span></div>`,
+      )
+      .join('');
+    return (
+      `<div class="rs-head"><span>${esc(t(d.board?.length ? 'res.boardTitle' : 'res.topTitle'))}</span><em>${esc(d.partText)}</em></div>` +
+      `<div class="rs-rows">${list || `<div class="rs-empty">—</div>`}</div>` +
+      (d.autoplay ? `<div class="rs-note">${esc(t('res.notSaved'))}</div>` : '')
+    );
+  }
+
   render(): void {
     const d = this.data;
     if (!d) return;
@@ -284,46 +361,27 @@ export class ResultsScreen extends Screen {
     }
     const hasSecs = !!d.sections?.length;
     const tabs = hasSecs
-      ? `<div class="res-tabs"><button data-act="tab" data-arg="stats" class="${this.view === 'stats' ? 'on' : ''}">${esc(t('res.tabStats'))}</button>` +
+      ? `<div class="res-tabs rs-tabs"><button data-act="tab" data-arg="stats" class="${this.view === 'stats' ? 'on' : ''}">${esc(t('res.tabStats'))}</button>` +
         `<button data-act="tab" data-arg="sections" class="${this.view === 'sections' ? 'on' : ''}">${esc(t('res.tabSections'))}</button></div>`
       : '';
-    const row = (label: string, value: string, cls = '') => `<div class="res-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
-    const top = d.top
-      .slice(0, 3)
-      .map((s, i) => `<div class="res-top-row${i === d.place ? ' me' : ''}">${i + 1}. ${formatScore(s.score)} (${s.rank}) ${playIconsHtml(s.device, s.strum)} · ${starsHtml(s.stars)} · ${new Date(s.date).toLocaleDateString()}</div>`)
-      .join('');
-    const board = d.board?.length
-      ? d.board
-          .slice(0, 3)
-          .map((s, i) => `<div class="res-top-row${s.nick === d.me ? ' me' : ''}">${i + 1}. ${esc(s.nick)} · ${formatScore(s.score)} (${s.rank}) ${playIconsHtml(s.device, s.strum)} · ${starsHtml(s.stars)}</div>`)
-          .join('')
-      : null;
-    const topBox = board
-      ? `<div class="res-top-title">${esc(t('res.board', { part: d.partText }))}</div>${board}`
-      : `<div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}`;
     this.el.innerHTML =
-      `<div class="res-title">${esc(d.title)}</div>` +
-      `<div class="res-rank rank-${d.rank}${fresh ? '' : ' still'}">${d.rank}</div>` +
-      `<div class="res-panel${this.view === 'sections' ? ' secs' : ''}">` +
-      tabs +
-      (this.view === 'sections'
-        ? this.sectionsHtml(d)
-        : `<div class="res-total"><span>${esc(t('res.total'))}</span><span>${formatScore(d.score)}</span></div>` +
-      (d.newBest ? `<div class="res-best">${esc(t('res.newBest'))}</div>` : '<div class="res-best"></div>') +
-      row(t('res.maxCombo'), String(d.maxCombo)) +
-      row(t('res.accuracy'), `${(d.accuracy * 100).toFixed(1)}%`) +
-      row(t('res.perfect'), String(d.counts.perfect), 'c-perfect') +
-      row(t('res.good'), String(d.counts.good), 'c-good') +
-      row(t('res.ok'), String(d.counts.ok), 'c-ok') +
-      row(t('res.miss'), String(d.counts.miss), 'c-miss') +
-      row(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars)}</span>`) +
-      row(t('res.ultra'), d.phrases, 'c-ultra')) +
-      '</div>' +
-      `<div class="res-top">${topBox}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
+      `<div class="rs">` +
+      `<div class="rs-banner"><img src="${bannerLUrl}" alt="" draggable="false"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div><img src="${bannerRUrl}" alt="" draggable="false"></div>` +
+      `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}"><div class="rs-badge-label">${esc(t('res.rankLabel', { r: d.rank }))}</div>` +
+      `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
+      `<div class="rs-panels"><section class="rs-panel rs-left${this.view === 'sections' ? ' secs' : ''}">${tabs}${this.view === 'sections' ? this.sectionsHtml(d) : this.statsHtml(d)}</section>` +
+      `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div></div>` +
       (this.view === 'sections'
         ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
         : `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${hasSecs ? ` · ${esc(t('res.tabsHint'))}` : ''}</div>`);
     if (this.view === 'sections') this.el.querySelector('.res-sec.sel')?.scrollIntoView({ block: 'nearest' });
+    // Za długi tytuł na belce przesuwa się jak na liście utworów.
+    const tl = this.el.querySelector<HTMLElement>('.rs-title');
+    const box = tl?.parentElement;
+    if (tl && box && tl.scrollWidth > box.clientWidth) {
+      tl.style.setProperty('--rs-shift', `${box.clientWidth - tl.scrollWidth}px`);
+      tl.classList.add('run');
+    }
   }
 
   nav(n: Nav): void {

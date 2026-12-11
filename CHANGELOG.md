@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.11 (2026-12-11)
+
+- New results screen based on the author's mock-up: the song title on a banner, the rank on a winged badge, and two windows side by side (score with tiles and judgement bars on the left, top players or your scores on the right with trophies for the top 3). Window frames, the banner and the trophies are cut from the mock-up.
+- The section name in game has its own pixel frame, like the karaoke bar.
+- Pause is always on top: karaoke and the section name hide while paused.
+
 ## 0.3.10 (2026-12-11)
 
 - Song select: a pixel microphone next to the artist and a note at the bottom of the panel when the song has karaoke lyrics.
@@ -236,6 +242,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.11 (2026-12-11)
+
+- Nowy ekran wyników według makiety autora: tytuł utworu na belce, ranga na odznace ze skrzydłami i dwa okna obok siebie (wynik z kafelkami i paskami ocen po lewej, najlepsi gracze albo twoje wyniki po prawej, z pucharami dla pierwszej trójki). Ramki okien, belka i puchary są wycięte z makiety.
+- Nazwa sekcji w grze ma własną pikselową ramkę, jak pasek karaoke.
+- Pauza jest zawsze na wierzchu: w pauzie karaoke i nazwa sekcji znikają.
 
 ## 0.3.10 (2026-12-11)
 

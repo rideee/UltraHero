@@ -417,6 +417,10 @@ const pl = {
   'act.pause': 'Pauza',
 
   'res.total': 'WYNIK',
+  'res.newBestShort': 'NOWY REKORD!',
+  'res.rankLabel': 'OCENA: {r}',
+  'res.boardTitle': 'NAJLEPSI GRACZE',
+  'res.topTitle': 'TWOJE WYNIKI',
   'res.newBest': '(NOWY REKORD!)',
   'res.maxCombo': 'NAJDŁUŻSZE COMBO',
   'res.accuracy': 'CELNOŚĆ',
@@ -908,6 +912,10 @@ const en: Partial<Record<Key, string>> = {
   'act.pause': 'Pause',
 
   'res.total': 'TOTAL SCORE',
+  'res.newBestShort': 'NEW HIGHSCORE!',
+  'res.rankLabel': 'RANK: {r}',
+  'res.boardTitle': 'TOP PLAYERS',
+  'res.topTitle': 'YOUR SCORES',
   'res.newBest': '(NEW HIGHSCORE!)',
   'res.maxCombo': 'MAX COMBO',
   'res.accuracy': 'ACCURACY',

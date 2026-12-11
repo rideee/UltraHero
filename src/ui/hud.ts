@@ -137,6 +137,11 @@ export class Hud {
   }
 
   /** Nazwa sekcji utworu (np. „Refren”) na chwilę u góry ekranu. */
+  /** Główny element HUD (karaoke wstawia się do niego, żeby pauza była nad nim). */
+  get element(): HTMLDivElement {
+    return this.countdown.parentElement as HTMLDivElement;
+  }
+
   showSection(name: string): void {
     const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-section')!;
     el.textContent = name;
