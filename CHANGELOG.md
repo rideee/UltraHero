@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.12 (2026-12-11)
+
+- Results screen polish: no "RANK: X" label above the badge, clean window frames and title banner (bits of the mock-up removed), pixel font on the tabs and nicknames.
+- The solo counter sits a little lower, away from the section name.
+
 ## 0.3.11 (2026-12-11)
 
 - New results screen based on the author's mock-up: the song title on a banner, the rank on a winged badge, and two windows side by side (score with tiles and judgement bars on the left, top players or your scores on the right with trophies for the top 3). Window frames, the banner and the trophies are cut from the mock-up.
@@ -242,6 +247,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.12 (2026-12-11)
+
+- Poprawki ekranu wyników: bez napisu „OCENA: X” nad odznaką, czyste ramki okien i belka tytułu (usunięte resztki makiety), pikselowa czcionka na zakładkach i nickach.
+- Licznik solówki stoi trochę niżej, z dala od nazwy sekcji.
 
 ## 0.3.11 (2026-12-11)
 

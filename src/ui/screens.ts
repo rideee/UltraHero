@@ -367,7 +367,7 @@ export class ResultsScreen extends Screen {
     this.el.innerHTML =
       `<div class="rs">` +
       `<div class="rs-banner"><img src="${bannerLUrl}" alt="" draggable="false"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div><img src="${bannerRUrl}" alt="" draggable="false"></div>` +
-      `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}"><div class="rs-badge-label">${esc(t('res.rankLabel', { r: d.rank }))}</div>` +
+      `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}">` +
       `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
       `<div class="rs-panels"><section class="rs-panel rs-left${this.view === 'sections' ? ' secs' : ''}">${tabs}${this.view === 'sections' ? this.sectionsHtml(d) : this.statsHtml(d)}</section>` +
       `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div></div>` +

@@ -418,7 +418,6 @@ const pl = {
 
   'res.total': 'WYNIK',
   'res.newBestShort': 'NOWY REKORD!',
-  'res.rankLabel': 'OCENA: {r}',
   'res.boardTitle': 'NAJLEPSI GRACZE',
   'res.topTitle': 'TWOJE WYNIKI',
   'res.newBest': '(NOWY REKORD!)',
@@ -913,7 +912,6 @@ const en: Partial<Record<Key, string>> = {
 
   'res.total': 'TOTAL SCORE',
   'res.newBestShort': 'NEW HIGHSCORE!',
-  'res.rankLabel': 'RANK: {r}',
   'res.boardTitle': 'TOP PLAYERS',
   'res.topTitle': 'YOUR SCORES',
   'res.newBest': '(NEW HIGHSCORE!)',
