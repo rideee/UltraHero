@@ -42,6 +42,7 @@ export function parseChartFile(text: string): ChartFileResult {
   const song: Record<string, string> = {};
 
   let section = '';
+  let phraseStart: number | null = null;
   let track: RawTrack | null = null;
   let soloStart = -1;
 
@@ -98,6 +99,14 @@ export function parseChartFile(text: string): ChartFileResult {
         const text = unquote(value.slice(1));
         const sec = /^section\s+(.*)$/i.exec(text);
         if (sec) chart.sections.push({ tick, name: sec[1].trim() });
+        // Karaoke: „lyric słowo”, „phrase_start” / „phrase_end” (linijki tekstu).
+        const ly = /^lyric\s+(.*)$/i.exec(text);
+        if (ly) (chart.lyrics ??= []).push({ tick, text: ly[1] });
+        if (/^phrase_start$/i.test(text)) phraseStart = tick;
+        if (/^phrase_end$/i.test(text) && phraseStart !== null) {
+          (chart.phrases ??= []).push({ tick: phraseStart, length: tick - phraseStart });
+          phraseStart = null;
+        }
       }
       continue;
     }
@@ -126,5 +135,7 @@ export function parseChartFile(text: string): ChartFileResult {
   for (const byDiff of Object.values(chart.tracks)) {
     for (const t of Object.values(byDiff ?? {})) t?.notes.sort((a, b) => a.tick - b.tick || a.lane - b.lane);
   }
+  // Fraza bez phrase_end: kończy się takt po ostatniej sylabie.
+  if (phraseStart !== null && chart.lyrics?.length) (chart.phrases ??= []).push({ tick: phraseStart, length: Math.max(0, chart.lyrics[chart.lyrics.length - 1]!.tick - phraseStart + chart.resolution) });
   return { chart, song };
 }

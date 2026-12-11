@@ -1,3 +1,4 @@
+import type { LyricLine } from './lyrics';
 /**
  * Model nut gotowy do grania: wszystko w sekundach utworu.
  * Parsery Clone Hero (src/formats) produkują właśnie to.
@@ -43,6 +44,8 @@ export interface Chart {
   ultra?: TimeSpan[];
   solos?: TimeSpan[];
   sections?: Section[];
+  /** Tekst piosenki w linijkach (karaoke), gdy chart go ma. */
+  lyrics?: LyricLine[];
 }
 
 /** Linie taktu dla stałego tempa. */

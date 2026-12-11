@@ -1,4 +1,5 @@
 import { OPEN_LANE, type Chart, type ChartNote, type NoteKind, type TimeSpan } from '../game/chart';
+import { buildLyricLines } from '../game/lyrics';
 import type { Difficulty, Instrument, RawChart, TickSpan } from './model';
 import { TempoMap } from './tempoMap';
 
@@ -81,5 +82,11 @@ export function buildPlayable(raw: RawChart, instrument: Instrument, difficulty:
     ultra: spans(track?.ultra),
     solos: spans(track?.solos),
     sections: raw.sections.map((s) => ({ time: sec(s.tick), name: s.name })),
+    lyrics: raw.lyrics?.length
+      ? buildLyricLines(
+          raw.lyrics.map((l) => ({ time: sec(l.tick), text: l.text })),
+          (raw.phrases ?? []).map((p) => ({ time: sec(p.tick), end: sec(p.tick + p.length) })),
+        )
+      : undefined,
   };
 }

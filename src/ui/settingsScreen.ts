@@ -239,6 +239,13 @@ export class SettingsScreen extends Screen {
         adjust: () => (s.liveNotices = !s.liveNotices),
         reset: () => (s.liveNotices = d.liveNotices),
       },
+      {
+        label: 'set.karaoke',
+        desc: 'set.desc.karaoke',
+        value: () => `[ ${esc(t(s.karaoke ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (s.karaoke = !s.karaoke),
+        reset: () => (s.karaoke = d.karaoke),
+      },
     ];
     this.el.addEventListener('click', (e) => {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');

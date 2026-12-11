@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.9 (2026-12-11)
+
+- Karaoke: when a chart has lyrics (.chart lyric/phrase events or the PART VOCALS track in .mid), solo play shows the current line at the top of the screen, words turn gold as they are sung, the next line is smaller below. No scoring. KARAOKE in settings, on by default.
+
 ## 0.3.8 (2026-12-11)
 
 - Song details: a pixel speaker icon next to a part that has its own audio track (e.g. guitar.ogg); only those parts are muted when you miss. Its explanation and the generated-difficulty note are now in the pixel font at the very bottom of the panel, under the song length.
@@ -227,6 +231,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.9 (2026-12-11)
+
+- Karaoke: gdy chart ma tekst (zdarzenia lyric/phrase w .chart albo ścieżka PART VOCALS w .mid), w grze solo u góry ekranu jest bieżąca linijka, słowa robią się złote w rytmie śpiewu, następna linijka mniejsza pod spodem. Bez punktacji. KARAOKE w ustawieniach, domyślnie włączone.
 
 ## 0.3.8 (2026-12-11)
 

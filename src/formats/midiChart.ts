@@ -91,6 +91,21 @@ export function parseMidiChart(bytes: ArrayBuffer | Uint8Array): RawChart {
         if (s) chart.sections.push({ tick: e.tick, name: s });
       }
     }
+    // Karaoke (autor 2026-12-11): tekst ze ścieżki PART VOCALS (zdarzenia lyric/text bez [ ]), linijki = nuty 105/106.
+    if (name === 'PART VOCALS' && !chart.lyrics) {
+      const lyrics: { tick: number; text: string }[] = [];
+      for (const e of track.events) {
+        if (e.type === 'text' && (e.metaType === 0x05 || e.metaType === 0x01) && !/^\s*\[/.test(e.text) && e.text.trim() !== '') lyrics.push({ tick: e.tick, text: e.text });
+      }
+      if (lyrics.length) {
+        chart.lyrics = lyrics;
+        const sp = noteSpans(track);
+        chart.phrases = [...(sp.get(105) ?? []), ...(sp.get(106) ?? [])]
+          .map(({ tick, length }) => ({ tick, length }))
+          .sort((a, b) => a.tick - b.tick)
+          .filter((p, i, all) => i === 0 || p.tick !== all[i - 1]!.tick);
+      }
+    }
     const instrument = TRACKS[name];
     if (instrument && !chart.tracks[instrument]) chart.tracks[instrument] = parseInstrument(track);
   });

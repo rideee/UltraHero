@@ -41,6 +41,7 @@ import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
 import { ProfileClient } from './profiles';
+import { Karaoke } from './ui/karaoke';
 import { LiveFeed } from './live';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
@@ -1317,6 +1318,8 @@ function hexHue(c: string): number {
 const profilesReady = profiles.init().then(applyProfile);
 /** Dymki na żywo z serwera (autor 2026-12-10): tylko gdy serwer ma profile. */
 const live = new LiveFeed(ui.root, () => settings.liveNotices);
+const karaoke = new Karaoke(ui.root);
+let karaokeChart: Chart | null = null;
 void profilesReady.then(() => profiles.available && live.start());
 (window as unknown as { ultraHeroLive: LiveFeed }).ultraHeroLive = live;
 const credits = new CreditsScreen(ui.root, () => (sfx('back'), popScreen()));
@@ -1867,6 +1870,11 @@ function frame(now: number): void {
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();
   updateSections();
+  if (karaokeChart !== chart) {
+    karaokeChart = chart;
+    karaoke.setLines(chart.lyrics);
+  }
+  karaoke.update(songTime, inGame && !mp && settings.karaoke);
   pixels.render((gl) => {
     if (settings.background === 'dark') gl.render(darkScene, stage.camera);
     else gl.render(stage.scene, stage.camera);

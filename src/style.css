@@ -3114,3 +3114,46 @@ body.on-main-menu .mute-badge {
   margin-right: 2px;
   vertical-align: 0;
 }
+
+/* Karaoke (autor 2026-12-11, 0.3.9): linijka u góry na środku, słowa złote po zaśpiewaniu, następna mniejsza. */
+.karaoke {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  transform: translateX(-50%);
+  max-width: 340px;
+  padding: 2px 9px 3px;
+  text-align: center;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  pointer-events: none;
+  background: rgba(14, 10, 36, 0.72);
+  border: 1px solid rgba(139, 108, 240, 0.55);
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.25s;
+  z-index: 3;
+}
+.karaoke.show {
+  opacity: 1;
+}
+.kar-line {
+  font-size: 14px;
+  line-height: 1.05;
+  color: #e8e4ff;
+  text-shadow: 1px 1px 0 #000;
+}
+.kar-line span {
+  transition: color 0.08s;
+}
+.kar-line span.sung {
+  color: #ffd23f;
+  text-shadow: 1px 1px 0 #6a3a00;
+}
+.kar-next {
+  font-size: 10px;
+  line-height: 1.05;
+  color: #8f88b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

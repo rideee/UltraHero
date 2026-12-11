@@ -59,6 +59,9 @@ export interface RawChart {
   tempos: TempoEvent[];
   timeSigs: TimeSigEvent[];
   sections: { tick: number; name: string }[];
+  /** Tekst piosenki (autor 2026-12-11, karaoke): sylaby z ticku i frazy wokalu (linijki). */
+  lyrics?: { tick: number; text: string }[];
+  phrases?: TickSpan[];
   tracks: Partial<Record<Instrument, Partial<Record<Difficulty, RawTrack>>>>;
   /** Ostatni tick z jakąkolwiek treścią (do linii taktu). */
   endTick: number;

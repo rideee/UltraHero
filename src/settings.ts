@@ -36,6 +36,8 @@ export interface Settings {
   missMuteV: number;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
+  /** Karaoke u góry w grze solo (autor 2026-12-11), domyślnie włączone. */
+  karaoke: boolean;
   /**
    * Profile sterowania (autor 2026-12-10): przypisania klawiatury i pada razem z trybem gry (gamepad mode
    * albo ze strumem). Co najmniej 4, pod grę wieloosobową.
@@ -96,6 +98,7 @@ function defaults(): Settings {
     missMute: true,
     missMuteV: 2,
     liveNotices: true,
+    karaoke: true,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
     playerControls: {},
