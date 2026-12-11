@@ -10,7 +10,7 @@ import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/song
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
 import songSelectArtEnUrl from '../../assets/ui/songselect-en.webp';
-import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, formatTime, marquee, Screen, starsHtml, type Nav } from './screens';
 
 /**
  * Wybór utworu (makieta `wybor-utworu`): lista z szukaniem, szczegóły z okładką, wybór instrumentu
@@ -795,25 +795,3 @@ export class SongSelect extends Screen {
   }
 }
 
-/**
- * Tytuł, który się nie mieści, przesuwa się powoli w jedną i drugą stronę (autor 2026-12-11).
- * Faza liczona z zegara, więc po przerysowaniu listy (przewijanie) napis nie zaczyna od nowa.
- */
-function marquee(root: HTMLElement): void {
-  const now = performance.now();
-  for (const box of root.querySelectorAll<HTMLElement>('.mq')) {
-    const inner = box.firstElementChild as HTMLElement | null;
-    if (!inner) continue;
-    const over = inner.scrollWidth - box.clientWidth;
-    if (over <= 1) {
-      box.classList.remove('run');
-      continue;
-    }
-    // Ok. 14 pikseli sztuki na sekundę; ruch zajmuje 70% cyklu, reszta to postoje na końcach.
-    const ms = Math.max(4000, ((over + 4) / 14) * 2 * 1000 / 0.7);
-    box.style.setProperty('--mq-d', `${-(over + 4)}px`);
-    box.style.setProperty('--mq-t', `${Math.round(ms)}ms`);
-    box.style.setProperty('--mq-delay', `${-Math.round(now % ms)}ms`);
-    box.classList.add('run');
-  }
-}

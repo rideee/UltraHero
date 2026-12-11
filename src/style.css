@@ -3678,3 +3678,44 @@ body.mp .hud .hud-hint {
 .rs-note {
   color: #ffd98a;
 }
+/* Tytuł muzyki w menu (autor 2026-12-11, 0.3.17): stała szerokość, przewijanie, nutka stoi z przodu. */
+.menu-np {
+  max-width: none;
+}
+.menu-np .mq {
+  flex: none;
+  width: 190px;
+}
+.menu-np .mq-in {
+  overflow: visible;
+  text-overflow: clip;
+}
+/* Licznik solówki pikselowo. */
+.hud .hud-solo {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+.hud .hud-solo small {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 12px;
+}
+/* Ramki menu jak okna ekranu wyników (pikselowa ramka z makiety autora, 0.3.17). */
+.menu-box {
+  border: 9px solid transparent;
+  border-image: var(--rs-frame) 20 / 9px stretch;
+  border-radius: 7px;
+  background: rgba(14, 12, 36, 0.86);
+  box-shadow: none;
+  padding: 0 8px 1px;
+}
+.mainmenu .menu-box {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+body.game-paused .hud .hud-solo {
+  visibility: hidden;
+}

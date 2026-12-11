@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.17 (2026-12-11)
+
+- Solo counter in the pixel font (hidden while paused).
+- Main menu: the now-playing title has a fixed width and slowly scrolls back and forth when too long; the note icon stays in front.
+- Menu frames (main menu, pause and other menus) use the pixel frame from the results screen.
+
 ## 0.3.16 (2026-12-11)
 
 - Results screen: the current score is highlighted in the top players table again (the server stores its own time, so matching by exact time failed); a note explains when a score is not saved (metronome is a test song, a score of 0).
@@ -267,6 +273,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.17 (2026-12-11)
+
+- Licznik solówki pikselową czcionką (schowany w pauzie).
+- Menu główne: tytuł grającej muzyki ma stałą szerokość i za długi powoli przewija się w tę i z powrotem; nutka stoi zawsze z przodu.
+- Ramki menu (główne, pauza i pozostałe) to pikselowa ramka z ekranu wyników.
 
 ## 0.3.16 (2026-12-11)
 

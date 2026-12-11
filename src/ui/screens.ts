@@ -71,6 +71,29 @@ export function starsHtml(n: number, total = 5): string {
   return `<span class="stars"><i class="star-run" style="--n:${on}"></i><i class="star-run off" style="--n:${total - on}"></i></span>`;
 }
 
+/**
+ * Tytuł, który się nie mieści, przesuwa się powoli w jedną i drugą stronę (autor 2026-12-11).
+ * Faza liczona z zegara, więc po przerysowaniu listy (przewijanie) napis nie zaczyna od nowa.
+ */
+export function marquee(root: HTMLElement): void {
+  const now = performance.now();
+  for (const box of root.querySelectorAll<HTMLElement>('.mq')) {
+    const inner = box.firstElementChild as HTMLElement | null;
+    if (!inner) continue;
+    const over = inner.scrollWidth - box.clientWidth;
+    if (over <= 1) {
+      box.classList.remove('run');
+      continue;
+    }
+    // Ok. 14 pikseli sztuki na sekundę; ruch zajmuje 70% cyklu, reszta to postoje na końcach.
+    const ms = Math.max(4000, ((over + 4) / 14) * 2 * 1000 / 0.7);
+    box.style.setProperty('--mq-d', `${-(over + 4)}px`);
+    box.style.setProperty('--mq-t', `${Math.round(ms)}ms`);
+    box.style.setProperty('--mq-delay', `${-Math.round(now % ms)}ms`);
+    box.classList.add('run');
+  }
+}
+
 export abstract class Screen {
   readonly el: HTMLDivElement;
   isOpen = false;
@@ -193,13 +216,27 @@ export class MainMenu extends ListMenu {
     this.nowPlaying = np;
     const el = this.el.querySelector<HTMLElement>('.menu-np');
     if (el) el.outerHTML = this.npHtml();
+    this.runNp();
   }
 
   private npHtml(): string {
     const np = this.nowPlaying;
     if (!np || this.waiting) return '<div class="menu-np" hidden></div>';
     const text = np.artist ? `${np.title} · ${np.artist}` : np.title;
-    return `<div class="menu-np" title="${esc(text)}">${musicNoteIcon}<span>${esc(text)}</span></div>`;
+    // Stała szerokość, za długi tekst przewija się w tę i z powrotem; nutka stoi zawsze z przodu (autor 2026-12-11).
+    return `<div class="menu-np" title="${esc(text)}">${musicNoteIcon}<span class="mq"><span class="mq-in">${esc(text)}</span></span></div>`;
+  }
+
+  render(): void {
+    super.render();
+    this.runNp();
+  }
+
+  private runNp(): void {
+    requestAnimationFrame(() => {
+      const el = this.el.querySelector<HTMLElement>('.menu-np');
+      if (el) marquee(el);
+    });
   }
 
   protected frame(box: string): string {
