@@ -124,3 +124,15 @@ Potem wydanie 0.1, zawsze po Twojej zgodzie.
 ## Otwarte pytania
 
 - Brak.
+
+## Plan 0.4 (autor 2026-12-11)
+
+Grafiki sceny i publiczności odkładamy. Gdy kiedyś przyjdą, obecna scena z kodu (`src/scene/stage.ts`) zostaje jako osobna opcja tła w ustawieniach, nie jest zastępowana.
+
+Kolejność (każdy krok to osobna wersja 0.3.x, na końcu wydanie 0.4.0 po pytaniu autora):
+
+1. **Wybór utworu: szybka lista, ulubione, sortowanie.** Lista rysuje tylko widoczne wiersze (płynnie przy kilku tysiącach utworów). Gwiazdka „ulubione” przy utworze (należy do profilu gracza, jak inne ustawienia gracza; bez serwera w przeglądarce). Sortowanie: wykonawca, tytuł, ostatnio grane, najczęściej grane, ostatnio dodane, trudność. Filtr: tylko ulubione.
+2. **Tryb ćwiczeń.** Przycisk ĆWICZ w panelu partii obok GRAJ. Wybór fragmentu (od sekcji do sekcji; utwory bez sekcji: kawałki po ok. 20 s), tempo 100 / 90 / 75 / 60 / 50% **z zachowaniem wysokości dźwięku** (rozciąganie dźwięku w czasie, np. SoundTouch na LGPL), pętla z krótkim rozbiegiem przed fragmentem. Wyniki z ćwiczeń się nie zapisują i nie trafiają do statystyk.
+3. **Wyniki z podziałem na sekcje.** Na ekranie wyników lista sekcji z chartu (albo kawałków po ok. 20 s) z procentem trafień i liczbą pudeł, najsłabsza wyróżniona; przycisk „Ćwicz tę sekcję” otwiera tryb ćwiczeń na niej. Bez zapisu sekcji na serwerze.
+4. **Karaoke.** Gdy chart ma tekst (zdarzenia `lyric` w .chart, PART VOCALS w .mid), w grze solo u góry ekranu bieżąca linijka ze słowami podświetlanymi w rytmie i następna mniejsza pod spodem. Bez punktacji, dla osób, które oglądają i śpiewają. Opcja KARAOKE w ustawieniach, domyślnie włączona.
+5. **Perkusja (opcjonalnie, na końcu).** Najpierw ocena pracy: osobny tor z 4 padami i stopą, charty perkusji (.chart `[ExpertDrums]`, .mid PART DRUMS, cymbale pro), klawiatura/pad i perkusje elektroniczne (Web MIDI). Decyzja autora po ocenie.
