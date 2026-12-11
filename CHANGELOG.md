@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.5 (2026-12-11)
+
+- Results split by section: the results screen has SCORE and SECTIONS tabs (← →). SECTIONS lists every section of the chart (or ~20 s parts) with the hit percentage, a bar and the number of misses; the weakest section is marked and selected. Enter (or a click) starts practice of the selected section at the last practice speed.
+- The sort button shows its icon and label centred.
+
 ## 0.3.4 (2026-12-11)
 
 - Song select: the search field keeps its size when the selected song changes (the song counter has a fixed width).
@@ -209,6 +214,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.5 (2026-12-11)
+
+- Wyniki z podziałem na sekcje: ekran wyników ma zakładki WYNIK i SEKCJE (← →). W SEKCJACH jest każda sekcja chartu (albo części po ok. 20 s) z procentem trafień, paskiem i liczbą pudeł; najsłabsza jest oznaczona i zaznaczona. Enter (albo kliknięcie) od razu ćwiczy zaznaczoną sekcję w ostatnim tempie ćwiczeń.
+- Przycisk sortowania ma ikonkę i napis na środku.
 
 ## 0.3.4 (2026-12-11)
 

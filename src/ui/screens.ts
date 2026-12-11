@@ -208,11 +208,21 @@ export interface ResultData {
   board?: BoardRow[] | null;
   /** Nick zalogowanego gracza (do wyróżnienia w tabeli). */
   me?: string | null;
+  /** Trafienia w sekcjach (autor 2026-12-11); brak = bez zakładki SEKCJE. */
+  sections?: { label: string; hit: number; total: number }[];
+  /** Indeks najsłabszej sekcji albo -1 (wszystko trafione). */
+  weakest?: number;
 }
 
 /** Ekran wyników po utworze. */
 export class ResultsScreen extends Screen {
   data: ResultData | null = null;
+  /** „Ćwicz tę sekcję” (indeks sekcji z `data.sections`). */
+  onPractice: (index: number) => void = () => {};
+  /** Zakładka panelu: wynik albo sekcje (← →). */
+  private view: 'stats' | 'sections' = 'stats';
+  private secSel = 0;
+  private shownData: ResultData | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -224,12 +234,59 @@ export class ResultsScreen extends Screen {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
       if (act === 'continue') this.onContinue();
       if (act === 'replay') this.onReplay();
+      if (act === 'tab') this.setView((e.target as HTMLElement).closest<HTMLElement>('[data-act]')!.dataset.arg as 'stats' | 'sections');
+      if (act === 'sec') {
+        const i = Number((e.target as HTMLElement).closest<HTMLElement>('[data-act]')!.dataset.arg);
+        if (this.secSel === i) this.onPractice(i);
+        else {
+          this.secSel = i;
+          this.render();
+        }
+      }
+      if (act === 'practice') this.onPractice(this.secSel);
     });
+  }
+
+  private setView(v: 'stats' | 'sections'): void {
+    if (v === this.view || !this.data?.sections?.length) return;
+    this.view = v;
+    this.render();
+  }
+
+  /** Lista sekcji: procent trafień z paskiem, pudła, najsłabsza wyróżniona. */
+  private sectionsHtml(d: ResultData): string {
+    const list = d.sections ?? [];
+    const rows = list
+      .map((s, i) => {
+        const pct = s.total ? Math.floor((s.hit / s.total) * 100) : 100;
+        const cls = pct === 100 ? 'full' : pct >= 90 ? 'great' : pct >= 70 ? 'good' : 'low';
+        const miss = s.total - s.hit;
+        return (
+          `<div class="res-sec${i === this.secSel ? ' sel' : ''}${i === d.weakest ? ' weak' : ''}" data-act="sec" data-arg="${i}">` +
+          `<span class="res-sec-name">${esc(s.label)}${i === d.weakest ? ` <em>${esc(t('res.weakest'))}</em>` : ''}</span>` +
+          `<span class="res-sec-bar ${cls}"><i style="width:${pct}%"></i></span>` +
+          `<span class="res-sec-pct">${pct}%</span><span class="res-sec-miss">${miss ? esc(t('res.secMiss', { n: miss })) : ''}</span></div>`
+        );
+      })
+      .join('');
+    return `<div class="res-secs">${rows}</div>`;
   }
 
   render(): void {
     const d = this.data;
     if (!d) return;
+    const fresh = d !== this.shownData;
+    if (fresh) {
+      // Nowy wynik: zaczynamy od zakładki WYNIK, w sekcjach zaznaczona najsłabsza.
+      this.shownData = d;
+      this.view = 'stats';
+      this.secSel = Math.max(0, d.weakest ?? 0);
+    }
+    const hasSecs = !!d.sections?.length;
+    const tabs = hasSecs
+      ? `<div class="res-tabs"><button data-act="tab" data-arg="stats" class="${this.view === 'stats' ? 'on' : ''}">${esc(t('res.tabStats'))}</button>` +
+        `<button data-act="tab" data-arg="sections" class="${this.view === 'sections' ? 'on' : ''}">${esc(t('res.tabSections'))}</button></div>`
+      : '';
     const row = (label: string, value: string, cls = '') => `<div class="res-row ${cls}"><span>${label}</span><span>${value}</span></div>`;
     const top = d.top
       .slice(0, 3)
@@ -246,9 +303,12 @@ export class ResultsScreen extends Screen {
       : `<div class="res-top-title">${esc(t('res.top', { part: d.partText }))}</div>${top}`;
     this.el.innerHTML =
       `<div class="res-title">${esc(d.title)}</div>` +
-      `<div class="res-rank rank-${d.rank}">${d.rank}</div>` +
-      '<div class="res-panel">' +
-      `<div class="res-total"><span>${esc(t('res.total'))}</span><span>${formatScore(d.score)}</span></div>` +
+      `<div class="res-rank rank-${d.rank}${fresh ? '' : ' still'}">${d.rank}</div>` +
+      `<div class="res-panel${this.view === 'sections' ? ' secs' : ''}">` +
+      tabs +
+      (this.view === 'sections'
+        ? this.sectionsHtml(d)
+        : `<div class="res-total"><span>${esc(t('res.total'))}</span><span>${formatScore(d.score)}</span></div>` +
       (d.newBest ? `<div class="res-best">${esc(t('res.newBest'))}</div>` : '<div class="res-best"></div>') +
       row(t('res.maxCombo'), String(d.maxCombo)) +
       row(t('res.accuracy'), `${(d.accuracy * 100).toFixed(1)}%`) +
@@ -257,13 +317,29 @@ export class ResultsScreen extends Screen {
       row(t('res.ok'), String(d.counts.ok), 'c-ok') +
       row(t('res.miss'), String(d.counts.miss), 'c-miss') +
       row(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars)}</span>`) +
-      row(t('res.ultra'), d.phrases, 'c-ultra') +
+      row(t('res.ultra'), d.phrases, 'c-ultra')) +
       '</div>' +
       `<div class="res-top">${topBox}${d.autoplay ? `<div>${esc(t('res.notSaved'))}</div>` : ''}</div>` +
-      `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button></div>`;
+      (this.view === 'sections'
+        ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
+        : `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${hasSecs ? ` · ${esc(t('res.tabsHint'))}` : ''}</div>`);
+    if (this.view === 'sections') this.el.querySelector('.res-sec.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
   nav(n: Nav): void {
+    const secs = this.data?.sections ?? [];
+    if (n === 'left' || n === 'right') return this.setView(n === 'right' ? 'sections' : 'stats');
+    if (this.view === 'sections') {
+      if (n === 'up' || n === 'down') {
+        const next = Math.max(0, Math.min(secs.length - 1, this.secSel + (n === 'up' ? -1 : 1)));
+        if (next !== this.secSel) {
+          this.secSel = next;
+          this.render();
+        }
+        return;
+      }
+      if (n === 'confirm') return this.onPractice(this.secSel);
+    }
     if (n === 'confirm' || n === 'back') this.onContinue();
     else if (n === 'alt') this.onReplay();
   }

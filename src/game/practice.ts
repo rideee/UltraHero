@@ -66,3 +66,39 @@ export function practiceChart(chart: Chart, from: number, to: number): Chart {
 export function practiceAudioSpan(range: PracticeRange): { offset: number; end: number } {
   return { offset: Math.max(0, range.from - PRACTICE_PREROLL), end: range.to + 1 };
 }
+
+export interface SectionStat {
+  /** Indeks w liście z `practiceSections`. */
+  index: number;
+  hit: number;
+  total: number;
+}
+
+/** Trafienia w każdej sekcji (do ekranu wyników): `hit(i)` mówi, czy nuta `i` chartu została trafiona. */
+export function sectionStats(chart: Chart, sections: PracticeSection[], hit: (i: number) => boolean): SectionStat[] {
+  return sections.map((s, index) => {
+    const a = lowerBound(chart.notes, s.time);
+    const b = lowerBound(chart.notes, s.end);
+    let h = 0;
+    for (let i = a; i < b; i++) if (hit(i)) h++;
+    return { index, hit: h, total: b - a };
+  });
+}
+
+/** Najsłabsza sekcja: najniższy procent trafień (przy remisie ta z większą liczbą pudeł, potem wcześniejsza); -1 = wszystko trafione. */
+export function weakestSection(stats: SectionStat[]): number {
+  let best = -1;
+  for (let i = 0; i < stats.length; i++) {
+    const s = stats[i];
+    if (s.total === 0 || s.hit === s.total) continue;
+    if (best < 0) {
+      best = i;
+      continue;
+    }
+    const b = stats[best];
+    const pa = s.hit / s.total;
+    const pb = b.hit / b.total;
+    if (pa < pb - 1e-9 || (Math.abs(pa - pb) < 1e-9 && s.total - s.hit > b.total - b.hit)) best = i;
+  }
+  return best;
+}

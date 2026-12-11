@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from './chart';
-import { practiceAudioSpan, practiceChart, practiceSections } from './practice';
+import { practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection } from './practice';
 
 const notesEvery = (from: number, to: number, step = 1) =>
   Array.from({ length: Math.floor((to - from) / step) }, (_, i) => ({ time: from + i * step, lane: i % 5 }));
@@ -42,5 +42,16 @@ describe('tryb ćwiczeń', () => {
   it('wycinek audio zaczyna się od rozbiegu, nie przed początkiem utworu', () => {
     expect(practiceAudioSpan({ from: 10, to: 20, rate: 0.5 })).toEqual({ offset: 7, end: 21 });
     expect(practiceAudioSpan({ from: 1, to: 20, rate: 1 })).toEqual({ offset: 0, end: 21 });
+  });
+
+  it('trafienia w sekcjach i najsłabsza sekcja', () => {
+    const chart: Chart = { notes: notesEvery(0, 30), beats: [], sections: [{ time: 0, name: 'a' }, { time: 10, name: 'b' }, { time: 20, name: 'c' }] };
+    const secs = practiceSections(chart, 30);
+    // pudła: 2 w „a”, 5 w „b”, 0 w „c”
+    const missed = new Set([1, 2, 11, 12, 13, 14, 15]);
+    const st = sectionStats(chart, secs, (i) => !missed.has(i));
+    expect(st.map((s) => [s.hit, s.total])).toEqual([[8, 10], [5, 10], [10, 10]]);
+    expect(weakestSection(st)).toBe(1);
+    expect(weakestSection(sectionStats(chart, secs, () => true))).toBe(-1);
   });
 });

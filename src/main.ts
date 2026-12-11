@@ -33,7 +33,7 @@ import { deviceOf, emptyUse, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
-import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, type PracticeRange, type PracticeSection } from './game/practice';
+import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
 import { audioUnsupported, chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
@@ -452,6 +452,9 @@ function showResults(): void {
   }
   if (profiles.available && place < 0) loadBoard(key);
   songSelect.clearRecords();
+  // Trafienia w sekcjach (autor 2026-12-11): zakładka SEKCJE na wynikach i „Ćwicz tę sekcję”.
+  resultSections = practiceSections(chart, 0);
+  const secStats = sectionStats(chart, resultSections, (i) => judge.noteState[i] === NoteState.Hit);
   results.data = {
     title: currentEntry.title,
     partText: partLabel(part),
@@ -468,6 +471,8 @@ function showResults(): void {
     autoplay: autoplayUsed,
     board: null,
     me: player?.profile.nick ?? null,
+    sections: secStats.map((s) => ({ label: sectionLabel(resultSections, s.index), hit: s.hit, total: s.total })),
+    weakest: weakestSection(secStats),
   };
   mode = 'results';
   setStack([results]);
@@ -1344,6 +1349,16 @@ const results = new ResultsScreen(
     enterPlay();
   },
 );
+/** Sekcje ostatniego wyniku (do „Ćwicz tę sekcję”). */
+let resultSections: PracticeSection[] = [];
+results.onPractice = (i) => {
+  const s = resultSections[i];
+  if (!s) return sfx('error');
+  sfx('confirm');
+  const label = sectionLabel(resultSections, i);
+  practiceMemory = { key: `${currentEntry.id}|${part.instrument}|${part.difficulty}`, a: i, b: i };
+  startPractice(currentEntry, part, { from: s.time, to: s.end, rate: practiceRate }, label);
+};
 
 /** Podgląd w wyborze utworu: dekoduje audio zaznaczonego utworu i gra fragment. */
 let previewEntry: LibraryEntry | null = null;
