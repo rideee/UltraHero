@@ -477,15 +477,18 @@ export class ControlsScreen extends Screen {
     return this.prefs.people().find((x) => x.owner === this.owner)?.name ?? '';
   }
 
-  /** Wiersze edycji: nazwa, tryb, akcje gry, „przywróć domyślne”, kreator gitary. */
+  /**
+   * Wiersze edycji: nazwa, akcje gry, „przywróć domyślne”, kreator gitary. Trybu gry tu nie ma (autor 2026-12-11:
+   * zmiana trybu w ustawieniach w trakcie gry psuła strum na padzie); wybiera się go tylko w „Kto gra?” i w lobby.
+   */
   private get editCount(): number {
-    return 2 + GAME_ACTIONS.length + 2;
+    return 1 + GAME_ACTIONS.length + 2;
   }
   private get resetRow(): number {
-    return 2 + GAME_ACTIONS.length;
+    return 1 + GAME_ACTIONS.length;
   }
   private get wizardRow(): number {
-    return 3 + GAME_ACTIONS.length;
+    return 2 + GAME_ACTIONS.length;
   }
 
   private get listCount(): number {
@@ -534,12 +537,11 @@ export class ControlsScreen extends Screen {
       ? `<input class="cp-name-input ss-search" maxlength="24" spellcheck="false" autocomplete="off" value="${esc(p.name ?? controlName(p, this.list))}">`
       : esc(controlName(p, this.list));
     const head =
-      `<div class="ctl-row cp-row${sel(0)}" data-i="0"><span>${esc(t('cp.name'))}</span><span class="cp-wide">${name}</span></div>` +
-      `<div class="ctl-row cp-row${sel(1)}" data-i="1"><span>${esc(t('cp.mode'))}</span><span class="cp-wide">◀ ${esc(t(p.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))} ▶</span></div>`;
+      `<div class="ctl-row cp-row${sel(0)}" data-i="0"><span>${esc(t('cp.name'))}</span><span class="cp-wide">${name}</span></div>`;
     const rows = GAME_ACTIONS.map((a, i) => {
       const keys = b.keyboard[a].map(keyLabel).join(', ') || t('ctl.none');
       const pad = b.gamepad[a].map(padLabel).join(', ') || t('ctl.none');
-      return `<div class="ctl-row${sel(i + 2)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 2}"><span>${esc(t(`act.${a}` as TKey))}</span><span>${esc(keys)}</span><span>${esc(pad)}</span></div>`;
+      return `<div class="ctl-row${sel(i + 1)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 1}"><span>${esc(t(`act.${a}` as TKey))}</span><span>${esc(keys)}</span><span>${esc(pad)}</span></div>`;
     }).join('');
     const last = this.resetRow;
     const reset =
@@ -632,34 +634,24 @@ export class ControlsScreen extends Screen {
         this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.editCount) % this.editCount;
         this.actions.sfx('move');
         return this.render();
-      case 'left':
-      case 'right':
-        if (this.selected !== 1) return;
-        p.gamepadMode = !p.gamepadMode;
-        this.actions.sfx('move');
-        this.changed();
-        return this.render();
       case 'confirm':
         if (this.selected === 0) {
           this.naming = true;
           this.actions.sfx('confirm');
           return this.render();
         }
-        if (this.selected === 1) return this.nav('right');
         if (this.selected === this.resetRow) return this.resetAll();
         if (this.selected === this.wizardRow) return this.startWizard();
-        return this.startCapture(GAME_ACTIONS[this.selected - 2]);
+        return this.startCapture(GAME_ACTIONS[this.selected - 1]);
       case 'del':
         if (this.selected === 0) {
           p.name = null;
-        } else if (this.selected === 1) {
-          p.gamepadMode = true;
         } else if (this.selected === this.resetRow) {
           return this.resetAll();
         } else if (this.selected === this.wizardRow) {
           return;
         } else {
-          const a = GAME_ACTIONS[this.selected - 2];
+          const a = GAME_ACTIONS[this.selected - 1];
           const d = templateBindings(p.template);
           p.bindings.keyboard[a] = d.keyboard[a];
           p.bindings.gamepad[a] = d.gamepad[a];
@@ -723,7 +715,6 @@ export class ControlsScreen extends Screen {
   private resetAll(): void {
     if (!this.editing) return;
     this.editing.bindings = templateBindings(this.editing.template);
-    this.editing.gamepadMode = true;
     this.actions.sfx('confirm');
     this.changed();
     this.render();
@@ -779,8 +770,6 @@ export class ControlsScreen extends Screen {
     const p = this.editing;
     if (save && p && Object.keys(w.found).length) {
       applyWizard(p.bindings, w.found);
-      // Gitara ze strumem gra w trybie ze strumem.
-      if (w.found.strumDown !== undefined || w.found.strumUp !== undefined) p.gamepadMode = false;
       this.actions.sfx('confirm');
       this.changed();
     } else this.actions.sfx('back');
