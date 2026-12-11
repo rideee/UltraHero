@@ -5,8 +5,9 @@ import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { favStarIcon, originIcon, robotIcon } from './icons';
-import { nextSort, playStats, sortSongs, type SongSort } from '../library/songSort';
+import { favHeartIcon, originIcon, robotIcon } from './icons';
+import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/songSort';
+import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
 import songSelectArtEnUrl from '../../assets/ui/songselect-en.webp';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
@@ -30,6 +31,8 @@ export interface SongSelectActions {
   toggleFavorite(id: string): boolean;
   /** Zmiana sortowania listy (zapamiętanie). */
   sortChanged(sort: SongSort): void;
+  /** Klawisze „ulubiony” z ustawień (domyślnie F4). */
+  favoriteKeys(): string[];
 }
 
 function mb(bytes: number): string {
@@ -76,6 +79,9 @@ export class SongSelect extends Screen {
   /** Ulubione profilu domyślnego (ustawia main.ts). */
   favorites: ReadonlySet<string> = new Set();
   sort: SongSort = 'artist';
+  /** Menu sortowania na środku ekranu (Tab / pad X; autor 2026-12-11): podświetlona pozycja albo null = zamknięte. */
+  private sortMenu: number | null = null;
+  private sortBox!: HTMLDivElement;
   private confirmDelete: string | null = null;
   private artUrl: string | null = null;
   private artFor: string | null = null;
@@ -140,6 +146,7 @@ export class SongSelect extends Screen {
         <div class="ss-details"></div>
       </div>
       <div class="ss-footer"></div>
+      <div class="ss-sortbox" hidden></div>
       <div class="ss-busybox" hidden><span class="ss-busy-spin"></span><span class="ss-busy-text"></span></div>
       <input class="ss-file" type="file" multiple hidden accept=".zip,.sng,.chart,.mid,.ini,.ogg,.opus,.mp3,.wav,.png,.jpg,.jpeg">
       <input class="ss-dir" type="file" hidden webkitdirectory>`;
@@ -151,6 +158,13 @@ export class SongSelect extends Screen {
     this.details = this.el.querySelector('.ss-details')!;
     this.footer = this.el.querySelector('.ss-footer')!;
     this.busyBox = this.el.querySelector('.ss-busybox')!;
+    this.sortBox = this.el.querySelector('.ss-sortbox')!;
+    this.sortBox.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const item = (e.target as HTMLElement).closest<HTMLElement>('[data-sort]');
+      if (item) this.applySort(SONG_SORTS[Number(item.dataset.sort)]);
+      else this.closeSortMenu();
+    });
     this.fileInput = this.el.querySelector('.ss-file')!;
     this.dirInput = this.el.querySelector('.ss-dir')!;
     this.artFor = null;
@@ -207,6 +221,8 @@ export class SongSelect extends Screen {
 
   hide(): void {
     super.hide();
+    this.sortMenu = null;
+    this.sortBox.hidden = true;
     window.clearTimeout(this.previewTimer);
     this.previewFor = null;
     this.search.blur();
@@ -238,9 +254,24 @@ export class SongSelect extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
-    if (e.code === 'Tab' && e.shiftKey) {
+    if (this.sortMenu !== null) {
+      // Otwarte menu sortowania: tylko nawigacja (pisanie nie trafia do szukania).
+      if (e.key.length === 1 || e.code === 'Home' || e.code === 'End') {
+        e.preventDefault();
+        if (e.code === 'Home' || e.code === 'End') this.moveSortMenu(e.code === 'Home' ? -99 : 99);
+        return true;
+      }
+      return false;
+    }
+    if (this.actions.favoriteKeys().includes(e.code) && !this.confirmDelete) {
       e.preventDefault();
-      if (!e.repeat && !this.confirmDelete) this.changeSort(1);
+      if (!e.repeat && this.focus === 'list') this.toggleFavorite(this.current);
+      return true;
+    }
+    // Home / End: początek i koniec listy (autor 2026-12-11), także gdy pole szukania ma fokus.
+    if ((e.code === 'Home' || e.code === 'End') && this.focus === 'list' && !this.confirmDelete) {
+      e.preventDefault();
+      this.select(e.code === 'Home' ? 0 : this.filtered.length - 1);
       return true;
     }
     // Pisanie trafia do pola szukania (litery, cyfry, Backspace); nawigację mapuje wywołujący.
@@ -266,6 +297,8 @@ export class SongSelect extends Screen {
       }
       return;
     }
+    if (this.sortMenu !== null) return this.navSortMenu(n);
+    if (n === 'fav') return this.focus === 'list' ? this.toggleFavorite(this.current) : undefined;
     if (this.focus === 'details') return this.navDetails(n);
     switch (n) {
       case 'up':
@@ -276,10 +309,8 @@ export class SongSelect extends Screen {
         this.select(this.selected + { up: -1, down: 1, pageUp: -8, pageDown: 8 }[n]);
         return;
       case 'alt':
-        // Tab / pad X na liście: gwiazdka (autor 2026-12-11); instrument zmienia się w panelu partii.
-        return this.toggleFavorite(this.current);
-      case 'sort':
-        return this.changeSort(1);
+        // Tab / pad X na liście: menu sortowania (autor 2026-12-11); instrument zmienia się w panelu partii.
+        return this.openSortMenu();
       case 'del':
         return void this.act('delete');
       case 'right':
@@ -330,8 +361,6 @@ export class SongSelect extends Screen {
       }
       case 'alt':
         return this.changeInstrument(1);
-      case 'sort':
-        return this.changeSort(1);
       case 'confirm':
         return this.play();
       case 'back':
@@ -412,14 +441,76 @@ export class SongSelect extends Screen {
     this.schedulePreview();
   }
 
-  private changeSort(step: number): void {
-    this.sort = nextSort(this.sort, step);
-    this.actions.sortChanged(this.sort);
+  private openSortMenu(): void {
+    if (this.confirmDelete) return;
+    this.sortMenu = SONG_SORTS.indexOf(this.sort);
+    this.actions.sfx('confirm');
+    this.renderSortMenu();
+  }
+
+  private closeSortMenu(): void {
+    this.sortMenu = null;
+    this.actions.sfx('back');
+    this.renderSortMenu();
+  }
+
+  private moveSortMenu(step: number): void {
+    if (this.sortMenu === null) return;
+    const next = Math.max(0, Math.min(SONG_SORTS.length - 1, this.sortMenu + step));
+    if (next === this.sortMenu) return;
+    this.sortMenu = next;
     this.actions.sfx('move');
+    this.renderSortMenu();
+  }
+
+  private navSortMenu(n: Nav): void {
+    switch (n) {
+      case 'up':
+      case 'down':
+        return this.moveSortMenu(n === 'up' ? -1 : 1);
+      case 'pageUp':
+      case 'pageDown':
+        return this.moveSortMenu(n === 'pageUp' ? -99 : 99);
+      case 'confirm':
+      case 'right':
+        return this.applySort(SONG_SORTS[this.sortMenu!]);
+      case 'back':
+      case 'alt':
+      case 'left':
+        return this.closeSortMenu();
+    }
+  }
+
+  /** Nowe sortowanie: lista od góry (autor 2026-12-11), zaznaczony pierwszy utwór. */
+  private applySort(sort: SongSort): void {
+    this.sortMenu = null;
+    this.renderSortMenu();
+    this.sort = sort;
+    this.actions.sortChanged(sort);
+    this.actions.sfx('confirm');
+    this.selectedId = null;
+    this.selected = 0;
+    this.list.scrollTop = 0;
     this.render();
-    this.scrollToSelected();
-    this.renderRows();
     this.schedulePreview();
+  }
+
+  private renderSortMenu(): void {
+    this.sortBox.hidden = this.sortMenu === null;
+    if (this.sortMenu === null) return;
+    const items = SONG_SORTS.map(
+      (s, i) =>
+        `<div class="ss-sortitem${i === this.sortMenu ? ' on' : ''}${s === this.sort ? ' cur' : ''}" data-sort="${i}">` +
+        `<span class="ss-sortmark">${s === 'favorites' ? favHeartIcon() : ''}</span>${esc(t(`ss.sort.${s}` as TKey))}</div>`,
+    ).join('');
+    this.sortBox.innerHTML = `<div class="ss-sorttitle">${esc(t('ss.sortTitle'))}</div>${items}<div class="ss-sorthint">${esc(t('ss.sortMenuHint'))}</div>`;
+  }
+
+  /** Nazwa klawisza „ulubiony” do podpowiedzi (pad: View). */
+  private favKeyName(): string {
+    if (currentDevice() !== 'keyboard') return 'View';
+    const k = this.actions.favoriteKeys()[0];
+    return k ? keyLabel(k) : '—';
   }
 
   private schedulePreview(): void {
@@ -440,7 +531,7 @@ export class SongSelect extends Screen {
         case 'play':
           return this.play();
         case 'sort':
-          return this.changeSort(1);
+          return this.openSortMenu();
         case 'inst':
           if (arg && entry) {
             this.instrument = arg;
@@ -530,14 +621,13 @@ export class SongSelect extends Screen {
     this.selectedId = this.filtered[this.selected]?.id ?? null;
     this.el.querySelector('.ss-count')!.textContent = `${this.filtered.length ? this.selected + 1 : 0} / ${this.filtered.length}`;
     const sortBtn = this.el.querySelector<HTMLElement>('.ss-sort')!;
-    sortBtn.innerHTML = `${this.sort === 'favorites' ? favStarIcon(true) : '<span class="ss-sort-arrow">⇅</span>'}${esc(t(`ss.sort.${this.sort}` as TKey))}`;
+    sortBtn.innerHTML = `<span class="ss-sortmark">${this.sort === 'favorites' ? favHeartIcon() : '<span class="ss-sort-arrow">⇅</span>'}</span><span class="ss-sortname">${esc(t(`ss.sort.${this.sort}` as TKey))}</span>`;
     sortBtn.title = t('ss.sortHint');
-    sortBtn.classList.toggle('on', this.sort === 'favorites');
 
     this.spacer.style.height = `${this.filtered.length * ROW_H + 4}px`;
     this.renderRows();
     if (!this.filtered.length) {
-      this.rows.innerHTML = `<div class="ss-empty">${esc(t(this.sort === 'favorites' && !q ? 'ss.noFavorites' : all.length ? 'ss.noMatch' : 'ss.empty'))}</div>`;
+      this.rows.innerHTML = `<div class="ss-empty">${esc(t(this.sort === 'favorites' && !q ? 'ss.noFavorites' : all.length ? 'ss.noMatch' : 'ss.empty', { fav: this.favKeyName() }))}</div>`;
     }
     this.renderDetails();
     this.renderFooter();
@@ -559,8 +649,10 @@ export class SongSelect extends Screen {
         `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
         `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
         `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
-        `<span class="ss-meta">${intensityStars(e.intensity[part.instrument])}${best ? `<span class="ss-rank rank-${best.rank}">${best.rank}</span>` : ''}` +
-        (e.origin === 'metronome' ? '' : `<span class="ss-fav${fav ? ' on' : ''}" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${favStarIcon(fav)}</span>`) +
+        // Stałe miejsca (autor 2026-12-11): trudność, ranga i serduszko nie przesuwają się, gdy czegoś brakuje.
+        `<span class="ss-meta"><span class="ss-intslot">${intensityStars(e.intensity[part.instrument])}</span>` +
+        `<span class="ss-rank${best ? ` rank-${best.rank}` : ''}">${best ? best.rank : ''}</span>` +
+        `<span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : ''}</span>` +
         `</span></div>`;
     }
     this.rows.innerHTML = html;
@@ -659,7 +751,7 @@ export class SongSelect extends Screen {
     this.footer.innerHTML =
       `<div>${folder}</div>` +
       `<div class="ss-actions">${rescanServer}<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${errors}<span class="ss-storage ss-pix"></span></div>` +
-      `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint')) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
+      `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint', { fav: this.favKeyName() })) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');
       if (el && est) el.textContent = t('lib.storage', { used: mb(est.usage), quota: mb(est.quota) });

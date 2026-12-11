@@ -58,6 +58,8 @@ export interface Settings {
   /** Globalne klawisze głośności ogólnej, działają wszędzie (autor 2026-12-10); konfigurowalne w ustawieniach. */
   volumeUpKeys: string[];
   volumeDownKeys: string[];
+  /** Klawisze „ulubiony” w wyborze utworu (autor 2026-12-11: domyślnie F4, do zmiany w ustawieniach). */
+  favoriteKeys: string[];
   /** Wersja domyślnych przypisań pada (zmiana układu resetuje zapisany układ pada). */
   padLayout: number;
   /** Wersja domyślnych przypisań klawiatury. */
@@ -105,6 +107,7 @@ function defaults(): Settings {
     songSort: 'artist',
     volumeUpKeys: [...DEFAULT_VOLUME_UP],
     volumeDownKeys: [...DEFAULT_VOLUME_DOWN],
+    favoriteKeys: ['F4'],
     padLayout: PAD_LAYOUT,
     keyLayout: KEY_LAYOUT,
   };
@@ -134,6 +137,7 @@ export function loadSettings(): Settings {
       const keyList = (v: unknown, def: string[]) => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : [...def]);
       s.volumeUpKeys = keyList(saved.volumeUpKeys, DEFAULT_VOLUME_UP);
       s.volumeDownKeys = keyList(saved.volumeDownKeys, DEFAULT_VOLUME_DOWN);
+      s.favoriteKeys = keyList(saved.favoriteKeys, ['F4']);
       if (!Array.isArray(saved.controlProfiles)) {
         // Zapis sprzed profili sterowania: dawne przypisania i tryb gry trafiają do pierwszego profilu.
         const first = s.controlProfiles[0];

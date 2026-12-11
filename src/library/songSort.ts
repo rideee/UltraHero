@@ -64,9 +64,3 @@ export function sortSongs(list: readonly LibraryEntry[], sort: SongSort, ctx: So
   };
   return [...songs.sort(cmp[sort]), ...(sort === 'favorites' ? [] : metronome)];
 }
-
-/** Następne sortowanie w cyklu. */
-export function nextSort(sort: SongSort, step = 1): SongSort {
-  const i = SONG_SORTS.indexOf(sort);
-  return SONG_SORTS[(i + step + SONG_SORTS.length) % SONG_SORTS.length];
-}

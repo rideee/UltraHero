@@ -722,52 +722,59 @@ body.game-paused .hud-hint {
   font-size: 7px;
   color: #bdb6e6;
 }
-.ss-sort {
+/* Przycisk sortowania (autor 2026-12-11): stała szerokość, pikselowa czcionka. */
+.screen .ss-sort {
   flex: none;
+  width: 104px;
   display: flex;
   align-items: center;
-  gap: 3px;
-  font-size: 10px;
+  gap: 4px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1;
   white-space: nowrap;
   padding: 2px 5px;
 }
-.ss-sort .ss-sort-arrow {
-  color: #ff9d2e;
-}
-.ss-sort.on,
-.ss-sort .kstar {
-  color: #ffd23f;
-}
-.kstar {
-  display: block;
-  width: 7px;
-  height: 7px;
-}
-.ss-fav {
+.ss-sortmark {
   flex: none;
-  width: 9px;
-  height: 9px;
+  width: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6a74b8;
-  opacity: 0;
 }
-.ss-fav.on {
-  color: #ffd23f;
-  opacity: 1;
+.ss-sortname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ss-row.sel .ss-fav,
-.ss-row:hover .ss-fav {
-  opacity: 1;
+.ss-sort-arrow {
+  color: #ff9d2e;
 }
-.ss-row.sel .ss-fav:not(.on) {
-  color: #fff4cc;
-  opacity: 0.6;
+.kheart {
+  display: block;
+  width: 10px;
+  height: 9px;
+  image-rendering: pixelated;
 }
-.ss-row.sel .ss-fav.on {
-  color: #fff;
-  filter: drop-shadow(0 0 1px #7a4a00);
+/* Kolumny ikonek w wierszu mają stałe miejsca (trudność, ranga, serduszko). */
+.ss-intslot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+}
+.ss-meta .ss-rank {
+  flex: none;
+  width: 9px;
+  text-align: center;
+}
+.ss-fav {
+  flex: none;
+  width: 10px;
+  height: 9px;
+}
+.ss-row.sel .ss-fav .kheart {
+  filter: drop-shadow(0 0 1px #4a0010);
 }
 .ss-body {
   position: absolute;
@@ -2796,6 +2803,68 @@ body.on-main-menu .mute-badge {
 }
 .ss-busybox[hidden] {
   display: none;
+}
+/* Menu sortowania (autor 2026-12-11): ta sama pikselowa ramka co postęp skanu, na środku nad listą. */
+.ss-sortbox {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  min-width: 150px;
+  padding: 6px 8px 7px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 16px;
+  line-height: 15px;
+  color: #d8d2ff;
+  white-space: nowrap;
+  background: #24163f;
+  box-shadow:
+    0 -1px 0 0 #8f6bff,
+    0 1px 0 0 #8f6bff,
+    -1px 0 0 0 #8f6bff,
+    1px 0 0 0 #8f6bff,
+    0 -2px 0 0 #120a24,
+    0 2px 0 0 #120a24,
+    -2px 0 0 0 #120a24,
+    2px 0 0 0 #120a24,
+    4px 4px 0 0 rgba(0, 0, 0, 0.4);
+}
+.ss-sortbox[hidden] {
+  display: none;
+}
+.ss-sorttitle {
+  color: #ffe36a;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.ss-sortitem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 6px 1px 3px;
+}
+.ss-sortitem.cur {
+  color: #ffe36a;
+}
+.ss-sortitem.on {
+  color: #fff;
+  background: #5a3fb8;
+  box-shadow: 0 0 0 1px #8f6bff;
+}
+.ss-sortitem.on::after {
+  content: '◀';
+  margin-left: auto;
+  padding-left: 8px;
+  color: #ff9d2e;
+  font-size: 11px;
+}
+.ss-sorthint {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 11px;
+  color: #8f88b8;
+  text-align: center;
 }
 /* Pikselowa „klepsydra”: cztery kwadraty zapalane po kolei. */
 .ss-busy-spin {

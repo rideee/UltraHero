@@ -20,6 +20,10 @@ import type { PrefsManager } from '../playerPrefs';
 
 /** Ustawienia gry (makieta `ustawienia`): ↑ ↓ wybór, ← → zmiana, Enter otwiera, Del przywraca domyślne. */
 
+/** Ustawienia będące listą klawiszy (globalna głośność, ulubiony utwór). */
+const KEY_LIST_SETTINGS = ['volumeUpKeys', 'volumeDownKeys', 'favoriteKeys'] as const;
+type KeyListSetting = (typeof KEY_LIST_SETTINGS)[number];
+
 export interface SettingsActions {
   /** Ustawienia się zmieniły: zastosuj i zapisz. */
   changed(): void;
@@ -147,6 +151,14 @@ export class SettingsScreen extends Screen {
         open: () => this.captureVolumeKey('volumeDownKeys'),
         reset: () => (s.volumeDownKeys = [...d.volumeDownKeys]),
       },
+      // Ulubiony utwór w wyborze utworu (autor 2026-12-11: domyślnie F4, do zmiany).
+      {
+        label: 'set.favKey',
+        desc: 'set.desc.favKey',
+        value: () => keyList(s.favoriteKeys),
+        open: () => this.captureVolumeKey('favoriteKeys'),
+        reset: () => (s.favoriteKeys = [...d.favoriteKeys]),
+      },
       {
         label: 'set.speed',
         desc: 'set.desc.speed',
@@ -266,7 +278,7 @@ export class SettingsScreen extends Screen {
     super.show();
   }
 
-  private captureVolumeKey(which: 'volumeUpKeys' | 'volumeDownKeys'): void {
+  private captureVolumeKey(which: KeyListSetting): void {
     const row = this.selected;
     this.waiting = row;
     this.render();
@@ -277,13 +289,13 @@ export class SettingsScreen extends Screen {
         this.waiting = null;
         if (code && code !== 'Escape') {
           const s = this.settings;
-          const other = which === 'volumeUpKeys' ? 'volumeDownKeys' : 'volumeUpKeys';
           const list = s[which];
           const i = list.indexOf(code);
           if (i >= 0) list.splice(i, 1);
           else {
             list.push(code);
-            s[other] = s[other].filter((c) => c !== code);
+            // Jeden klawisz = jedna rzecz: zdejmujemy go z pozostałych list.
+            for (const other of KEY_LIST_SETTINGS) if (other !== which) s[other] = s[other].filter((c) => c !== code);
           }
           this.actions.sfx(i >= 0 ? 'back' : 'confirm');
           this.actions.changed();

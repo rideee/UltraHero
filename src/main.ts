@@ -782,6 +782,7 @@ const songSelect = new SongSelect(ui.root, library, {
     settings.songSort = sort;
     saveSettings(settings);
   },
+  favoriteKeys: () => settings.favoriteKeys,
 });
 songSelect.scores = scores;
 songSelect.sort = settings.songSort;
@@ -1351,7 +1352,7 @@ function songTimeOf(e: InputEvent): number {
   return player.clock.rawAgo((performance.now() - e.time) / 1000);
 }
 
-const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del', 'sort']);
+const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del', 'fav']);
 
 /**
  * Czas wciśnięcia przycisku pada, który już coś zrobił w grze. Ten sam przycisk daje też akcję menu

@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.2 (2026-12-11)
+
+- Song select: Tab (pad X) opens a sort menu in the middle of the screen (arrows and Enter, like other menus); a new order starts from the top of the list. The sort button has a fixed width and a pixel font.
+- Favourites use the author's pixel heart and are toggled with F4 (pad View); the key can be changed in Options (FAVOURITE SONG (KEY)). Songs that are not favourites show no icon.
+- Difficulty stars, rank and heart have fixed places in each row.
+- Home and End jump to the start and the end of the list.
+
 ## 0.3.1 (2026-12-11)
 
 - Song select: the list draws only the visible rows, so it stays smooth with thousands of songs.
@@ -192,6 +199,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.2 (2026-12-11)
+
+- Wybór utworu: Tab (pad X) otwiera menu sortowania na środku ekranu (strzałki i Enter, jak inne menu); nowa kolejność zaczyna się od góry listy. Przycisk sortowania ma stałą szerokość i pikselową czcionkę.
+- Ulubione mają pikselowe serduszko autora i przełącza się je klawiszem F4 (pad View); klawisz można zmienić w ustawieniach (ULUBIONY UTWÓR (KLAWISZ)). Utwory spoza ulubionych nie mają żadnej ikonki.
+- Gwiazdki trudności, ranga i serduszko mają stałe miejsca w wierszu.
+- Home i End skaczą na początek i koniec listy.
 
 ## 0.3.1 (2026-12-11)
 

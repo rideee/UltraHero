@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LibraryEntry } from './entry';
 import type { ScoreTable } from '../game/highScores';
-import { nextSort, playStats, sortSongs, SONG_SORTS } from './songSort';
+import { playStats, sortSongs } from './songSort';
 
 const song = (id: string, title: string, artist: string, extra: Partial<LibraryEntry> = {}) =>
   ({ id, title, artist, origin: 'linked', intensity: {}, ...extra }) as LibraryEntry;
@@ -44,11 +44,5 @@ describe('sortowanie listy utworów', () => {
   it('„tylko ulubione” pokazuje same ulubione, bez metronomu', () => {
     expect(ids(sortSongs(list, 'favorites', ctx(['b', 'a'])))).toBe('a,b');
     expect(sortSongs(list, 'favorites', ctx())).toEqual([]);
-  });
-
-  it('cykl sortowań się zawija', () => {
-    expect(nextSort('artist')).toBe('title');
-    expect(nextSort(SONG_SORTS[SONG_SORTS.length - 1])).toBe('artist');
-    expect(nextSort('artist', -1)).toBe('favorites');
   });
 });
