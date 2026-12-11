@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.3 (2026-12-11)
+
+- Practice mode: a PRACTICE button next to PLAY in song select. Pick the fragment from section to section (songs without sections are split into ~20 s parts) and the speed 100 / 90 / 75 / 60 / 50%; slower speeds keep the original pitch (own time-stretching in a worker, no new libraries). The fragment loops with a 3 s run-up; practice results are not saved and do not count as games.
+- In the pause menu during practice: CHANGE PRACTICE (fragment and speed without going back to the list).
+
 ## 0.3.2 (2026-12-11)
 
 - Song select: Tab (pad X) opens a sort menu in the middle of the screen (arrows and Enter, like other menus); a new order starts from the top of the list. The sort button has a fixed width and a pixel font.
@@ -199,6 +204,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.3 (2026-12-11)
+
+- Tryb ćwiczeń: przycisk ĆWICZ obok GRAJ w wyborze utworu. Wybór fragmentu od sekcji do sekcji (utwory bez sekcji dzielą się na części po ok. 20 s) i tempa 100 / 90 / 75 / 60 / 50%; wolniejsze tempo zachowuje wysokość dźwięku (własne rozciąganie w osobnym wątku, bez nowych bibliotek). Fragment gra w pętli z 3-sekundowym rozbiegiem; wyniki z ćwiczeń się nie zapisują i nie liczą jako gry.
+- W pauzie podczas ćwiczeń: ZMIEŃ ĆWICZENIE (fragment i tempo bez wracania do listy).
 
 ## 0.3.2 (2026-12-11)
 

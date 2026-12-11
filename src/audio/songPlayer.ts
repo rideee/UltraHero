@@ -23,12 +23,23 @@ export class SongPlayer {
   private gains = new Map<string, GainNode>();
   private output: GainNode;
 
+  /** Tempo (tryb ćwiczeń): ścieżki są już rozciągnięte, zegar biegnie wolniej. */
+  readonly rate: number;
+  /** Czas utworu, od którego zaczynają się ścieżki (tryb ćwiczeń gra wycinek). */
+  readonly offset: number;
+  /** Czas utworu, od którego startuje restart (zwykle rozbieg przed początkiem). */
+  readonly startAt: number;
+
   constructor(
     private engine: AudioEngine,
     readonly stems: Stem[],
+    opts: { rate?: number; offset?: number; startAt?: number } = {},
   ) {
-    this.clock = new SongClock(engine);
-    this.clock.set(-LEAD_IN);
+    this.rate = opts.rate ?? 1;
+    this.offset = opts.offset ?? 0;
+    this.startAt = opts.startAt ?? -LEAD_IN;
+    this.clock = new SongClock(engine, this.rate);
+    this.clock.set(this.startAt);
     this.output = engine.ctx.createGain();
     this.output.connect(engine.master);
     for (const s of stems) {
@@ -36,7 +47,7 @@ export class SongPlayer {
       g.connect(this.output);
       this.gains.set(s.name, g);
     }
-    this.duration = Math.max(0, ...stems.map((s) => s.buffer.duration));
+    this.duration = this.offset + Math.max(0, ...stems.map((s) => s.buffer.duration)) * this.rate;
   }
 
   get playing(): boolean {
@@ -55,14 +66,16 @@ export class SongPlayer {
     const ctx = this.engine.ctx;
     const songTime = this.clock.raw();
     const startCtx = ctx.currentTime + SCHEDULE_AHEAD;
+    // Pozycja w ścieżce (s): ścieżki zaczynają się w chwili `offset` utworu i grają w tempie `rate`.
+    const pos = (songTime - this.offset) / this.rate;
     for (const stem of this.stems) {
-      if (songTime >= stem.buffer.duration) continue;
+      if (pos >= stem.buffer.duration) continue;
       const src = ctx.createBufferSource();
       src.buffer = stem.buffer;
       src.connect(this.gains.get(stem.name)!);
-      // Rozbieg: przy ujemnym czasie dźwięk startuje od zera za |songTime| sekund.
-      if (songTime < 0) src.start(startCtx - songTime, 0);
-      else src.start(startCtx, songTime);
+      // Rozbieg: przed początkiem ścieżki dźwięk startuje od zera za tyle sekund, ile brakuje.
+      if (pos < 0) src.start(startCtx - pos, 0);
+      else src.start(startCtx, pos);
       this.sources.push(src);
     }
     this.clock.start(songTime, startCtx);
@@ -79,11 +92,11 @@ export class SongPlayer {
     else this.play();
   }
 
-  /** Wraca na początek (z rozbiegiem); gra dalej, jeśli grało. */
+  /** Wraca na początek (z rozbiegiem; w ćwiczeniach na początek fragmentu); gra dalej, jeśli grało. */
   restart(): void {
     const wasPlaying = this.playing;
     this.stopSources();
-    this.clock.set(-LEAD_IN);
+    this.clock.set(this.startAt);
     if (wasPlaying) this.play();
   }
 

@@ -33,6 +33,8 @@ import { deviceOf, emptyUse, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
+import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, type PracticeRange, type PracticeSection } from './game/practice';
+import { practiceStems } from './audio/practiceAudio';
 import { audioUnsupported, chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
@@ -130,6 +132,8 @@ let resultShown = false;
 let resultAt: number | null = null;
 /** Czy w tym podejściu grał autoplay (wtedy wyniku nie zapisujemy). */
 let autoplayUsed = false;
+/** Tryb ćwiczeń (autor 2026-12-11): fragment, tempo, pętla; null = zwykła gra. Wyniki się nie zapisują. */
+let practice: (PracticeRange & { label: string }) | null = null;
 
 function newJudge(c: Chart): Judge {
   return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos });
@@ -401,6 +405,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
       return;
     }
     const wasPlaying = player.playing || mode === 'play';
+    practice = null;
     player.dispose();
     if (currentEntry !== entry) releaseEntry(currentEntry);
     currentEntry = entry;
@@ -670,6 +675,7 @@ function enterPause(): void {
   if (mode !== 'play') return;
   mode = 'paused';
   player.pause();
+  pauseMenu.items = practice ? [...PAUSE_ITEMS.slice(0, 2), PRACTICE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
   pauseMenu.selected = 0;
   setStack([pauseMenu]);
 }
@@ -719,7 +725,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   menuAudio.stopPreview();
   mode = 'play';
   hud.setBanner('');
-  if (entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty) {
+  if (!practice && entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty) {
     restartSong();
     player.play();
   } else void loadEntry(entry, wanted);
@@ -743,17 +749,20 @@ const mainMenu = new MainMenu(
   () => sfx('move'),
 );
 
+const PAUSE_ITEMS: MenuItem[] = [
+  { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
+  { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || announceRetry(), enterPlay()) },
+  { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
+  { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
+  { label: () => t('pause.mainMenu'), run: () => (sfx('back'), toMainMenu()) },
+];
+/** W ćwiczeniach pauza ma dodatkowo „ZMIEŃ ĆWICZENIE” (fragment i tempo bez wracania do listy). */
+const PRACTICE_ITEM: MenuItem = { label: () => t('pause.practice'), run: () => (sfx('confirm'), void openPractice(currentEntry, part, true)) };
 const pauseMenu = new ListMenu(
   ui.root,
   'pausemenu',
   () => t('pause.title'),
-  [
-    { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
-    { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), announceRetry(), enterPlay()) },
-    { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
-    { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), pushScreen(songSelect)) },
-    { label: () => t('pause.mainMenu'), run: () => (sfx('back'), toMainMenu()) },
-  ],
+  [...PAUSE_ITEMS],
   () => (sfx('back'), enterPlay()),
   () => sfx('move'),
 );
@@ -783,6 +792,8 @@ const songSelect = new SongSelect(ui.root, library, {
     saveSettings(settings);
   },
   favoriteKeys: () => settings.favoriteKeys,
+  practice: (entry, p) => void openPractice(entry, p, false),
+  canPractice: () => !multiMode,
 });
 songSelect.scores = scores;
 songSelect.sort = settings.songSort;
@@ -874,7 +885,7 @@ function fitDevice(choice: ControlChoice, list: ControlChoice[]): ControlChoice 
   return fits(choice) ? choice : list.find((c) => c.owner === choice.owner && fits(c)) ?? list.find(fits) ?? choice;
 }
 
-function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
+function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => void = () => playSong(entry, wanted)): void {
   const many = profiles.sessions.length >= 2;
   let pickPlayer = Math.max(0, profiles.sessions.findIndex((x) => x.profile.id === soloPlayer()));
   const who = () => profiles.sessions[pickPlayer]?.profile.id ?? null;
@@ -888,7 +899,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
     playerId = who();
     prefs.remember(playerId, choice);
     applySettings();
-    playSong(entry, wanted);
+    start();
   };
   const items: MenuItem[] = [];
   const rows: ((step: number) => void)[] = [];
@@ -922,6 +933,120 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part): void {
   };
   playerPick.selected = items.length - 1;
   pushScreen(playerPick);
+}
+
+// --- Tryb ćwiczeń (0.3.3, autor 2026-12-11) ---------------------------------------
+
+const practiceMenu = new ListMenu(ui.root, 'practicemenu', () => t('pr.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+practiceMenu.hintKey = 'pr.hint';
+/** Ostatnie tempo ćwiczeń (do następnego ćwiczenia w tej sesji). */
+let practiceRate = 0.75;
+/** Ostatnio wybrane sekcje (utwór, partia, od, do), żeby „ZMIEŃ ĆWICZENIE” zaczynało od bieżących. */
+let practiceMemory: { key: string; a: number; b: number } | null = null;
+
+function formatClock(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+function sectionLabel(sections: PracticeSection[], i: number): string {
+  const s = sections[i];
+  if (s.name) return sectionName(s.name);
+  // Nienazwany początek przed pierwszą sekcją albo kawałek utworu bez sekcji.
+  return sections.some((x) => x.name) ? t('pr.begin') : t('pr.chunk', { n: i + 1, time: formatClock(s.time) });
+}
+function practiceText(): string {
+  return practice ? t('pr.label', { range: practice.label, rate: Math.round(practice.rate * 100) }) : '';
+}
+
+/** Ekran ćwiczeń: OD, DO, TEMPO, ĆWICZ. Z pauzy (`fromPause`) start bez „Kto gra?”. */
+async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolean): Promise<void> {
+  if (!entry.pkg && entry.origin !== 'metronome') {
+    hud.toast(t('toast.loading', { title: entry.title }), 10000);
+    try {
+      entry.pkg = (await entry.load()) ?? undefined;
+    } catch (e) {
+      hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
+      return;
+    }
+    hud.toast('', 1);
+  }
+  const p = entry.parts.find((x) => x.instrument === wanted.instrument && x.difficulty === wanted.difficulty) ?? wanted;
+  const full = chartFor(entry, p);
+  const sections = practiceSections(full, (entry.lengthMs ?? 0) / 1000);
+  if (sections.length === 0) {
+    sfx('error');
+    hud.toast(t('pr.noNotes'));
+    return;
+  }
+  const key = `${entry.id}|${p.instrument}|${p.difficulty}`;
+  let a = 0;
+  let b = sections.length - 1;
+  if (practiceMemory?.key === key && practiceMemory.b < sections.length) ({ a, b } = practiceMemory);
+  let r = Math.max(0, PRACTICE_RATES.findIndex((x) => Math.abs(x - practiceRate) < 1e-6));
+  const arrows = (v: string) => `◀ ${v} ▶`;
+  const go = () => {
+    sfx('confirm');
+    practiceRate = PRACTICE_RATES[r];
+    practiceMemory = { key, a, b };
+    const range = { from: sections[a].time, to: sections[b].end, rate: PRACTICE_RATES[r] };
+    const label = a === b ? sectionLabel(sections, a) : `${sectionLabel(sections, a)} – ${sectionLabel(sections, b)}`;
+    const begin = () => startPractice(entry, p, range, label);
+    if (fromPause) begin();
+    else choosePlayerAndPlay(entry, p, begin);
+  };
+  practiceMenu.items = [
+    { label: () => `${t('pr.from')}: ${arrows(sectionLabel(sections, a))}`, run: go },
+    { label: () => `${t('pr.to')}: ${arrows(sectionLabel(sections, b))}`, run: go },
+    { label: () => `${t('pr.tempo')}: ${arrows(`${Math.round(PRACTICE_RATES[r] * 100)}%`)}`, run: go },
+    { label: () => t('pr.start'), run: go },
+  ];
+  practiceMenu.onAdjust = (st) => {
+    const n = sections.length;
+    if (practiceMenu.selected === 0) {
+      a = (a + st + n) % n;
+      if (b < a) b = a;
+    } else if (practiceMenu.selected === 1) {
+      b = (b + st + n) % n;
+      if (a > b) a = b;
+    } else if (practiceMenu.selected === 2) r = (r + st + PRACTICE_RATES.length) % PRACTICE_RATES.length;
+    else return;
+    sfx('move');
+    practiceMenu.render();
+  };
+  practiceMenu.selected = practiceMenu.items.length - 1;
+  pushScreen(practiceMenu);
+}
+
+/** Ćwiczy fragment: wycina audio z rozbiegiem, rozciąga je do tempa (bez zmiany wysokości) i gra w pętli. */
+function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, label: string): void {
+  disposeMp();
+  setStack([]);
+  menuAudio.stopPreview();
+  mode = 'play';
+  hud.setBanner('');
+  player.pause();
+  loading = loading.then(async () => {
+    hud.toast(t('pr.preparing'), 30000);
+    try {
+      const stems = await prepareEntry(audio.ctx, entry);
+      const span = practiceAudioSpan(range);
+      const cut = await practiceStems(audio.ctx, stems, span.offset, span.end, range.rate);
+      player.dispose();
+      if (currentEntry !== entry) releaseEntry(currentEntry);
+      currentEntry = entry;
+      part = entry.parts.find((x) => x.instrument === wanted.instrument && x.difficulty === wanted.difficulty) ?? entry.parts[0];
+      // Zegar startuje przed fragmentem (nuty muszą dojechać), dźwięk od początku rozbiegu.
+      player = new SongPlayer(audio, cut, { rate: range.rate, offset: span.offset, startAt: Math.min(span.offset, range.from - LEAD_IN) });
+      practice = { ...range, label };
+      chart = practiceChart(chartFor(entry, part), range.from, range.to);
+      restartSong();
+      if (mode === 'play') player.play();
+      hud.toast(practiceText(), 4000);
+    } catch (e) {
+      hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
+      if (mode === 'play') openSongSelectFromMenu();
+    }
+  });
 }
 
 // --- Gra wieloosobowa (0.2) ------------------------------------------------------
@@ -1650,7 +1775,13 @@ function frame(now: number): void {
     else handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
     const finished = mp ? mp.lanes.every((L) => L.judge.finished) : judge.finished;
     const hasNotes = mp ? mp.lanes.some((L) => L.chart.notes.length > 0) : chart.notes.length > 0;
-    if (finished && !resultShown && hasNotes) {
+    if (practice) {
+      // Ćwiczenia: bez wyników, po końcu fragmentu od nowa (z rozbiegiem).
+      if (songTime > practice.to + 0.4) {
+        restartSong();
+        hud.toast(practiceText(), 2500);
+      }
+    } else if (finished && !resultShown && hasNotes) {
       // Wynik dopiero po końcu muzyki (autor: utwór „Alone” kończył się wynikiem w trakcie outro),
       // a przy muzyce krótszej niż ostatnia nuta – 1,5 s po ostatniej nucie.
       resultAt ??= Math.max(songTime + 1.5, player.duration + 0.2);
@@ -1658,7 +1789,7 @@ function frame(now: number): void {
     }
     // Koniec muzyki: po zagranym utworze wynik od razu (muzyka bywa krótsza niż 1,5 s po ostatniej nucie,
     // wtedy gra zaczynała utwór od nowa bez wyniku); utwór bez nut leci od nowa.
-    if (mode === 'play' && songTime > player.duration + 0.5) {
+    if (mode === 'play' && !practice && songTime > player.duration + 0.5) {
       if (!resultShown && hasNotes) showResults();
       else restartSong();
     }

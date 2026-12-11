@@ -20,7 +20,11 @@ export class SongClock {
   private anchorSong = 0;
   private smoothed = 0;
 
-  constructor(private source: AudioTimeSource) {}
+  /** Tempo utworu względem zegara dźwięku (tryb ćwiczeń: 0,5 = dwa razy wolniej). */
+  constructor(
+    private source: AudioTimeSource,
+    readonly rate = 1,
+  ) {}
 
   get isPlaying(): boolean {
     return this.playing;
@@ -56,13 +60,13 @@ export class SongClock {
   /** Surowy czas utworu z zegara dźwięku (może lekko skakać między klatkami). */
   raw(): number {
     if (!this.playing) return this.anchorSong;
-    return this.anchorSong + (this.source.audibleTime() - this.anchorCtx);
+    return this.anchorSong + (this.source.audibleTime() - this.anchorCtx) * this.rate;
   }
 
   /** Czas utworu w chwili sprzed `ageSec` sekund (np. moment wciśnięcia klawisza). */
   rawAgo(ageSec: number): number {
     if (!this.playing) return this.anchorSong;
-    return this.raw() - Math.max(0, ageSec);
+    return this.raw() - Math.max(0, ageSec) * this.rate;
   }
 
   /**
@@ -72,7 +76,7 @@ export class SongClock {
   frame(dt: number): number {
     if (!this.playing) return this.anchorSong;
     const measured = this.raw();
-    const predicted = this.smoothed + Math.max(0, dt);
+    const predicted = this.smoothed + Math.max(0, dt) * this.rate;
     const diff = measured - predicted;
     const next = Math.abs(diff) > SNAP_THRESHOLD ? measured : predicted + diff * CATCH_UP;
     // Cofnięcie dopuszczamy tylko przy dużym skoku (np. po zmianie urządzenia audio).

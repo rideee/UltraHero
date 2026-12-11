@@ -2927,3 +2927,27 @@ body.on-main-menu .mute-badge {
   height: 8px;
   flex: none;
 }
+
+/* Tryb ćwiczeń (0.3.3): GRAJ i ĆWICZ obok siebie w panelu partii. */
+.ss-playrow {
+  display: flex;
+  gap: 3px;
+}
+.ss-details .ss-playrow .ss-play {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+.ss-details .ss-playrow .ss-practice {
+  flex: 0 0 auto;
+  padding-left: 5px;
+  padding-right: 5px;
+}
+.ss-details .ss-practice.on {
+  background: linear-gradient(90deg, #4a7fd0, #2f5ca8);
+  border-color: #a8d4ff;
+  box-shadow: 0 0 6px rgba(111, 180, 255, 0.6);
+}
+.practicemenu .menu-box {
+  top: 120px;
+}
