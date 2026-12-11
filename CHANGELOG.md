@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.29 (2026-12-11)
+
+- The control profile list in options no longer shows a play mode column (the mode is chosen in the "Who is playing?" box).
+
 ## 0.3.28 (2026-12-11)
 
 - The play mode (frets only / with strum) can no longer be changed in Options → Controls, also not from the pause menu during a song. It is chosen only in the "Who is playing?" box before a song (and per player in the multiplayer lobby). Resetting a profile and the guitar wizard no longer change the mode either.
@@ -324,6 +328,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.29 (2026-12-11)
+
+- Lista profili sterowania w ustawieniach nie ma już kolumny trybu gry (tryb wybiera się w okienku „Kto gra?”).
 
 ## 0.3.28 (2026-12-11)
 

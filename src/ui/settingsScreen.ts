@@ -608,7 +608,7 @@ export class ControlsScreen extends Screen {
       .map(
         (p, i) =>
           `<div class="ctl-row cp-item${i === this.selected ? ' sel' : ''}" data-i="${i}"><span>${esc(controlName(p, this.list))}</span>` +
-          `<span>${esc(fretSummary(p))}</span><span>${esc(t(p.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))}</span></div>`,
+          `<span>${esc(fretSummary(p))}</span></div>`,
       )
       .join('');
     const add =
@@ -618,7 +618,7 @@ export class ControlsScreen extends Screen {
     const whose = this.prefs.perPlayer ? ` · ${this.ownerName()}` : '';
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('cp.title') + whose)}</div>` +
-      `<div class="screen-panel ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span><span>${esc(t('cp.mode'))}</span></div>${rows}${add}</div>` +
+      `<div class="screen-panel ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span></div>${rows}${add}</div>` +
       (this.info ? `<div class="ctl-wait">${esc(this.info)}</div>` : '') +
       `<div class="screen-hint"><button data-act="back">${esc(t('cp.listHint'))}</button></div>`;
   }

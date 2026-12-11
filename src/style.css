@@ -3771,3 +3771,8 @@ body.game-paused .hud .hud-solo {
   font-size: 26px;
   letter-spacing: 1px;
 }
+
+/* Lista profili sterowania bez kolumny trybu gry (autor 2026-12-11, 0.3.29: tryb wybiera się w „Kto gra?”). */
+.cp-list .ctl-row {
+  grid-template-columns: 1.3fr 2fr;
+}
