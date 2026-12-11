@@ -1,3 +1,4 @@
+import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
 import type { LobbyMemory } from './ui/lobby';
@@ -50,6 +51,10 @@ export interface Settings {
   lastSong: string | null;
   lastInstrument: string;
   lastDifficulty: string;
+  /** Ulubione utwory (id), gdy nikt nie jest zalogowany (autor 2026-12-11; zalogowani mają swoje w profilu). */
+  favorites: string[];
+  /** Sortowanie listy utworów (przy urządzeniu). */
+  songSort: SongSort;
   /** Globalne klawisze głośności ogólnej, działają wszędzie (autor 2026-12-10); konfigurowalne w ustawieniach. */
   volumeUpKeys: string[];
   volumeDownKeys: string[];
@@ -96,6 +101,8 @@ function defaults(): Settings {
     lastSong: null,
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',
+    favorites: [],
+    songSort: 'artist',
     volumeUpKeys: [...DEFAULT_VOLUME_UP],
     volumeDownKeys: [...DEFAULT_VOLUME_DOWN],
     padLayout: PAD_LAYOUT,
@@ -122,6 +129,8 @@ export function loadSettings(): Settings {
         s.missMuteV = 2;
       }
       if (!s.playerControls || typeof s.playerControls !== 'object') s.playerControls = {};
+      s.favorites = Array.isArray(saved.favorites) ? saved.favorites.filter((f): f is string => typeof f === 'string') : [];
+      if (!SONG_SORTS.includes(s.songSort)) s.songSort = 'artist';
       const keyList = (v: unknown, def: string[]) => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : [...def]);
       s.volumeUpKeys = keyList(saved.volumeUpKeys, DEFAULT_VOLUME_UP);
       s.volumeDownKeys = keyList(saved.volumeDownKeys, DEFAULT_VOLUME_DOWN);

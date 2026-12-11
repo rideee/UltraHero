@@ -86,6 +86,8 @@ function soloPlayer(): string | null {
 }
 /** Właściciel ustawień gry solo (profil gracza albo przeglądarka). */
 const soloOwner = () => prefs.owner(soloPlayer());
+/** Ulubione utwory należą do profilu domyślnego na urządzeniu (autor 2026-12-11), bez zalogowanych do przeglądarki. */
+const favoritesOwner = () => prefs.owner(profiles.sessions[0]?.profile.id ?? null);
 /** Profil sterowania używany teraz (wybierany przed grą w okienku „Kto gra?”; 0.2.14: z profilu gracza). */
 const controls = () => prefs.lastChoice(soloPlayer()).cp;
 // Wyciszenie (F8) działa do przeładowania strony; głośność na stałe jest w ustawieniach.
@@ -638,8 +640,10 @@ async function startMenuMusic(previous: LibraryEntry | null = null): Promise<voi
 function pushScreen(sc: Screen): void {
   top()?.hide();
   stack.push(sc);
-  if (sc === songSelect) songSelect.open();
-  else sc.show();
+  if (sc === songSelect) {
+    songSelect.favorites = prefs.favorites(favoritesOwner());
+    songSelect.open();
+  } else sc.show();
   syncMenuMusic();
 }
 
@@ -773,8 +777,14 @@ const songSelect = new SongSelect(ui.root, library, {
     settings.lastDifficulty = p.difficulty;
     saveSettings(settings);
   },
+  toggleFavorite: (id) => prefs.toggleFavorite(favoritesOwner(), id),
+  sortChanged: (sort) => {
+    settings.songSort = sort;
+    saveSettings(settings);
+  },
 });
 songSelect.scores = scores;
+songSelect.sort = settings.songSort;
 songSelect.instrument = settings.lastInstrument;
 songSelect.difficulty = settings.lastDifficulty;
 
@@ -1341,7 +1351,7 @@ function songTimeOf(e: InputEvent): number {
   return player.clock.rawAgo((performance.now() - e.time) / 1000);
 }
 
-const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del']);
+const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del', 'sort']);
 
 /**
  * Czas wciśnięcia przycisku pada, który już coś zrobił w grze. Ten sam przycisk daje też akcję menu

@@ -77,13 +77,13 @@ export async function listSongFiles(root) {
 
 const MAX_BODY = 64 * 1024;
 
-function readJson(req) {
+function readJson(req, max = MAX_BODY) {
   return new Promise((ok, fail) => {
     let size = 0;
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_BODY) {
+      if (size > max) {
         fail(new UserError('body'));
         req.destroy();
       } else chunks.push(c);
@@ -183,6 +183,7 @@ export function cleanPrefs(body) {
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
   if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
+  if (Array.isArray(body.favorites)) out.favorites = body.favorites.filter((f) => typeof f === 'string' && f.length > 0 && f.length <= 600).slice(0, 5000);
   if (body.calibration && typeof body.calibration === 'object') {
     out.calibration = {};
     for (const [dev, ms] of Object.entries(body.calibration).slice(0, 20)) {
@@ -439,7 +440,8 @@ export function startServer(opts) {
     if (path === '/api/prefs' && method === 'PUT') {
       const p = store.session(bearer(req));
       if (!p) return sendJson(res, 401, { error: 'session' });
-      const prefs = cleanPrefs(await readJson(req));
+      // Ustawienia z ulubionymi (do 5000 ścieżek utworów) bywają większe niż zwykłe zapytania.
+      const prefs = cleanPrefs(await readJson(req, 1024 * 1024));
       if (!prefs) return sendJson(res, 400, { error: 'prefs' });
       store.setPrefs(p.id, prefs);
       return sendJson(res, 200, { ok: true });

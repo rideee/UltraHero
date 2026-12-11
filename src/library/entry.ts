@@ -32,6 +32,8 @@ export interface LibraryEntry {
   lengthMs?: number;
   /** Trudność partii z song.ini (diff_guitar itd.): 0–6, -1 = brak. */
   intensity: Partial<Record<string, number>>;
+  /** Kiedy utwór trafił do biblioteki (ms; dla folderu data zmiany pliku), do sortowania „ostatnio dodane”. */
+  addedAt?: number;
   /** Wczytuje paczkę (chart + audio); metronom zwraca null. */
   load(): Promise<SongPackage | null>;
   /** Okładka, jeśli jest. */

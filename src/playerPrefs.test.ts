@@ -62,4 +62,22 @@ describe('wyciszanie przy pudle', () => {
     expect(normalizePrefs({ missMute: false, missMuteV: 2 }).missMute).toBe(false);
     expect(normalizePrefs({ missMute: true, missMuteV: 2 }).missMute).toBe(true);
   });
+
+  it('ulubione należą do gracza, a bez zalogowanych do przeglądarki', () => {
+    vi.useFakeTimers();
+    const { prefs, settings, saveLocal, profiles } = setup(['Ania']);
+    (settings as { favorites: string[] }).favorites = ['b'];
+    expect(prefs.toggleFavorite('id-Ania', 'a')).toBe(true);
+    expect([...prefs.favorites('id-Ania')]).toEqual(['a']);
+    vi.runAllTimers();
+    expect(profiles.savePrefs).toHaveBeenCalled();
+    expect(prefs.toggleFavorite('id-Ania', 'a')).toBe(false);
+    expect(prefs.favorites('id-Ania').size).toBe(0);
+    expect([...prefs.favorites(null)]).toEqual(['b']);
+    prefs.toggleFavorite(null, 'c');
+    expect(saveLocal).toHaveBeenCalled();
+    expect([...prefs.favorites(null)]).toEqual(['b', 'c']);
+    expect(normalizePrefs({ favorites: ['x', 3] }).favorites).toEqual(['x']);
+    vi.useRealTimers();
+  });
 });

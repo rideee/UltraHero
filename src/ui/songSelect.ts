@@ -5,7 +5,8 @@ import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { originIcon, robotIcon } from './icons';
+import { favStarIcon, originIcon, robotIcon } from './icons';
+import { nextSort, playStats, sortSongs, type SongSort } from '../library/songSort';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
 import songSelectArtEnUrl from '../../assets/ui/songselect-en.webp';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
@@ -25,6 +26,10 @@ export interface SongSelectActions {
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
   /** Wybrana partia zmieniła się (zapamiętanie jako domyślnej). */
   partChanged(part: Part): void;
+  /** Gwiazdka przy utworze (ulubione profilu domyślnego); zwraca nowy stan. */
+  toggleFavorite(id: string): boolean;
+  /** Zmiana sortowania listy (zapamiętanie). */
+  sortChanged(sort: SongSort): void;
 }
 
 function mb(bytes: number): string {
@@ -38,6 +43,10 @@ function intensityStars(v: number | undefined): string {
 }
 
 const PREVIEW_DELAY = 450;
+/** Wysokość wiersza listy z odstępem (px sztuki): lista rysuje tylko widoczne wiersze. */
+const ROW_H = 26;
+/** Zapas wierszy nad i pod widocznym fragmentem. */
+const OVERSCAN = 6;
 
 /**
  * Utwór z biblioteki gracza: nie metronom, nie wbudowany i nie kopia wbudowanego (ten sam tytuł i wykonawca,
@@ -60,6 +69,13 @@ export class SongSelect extends Screen {
   private dirInput!: HTMLInputElement;
   private filtered: LibraryEntry[] = [];
   private selected = 0;
+  /** Zaznaczony utwór po id (zostaje zaznaczony po zmianie sortowania i powrocie z gry). */
+  private selectedId: string | null = null;
+  private rows!: HTMLDivElement;
+  private spacer!: HTMLDivElement;
+  /** Ulubione profilu domyślnego (ustawia main.ts). */
+  favorites: ReadonlySet<string> = new Set();
+  sort: SongSort = 'artist';
   private confirmDelete: string | null = null;
   private artUrl: string | null = null;
   private artFor: string | null = null;
@@ -116,10 +132,11 @@ export class SongSelect extends Screen {
       <div class="ss-head">
         <span class="ss-title"></span>
         <input class="ss-search" type="search" spellcheck="false">
+        <button class="ss-sort ss-pix" data-act="sort"></button>
         <span class="ss-count"></span>
       </div>
       <div class="ss-body">
-        <div class="ss-list"></div>
+        <div class="ss-list"><div class="ss-spacer"></div><div class="ss-rows"></div></div>
         <div class="ss-details"></div>
       </div>
       <div class="ss-footer"></div>
@@ -127,6 +144,9 @@ export class SongSelect extends Screen {
       <input class="ss-file" type="file" multiple hidden accept=".zip,.sng,.chart,.mid,.ini,.ogg,.opus,.mp3,.wav,.png,.jpg,.jpeg">
       <input class="ss-dir" type="file" hidden webkitdirectory>`;
     this.list = this.el.querySelector('.ss-list')!;
+    this.rows = this.el.querySelector('.ss-rows')!;
+    this.spacer = this.el.querySelector('.ss-spacer')!;
+    this.list.addEventListener('scroll', () => this.renderRows(), { passive: true });
     this.search = this.el.querySelector('.ss-search')!;
     this.details = this.el.querySelector('.ss-details')!;
     this.footer = this.el.querySelector('.ss-footer')!;
@@ -137,6 +157,7 @@ export class SongSelect extends Screen {
 
     this.search.addEventListener('input', () => {
       this.selected = 0;
+      this.selectedId = null;
       this.render();
       this.schedulePreview();
     });
@@ -144,6 +165,10 @@ export class SongSelect extends Screen {
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (!row) return;
       const i = Number(row.dataset.i);
+      if ((e.target as HTMLElement).closest('.ss-fav')) {
+        e.stopPropagation();
+        return this.toggleFavorite(this.filtered[i]);
+      }
       if (i === this.selected) this.nav('confirm');
       else this.select(i);
     });
@@ -170,7 +195,12 @@ export class SongSelect extends Screen {
     const own = this.filtered.map((e, i) => (isPlayerSong(e, this.filtered) ? i : -1)).filter((i) => i >= 0);
     let i = own.length ? own[Math.floor(Math.random() * own.length)] : this.filtered.findIndex((e) => e.origin !== 'metronome');
     if (i < 0) i = 0;
-    if (this.filtered.length) this.select(i, true);
+    if (this.filtered.length) {
+      this.select(i, true);
+      // Wylosowany utwór na środku listy, nie przy krawędzi.
+      this.list.scrollTop = Math.max(0, this.selected * ROW_H - (this.list.clientHeight - ROW_H) / 2);
+      this.renderRows();
+    }
     this.search.focus({ preventScroll: true });
     this.schedulePreview();
   }
@@ -208,6 +238,11 @@ export class SongSelect extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
+    if (e.code === 'Tab' && e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat && !this.confirmDelete) this.changeSort(1);
+      return true;
+    }
     // Pisanie trafia do pola szukania (litery, cyfry, Backspace); nawigację mapuje wywołujący.
     // Backspace przy pustym szukaniu to „wróć” (pole szukania ma fokus zawsze, więc nie może tego blokować).
     if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
@@ -241,7 +276,10 @@ export class SongSelect extends Screen {
         this.select(this.selected + { up: -1, down: 1, pageUp: -8, pageDown: 8 }[n]);
         return;
       case 'alt':
-        return this.changeInstrument(1);
+        // Tab / pad X na liście: gwiazdka (autor 2026-12-11); instrument zmienia się w panelu partii.
+        return this.toggleFavorite(this.current);
+      case 'sort':
+        return this.changeSort(1);
       case 'del':
         return void this.act('delete');
       case 'right':
@@ -261,6 +299,7 @@ export class SongSelect extends Screen {
         if (this.search.value) {
           this.search.value = '';
           this.selected = 0;
+          this.selectedId = null;
           this.render();
           this.schedulePreview();
           return;
@@ -291,6 +330,8 @@ export class SongSelect extends Screen {
       }
       case 'alt':
         return this.changeInstrument(1);
+      case 'sort':
+        return this.changeSort(1);
       case 'confirm':
         return this.play();
       case 'back':
@@ -339,10 +380,45 @@ export class SongSelect extends Screen {
     const next = Math.max(0, Math.min(this.filtered.length - 1, i));
     if (next === this.selected && !silent) return;
     this.selected = next;
+    this.selectedId = this.filtered[next]?.id ?? null;
     this.confirmDelete = null;
     this.focus = 'list';
+    this.scrollToSelected();
+    // Bez ponownego sortowania całej listy: przy tysiącach utworów strzałki zostają płynne.
+    this.el.querySelector('.ss-count')!.textContent = `${this.selected + 1} / ${this.filtered.length}`;
+    this.renderRows();
+    this.renderDetails();
+    this.renderFooter();
+    this.schedulePreview();
+  }
+
+  /** Przewija listę tak, żeby zaznaczony wiersz był widoczny (bez scrollIntoView: wierszy poza ekranem nie ma). */
+  private scrollToSelected(): void {
+    const top = this.selected * ROW_H;
+    const h = this.list.clientHeight || ROW_H * 10;
+    if (top < this.list.scrollTop) this.list.scrollTop = top;
+    else if (top + ROW_H > this.list.scrollTop + h) this.list.scrollTop = top + ROW_H - h + 4;
+  }
+
+  private toggleFavorite(e: LibraryEntry | undefined): void {
+    if (!e || e.origin === 'metronome') return this.actions.sfx('error');
+    const on = this.actions.toggleFavorite(e.id);
+    const fav = new Set(this.favorites);
+    if (on) fav.add(e.id);
+    else fav.delete(e.id);
+    this.favorites = fav;
+    this.actions.sfx(on ? 'confirm' : 'back');
     this.render();
-    this.list.querySelector<HTMLElement>(`[data-i="${this.selected}"]`)?.scrollIntoView({ block: 'nearest' });
+    this.schedulePreview();
+  }
+
+  private changeSort(step: number): void {
+    this.sort = nextSort(this.sort, step);
+    this.actions.sortChanged(this.sort);
+    this.actions.sfx('move');
+    this.render();
+    this.scrollToSelected();
+    this.renderRows();
     this.schedulePreview();
   }
 
@@ -363,6 +439,8 @@ export class SongSelect extends Screen {
       switch (act) {
         case 'play':
           return this.play();
+        case 'sort':
+          return this.changeSort(1);
         case 'inst':
           if (arg && entry) {
             this.instrument = arg;
@@ -439,25 +517,53 @@ export class SongSelect extends Screen {
     this.search.placeholder = t('ss.search');
     const q = this.search.value.trim().toLocaleLowerCase();
     const all = this.library.entries;
-    this.filtered = q ? all.filter((e) => `${e.title} ${e.artist} ${e.album}`.toLocaleLowerCase().includes(q)) : all;
+    const found = q ? all.filter((e) => `${e.title} ${e.artist} ${e.album}`.toLocaleLowerCase().includes(q)) : all;
+    this.filtered = sortSongs(found, this.sort, {
+      favorites: this.favorites,
+      stats: this.sort === 'recent' || this.sort === 'most' ? playStats(this.scores) : new Map(),
+      difficulty: (e) => e.intensity[this.partFor(e).instrument] ?? -1,
+    });
+    // Zaznaczenie idzie za utworem (zmiana sortowania, powrót z gry); po wyszukiwaniu zostaje pozycja.
+    const keep = this.selectedId ? this.filtered.findIndex((e) => e.id === this.selectedId) : -1;
+    if (keep >= 0) this.selected = keep;
     if (this.selected >= this.filtered.length) this.selected = Math.max(0, this.filtered.length - 1);
+    this.selectedId = this.filtered[this.selected]?.id ?? null;
     this.el.querySelector('.ss-count')!.textContent = `${this.filtered.length ? this.selected + 1 : 0} / ${this.filtered.length}`;
+    const sortBtn = this.el.querySelector<HTMLElement>('.ss-sort')!;
+    sortBtn.innerHTML = `${this.sort === 'favorites' ? favStarIcon(true) : '<span class="ss-sort-arrow">⇅</span>'}${esc(t(`ss.sort.${this.sort}` as TKey))}`;
+    sortBtn.title = t('ss.sortHint');
+    sortBtn.classList.toggle('on', this.sort === 'favorites');
 
-    this.list.innerHTML = this.filtered
-      .map((e, i) => {
-        const part = this.partFor(e);
-        const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
-        return (
-          `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}">` +
-          `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
-          `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
-          `<span class="ss-meta">${intensityStars(e.intensity[part.instrument])}${best ? `<span class="ss-rank rank-${best.rank}">${best.rank}</span>` : ''}</span></div>`
-        );
-      })
-      .join('');
-    if (!this.filtered.length) this.list.innerHTML = `<div class="ss-empty">${esc(t(all.length ? 'ss.noMatch' : 'ss.empty'))}</div>`;
+    this.spacer.style.height = `${this.filtered.length * ROW_H + 4}px`;
+    this.renderRows();
+    if (!this.filtered.length) {
+      this.rows.innerHTML = `<div class="ss-empty">${esc(t(this.sort === 'favorites' && !q ? 'ss.noFavorites' : all.length ? 'ss.noMatch' : 'ss.empty'))}</div>`;
+    }
     this.renderDetails();
     this.renderFooter();
+  }
+
+  /** Rysuje tylko wiersze w widocznym fragmencie listy (płynnie przy tysiącach utworów). */
+  private renderRows(): void {
+    if (!this.filtered.length) return;
+    const h = this.list.clientHeight || ROW_H * 12;
+    const first = Math.max(0, Math.floor(this.list.scrollTop / ROW_H) - OVERSCAN);
+    const last = Math.min(this.filtered.length, Math.ceil((this.list.scrollTop + h) / ROW_H) + OVERSCAN);
+    let html = '';
+    for (let i = first; i < last; i++) {
+      const e = this.filtered[i];
+      const part = this.partFor(e);
+      const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
+      const fav = this.favorites.has(e.id);
+      html +=
+        `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
+        `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
+        `<span class="ss-name">${esc(e.title)}<small>${esc(e.artist)}</small></span>` +
+        `<span class="ss-meta">${intensityStars(e.intensity[part.instrument])}${best ? `<span class="ss-rank rank-${best.rank}">${best.rank}</span>` : ''}` +
+        (e.origin === 'metronome' ? '' : `<span class="ss-fav${fav ? ' on' : ''}" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${favStarIcon(fav)}</span>`) +
+        `</span></div>`;
+    }
+    this.rows.innerHTML = html;
   }
 
   private renderDetails(): void {

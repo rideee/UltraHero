@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.1 (2026-12-11)
+
+- Song select: the list draws only the visible rows, so it stays smooth with thousands of songs.
+- Favourites: Tab (pad X) on a song, or a click on the star, marks it; favourites belong to the default profile on the device (without anyone logged in, to the browser).
+- Sorting: Shift+Tab (pad View) or the button next to the search cycles artist, title, recently played, most played, recently added, difficulty and favourites only; the choice is remembered. The selected song stays selected when the order changes.
+
 ## 0.3.0 (2026-12-10)
 
 Release that sums up 0.2.1–0.2.25:
@@ -186,6 +192,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.1 (2026-12-11)
+
+- Wybór utworu: lista rysuje tylko widoczne wiersze, więc zostaje płynna przy tysiącach utworów.
+- Ulubione: Tab (pad X) przy utworze albo kliknięcie gwiazdki; ulubione należą do profilu domyślnego na urządzeniu (bez zalogowanych do przeglądarki).
+- Sortowanie: Shift+Tab (pad View) albo przycisk obok szukania przełącza: wykonawca, tytuł, ostatnio grane, najczęściej grane, ostatnio dodane, trudność i tylko ulubione; wybór jest zapamiętany. Zaznaczony utwór zostaje zaznaczony po zmianie kolejności.
 
 ## 0.3.0 (2026-12-10)
 

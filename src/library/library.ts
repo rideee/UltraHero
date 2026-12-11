@@ -40,7 +40,7 @@ export interface ImportResult {
 const FOLDER_KEY = 'linkedFolder';
 const SERVER_SCAN_KEY = 'serverScan';
 
-function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummary, load: LibraryEntry['load'], art?: LibraryEntry['art']): LibraryEntry {
+function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummary, load: LibraryEntry['load'], art?: LibraryEntry['art'], addedAt = s.mtime): LibraryEntry {
   const m = s.meta;
   return {
     id,
@@ -54,6 +54,7 @@ function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummar
     parts: withGeneratedParts(s.parts),
     audioNames: s.audio.map((a) => a.fileName),
     ...metaExtras(m),
+    addedAt,
     load,
     art,
   };
@@ -335,6 +336,7 @@ export class Library {
         return packageFromFiles(s.summary.meta.name, new Map(Object.entries(rec.files)), rec.sngMeta);
       },
       s.art ? async () => new Blob([s.art!.data.slice()], { type: s.art!.mime }) : undefined,
+      s.addedAt,
     );
   }
 

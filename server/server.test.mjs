@@ -280,6 +280,7 @@ describe('ustawienia graczy', () => {
         colorblind: true,
         autoUltra: false,
         lastControls: 'kb1',
+        favorites: ['linked:Ania - Utwór.sng', 7, '', 'builtin-rock'],
         calibration: { 'dev-abc123': 42.4, 'zły klucz!': 5 },
         haslo: 'nie zapisuj',
       };
@@ -294,6 +295,7 @@ describe('ustawienia graczy', () => {
       expect(saved.colorblind).toBe(true);
       expect(saved.autoUltra).toBe(false);
       expect(saved.calibration).toEqual({ 'dev-abc123': 42 });
+      expect(saved.favorites).toEqual(['linked:Ania - Utwór.sng', 'builtin-rock']);
       expect(saved.haslo).toBeUndefined();
       expect(saved.controlProfiles[0].name).toBe('Moja');
       expect(saved.controlProfiles[0].bindings.keyboard.fret0).toEqual(['KeyQ']);

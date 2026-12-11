@@ -88,3 +88,12 @@ export const musicNoteIcon = `<svg class="knote" viewBox="0 0 7 9" shape-renderi
 ]
   .flatMap((r, y) => [...r].map((ch, x) => (ch === '#' ? `M${x} ${y}h1v1h-1z` : '')))
   .join('')}"/></svg>`;
+
+/** Pikselowa gwiazdka ulubionych (autor 2026-12-11), 7×7: pełna albo sam kontur. */
+export function favStarIcon(filled: boolean): string {
+  const rows = filled
+    ? ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '.#...#.']
+    : ['...#...', '..#.#..', '##...##', '.#...#.', '..#.#..', '.#.#.#.', '.#...#.'];
+  const d = rows.flatMap((r, y) => [...r].map((ch, x) => (ch === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join('');
+  return `<svg class="kstar" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+}

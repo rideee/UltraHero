@@ -10,7 +10,7 @@ import { emptyUse, type DeviceUse } from '../game/playStyle';
 /** Akcje rozgrywki: te gracz może przypisać do dowolnych klawiszy i przycisków pada. */
 export type GameAction = 'fret0' | 'fret1' | 'fret2' | 'fret3' | 'fret4' | 'strumUp' | 'strumDown' | 'ultra' | 'whammy' | 'pause';
 /** Nawigacja w menu: zawsze na stałych przyciskach pada (krzyżak, A, B, X, Y). Klawiaturę w menu obsługują ekrany. */
-export type NavAction = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'alt' | 'del';
+export type NavAction = 'up' | 'down' | 'left' | 'right' | 'confirm' | 'back' | 'alt' | 'del' | 'sort';
 export type Action = GameAction | NavAction;
 
 export const GAME_ACTIONS: GameAction[] = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4', 'strumUp', 'strumDown', 'ultra', 'whammy', 'pause'];
@@ -210,6 +210,8 @@ const MENU_GAMEPAD: Record<number, NavAction> = {
   1: 'back',
   2: 'alt',
   3: 'del',
+  // View / Select: sortowanie listy utworów (autor 2026-12-11).
+  8: 'sort',
   9: 'confirm',
   12: 'up',
   13: 'down',

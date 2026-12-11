@@ -27,6 +27,8 @@ export interface PlayerPrefs {
   calibration: Record<string, number>;
   /** Ostatnio wybrany profil sterowania gracza. */
   lastControls: string | null;
+  /** Ulubione utwory (id), autor 2026-12-11: należą do profilu domyślnego na urządzeniu. */
+  favorites: string[];
 }
 
 /** Wybór profilu sterowania: właściciel (gracz albo null = przeglądarka) i profil. */
@@ -68,6 +70,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     missMuteV: 2,
     calibration,
     lastControls: typeof s.lastControls === 'string' ? s.lastControls : null,
+    favorites: Array.isArray(s.favorites) ? s.favorites.filter((f): f is string => typeof f === 'string') : [],
   };
 }
 
@@ -209,6 +212,22 @@ export class PrefsManager {
       this.settings.calibrationMs = ms;
       this.saveLocal();
     }
+  }
+
+  /** Ulubione utwory właściciela (profil domyślny na urządzeniu albo przeglądarka). */
+  favorites(owner: string | null): Set<string> {
+    return new Set(this.prefs(owner)?.favorites ?? this.settings.favorites);
+  }
+
+  /** Dodaje albo zdejmuje gwiazdkę; zwraca nowy stan. */
+  toggleFavorite(owner: string | null, id: string): boolean {
+    const p = this.prefs(owner);
+    const list = p ? p.favorites : this.settings.favorites;
+    const i = list.indexOf(id);
+    if (i >= 0) list.splice(i, 1);
+    else list.push(id);
+    this.save(owner);
+    return i < 0;
   }
 
   /** Zapis ustawień właściciela: gracz na serwer (z małym opóźnieniem, zmiany idą seriami), przeglądarka lokalnie. */

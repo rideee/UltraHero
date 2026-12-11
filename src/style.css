@@ -722,6 +722,53 @@ body.game-paused .hud-hint {
   font-size: 7px;
   color: #bdb6e6;
 }
+.ss-sort {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  white-space: nowrap;
+  padding: 2px 5px;
+}
+.ss-sort .ss-sort-arrow {
+  color: #ff9d2e;
+}
+.ss-sort.on,
+.ss-sort .kstar {
+  color: #ffd23f;
+}
+.kstar {
+  display: block;
+  width: 7px;
+  height: 7px;
+}
+.ss-fav {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6a74b8;
+  opacity: 0;
+}
+.ss-fav.on {
+  color: #ffd23f;
+  opacity: 1;
+}
+.ss-row.sel .ss-fav,
+.ss-row:hover .ss-fav {
+  opacity: 1;
+}
+.ss-row.sel .ss-fav:not(.on) {
+  color: #fff4cc;
+  opacity: 0.6;
+}
+.ss-row.sel .ss-fav.on {
+  color: #fff;
+  filter: drop-shadow(0 0 1px #7a4a00);
+}
 .ss-body {
   position: absolute;
   left: 16px;
@@ -733,17 +780,27 @@ body.game-paused .hud-hint {
 }
 .ss-list {
   flex: 1.25;
+  position: relative;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
-  padding: 2px;
+}
+/* Lista rysuje tylko widoczne wiersze (autor 2026-12-11): wysokość daje spacer, wiersze leżą na pozycjach. */
+.ss-spacer {
+  width: 1px;
+}
+.ss-rows {
+  position: absolute;
+  inset: 0 0 auto 0;
 }
 .ss-row {
+  position: absolute;
+  left: 2px;
+  right: 2px;
   display: flex;
   align-items: center;
   gap: 5px;
   height: 22px;
-  margin-bottom: 2px;
   padding: 0 5px;
   background: rgba(30, 40, 78, 0.9);
   border: 1px solid #3a4c88;
