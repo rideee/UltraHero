@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.14 (2026-12-11)
+
+- In-game hints and the song title at the start are shown beside the highway (on the right); in multiplayer between the highways.
+- Results screen: window frames clean on all sides, nothing sticks out of the title banner.
+- Song select: smaller sort icon (letter height), pixel font for the part, difficulty, best score, server record, length and song title; difficulty stars centred with the label.
+- Main menu items in the pixel font (to be checked by the author).
+
 ## 0.3.13 (2026-12-11)
 
 - The in-game hint (shown when nobody plays) sits lower, on the highway, in a pixel-art frame.
@@ -251,6 +258,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.14 (2026-12-11)
+
+- Podpowiedzi w grze i tytuł utworu na starcie stoją z boku toru (po prawej), w grze wieloosobowej między torami.
+- Ekran wyników: ramki okien czyste ze wszystkich stron, nic nie wystaje z belki tytułu.
+- Wybór utworu: mniejsza ikona sortowania (do wysokości liter), pikselowa czcionka partii, trudności, najlepszego wyniku, rekordu serwera, długości i tytułu utworu; gwiazdki trudności wyśrodkowane z napisem.
+- Pozycje menu głównego pikselową czcionką (do oceny autora).
 
 ## 0.3.13 (2026-12-11)
 

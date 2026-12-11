@@ -759,8 +759,9 @@ body.game-paused .hud-hint {
 }
 .ksort {
   display: block;
-  width: 15px;
-  height: 10px;
+  /* Wysokość wielkiej litery VT323 11 px (autor 2026-12-11). */
+  width: 11px;
+  height: 7px;
 }
 .kheart {
   display: block;
@@ -3320,8 +3321,9 @@ body.on-main-menu .mute-badge {
   min-width: 0;
   border: 9px solid transparent;
   border-image: var(--rs-frame) 20 / 9px stretch;
+  /* Tło także pod ramką (jej wnętrze jest przezroczyste), więc nie widać pasa na brzegu. */
   background: rgba(14, 12, 36, 0.9);
-  background-clip: padding-box;
+  border-radius: 7px;
   padding: 2px 3px;
   display: flex;
   flex-direction: column;
@@ -3594,10 +3596,13 @@ body.game-paused .hud .hud-section {
 }
 /* Podpowiedź przy braku gry (autor 2026-12-11, 0.3.13): niżej, na torze, pikselowo (i tak gracz nic nie klika). */
 .hud .hud-hint {
-  left: 150px;
-  right: 150px;
-  top: 196px;
-  padding: 3px 8px 4px;
+  /* Z boku toru, po prawej (autor 2026-12-11, 0.3.14): nic nie zasłania. */
+  left: auto;
+  right: 10px;
+  width: 140px;
+  top: 118px;
+  text-align: left;
+  padding: 3px 7px 4px;
   font-family: 'VT323', ui-monospace, Consolas, monospace;
   font-weight: 400;
   font-size: 12px;
@@ -3614,4 +3619,57 @@ body.game-paused .hud .hud-section {
     -2px 0 0 0 #ffd23f,
     2px 0 0 0 #ffd23f,
     0 4px 0 0 rgba(0, 0, 0, 0.45);
+}
+/* Pikselowe napisy w panelu utworu i w menu głównym (autor 2026-12-11, 0.3.14). */
+.ss-details .ss-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+.ss-details .ss-label .ss-int {
+  display: inline-flex;
+  align-items: center;
+  font-size: 7px;
+  line-height: 0;
+}
+.ss-details .ss-label .ss-int .star-run {
+  vertical-align: 0;
+}
+.ss-details .ss-stat {
+  align-items: baseline;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+.ss-details .ss-stat b {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+}
+.ss-d-title {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-size: 19px;
+  line-height: 1.05;
+  letter-spacing: 0.3px;
+}
+.mainmenu .menu-box .menu-item {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-size: 16px;
+  line-height: 1;
+  letter-spacing: 0.8px;
+}
+/* W grze wieloosobowej po prawej stoi tor, więc napis idzie na środek, między tory. */
+body.mp .hud .hud-hint {
+  left: 50%;
+  right: auto;
+  width: 150px;
+  top: 96px;
+  transform: translateX(-50%);
+  text-align: center;
 }
