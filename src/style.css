@@ -3592,3 +3592,26 @@ body.game-paused .karaoke,
 body.game-paused .hud .hud-section {
   visibility: hidden;
 }
+/* Podpowiedź przy braku gry (autor 2026-12-11, 0.3.13): niżej, na torze, pikselowo (i tak gracz nic nie klika). */
+.hud .hud-hint {
+  left: 150px;
+  right: 150px;
+  top: 196px;
+  padding: 3px 8px 4px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1.05;
+  color: #fff3c4;
+  text-shadow: 1px 1px 0 #2a0e4a;
+  background: rgba(24, 10, 52, 0.9);
+  border: 0;
+  border-radius: 0;
+  /* Schodkowa ramka jak w dymkach na żywo. */
+  box-shadow:
+    0 -2px 0 0 #ffd23f,
+    0 2px 0 0 #ffd23f,
+    -2px 0 0 0 #ffd23f,
+    2px 0 0 0 #ffd23f,
+    0 4px 0 0 rgba(0, 0, 0, 0.45);
+}

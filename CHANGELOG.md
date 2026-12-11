@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.13 (2026-12-11)
+
+- The in-game hint (shown when nobody plays) sits lower, on the highway, in a pixel-art frame.
+
 ## 0.3.12 (2026-12-11)
 
 - Results screen polish: no "RANK: X" label above the badge, clean window frames and title banner (bits of the mock-up removed), pixel font on the tabs and nicknames.
@@ -247,6 +251,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.13 (2026-12-11)
+
+- Podpowiedź w grze (pokazuje się, gdy nikt nie gra) stoi niżej, na torze, w pikselowej ramce.
 
 ## 0.3.12 (2026-12-11)
 
