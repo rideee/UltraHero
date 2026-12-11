@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.18 (2026-12-11)
+
+- Menu frames are back to the previous look (the pixel frame from 0.3.17 is withdrawn).
+
 ## 0.3.17 (2026-12-11)
 
 - Solo counter in the pixel font (hidden while paused).
@@ -273,6 +277,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.18 (2026-12-11)
+
+- Ramki menu wracają do poprzedniego wyglądu (pikselowa ramka z 0.3.17 wycofana).
 
 ## 0.3.17 (2026-12-11)
 
