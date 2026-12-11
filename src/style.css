@@ -3080,3 +3080,37 @@ body.on-main-menu .mute-badge {
 .ss-d-title.mq.run {
   text-align: left;
 }
+
+/* Znaczek osobnej ścieżki partii i wyjaśnienia na dole panelu (autor 2026-12-11, 0.3.8). */
+.ss-details {
+  display: flex;
+  flex-direction: column;
+}
+.ss-notes {
+  margin-top: auto;
+  padding-top: 3px;
+  border-top: 1px solid rgba(138, 160, 216, 0.25);
+}
+.ss-notes .ss-gen-note {
+  margin-top: 1px;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 9px;
+  line-height: 1.1;
+}
+.ss-stem-note {
+  color: #a8f0b8;
+}
+.px-icon.stem {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+.ss-tab .px-icon.stem {
+  width: 6px;
+  height: 6px;
+  margin-right: 2px;
+  vertical-align: 0;
+}

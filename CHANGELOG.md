@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.8 (2026-12-11)
+
+- Song details: a pixel speaker icon next to a part that has its own audio track (e.g. guitar.ogg); only those parts are muted when you miss. Its explanation and the generated-difficulty note are now in the pixel font at the very bottom of the panel, under the song length.
+
 ## 0.3.7 (2026-12-11)
 
 - Section hits are saved with every score in the server database (sections column; older scores have none). The game does not show them in its tables; /stats → Best scores has a Sections column with a strip of cells (brighter = more hits, tooltip with numbers) and a click opens the list: name, bar, percent, hits and misses, weakest marked.
@@ -223,6 +227,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.8 (2026-12-11)
+
+- Panel utworu: pikselowy głośnik przy partii, która ma osobną ścieżkę audio (np. guitar.ogg); tylko takie partie wyciszają się przy pudle. Jego wyjaśnienie i notka o poziomie wygenerowanym przez grę są teraz pikselową czcionką na samym dole panelu, pod długością utworu.
 
 ## 0.3.7 (2026-12-11)
 

@@ -187,6 +187,17 @@ export function canPlayAudio(fileName: string): boolean {
 }
 
 /** Utwór, którego żadnej ścieżki przeglądarka nie odtworzy. */
+/** Ścieżka audio partii (wyciszanie przy pudle): bas i rytmiczna mają swoje, reszta gra na ścieżce gitary. */
+export function partStem(instrument: string): string {
+  return instrument === 'bass' || instrument === 'rhythm' ? instrument : 'guitar';
+}
+
+/** Czy utwór ma osobny plik audio dla tej partii (np. `guitar.ogg`); tylko wtedy pudło może ją wyciszyć. */
+export function hasPartStem(entry: Pick<LibraryEntry, 'audioNames'>, instrument: string): boolean {
+  const want = partStem(instrument);
+  return entry.audioNames.some((n) => n.replace(/^.*[\\/]/, '').replace(/\.[^.]+$/, '').toLowerCase() === want);
+}
+
 export function audioUnsupported(entry: LibraryEntry): boolean {
   return entry.audioNames.length > 0 && !entry.audioNames.some(canPlayAudio);
 }

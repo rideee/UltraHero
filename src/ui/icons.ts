@@ -40,6 +40,25 @@ const ROBOT = {
 };
 let robotSvg = '';
 
+/** Osobna ścieżka partii (autor 2026-12-11): głośnik z falami, pikselowy 8×8. */
+const STEM_ICON = {
+  map: ['...k....', '..kk..w.', 'kkkk.w..', 'kkkk.w.w', 'kkkk.w.w', 'kkkk.w..', '..kk..w.', '...k....'],
+  colors: { k: '#c8e4ff', w: '#7dff9a' } as Record<string, string>,
+};
+let stemSvg = '';
+export function stemIcon(): string {
+  if (!stemSvg) {
+    let rects = '';
+    STEM_ICON.map.forEach((row, y) => {
+      [...row].forEach((c, x) => {
+        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${STEM_ICON.colors[c]}"/>`;
+      });
+    });
+    stemSvg = `<svg class="px-icon stem" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  }
+  return stemSvg;
+}
+
 export function robotIcon(): string {
   if (!robotSvg) {
     let rects = '';

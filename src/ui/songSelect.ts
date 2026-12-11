@@ -1,11 +1,11 @@
 import { DIFFICULTIES, INSTRUMENTS } from '../formats/model';
-import { audioUnsupported, difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
+import { audioUnsupported, difficultyLabel, hasPartStem, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
 import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { favHeartIcon, sortIcon, originIcon, robotIcon } from './icons';
+import { favHeartIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
 import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
@@ -696,7 +696,7 @@ export class SongSelect extends Screen {
     const on = (r: number) => (this.focus === 'details' && this.row === r ? ' on' : '');
     this.el.classList.toggle('focus-details', this.focus === 'details');
     const instTabs = insts
-      .map((i) => `<button class="ss-tab${i === part.instrument ? ' on' : ''}" data-act="inst" data-arg="${i}">${esc(instrumentLabel(i))}</button>`)
+      .map((i) => `<button class="ss-tab${i === part.instrument ? ' on' : ''}" data-act="inst" data-arg="${i}"${hasPartStem(e, i) ? ` title="${esc(t('ss.stem'))}"` : ''}>${hasPartStem(e, i) ? stemIcon() : ''}${esc(instrumentLabel(i))}</button>`)
       .join('');
     const diffs = DIFFICULTIES.map((d) => {
       const p = e.parts.find((p) => p.instrument === part.instrument && p.difficulty === d);
@@ -717,7 +717,7 @@ export class SongSelect extends Screen {
       `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
-      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div>${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}</div>` +
+      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
       `<div class="ss-playrow"><button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
       `</div>` +
@@ -728,6 +728,11 @@ export class SongSelect extends Screen {
       (facts ? `<div class="ss-facts">${facts}</div>` : '') +
       (e.charter ? `<div class="ss-facts">${esc(t('ss.charter', { name: e.charter }))}</div>` : '') +
       warn +
+      // Wyjaśnienia znaczków na samym dole panelu (autor 2026-12-11): poziom z gry i osobna ścieżka partii.
+      (part.generated || insts.some((i) => hasPartStem(e, i))
+        ? `<div class="ss-notes">${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}` +
+          `${insts.some((i) => hasPartStem(e, i)) ? `<div class="ss-gen-note ss-stem-note">${stemIcon()}${esc(t('ss.stem'))}</div>` : ''}</div>`
+        : '') +
       del;
     marquee(this.details);
     void this.showArt(e);

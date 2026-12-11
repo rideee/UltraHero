@@ -35,7 +35,7 @@ import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
-import { audioUnsupported, chartFor, partLabel, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
+import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
@@ -501,7 +501,7 @@ function loadBoard(key: string): void {
 
 /** Ścieżka nagrania z partią gracza (kooperacja gra na ścieżce gitary). */
 function stemOfPart(p: Part): string {
-  return p.instrument === 'bass' || p.instrument === 'rhythm' ? p.instrument : 'guitar';
+  return partStem(p.instrument);
 }
 /** Ścieżki wyciszone po pudle (opcja WYCISZANIE PRZY PUDLE, autor 2026-12-10: domyślnie wyłączona). */
 const mutedStems = new Set<string>();
