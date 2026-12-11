@@ -3661,3 +3661,20 @@ body.mp .hud .hud-hint {
   transform: translateX(-50%);
   text-align: center;
 }
+/* Pikselowo (autor 2026-12-11, 0.3.16): liczniki trafień w HUD i napisy pustych list najlepszych wyników. */
+.hud .hud-counters {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  padding: 2px 5px 1px;
+}
+.hs-empty {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.rs-note {
+  color: #ffd98a;
+}

@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "private": true,
   "description": "Przeglądarkowa gra rytmiczna z gitarą w pixel art (three.js)",
   "license": "GPL-3.0-or-later",

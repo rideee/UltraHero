@@ -237,6 +237,8 @@ export interface ResultData {
   weakest?: number;
   /** Data zapisanego bieżącego wyniku (do wyróżnienia go w tabeli graczy). */
   current?: number | null;
+  /** Dlaczego wynik się nie zapisał (metronom = utwór testowy, zero = 0 punktów). */
+  notSaved?: 'metronome' | 'zero' | null;
 }
 
 /** Ekran wyników po utworze. */
@@ -328,8 +330,14 @@ export class ResultsScreen extends Screen {
     const MAX = 7;
     type Row = { label: string; score: number; rank: string; stars: number; device?: PlayDevice; strum?: boolean; me: boolean };
     const rows: Row[] = d.board?.length
-      ? d.board.map((s) => ({ label: s.nick, score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: s.nick === d.me && s.date === d.current }))
+      ? d.board.map((s) => ({ label: s.nick, score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: false }))
       : d.top.map((s, i) => ({ label: new Date(s.date).toLocaleDateString(), score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: i === d.place }));
+    // Bieżący wynik w tabeli serwera: ten sam nick i wynik, czas zapisu bliski (serwer stawia własny czas).
+    if (d.board?.length && d.current) {
+      const cur = d.current;
+      const i = d.board.findIndex((b) => b.nick === d.me && b.score === Math.floor(d.score) && Math.abs(b.date - cur) < 120000);
+      if (i >= 0) rows[i]!.me = true;
+    }
     let shown = rows.slice(0, MAX).map((r, i) => ({ r, i }));
     const mine = rows.findIndex((r) => r.me);
     if (mine >= MAX) shown = [...shown.slice(0, MAX - 1), { r: rows[mine]!, i: mine }];
@@ -345,7 +353,7 @@ export class ResultsScreen extends Screen {
     return (
       `<div class="rs-head"><span>${esc(t(d.board?.length ? 'res.boardTitle' : 'res.topTitle'))}</span><em>${esc(d.partText)}</em></div>` +
       `<div class="rs-rows">${list || `<div class="rs-empty">—</div>`}</div>` +
-      (d.autoplay ? `<div class="rs-note">${esc(t('res.notSaved'))}</div>` : '')
+      (d.autoplay ? `<div class="rs-note">${esc(t('res.notSaved'))}</div>` : d.notSaved ? `<div class="rs-note">${esc(t(d.notSaved === 'metronome' ? 'res.notSavedMetronome' : 'res.notSavedZero'))}</div>` : '')
     );
   }
 

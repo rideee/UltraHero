@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.16 (2026-12-11)
+
+- Results screen: the current score is highlighted in the top players table again (the server stores its own time, so matching by exact time failed); a note explains when a score is not saved (metronome is a test song, a score of 0).
+- Pixel font for the hit counters in game and for empty high-score lists.
+
 ## 0.3.15 (2026-12-11)
 
 - Song title in the song select panel and main menu items are back to their previous font (New Rocker).
@@ -262,6 +267,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.16 (2026-12-11)
+
+- Ekran wyników: bieżący wynik znów jest wyróżniony w tabeli najlepszych graczy (serwer zapisuje własny czas, więc dopasowanie po dokładnym czasie zawodziło); dopisek wyjaśnia, kiedy wynik się nie zapisuje (metronom to utwór testowy, wynik 0).
+- Pikselowa czcionka liczników trafień w grze i pustych list najlepszych wyników.
 
 ## 0.3.15 (2026-12-11)
 

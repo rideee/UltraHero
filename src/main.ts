@@ -474,6 +474,7 @@ function showResults(): void {
     board: null,
     me: player?.profile.nick ?? null,
     current: place >= 0 ? (table[key]?.scores[place]?.date ?? null) : null,
+    notSaved: autoplayUsed ? null : currentEntry.origin === 'metronome' ? 'metronome' : st.score <= 0 ? 'zero' : null,
     sections: secStats.map((s) => ({ label: sectionLabel(resultSections, s.index), hit: s.hit, total: s.total })),
     weakest: weakestSection(secStats),
   };
