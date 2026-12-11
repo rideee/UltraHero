@@ -1,6 +1,9 @@
 <p align="center">
   <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
 </p>
+<!-- version-footer -->
+<p align="center"><sub>v0.3.23 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<!-- /version-footer -->
 
 <p align="center">
   <b>Otwarta gra rytmiczna z gitarą i sceną w pixel arcie, w którą grasz własnymi utworami z Clone Hero.</b><br>

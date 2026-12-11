@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.23 (2026-12-11)
+
+- README (EN and PL): the main menu footer under the logo, with the version in the repository; `npm version` updates it by itself (`tools/readme-version.mjs`).
+
 ## 0.3.22 (2026-12-11)
 
 - /admin library: feature filters with negation (separate guitar/bass track, karaoke, bass, rhythm, drums, keys, all 4 guitar levels, cover): click once for "has", twice for "has not". Pages of 50 songs.
@@ -298,6 +302,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.23 (2026-12-11)
+
+- README (PL i EN): stopka z menu głównego pod logo, z wersją z repozytorium; `npm version` aktualizuje ją sam (`tools/readme-version.mjs`).
 
 ## 0.3.22 (2026-12-11)
 

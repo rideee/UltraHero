@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.3.22",
+  "version": "0.3.23",
   "private": true,
   "description": "Przeglądarkowa gra rytmiczna z gitarą w pixel art (three.js)",
   "license": "GPL-3.0-or-later",
@@ -14,7 +14,8 @@
     "server": "node server/main.mjs",
     "dev:server": "node server/dev.mjs",
     "desktop": "vite build && electron .",
-    "dist:win": "tsc --noEmit && vite build && electron-builder --win portable"
+    "dist:win": "tsc --noEmit && vite build && electron-builder --win portable",
+    "version": "node tools/readme-version.mjs && git add README.md README.pl.md"
   },
   "dependencies": {
     "@fontsource/exo-2": "^5.3.1",
