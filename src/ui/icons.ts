@@ -59,6 +59,25 @@ export function stemIcon(): string {
   return stemSvg;
 }
 
+/** Karaoke (autor 2026-12-11): mikrofon, pikselowy 8×8. */
+const MIC_ICON = {
+  map: ['..ggg...', '.gwwwg..', '.gwwwg..', '.gwwwg..', 'k.ggg.k.', '.k...k..', '..kkk...', '...k....'],
+  colors: { g: '#ff8ad8', w: '#ffd6f2', k: '#c8c2ee' } as Record<string, string>,
+};
+let micSvg = '';
+export function micIcon(): string {
+  if (!micSvg) {
+    let rects = '';
+    MIC_ICON.map.forEach((row, y) => {
+      [...row].forEach((c, x) => {
+        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${MIC_ICON.colors[c]}"/>`;
+      });
+    });
+    micSvg = `<svg class="px-icon mic" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  }
+  return micSvg;
+}
+
 export function robotIcon(): string {
   if (!robotSvg) {
     let rects = '';

@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.10 (2026-12-11)
+
+- Song select: a pixel microphone next to the artist and a note at the bottom of the panel when the song has karaoke lyrics.
+- /admin → Library: cover art on the left of each song, plus album, year, genre and length, the parts in the chart (playable ones highlighted, with difficulty stars and a speaker when the part has its own audio track), a Karaoke tag and the list of audio tracks.
+
 ## 0.3.9 (2026-12-11)
 
 - Karaoke: when a chart has lyrics (.chart lyric/phrase events or the PART VOCALS track in .mid), solo play shows the current line at the top of the screen, words turn gold as they are sung, the next line is smaller below. No scoring. KARAOKE in settings, on by default.
@@ -231,6 +236,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.10 (2026-12-11)
+
+- Wybór utworu: pikselowy mikrofon przy wykonawcy i wyjaśnienie na dole panelu, gdy utwór ma tekst do karaoke.
+- /admin → Biblioteka: okładka po lewej przy każdym utworze, do tego album, rok, gatunek i długość, partie w charcie (te do zagrania wyróżnione, z gwiazdkami trudności i głośnikiem przy osobnej ścieżce), znacznik Karaoke i lista ścieżek audio.
 
 ## 0.3.9 (2026-12-11)
 

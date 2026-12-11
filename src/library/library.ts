@@ -53,6 +53,7 @@ function entryFromSummary(id: string, origin: 'stored' | 'linked', s: SongSummar
     origin,
     parts: withGeneratedParts(s.parts),
     audioNames: s.audio.map((a) => a.fileName),
+    lyrics: !!s.lyrics,
     ...metaExtras(m),
     addedAt,
     load,

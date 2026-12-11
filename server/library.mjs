@@ -89,8 +89,11 @@ function parseIni(text) {
   return out;
 }
 
-/** Metadane z początku pliku .sng (format jak `parseSngHeader` w grze). */
-async function sngMeta(file) {
+/**
+ * Nagłówek pliku .sng (format jak `parseSngHeader` w grze): metadane, maska i indeks plików
+ * (nazwa, rozmiar, offset). Czyta tylko początek pliku.
+ */
+async function sngHeader(file) {
   const fh = await open(file, 'r');
   try {
     let size = 64 * 1024;
@@ -99,18 +102,21 @@ async function sngMeta(file) {
       const { bytesRead } = await fh.read(buf, 0, size, 0);
       const b = buf.subarray(0, bytesRead);
       if (b.length < 6 || b.toString('latin1', 0, 6) !== 'SNGPKG') return null;
-      let pos = 6 + 4 + 16;
+      const grow = () => (bytesRead < size || size >= 8 * 1024 * 1024 ? false : ((size = Math.min(8 * 1024 * 1024, size * 4)), true));
+      let pos = 6 + 4;
+      const mask = Buffer.from(b.subarray(pos, pos + 16));
+      pos += 16;
       if (pos + 16 > b.length) return null;
       const metaLen = Number(b.readBigUInt64LE(pos));
       pos += 8;
-      if (pos + metaLen > b.length) {
-        if (bytesRead < size || size >= 4 * 1024 * 1024) return null;
-        size = Math.min(4 * 1024 * 1024, pos + metaLen + 64);
-        continue;
+      if (pos + metaLen + 16 > b.length) {
+        if (grow()) continue;
+        return null;
       }
+      const metaEnd = pos + metaLen;
       const count = Number(b.readBigUInt64LE(pos));
       pos += 8;
-      const out = {};
+      const meta = {};
       for (let i = 0; i < count; i++) {
         const kl = b.readInt32LE(pos);
         pos += 4;
@@ -118,15 +124,88 @@ async function sngMeta(file) {
         pos += kl;
         const vl = b.readInt32LE(pos);
         pos += 4;
-        out[k.toLowerCase()] = b.toString('utf8', pos, pos + vl);
+        meta[k.toLowerCase()] = b.toString('utf8', pos, pos + vl);
         pos += vl;
       }
-      return out;
+      pos = metaEnd;
+      const indexLen = Number(b.readBigUInt64LE(pos));
+      pos += 8;
+      if (pos + indexLen > b.length) {
+        if (grow()) continue;
+        return { meta, mask, entries: [] };
+      }
+      const fileCount = Number(b.readBigUInt64LE(pos));
+      pos += 8;
+      const entries = [];
+      for (let i = 0; i < fileCount; i++) {
+        const nl = b[pos++];
+        const name = b.toString('utf8', pos, pos + nl).toLowerCase();
+        pos += nl;
+        entries.push({ name, size: Number(b.readBigUInt64LE(pos)), offset: Number(b.readBigUInt64LE(pos + 8)) });
+        pos += 16;
+      }
+      return { meta, mask, entries };
     }
   } finally {
     await fh.close();
   }
 }
+
+/** Jeden plik z .sng, odmaskowany (do 32 MB). */
+async function sngFile(file, header, name) {
+  const e = header.entries.find((x) => x.name === name);
+  if (!e || e.size > 32 * 1024 * 1024) return null;
+  const fh = await open(file, 'r');
+  try {
+    const buf = Buffer.alloc(e.size);
+    await fh.read(buf, 0, e.size, e.offset);
+    for (let i = 0; i < buf.length; i++) buf[i] ^= header.mask[i & 15] ^ (i & 0xff);
+    return buf;
+  } finally {
+    await fh.close();
+  }
+}
+
+const ART = /^album\.(png|jpe?g)$/i;
+const AUDIO = /\.(ogg|opus|mp3|wav|flac|m4a)$/i;
+
+/**
+ * Co jest w chartcie (autor 2026-12-11, panel /admin): partie, perkusja, wokal i tekst (karaoke),
+ * bez pełnego parsowania: nazwy ścieżek .mid i sekcji .chart.
+ */
+export function chartFeatures(buf, isMid) {
+  const parts = [];
+  let lyrics = false;
+  if (isMid) {
+    const t = buf.toString('latin1');
+    const has = (re) => re.test(t);
+    if (has(/PART GUITAR(?! (COOP|GHL))|T1 GEMS/)) parts.push('guitar');
+    if (has(/PART BASS(?! GHL)/)) parts.push('bass');
+    if (has(/PART RHYTHM/)) parts.push('rhythm');
+    if (has(/PART GUITAR COOP/)) parts.push('coop');
+    if (has(/PART GUITAR GHL|PART BASS GHL/)) parts.push('ghl');
+    if (has(/PART DRUMS/)) parts.push('drums');
+    if (has(/PART KEYS/)) parts.push('keys');
+    if (has(/PART VOCALS/)) parts.push('vocals');
+    lyrics = has(/PART VOCALS/);
+  } else {
+    const t = buf.toString('utf8');
+    const sec = (re) => re.test(t);
+    if (sec(/\[(Expert|Hard|Medium|Easy)Single\]/i)) parts.push('guitar');
+    if (sec(/\[(Expert|Hard|Medium|Easy)DoubleBass\]/i)) parts.push('bass');
+    if (sec(/\[(Expert|Hard|Medium|Easy)DoubleRhythm\]/i)) parts.push('rhythm');
+    if (sec(/\[(Expert|Hard|Medium|Easy)DoubleGuitar\]/i)) parts.push('coop');
+    if (sec(/\[(Expert|Hard|Medium|Easy)GHL(Guitar|Bass)\]/i)) parts.push('ghl');
+    if (sec(/\[(Expert|Hard|Medium|Easy)Drums\]/i)) parts.push('drums');
+    if (sec(/\[(Expert|Hard|Medium|Easy)Keyboard\]/i)) parts.push('keys');
+    lyrics = /E\s+"lyric /i.test(t);
+    if (lyrics) parts.push('vocals');
+  }
+  return { parts, lyrics };
+}
+
+/** Nazwy ścieżek audio (bez rozszerzenia): song, guitar, bass, drums… */
+const stemsOf = (names) => [...new Set(names.filter((n) => AUDIO.test(n)).map((n) => n.replace(/\.[^.]+$/, '').toLowerCase()))].sort();
 
 const stripTags = (s) => String(s ?? '').replace(/<[^>]*>/g, '').trim();
 
@@ -135,9 +214,26 @@ export async function entryMeta(root, e) {
   const key = `${e.path}|${e.mtime}`;
   if (metaCache.has(key)) return metaCache.get(key);
   let m = null;
+  let details = { parts: [], lyrics: false, stems: [], art: false };
   try {
-    if (e.kind === 'sng') m = await sngMeta(join(root, e.path));
-    else if (e.kind === 'folder') m = parseIni(await readFile(join(root, e.path, 'song.ini'), 'utf8').catch(() => ''));
+    if (e.kind === 'sng') {
+      const file = join(root, e.path);
+      const h = await sngHeader(file);
+      m = h?.meta ?? null;
+      if (h) {
+        const names = h.entries.map((x) => x.name);
+        const chartName = names.includes('notes.mid') ? 'notes.mid' : names.includes('notes.chart') ? 'notes.chart' : null;
+        const chart = chartName ? await sngFile(file, h, chartName) : null;
+        details = { ...(chart ? chartFeatures(chart, chartName === 'notes.mid') : { parts: [], lyrics: false }), stems: stemsOf(names), art: names.some((n) => ART.test(n)) };
+      }
+    } else if (e.kind === 'folder') {
+      const dir = join(root, e.path);
+      m = parseIni(await readFile(join(dir, 'song.ini'), 'utf8').catch(() => ''));
+      const names = (await readdir(dir).catch(() => [])).map((n) => n.toLowerCase());
+      const chartName = names.includes('notes.mid') ? 'notes.mid' : names.includes('notes.chart') ? 'notes.chart' : null;
+      const chart = chartName ? await readFile(join(dir, chartName)).catch(() => null) : null;
+      details = { ...(chart ? chartFeatures(chart, chartName === 'notes.mid') : { parts: [], lyrics: false }), stems: stemsOf(names), art: names.some((n) => ART.test(n)) };
+    }
   } catch {
     m = null;
   }
@@ -150,9 +246,40 @@ export async function entryMeta(root, e) {
     title = mm ? mm[2] : name;
     artist ||= mm ? mm[1] : '';
   }
-  const out = { title, artist, charter };
+  const num = (v) => (v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+  const out = {
+    title,
+    artist,
+    charter,
+    album: stripTags(m?.album) || null,
+    year: stripTags(m?.year) || null,
+    genre: stripTags(m?.genre) || null,
+    lengthMs: num(m?.song_length),
+    diff: { guitar: num(m?.diff_guitar), bass: num(m?.diff_bass), rhythm: num(m?.diff_rhythm), drums: num(m?.diff_drums), vocals: num(m?.diff_vocals) },
+    ...details,
+  };
   metaCache.set(key, out);
   return out;
+}
+
+/** Okładka utworu (album.png/jpg z folderu albo z .sng); null = brak. */
+export async function entryArt(root, e) {
+  if (e.kind === 'sng') {
+    const file = join(root, e.path);
+    const h = await sngHeader(file);
+    const name = h?.entries.map((x) => x.name).find((n) => ART.test(n));
+    if (!name) return null;
+    const data = await sngFile(file, h, name);
+    return data ? { data, type: /png$/i.test(name) ? 'image/png' : 'image/jpeg' } : null;
+  }
+  if (e.kind === 'folder') {
+    const dir = join(root, e.path);
+    const name = (await readdir(dir).catch(() => [])).find((n) => ART.test(n));
+    if (!name) return null;
+    const data = await readFile(join(dir, name)).catch(() => null);
+    return data ? { data, type: /png$/i.test(name) ? 'image/png' : 'image/jpeg' } : null;
+  }
+  return null;
 }
 
 // --- Wgrywanie w kawałkach (proxy często ogranicza rozmiar jednego żądania) ---

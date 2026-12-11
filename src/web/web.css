@@ -861,3 +861,65 @@ tr.sec-tr td {
     display: none;
   }
 }
+
+/* Biblioteka w /admin (autor 2026-12-11, 0.3.10): okładka po lewej, partie, ścieżki, karaoke. */
+.songs-table td.art-cell {
+  width: 84px;
+  padding-right: 0;
+  vertical-align: top;
+}
+.song-art {
+  display: block;
+  width: 72px;
+  height: 72px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: #241a40;
+  border: 1px solid rgba(139, 108, 240, 0.35);
+}
+.song-art.none {
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  color: rgba(200, 190, 255, 0.35);
+}
+.songs-table td {
+  vertical-align: top;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.82em;
+  line-height: 1.6;
+  white-space: nowrap;
+  border: 1px solid rgba(139, 108, 240, 0.45);
+  background: rgba(139, 108, 240, 0.14);
+  color: #e6e0ff;
+}
+.tag i {
+  font-style: normal;
+  color: #ffd23f;
+  letter-spacing: -1px;
+}
+.tag b {
+  font-weight: 400;
+}
+.tag.other {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(230, 224, 255, 0.55);
+}
+.tag.kar {
+  border-color: rgba(255, 138, 216, 0.55);
+  background: rgba(255, 138, 216, 0.14);
+  color: #ffd6f2;
+}

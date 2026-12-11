@@ -11,7 +11,7 @@ import { ActivityLog } from './activity.mjs';
 import { adminStats, filteredLog, profileDetail, publicStats, scoreList } from './stats.mjs';
 import { tmpdir } from 'node:os';
 import { rm } from 'node:fs/promises';
-import { emptyTrash, entryMeta, groupEntries, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
+import { emptyTrash, entryArt, entryMeta, groupEntries, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
 const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
@@ -362,7 +362,8 @@ export function startServer(opts) {
   /** off = brak panelu, env = hasło ze zmiennej, setup = trzeba ustawić (local), ready = ustawione (local). */
   const adminState = () => (!store ? 'off' : mode === 'home' ? (adminPassword ? 'env' : 'off') : store.admin ? 'ready' : 'setup');
   const isAdmin = (req) => {
-    const t = bearer(req);
+    // Okładki w /admin to zwykłe <img>, które nie wyślą nagłówka: tylko ta trasa przyjmuje token w adresie (autor 2026-12-11).
+    const t = bearer(req) || (req.url.startsWith('/api/admin/songs/art?') ? new URL(req.url, 'http://x').searchParams.get('k') : null);
     const exp = t && adminTokens.get(t);
     if (exp && exp > Date.now()) return true;
     if (t) adminTokens.delete(t);
@@ -582,6 +583,17 @@ export function startServer(opts) {
         songs.sort((a, b) => a.artist.localeCompare(b.artist, 'pl') || a.title.localeCompare(b.title, 'pl'));
         const trash = store.db.prepare('SELECT name, path, t, size FROM song_trash ORDER BY t DESC').all();
         return sendJson(res, 200, { folder: songsName || basename(resolve(dir)), writable: await writable(dir), songs, trash });
+      }
+      // Okładka utworu do listy w /admin (autor 2026-12-11).
+      if (path === '/api/admin/songs/art' && method === 'GET') {
+        const dir = songsDir();
+        const rel = qs.get('path') ?? '';
+        if (!dir || !rel || rel.length > 1000) return sendJson(res, 404, { error: 'not-found' });
+        const e = groupEntries(await listSongFiles(dir)).find((x) => x.path === rel);
+        const art = e ? await entryArt(dir, e).catch(() => null) : null;
+        if (!art) return sendJson(res, 404, { error: 'not-found' });
+        res.writeHead(200, { 'Content-Type': art.type, 'Content-Length': art.data.length, 'Cache-Control': 'private, max-age=3600' });
+        return res.end(art.data);
       }
       if (path === '/api/admin/songs/hide' && method === 'POST') {
         const { path: rel, hidden } = await readJson(req);

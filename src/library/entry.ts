@@ -16,6 +16,8 @@ export type Part = PartInfo;
 
 export interface LibraryEntry {
   id: string;
+  /** Chart ma tekst piosenki (karaoke). */
+  lyrics?: boolean;
   title: string;
   artist: string;
   album: string;
@@ -80,6 +82,7 @@ export function entryFromPackage(id: string, origin: Origin, pkg: SongPackage, p
     origin,
     parts: withGeneratedParts(parts),
     audioNames: pkg.audio.map((a) => a.fileName),
+    lyrics: !!pkg.chart.lyrics?.length,
     ...metaExtras(m),
     pkg,
     load: async () => pkg,

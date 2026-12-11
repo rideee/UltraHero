@@ -86,6 +86,58 @@ interface Song {
   hidden: boolean;
   problem: string | null;
   plays: number;
+  album?: string | null;
+  year?: string | null;
+  genre?: string | null;
+  lengthMs?: number | null;
+  diff?: Partial<Record<string, number | null>>;
+  /** Partie w chartcie: guitar, bass, rhythm, coop, ghl, drums, keys, vocals. */
+  parts?: string[];
+  lyrics?: boolean;
+  /** Ścieżki audio (nazwy plików bez rozszerzenia). */
+  stems?: string[];
+  art?: boolean;
+}
+
+const PART_LABEL: Record<string, [string, string]> = {
+  guitar: ['Gitara', 'Guitar'],
+  bass: ['Bas', 'Bass'],
+  rhythm: ['Rytmiczna', 'Rhythm'],
+  coop: ['Gitara co-op', 'Guitar co-op'],
+  ghl: ['Gitara 6-progowa', '6-fret guitar'],
+  drums: ['Perkusja', 'Drums'],
+  keys: ['Klawisze', 'Keys'],
+  vocals: ['Wokal', 'Vocals'],
+};
+const PLAYABLE = new Set(['guitar', 'bass', 'rhythm', 'coop']);
+const STEM_PART: Record<string, string> = { guitar: 'guitar', bass: 'bass', rhythm: 'rhythm', coop: 'guitar' };
+const mmss = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) / 1000)).padStart(2, '0')}`;
+
+/** Okładka, partie, ścieżki i karaoke w wierszu biblioteki (autor 2026-12-11). */
+function songDetails(x: Song): string {
+  const stems = new Set(x.stems ?? []);
+  const parts = (x.parts ?? [])
+    .map((p) => {
+      const l = PART_LABEL[p];
+      if (!l) return '';
+      const d = x.diff?.[p === 'coop' ? 'guitar' : p];
+      const stem = STEM_PART[p] && stems.has(STEM_PART[p]);
+      return `<span class="tag ${PLAYABLE.has(p) ? 'play' : 'other'}" title="${esc(
+        PLAYABLE.has(p) ? tr('Partia do zagrania w Ultra Hero', 'Part playable in Ultra Hero') : tr('W charcie, ale Ultra Hero tego nie gra', 'In the chart, but Ultra Hero does not play it'),
+      )}">${esc(tr(l[0], l[1]))}${d != null && d >= 0 ? ` <i>${'★'.repeat(Math.min(6, Math.round(d)))}</i>` : ''}${stem ? ` <b title="${esc(tr('Osobna ścieżka audio: wycisza się przy pudle', 'Separate audio track: muted on a miss'))}">🔊</b>` : ''}</span>`;
+    })
+    .join('');
+  const meta = [x.album, x.year, x.genre, x.lengthMs ? mmss(x.lengthMs) : null].filter(Boolean).map((v) => esc(String(v))).join(' · ');
+  const stemList = (x.stems ?? []).length ? `<div class="muted small">${tr('Ścieżki audio', 'Audio tracks')}: ${esc((x.stems ?? []).join(', '))}</div>` : '';
+  return `${meta ? `<div class="muted small">${meta}</div>` : ''}<div class="tags">${parts}${
+    x.lyrics ? `<span class="tag kar" title="${esc(tr('Tekst piosenki: karaoke w grze solo', 'Song lyrics: karaoke in solo play'))}">🎤 ${tr('Karaoke', 'Karaoke')}</span>` : ''
+  }</div>${stemList}`;
+}
+
+function songArt(x: Song): string {
+  return x.art
+    ? `<img class="song-art" loading="lazy" alt="" src="/api/admin/songs/art?${new URLSearchParams({ path: x.path, t: String(x.mtime), k: token ?? '' })}">`
+    : `<div class="song-art none">♪</div>`;
 }
 interface SongList {
   folder: string | null;
@@ -401,9 +453,9 @@ function songRows(list: Song[]): string {
   const w = songs?.writable;
   return list
     .map(
-      (x) => `<tr class="${x.hidden ? 'faint' : ''}"><td class="wrap-cell"><b>${esc(x.title)}</b>${x.hidden ? ` <span class="pill">${tr('ukryty', 'hidden')}</span>` : ''}${
+      (x) => `<tr class="${x.hidden ? 'faint' : ''}"><td class="art-cell">${songArt(x)}</td><td class="wrap-cell"><b>${esc(x.title)}</b>${x.hidden ? ` <span class="pill">${tr('ukryty', 'hidden')}</span>` : ''}${
         x.problem ? ` <span class="pill bad" title="${esc(x.problem)}">${tr('problem', 'problem')}</span>` : ''
-      }<div class="muted small">${esc(x.artist)}${x.charter ? ` · ${esc(x.charter)}` : ''}</div></td>
+      }<div class="muted small">${esc(x.artist)}${x.charter ? ` · ${esc(x.charter)}` : ''}</div>${songDetails(x)}</td>
       <td class="wrap-cell muted small">${esc(x.path)}${x.kind === 'folder' ? ` <span class="pill">${tr('folder', 'folder')}</span>` : ''}</td>
       <td class="n">${num(x.plays)}</td><td class="n muted">${bytes(x.size)}</td><td class="muted">${date(x.mtime)}</td>
       <td class="n actions-cell"><button class="btn small" data-hide="${esc(x.path)}" data-h="${x.hidden ? '0' : '1'}">${x.hidden ? tr('Pokaż', 'Show') : tr('Ukryj', 'Hide')}</button>
@@ -485,8 +537,8 @@ function libraryTab(): string {
       }</span>
     </div>
     ${up}
-    <div class="table-wrap"><table><thead><tr><th>${tr('Utwór', 'Song')}</th><th>${tr('Plik', 'File')}</th><th class="n">${tr('Gry', 'Games')}</th><th class="n">${tr('Rozmiar', 'Size')}</th><th>${tr('Zmieniony', 'Modified')}</th><th></th></tr></thead>
-    <tbody>${list.length ? songRows(list) : `<tr><td colspan="6" class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</td></tr>`}</tbody></table></div>
+    <div class="table-wrap"><table class="songs-table"><thead><tr><th></th><th>${tr('Utwór', 'Song')}</th><th>${tr('Plik', 'File')}</th><th class="n">${tr('Gry', 'Games')}</th><th class="n">${tr('Rozmiar', 'Size')}</th><th>${tr('Zmieniony', 'Modified')}</th><th></th></tr></thead>
+    <tbody>${list.length ? songRows(list) : `<tr><td colspan="7" class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</td></tr>`}</tbody></table></div>
     <p class="hint" style="margin-top:15px">${tr(
       'Ukryty utwór zostaje w folderze, ale gra go nie dostaje (zniknie po najbliższym skanie biblioteki). Usunięty trafia do kosza w folderze utworów i można go przywrócić.',
       'A hidden song stays in the folder, but the game does not get it (it disappears on the next library scan). A deleted song goes to a bin in the song folder and can be restored.',

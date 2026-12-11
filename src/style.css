@@ -3157,3 +3157,20 @@ body.on-main-menu .mute-badge {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Karaoke w panelu utworu (0.3.10): mikrofon przy wykonawcy i wyjaśnienie na dole. */
+.px-icon.mic {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+.ss-kar .px-icon.mic {
+  width: 8px;
+  height: 8px;
+  margin: 0 0 0 4px;
+  vertical-align: -1px;
+}
+.ss-kar-note {
+  color: #ffb8e8;
+}

@@ -5,7 +5,7 @@ import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
-import { favHeartIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
+import { favHeartIcon, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
 import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
@@ -714,7 +714,7 @@ export class SongSelect extends Screen {
         ? `<div class="ss-confirm">${esc(t('lib.deleteConfirm', { title: e.title }))}<br><button data-act="delete-yes">${esc(t('lib.delete'))}</button> <button data-act="delete-no">${esc(t('lib.cancel'))}</button></div>`
         : '';
     this.details.innerHTML =
-      `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}</div>` +
+      `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}${e.lyrics ? `<span class="ss-kar" title="${esc(t('ss.karaoke'))}">${micIcon()}</span>` : ''}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
       `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
@@ -729,9 +729,10 @@ export class SongSelect extends Screen {
       (e.charter ? `<div class="ss-facts">${esc(t('ss.charter', { name: e.charter }))}</div>` : '') +
       warn +
       // Wyjaśnienia znaczków na samym dole panelu (autor 2026-12-11): poziom z gry i osobna ścieżka partii.
-      (part.generated || insts.some((i) => hasPartStem(e, i))
+      (part.generated || e.lyrics || insts.some((i) => hasPartStem(e, i))
         ? `<div class="ss-notes">${part.generated ? `<div class="ss-gen-note">${robotIcon()}${esc(t('ss.generated'))}</div>` : ''}` +
-          `${insts.some((i) => hasPartStem(e, i)) ? `<div class="ss-gen-note ss-stem-note">${stemIcon()}${esc(t('ss.stem'))}</div>` : ''}</div>`
+          `${insts.some((i) => hasPartStem(e, i)) ? `<div class="ss-gen-note ss-stem-note">${stemIcon()}${esc(t('ss.stem'))}</div>` : ''}` +
+          `${e.lyrics ? `<div class="ss-gen-note ss-kar-note">${micIcon()}${esc(t('ss.karaoke'))}</div>` : ''}</div>`
         : '') +
       del;
     marquee(this.details);
