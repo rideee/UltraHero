@@ -6,7 +6,7 @@ import { dbAvailable, dbDelete, dbGet, dbGetAll, dbPut, dbReplaceAll } from './d
 import { entryFromPackage, metronomeEntry, type LibraryEntry, metaExtras, withGeneratedParts } from './entry';
 import { folderLinkSupported, pickFolder, walkFolder, type FsDirHandle, type FsPermission } from './fsAccess';
 import { desktopBridge, fetchServerIndex, fetchServerInfo, serverSongFiles, type ServerInfo } from './server';
-import { FileIndex, loadArt, loadPackage, loadSongFiles, SCAN_VERSION, scanIndex, type ScanFile, type SongSummary } from './scan';
+import { FileIndex, loadArt, loadPackage, loadSongFiles, SCAN_VERSION, scanIndex, zipLookup, type ScanFile, type SongSummary } from './scan';
 
 /**
  * Biblioteka gracza:
@@ -99,10 +99,13 @@ export class Library {
   server: ServerInfo | null = null;
 
   /** Wczytuje utwory wbudowane, zapisane i (jeśli jest dostęp) powiązany folder. */
-  async init(builtinFiles: Map<string, Uint8Array>): Promise<void> {
-    const { songs } = loadSongs(builtinFiles);
-    this.builtin = songs.map((pkg) => entryFromPackage(`builtin:${pkg.source}`, 'builtin', pkg, availableParts(pkg.chart)));
-    this.rebuild();
+  async init(builtinFiles: Map<string, Uint8Array> | Promise<Map<string, Uint8Array>>): Promise<void> {
+    // Wbudowane utwory (kilkanaście MB audio) dochodzą w tle: skan serwera nie czeka na nie (autor 2026-12-12).
+    void Promise.resolve(builtinFiles).then((files) => {
+      const { songs } = loadSongs(files);
+      this.builtin = songs.map((pkg) => entryFromPackage(`builtin:${pkg.source}`, 'builtin', pkg, availableParts(pkg.chart)));
+      this.rebuild();
+    });
     this.server = await fetchServerInfo();
     if (this.server) this.applyServerInfo();
     if (!dbAvailable()) {
@@ -221,12 +224,14 @@ export class Library {
       const index = new FileIndex(files);
       const { songs, errors, issues } = await scanIndex(index, {
         cached: (k) => cache.get(k),
+        cachedZip: zipLookup(cache.values()),
         onProgress: (done, total) => done % 10 === 0 && this.setBusy(t('lib.reading', { done, total })),
       });
       if (issues.length) this.onServerIssues?.(issues);
+      // Od 0.3.30 także utwory z ZIP-ów (klucz `plik.zip::folder`).
       const missing = songs.filter((s) => {
         const o = sharedBy.get(s.key);
-        return !s.key.includes('::') && (!o || o.mtime !== s.mtime || o.v !== s.v);
+        return !o || o.mtime !== s.mtime || o.v !== s.v;
       });
       if (missing.length) this.onServerIndex?.(missing);
       if (dbAvailable()) await dbPut('kv', songs, SERVER_SCAN_KEY).catch(() => undefined);
@@ -252,6 +257,7 @@ export class Library {
       const index = new FileIndex(files);
       const { songs, errors } = await scanIndex(index, {
         cached: (k) => cache.get(k),
+        cachedZip: zipLookup(cache.values()),
         onProgress: (done, total) => done % 10 === 0 && this.setBusy(t('lib.reading', { done, total })),
       });
       await dbReplaceAll('scanCache', songs);

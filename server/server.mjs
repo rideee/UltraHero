@@ -492,15 +492,16 @@ export function startServer(opts) {
       if (!dir || !Array.isArray(b.songs)) return sendJson(res, 400, { error: 'index' });
       const ok = [];
       for (const s of b.songs.slice(0, 500)) {
-        if (!s || typeof s !== 'object' || typeof s.key !== 'string' || s.key.length > 600 || s.key.includes('::')) continue;
+        // Utwór z ZIP-a ma klucz `plik.zip::folder`: sprawdzamy sam plik ZIP (od 0.3.30).
+        if (!s || typeof s !== 'object' || typeof s.key !== 'string' || s.key.length > 600) continue;
         if (!Number.isFinite(s.mtime) || !Number.isInteger(s.v) || typeof s.meta !== 'object' || !Array.isArray(s.parts) || !Array.isArray(s.audio)) continue;
         if (JSON.stringify(s).length > 64 * 1024) continue;
-        const file = safeJoin(dir, s.key);
+        const file = safeJoin(dir, s.key.split('::')[0]);
         if (file && existsSync(file)) ok.push(s);
       }
       store.putSongIndex(ok);
       // Przy okazji wpisy plików, których już nie ma.
-      store.dropSongIndex(store.songIndex().map((s) => s.key).filter((k) => { const f = safeJoin(dir, k); return !f || !existsSync(f); }));
+      store.dropSongIndex(store.songIndex().map((s) => s.key).filter((k) => { const f = safeJoin(dir, k.split('::')[0]); return !f || !existsSync(f); }));
       return sendJson(res, 200, { saved: ok.length });
     }
     if (path === '/api/me' && method === 'GET') {
@@ -815,7 +816,7 @@ export function startServer(opts) {
       if (path === '/api/library/index' && method === 'GET') {
         const dir = songsDir();
         const hidden = store ? hiddenSet() : [];
-        const songs = dir && store ? store.songIndex().filter((s) => !hidden.length || !hiddenBy(s.key, hidden)) : [];
+        const songs = dir && store ? store.songIndex().filter((s) => !hidden.length || !hiddenBy(s.key.split('::')[0], hidden)) : [];
         return sendJsonGz(req, res, { songs });
       }
       if (path === '/api/songs/file') {

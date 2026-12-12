@@ -1752,9 +1752,8 @@ document.addEventListener('visibilitychange', () => {
 
 // Metronom od razu, biblioteka w tle.
 void loadEntry(metronomeOf());
-void fetchBuiltInFiles()
-  .catch(() => new Map<string, Uint8Array>())
-  .then((files) => library.init(files))
+void library
+  .init(fetchBuiltInFiles().catch(() => new Map<string, Uint8Array>()))
   .then(() => {
     if (library.folderState === 'prompt') hud.toast(t('lib.folderPrompt'), 6000);
   });

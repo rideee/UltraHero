@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { zipSync } from 'fflate';
 import { buildSng } from '../formats/sngTestUtil';
-import { loadArt, loadPackage, FileIndex, memoryFiles, scanFiles, type ScanFile } from './scan';
+import { loadArt, loadPackage, FileIndex, memoryFiles, scanFiles, zipLookup, type ScanFile } from './scan';
 
 const enc = new TextEncoder();
 const chart = (lane: number) => `[Song]
@@ -95,6 +95,22 @@ describe('skan', () => {
     const changed = trackedFiles(entries, 6);
     await scanFiles(changed.files, { cached: (k) => cache.get(k) });
     expect(changed.reads).toContain('S/notes.chart');
+  });
+
+  it('pamięć skanu: niezmieniony ZIP nie jest pobierany ani rozpakowywany', async () => {
+    const zip = zipSync({
+      A: { 'notes.chart': enc.encode(chart(0)), 'song.ogg': audio },
+      B: { 'notes.chart': enc.encode(chart(1)), 'song.ogg': audio },
+    });
+    const first = await scanFiles(trackedFiles({ 'pack.zip': zip }, 5).files);
+    expect(first.songs).toHaveLength(2);
+    const again = trackedFiles({ 'pack.zip': zip }, 5);
+    const r = await scanFiles(again.files, { cachedZip: zipLookup(first.songs) });
+    expect(again.reads).toEqual([]);
+    expect(r.songs.map((x) => x.key).sort()).toEqual(first.songs.map((x) => x.key).sort());
+    const changed = trackedFiles({ 'pack.zip': zip }, 6);
+    await scanFiles(changed.files, { cachedZip: zipLookup(first.songs) });
+    expect(changed.reads).toContain('pack.zip');
   });
 
   it('błędy nie zatrzymują skanu', async () => {

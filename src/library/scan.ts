@@ -195,6 +195,11 @@ async function summarizeZip(file: ScanFile): Promise<SongSummary[]> {
 export interface ScanOptions {
   /** Pamięć poprzedniego skanu: klucz → podsumowanie (używane, gdy `mtime` się zgadza). */
   cached?: (key: string) => SongSummary | undefined;
+  /**
+   * Utwory z ZIP-a z pamięci poprzedniego skanu (klucze `plik.zip::folder`). Pasują, gdy wszystkie mają datę
+   * zmiany ZIP-a: wtedy ZIP-a nie pobieramy ani nie rozpakowujemy (autor 2026-12-12: start ładował się długo).
+   */
+  cachedZip?: (zipPath: string) => SongSummary[] | undefined;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -213,10 +218,14 @@ export async function scanIndex(index: FileIndex, opts: ScanOptions = {}): Promi
 
   let done = 0;
   for (const job of jobs) {
-    const hit = job.key.endsWith('.zip') ? undefined : opts.cached?.(job.key);
+    const isZip = job.key.endsWith('.zip');
+    const hit = isZip ? undefined : opts.cached?.(job.key);
+    const zipHit = isZip ? opts.cachedZip?.(job.key) : undefined;
+    const fresh = (s: SongSummary) => s.mtime === job.mtime && s.parts.length > 0 && s.v === SCAN_VERSION;
     try {
       // Wpis bez partii z pamięci sprzed sprawdzania partii czytamy od nowa (trafi do błędów).
-      if (hit && hit.mtime === job.mtime && hit.parts.length > 0 && hit.v === SCAN_VERSION) songs.push(hit);
+      if (hit && fresh(hit)) songs.push(hit);
+      else if (zipHit?.length && zipHit.every(fresh)) songs.push(...zipHit);
       else {
         const r = await job.run();
         songs.push(...(Array.isArray(r) ? r : [r]));
@@ -232,6 +241,18 @@ export async function scanIndex(index: FileIndex, opts: ScanOptions = {}): Promi
     opts.onProgress?.(++done, jobs.length);
   }
   return { songs, errors, issues };
+}
+
+/** `cachedZip` dla `scanIndex` z listy opisów (pamięć skanu albo indeks serwera). */
+export function zipLookup(summaries: Iterable<SongSummary>): (zipPath: string) => SongSummary[] | undefined {
+  const byZip = new Map<string, SongSummary[]>();
+  for (const s of summaries) {
+    const i = s.key.indexOf(ZIP_SEP);
+    if (i < 0) continue;
+    const zip = s.key.slice(0, i);
+    byZip.set(zip, [...(byZip.get(zip) ?? []), s]);
+  }
+  return (zipPath) => byZip.get(zipPath);
 }
 
 export function scanFiles(files: Iterable<ScanFile>, opts?: ScanOptions): Promise<ScanResult> {

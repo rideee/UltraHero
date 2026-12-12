@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.30 (2026-12-12)
+
+- Faster library start: songs inside ZIP files are now stored in the shared library index too, so ZIPs are no longer downloaded and unpacked on every start (two ZIPs took ~25 s). The server library scan no longer waits for the built-in songs (~13 MB of audio) to download. Measured with the full library: a new browser has the list ready in ~1.8 s.
+
 ## 0.3.29 (2026-12-11)
 
 - The control profile list in options no longer shows a play mode column (the mode is chosen in the "Who is playing?" box).
@@ -328,6 +332,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.30 (2026-12-12)
+
+- Szybszy start biblioteki: utwory z plików ZIP też trafiają do wspólnego indeksu, więc ZIP-y nie są już pobierane i rozpakowywane przy każdym starcie (dwa ZIP-y zajmowały ~25 s). Skan biblioteki serwera nie czeka już na pobranie wbudowanych utworów (~13 MB audio). Pomiar na pełnej bibliotece: nowa przeglądarka ma listę po ~1,8 s.
 
 ## 0.3.29 (2026-12-11)
 
