@@ -3776,3 +3776,20 @@ body.game-paused .hud .hud-solo {
 .cp-list .ctl-row {
   grid-template-columns: 1.3fr 2fr;
 }
+
+/* Adres serwera gry w aplikacji na komputer (autor 2026-12-13). */
+.set-server-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.set-server-box .set-server-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 11px;
+}
+.set-server-box .set-server-note {
+  font-weight: 400;
+  color: #d8cff5;
+}

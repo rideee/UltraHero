@@ -17,6 +17,7 @@ import { esc, Screen, type Nav } from './screens';
 import { applyWizard, detectInput, isAtRest, restOf, WIZARD_STEPS, type PadRest } from '../input/guitarWizard';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
 import type { PrefsManager } from '../playerPrefs';
+import { desktopBridge } from '../library/server';
 
 /** Ustawienia gry (makieta `ustawienia`): ↑ ↓ wybór, ← → zmiana, Enter otwiera, Del przywraca domyślne. */
 
@@ -72,6 +73,8 @@ export class SettingsScreen extends Screen {
   private ownerSet = false;
   /** Wiersz klawiszy głośności czekający na klawisz. */
   private waiting: number | null = null;
+  /** Wpisywanie adresu serwera gry (aplikacja na komputer): komunikat pod polem albo null = zamknięte. */
+  private serverEdit: { note: string; busy: boolean; draft?: string } | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -218,6 +221,17 @@ export class SettingsScreen extends Screen {
           ]
         : []),
       {
+        label: 'set.server',
+        desc: 'set.desc.server',
+        visible: () => !!desktopBridge()?.getServer,
+        value: () => {
+          const st = desktopBridge()!.getServer!();
+          return `[ ${esc(st.server ? new URL(st.server).host : t('set.server.local'))} ]`;
+        },
+        open: () => this.openServerEdit(),
+        reset: () => void desktopBridge()?.setServer?.(null),
+      },
+      {
         label: 'set.background',
         desc: 'set.desc.background',
         value: () => choice(BACKGROUNDS, s.background, (b) => t(`set.bg.${b}` as TKey)),
@@ -312,8 +326,47 @@ export class SettingsScreen extends Screen {
     }, 150);
   }
 
+  private openServerEdit(): void {
+    this.serverEdit = { note: t('set.server.hint'), busy: false };
+    this.render();
+  }
+
+  /** Klawiatura w polu adresu serwera: Enter łączy, Esc zamyka, reszta to pisanie. */
+  key(e: KeyboardEvent): boolean {
+    if (!this.serverEdit) return false;
+    if (e.type !== 'keydown') return true;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      this.serverEdit = null;
+      this.actions.sfx('back');
+      this.render();
+    } else if (e.key === 'Enter' && !this.serverEdit.busy) {
+      e.preventDefault();
+      const field = this.el.querySelector<HTMLInputElement>('.set-server-input');
+      void this.connect(field?.value ?? '');
+    }
+    return true;
+  }
+
+  private async connect(raw: string): Promise<void> {
+    const bridge = desktopBridge();
+    if (!bridge?.setServer || !this.serverEdit) return;
+    this.serverEdit = { note: t('set.server.connecting'), busy: true, draft: raw };
+    this.render();
+    const r = await bridge.setServer(raw.trim() || null);
+    if (!this.serverEdit) return;
+    if (r.ok) {
+      this.actions.sfx('confirm');
+      return; // aplikacja wczytuje grę z nowego serwera
+    }
+    this.actions.sfx('error');
+    this.serverEdit = { note: t('set.server.error', { error: r.error ?? '?' }), busy: false, draft: raw };
+    this.render();
+  }
+
   hide(): void {
     super.hide();
+    this.serverEdit = null;
     if (this.waiting !== null) {
       this.waiting = null;
       this.actions.captureKey(null);
@@ -348,6 +401,21 @@ export class SettingsScreen extends Screen {
     const list = this.el.querySelector<HTMLElement>('.set-list')!;
     list.scrollTop = scroll;
     list.querySelector('.set-row.sel')?.scrollIntoView({ block: 'nearest' });
+    if (this.serverEdit) {
+      const st = desktopBridge()?.getServer?.();
+      const box = document.createElement('div');
+      box.className = 'ctl-wait set-server-box';
+      box.innerHTML =
+        `<div>${esc(t('set.server'))}</div>` +
+        `<input class="set-server-input ss-search" maxlength="200" spellcheck="false" autocomplete="off" placeholder="${esc(t('set.server.placeholder'))}">` +
+        `<div class="set-server-note">${esc(this.serverEdit.note)}</div>`;
+      this.el.appendChild(box);
+      const f = box.querySelector<HTMLInputElement>('.set-server-input')!;
+      f.value = this.serverEdit.draft ?? st?.server ?? '';
+      f.disabled = this.serverEdit.busy;
+      f.focus({ preventScroll: true });
+      f.select();
+    }
   }
 
   /** Pod opisem ustawienia gracza: czyje to ustawienie. */

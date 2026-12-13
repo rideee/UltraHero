@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.31 (2026-12-13)
+
+- Desktop app: Xbox One guitars (Rock Band 4, e.g. PDP Jaguar through the Xbox Wireless Adapter). Windows gives them only to the focused app through GameInput, so browsers never see them; the app reads them with a small native module (`native/gameinput`) and the game sees a standard "Rock Band 4 Guitar" pad: frets (upper and solo frets), strum, d-pad, Menu/View, whammy and tilt. Set it up with the guitar wizard in a control profile.
+- Desktop app: new GAME SERVER setting. The app can play from this computer (as before) or connect to a game server, e.g. a home server with shared songs, profiles and scores. When the saved server does not answer, the app starts locally and says so.
+
 ## 0.3.30 (2026-12-12)
 
 - Faster library start: songs inside ZIP files are now stored in the shared library index too, so ZIPs are no longer downloaded and unpacked on every start (two ZIPs took ~25 s). The server library scan no longer waits for the built-in songs (~13 MB of audio) to download. Measured with the full library: a new browser has the list ready in ~1.8 s.
@@ -332,6 +337,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.31 (2026-12-13)
+
+- Aplikacja na komputer: gitary Xbox One (Rock Band 4, np. PDP Jaguar przez adapter Xbox). Windows daje je tylko aktywnemu oknu przez GameInput, więc przeglądarki ich nie widzą; aplikacja czyta je małym modułem natywnym (`native/gameinput`), a gra widzi standardowy pad „Rock Band 4 Guitar”: progi (górne i dolne), strum, krzyżak, Menu/View, whammy i przechył. Ustawienie: kreator gitary w profilu sterowania.
+- Aplikacja na komputer: nowy wiersz SERWER GRY. Aplikacja gra z tego komputera (jak dotąd) albo łączy się z serwerem gry, np. domowym, ze wspólnymi utworami, profilami i wynikami. Gdy zapisany serwer nie odpowiada, startuje lokalnie i o tym mówi.
 
 ## 0.3.30 (2026-12-12)
 

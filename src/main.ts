@@ -1,4 +1,6 @@
 // Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
+import { desktopBridge } from './library/server';
+import { desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import pauseArtUrl from '../assets/ui/pause.webp';
 import pauseArtEnUrl from '../assets/ui/pause-en.webp';
 import '@fontsource/exo-2/latin-400.css';
@@ -104,6 +106,8 @@ app.appendChild(rotateHint);
 const audio = new AudioEngine();
 const menuAudio = new MenuAudio(audio.ctx, audio.master);
 const input = new InputManager(activeControls(settings).bindings);
+// Gitary Xbox One z aplikacji na komputer (GameInput, autor 2026-12-13).
+startDesktopPads();
 // Wyniki: bez serwera lokalnie w przeglądarce, z serwerem wyniki zalogowanego profilu (etap 10).
 let scores = loadScores();
 /** Wyniki drużyn z kooperacji bez serwera (z serwerem są wspólne na serwerze). */
@@ -1741,6 +1745,8 @@ debug.extra = () => [
   `ocena: ${lastJudged || '—'}`,
   `strum pada w grze: ${input.strumCodes().map(padLabel).join(' ') || 'brak'}`,
   ...inputLog,
+  ...desktopPads().map((g) => `gitara ${g.index}: B${g.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join(',')} A${g.axes.map((a) => a.toFixed(2)).join(',')}`),
+  ...Object.values(desktopRaw()).map((r) => `raport: ${r}`),
   `P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
 
@@ -1755,6 +1761,9 @@ void loadEntry(metronomeOf());
 void library
   .init(fetchBuiltInFiles().catch(() => new Map<string, Uint8Array>()))
   .then(() => {
+    // Aplikacja na komputer: zapisany serwer gry nie odpowiadał, gramy z tego komputera.
+    const down = desktopBridge()?.getServer?.().down;
+    if (down) hud.toast(t('set.server.down', { server: new URL(down.server).host, error: down.error }), 8000);
     if (library.folderState === 'prompt') hud.toast(t('lib.folderPrompt'), 6000);
   });
 

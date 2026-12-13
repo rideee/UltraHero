@@ -9,3 +9,4 @@ docker/.env
 data/
 local/
 CLAUDE.local.md
+native/gameinput/build/

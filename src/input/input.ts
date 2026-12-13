@@ -5,6 +5,7 @@
  * Czas zdarzenia (a nie czas klatki) jest kluczowy: uderzenie oceniamy co do milisekundy,
  * nawet jeśli klatka narysuje się 16 ms później.
  */
+import { allGamepads } from './desktopPads';
 import { emptyUse, type DeviceUse } from '../game/playStyle';
 
 /** Akcje rozgrywki: te gracz może przypisać do dowolnych klawiszy i przycisków pada. */
@@ -357,12 +358,12 @@ export class InputManager {
 
   /** Podłączone pady: numer i nazwa. */
   pads(): { index: number; id: string }[] {
-    return [...(navigator.getGamepads?.() ?? [])].filter((g): g is Gamepad => !!g && g.connected).map((g) => ({ index: g.index, id: g.id }));
+    return [...(allGamepads())].filter((g): g is Gamepad => !!g && g.connected).map((g) => ({ index: g.index, id: g.id }));
   }
 
   /** Nazwa pierwszego podłączonego pada (do debugowania). */
   padName(): string | null {
-    for (const gp of navigator.getGamepads?.() ?? []) if (gp) return gp.id;
+    for (const gp of allGamepads()) if (gp) return gp.id;
     return null;
   }
 
@@ -401,7 +402,7 @@ export class InputManager {
   }
 
   private pollGamepads(): void {
-    const pads = navigator.getGamepads?.() ?? [];
+    const pads = allGamepads();
     const monitoring = this.padMonitor !== null;
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;

@@ -21,6 +21,10 @@ export interface DesktopBridge {
   clearFolder(): Promise<void>;
   getFullscreen(): boolean;
   setFullscreen(on: boolean): Promise<void>;
+  /** Serwer gry w aplikacji (autor 2026-12-13): zapisany adres, adres tej strony, serwer lokalny, ostatni błąd. */
+  getServer?(): { server: string | null; current: string; local: string; down: { server: string; error: string } | null };
+  /** Zmienia serwer gry (null / '' = ten komputer); przy sukcesie aplikacja przeładowuje okno. */
+  setServer?(url: string | null): Promise<{ ok: boolean; error?: string }>;
 }
 
 export function desktopBridge(): DesktopBridge | null {
