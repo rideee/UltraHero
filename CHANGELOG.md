@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.43 (2026-12-16)
+
+- CLUB (TEST) background: smoother and faster animation (musicians 4 frames per beat instead of 2, crowd changes every half beat, frames cross-fade into each other, musicians nod and sway to the beat, the crowd jumps smoothly); cleaner cut-outs without pink edges; no people on the balconies (they faced the wrong way).
+
 ## 0.3.42 (2026-12-16)
 
 - New background option CLUB (TEST) in Settings → Background: an illustrated club stage from the author's artwork (drawn smoothly at screen resolution under the highway). Musicians and crowd move to the song's beat, the crowd jumps harder with a good combo, lamp beams in note colours (blue in Ultra) and an LED screen pulse with the music. Wide screens see balconies with people; the old stage stays available.
@@ -397,6 +401,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.43 (2026-12-16)
+
+- Tło KLUB (TEST): płynniejsza i szybsza animacja (muzycy 4 klatki na bit zamiast 2, publiczność zmienia pozę co pół bitu, klatki przenikają się, muzycy kiwają się i kołyszą w rytm, publiczność podskakuje płynnie); dokładniejsze wycięcie postaci bez różowych obwódek; bez ludzi na balkonach (byli odwróceni w złą stronę).
 
 ## 0.3.42 (2026-12-16)
 

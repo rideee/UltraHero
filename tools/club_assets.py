@@ -6,20 +6,29 @@ i zapisuje arkusze WebP w rozmiarach wystarczających do 4K.
 """
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 KEY = np.array([252.0, 1.0, 250.0])
 
 
 def unkey(im):
-    """RGB na magencie → RGBA: alfa z „magentowości”, kolor bez domieszki tła."""
-    c = np.asarray(im.convert('RGB')).astype(float)
+    """RGB na magencie → RGBA. Alfa z „magentowości” (min(R, B) − G), potem zwężona o kilka pikseli
+    (Upscayl zostawia różową obwódkę za czarnym konturem) i lekko wygładzona; w pasie przy krawędzi
+    kolor bez domieszki magenty (R i B nie wyżej niż G + 12), żeby nie zostały różowe brzegi."""
+    c = np.asarray(im.convert('RGB')).astype(np.float32)
     m = np.minimum(c[..., 0], c[..., 2]) - c[..., 1]
-    a = np.clip((235.0 - m) / (235.0 - 70.0), 0, 1)
-    f = (c - (1 - a[..., None]) * KEY) / np.maximum(a[..., None], 1e-3)
-    f = np.clip(f, 0, 255)
-    return Image.fromarray(np.dstack([f, a * 255]).astype(np.uint8), 'RGBA')
+    a = np.clip((170.0 - m) / (170.0 - 60.0), 0, 1)
+    A = Image.fromarray((a * 255).astype(np.uint8))
+    A = A.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.0))
+    band = np.asarray(A.filter(ImageFilter.MinFilter(25))) < 250
+    a2 = np.asarray(A).astype(np.float32) / 255
+    spill = np.maximum(0, np.minimum(c[..., 0], c[..., 2]) - c[..., 1] - 12)
+    spill = np.where(band | (a2 < 0.95), spill, np.maximum(0, spill - 60))
+    c[..., 0] -= spill
+    c[..., 2] -= spill
+    c = np.clip(c, 0, 255)
+    return Image.fromarray(np.dstack([c, a2 * 255]).astype(np.uint8), 'RGBA')
 
 
 def bbox_union(frames):
@@ -52,7 +61,7 @@ for src, name in [('2.gitarzysta.lewa', 'guitar'), ('2.wokalista.lewa', 'vocal')
     sheet(frames, 4, 0.42, name)
 
 # Publiczność: 4 klatki jedna pod drugą, pasy pełnej szerokości.
-for src, name in [('3.tylny', 'crowd-back'), ('3.srodek', 'crowd-mid'), ('3.przod', 'crowd-front'), ('3.balkony', 'crowd-balcony')]:
+for src, name in [('3.tylny', 'crowd-back'), ('3.srodek', 'crowd-mid'), ('3.przod', 'crowd-front')]:
     im = Image.open(f'{SRC}/{src}.png')
     bh = im.height / 4
     frames = [unkey(im.crop((0, round(r * bh) + 6, im.width, round((r + 1) * bh) - 6))) for r in range(4)]

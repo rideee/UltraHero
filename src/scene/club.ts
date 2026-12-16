@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import bassUrl from '../../assets/stage/club/bass.webp';
 import crowdBackUrl from '../../assets/stage/club/crowd-back.webp';
-import crowdBalconyUrl from '../../assets/stage/club/crowd-balcony.webp';
 import crowdFrontUrl from '../../assets/stage/club/crowd-front.webp';
 import crowdMidUrl from '../../assets/stage/club/crowd-mid.webp';
 import drumsUrl from '../../assets/stage/club/drums.webp';
@@ -19,12 +18,6 @@ import type { StageState } from './stage';
  */
 
 const ULTRA = new THREE.Color(0x8ff0ff);
-/** Szerokie tło: 1820×512 pikseli grafiki źródłowej = 1280×360 jednostek. */
-const SRC_W = 1820;
-const SRC_H = 512;
-const K = 1280 / SRC_W;
-/** Punkt z szerokiej grafiki (piksele źródła) → jednostki sceny. */
-const wide = (px: number, py: number): [number, number] => [(px - SRC_W / 2) * K, (SRC_H / 2 - py) * K];
 /** Punkt w ułamkach obszaru 16:9 (y od góry) → jednostki sceny. */
 const safe = (fx: number, fy: number): [number, number] => [(fx - 0.5) * 640, (0.5 - fy) * 360];
 
@@ -44,11 +37,13 @@ const LED = { x0: 455 / 1344, x1: 890 / 1344, y0: 185 / 756, y1: 408 / 756 };
 
 /** Muzycy: arkusz 4×2 klatek, środek i stopy w ułamkach 16:9, jednostki na piksel arkusza. */
 const PX = 0.185;
+/** Klatki muzyków na bit (autor 2026-12-16: szybciej niż 2; z przejściami między klatkami). */
+const MUSICIAN_FPB = 4;
 const BAND = [
-  { url: guitarUrl, fx: 0.09, feet: 0.745, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
-  { url: vocalUrl, fx: 0.205, feet: 0.745, frames: [0, 1, 2, 3, 4, 5, 2, 1] },
-  { url: bassUrl, fx: 0.79, feet: 0.745, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
-  { url: drumsUrl, fx: 0.905, feet: 0.735, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
+  { url: guitarUrl, fx: 0.09, feet: 0.745, sway: 0.035, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
+  { url: vocalUrl, fx: 0.205, feet: 0.745, sway: 0.03, frames: [0, 1, 2, 3, 4, 5, 2, 1] },
+  { url: bassUrl, fx: 0.79, feet: 0.745, sway: -0.03, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
+  { url: drumsUrl, fx: 0.905, feet: 0.735, sway: 0, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
 ];
 
 /** Rzędy publiczności (od tyłu): wysokość i dolna krawędź w jednostkach (y od góry 16:9), jasność. */
@@ -59,9 +54,6 @@ const ROWS = [
   // Tylko na ekranach wyższych niż 16:9 (4:3), żeby pod publicznością nie było pustej podłogi.
   { url: crowdFrontUrl, h: 104, bottom: 436, shade: 0.82, phase: 1 },
 ];
-
-/** Balkon lewy w pikselach szerokiej grafiki (prawy to odbicie): górna poręcz y = a + b·x, podłoga, słupy. */
-const BALCONY = { x1: 415, railA: 98, railB: 0.16, floor: 214, posts: [[78, 104], [270, 294]] as [number, number][] };
 
 const loader = new THREE.TextureLoader();
 function texture(url: string): THREE.Texture {
@@ -107,6 +99,41 @@ class SheetQuad {
     this.uv.setXY(3, u1, v0);
     this.uv.needsUpdate = true;
   }
+}
+
+/**
+ * Płynne przejście między klatkami: dwie warstwy, na dolnej klatka bieżąca, na górnej następna.
+ * W pierwszej połowie przejścia następna pojawia się na wierzchu, w drugiej znika bieżąca pod nią,
+ * więc postać nie prześwituje, a ręce i głowa przechodzą między pozami bez przeskoku.
+ */
+class FadeSheet {
+  readonly group = new THREE.Group();
+  readonly a: SheetQuad;
+  readonly b: SheetQuad;
+  constructor(
+    readonly matA: THREE.MeshBasicMaterial,
+    readonly matB: THREE.MeshBasicMaterial,
+    w: number,
+    h: number,
+    cols: number,
+    rows: number,
+    uSpan = 1,
+    flip = false,
+  ) {
+    this.a = new SheetQuad(matA, w, h, cols, rows, uSpan, flip);
+    this.b = new SheetQuad(matB, w, h, cols, rows, uSpan, flip);
+    this.group.add(this.a.mesh, this.b.mesh);
+  }
+  show(from: number, to: number): void {
+    this.a.frame(from);
+    this.b.frame(to);
+  }
+}
+
+/** Krycie warstw przejścia dla postępu `p` (0–1) jednego kroku animacji: [bieżąca, następna]. */
+function fadeMix(p: number): [number, number] {
+  const f = THREE.MathUtils.smoothstep(p, 0.5, 1);
+  return [Math.min(1, 2 * (1 - f)), Math.min(1, 2 * f)];
 }
 
 function basic(map: THREE.Texture, shade = 1): THREE.MeshBasicMaterial {
@@ -193,9 +220,8 @@ export class ClubStage {
   private built = false;
   private w = 0;
   private h = 0;
-  private band: { quad: SheetQuad; frames: number[]; baseY: number }[] = [];
-  private rows: { quads: SheetQuad[]; tileW: number; baseY: number; phase: number; mat: THREE.MeshBasicMaterial; shade: number }[] = [];
-  private balcony: SheetQuad[] = [];
+  private band: { fade: FadeSheet; pivot: THREE.Group; frames: number[]; sway: number; feet: number }[] = [];
+  private rows: { tiles: FadeSheet[]; tileW: number; baseY: number; phase: number; matA: THREE.MeshBasicMaterial; matB: THREE.MeshBasicMaterial; shade: number }[] = [];
   private lamps: Lamp[] = [];
   private led!: THREE.ShaderMaterial;
   private strobe = 0;
@@ -209,8 +235,9 @@ export class ClubStage {
     const s = this.scene;
     s.background = new THREE.Color(0x0e0f13);
     let order = 0;
-    const add = (m: THREE.Mesh): THREE.Mesh => {
+    const add = <T extends THREE.Object3D>(m: T): T => {
       m.renderOrder = order++;
+      m.traverse((c) => (c.renderOrder = order++));
       s.add(m);
       return m;
     };
@@ -240,79 +267,25 @@ export class ClubStage {
     const led = add(new THREE.Mesh(new THREE.PlaneGeometry(lx1 - lx0, ly0 - ly1), this.led));
     led.position.set((lx0 + lx1) / 2, (ly0 + ly1) / 2, 0);
 
-    // Publiczność na balkonach (tylko szerokie ekrany): za poręczą, którą dorysowujemy z tła na wierzchu.
-    const balTex = texture(crowdBalconyUrl);
-    const balMat = basic(balTex, 0.42);
-    const stripAspect = 3285 / 284;
-    for (const side of [-1, 1]) {
-      const h = 30;
-      const w = BALCONY.x1 * K;
-      const q = new SheetQuad(balMat, w, h, 1, 4, w / (h * stripAspect), side > 0);
-      // Pochylenie wzdłuż poręczy (perspektywa balkonu).
-      const pos = q.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const midX = BALCONY.x1 / 2;
-      const railMid = BALCONY.railA + BALCONY.railB * midX;
-      for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getY(i) + side * BALCONY.railB * pos.getX(i));
-      pos.needsUpdate = true;
-      const [cx, cy] = wide(side < 0 ? midX : SRC_W - midX, railMid + 12);
-      q.mesh.position.set(cx, cy + h / 2, 0);
-      add(q.mesh);
-      this.balcony.push(q);
-    }
-    // Poręcz i słupy balkonów z tła na wierzchu publiczności.
-    const railMat = new THREE.MeshBasicMaterial({ map: bg, depthTest: false, depthWrite: false });
-    const railGeo = new THREE.BufferGeometry();
-    const verts: number[] = [];
-    const uvs: number[] = [];
-    const quad = (pts: [number, number][]) => {
-      for (const i of [0, 1, 2, 0, 2, 3]) {
-        const [px, py] = pts[i];
-        const [x, y] = wide(px, py);
-        verts.push(x, y, 0);
-        uvs.push(px / SRC_W, 1 - py / SRC_H);
-      }
-    };
-    for (const mirror of [false, true]) {
-      const X = (px: number) => (mirror ? SRC_W - px : px);
-      const rail = (px: number) => BALCONY.railA + BALCONY.railB * px;
-      const pts: [number, number][] = [
-        [X(0), rail(0)],
-        [X(BALCONY.x1), rail(BALCONY.x1)],
-        [X(BALCONY.x1), BALCONY.floor],
-        [X(0), BALCONY.floor],
-      ];
-      quad(mirror ? [pts[1], pts[0], pts[3], pts[2]] : pts);
-      for (const [a, b] of BALCONY.posts) {
-        const p: [number, number][] = [
-          [X(a), 0],
-          [X(b), 0],
-          [X(b), BALCONY.floor],
-          [X(a), BALCONY.floor],
-        ];
-        quad(mirror ? [p[1], p[0], p[3], p[2]] : p);
-      }
-    }
-    railGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-    railGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    add(new THREE.Mesh(railGeo, railMat));
-
-    // Muzycy.
+    // Muzycy: punkt obrotu przy stopach (kołysanie), w środku dwie warstwy przejścia.
     for (const m of BAND) {
       const tex = texture(m.url);
-      const mat = basic(tex, 0.88);
-      const q = new SheetQuad(mat, 1, 1, 4, 2);
+      const fade = new FadeSheet(basic(tex, 0.88), basic(tex, 0.88), 1, 1, 4, 2);
+      const pivot = new THREE.Group();
+      pivot.add(fade.group);
+      const [x, y] = safe(m.fx, m.feet);
+      pivot.position.set(x, y, 0);
+      fade.group.scale.set(0.001, 0.001, 1);
       tex.onUpdate = () => {
         const img = tex.image as HTMLImageElement;
         const w = (img.width / 4) * PX;
         const h = (img.height / 2) * PX;
-        q.mesh.scale.set(w, h, 1);
-        const [x, y] = safe(m.fx, m.feet);
-        q.mesh.position.set(x, y + h / 2, 0);
+        fade.group.scale.set(w, h, 1);
+        fade.group.position.y = h / 2;
         tex.onUpdate = null;
       };
-      q.mesh.scale.set(0.001, 0.001, 1);
-      add(q.mesh);
-      this.band.push({ quad: q, frames: m.frames, baseY: 0 });
+      add(pivot);
+      this.band.push({ fade, pivot, frames: m.frames, sway: m.sway, feet: y });
     }
 
     // Snopy z reflektorów (przed sceną i muzykami, za publicznością).
@@ -343,16 +316,17 @@ export class ClubStage {
     // Publiczność w rzędach, kafle naprzemiennie odbite (bez widocznego szwu).
     for (const r of ROWS) {
       const tex = texture(r.url);
-      const mat = basic(tex, r.shade);
-      const aspect = r.url === crowdBackUrl ? 3285 / 279 : r.url === crowdMidUrl ? 3285 / 295 : 3285 / 311;
+      const matA = basic(tex, r.shade);
+      const matB = basic(tex, r.shade);
+      const aspect = r.url === crowdBackUrl ? 3285 / 277 : r.url === crowdMidUrl ? 3285 / 294 : 3285 / 309;
       const tileW = r.h * aspect;
-      const quads: SheetQuad[] = [];
+      const tiles: FadeSheet[] = [];
       for (let i = 0; i < 4; i++) {
-        const q = new SheetQuad(mat, tileW, r.h, 1, 4, 1, i % 2 === 1);
-        add(q.mesh);
-        quads.push(q);
+        const q = new FadeSheet(matA, matB, tileW, r.h, 1, 4, 1, i % 2 === 1);
+        add(q.group);
+        tiles.push(q);
       }
-      this.rows.push({ quads, tileW, baseY: 180 - r.bottom + r.h / 2, phase: r.phase, mat, shade: r.shade });
+      this.rows.push({ tiles, tileW, baseY: 180 - r.bottom + r.h / 2, phase: r.phase, matA, matB, shade: r.shade });
     }
   }
 
@@ -366,9 +340,9 @@ export class ClubStage {
     for (const r of this.rows) {
       const n = Math.ceil(renderW / r.tileW) + 1;
       const start = -(n * r.tileW) / 2 + r.tileW / 2;
-      r.quads.forEach((q, i) => {
-        q.mesh.visible = i < n;
-        q.mesh.position.x = start + i * r.tileW;
+      r.tiles.forEach((q, i) => {
+        q.group.visible = i < n;
+        q.group.position.x = start + i * r.tileW;
       });
     }
   }
@@ -398,21 +372,38 @@ export class ClubStage {
     this.jump = Math.max(0, this.jump - dt * 0.5);
     const hype = Math.min(1, st.energy + this.jump + (t < this.celebrateUntil ? 0.6 : 0));
 
-    // Muzycy: 2 klatki na bit, pętla 4 bity.
-    const step = Math.floor(beat * 2);
-    for (const m of this.band) m.quad.frame(m.frames[((step % 8) + 8) % 8]);
-
-    // Publiczność: para klatek zależna od zapału, zmiana co bit; sąsiednie kafle w przeciwnej fazie.
-    const pair = hype < 0.35 ? [0, 1] : hype < 0.7 ? [1, 2] : [2, 3];
-    const hop = Math.max(0, 1 - frac * 3) * hype * 3;
-    for (const r of this.rows) {
-      r.quads.forEach((q, i) => {
-        q.frame(pair[(whole + i + r.phase) & 1]);
-        q.mesh.position.y = r.baseY + ((i + r.phase + whole) & 1 ? hop : hop * 0.4);
-      });
-      r.mat.color.setScalar(r.shade * (0.9 + pulse * 0.25 + this.strobe * 0.6));
+    // Muzycy: 4 klatki na bit (pętla 2 bity) z przejściami; do tego kiwanie w dół na bit i kołysanie.
+    const mStep = beat * MUSICIAN_FPB;
+    const mWhole = Math.floor(mStep);
+    const [ma, mb] = fadeMix(mStep - mWhole);
+    const nod = (0.5 + 0.5 * Math.cos(frac * Math.PI * 2)) * (0.6 + hype * 0.8);
+    for (const m of this.band) {
+      const n = m.frames.length;
+      m.fade.show(m.frames[((mWhole % n) + n) % n], m.frames[(((mWhole + 1) % n) + n) % n]);
+      m.fade.matA.opacity = ma;
+      m.fade.matB.opacity = mb;
+      m.pivot.position.y = m.feet - nod;
+      m.pivot.rotation.z = Math.sin(beat * Math.PI) * m.sway;
     }
-    this.balcony.forEach((q, i) => q.frame(pair[(whole + i) & 1]));
+
+    // Publiczność: dwie klatki zależne od zapału, zmiana co pół bitu z przejściem; podskok między bitami.
+    const pair = hype < 0.35 ? [0, 1] : hype < 0.7 ? [1, 2] : [2, 3];
+    const cStep = beat * 2;
+    const cWhole = Math.floor(cStep);
+    const [ca, cb] = fadeMix(cStep - cWhole);
+    const hop = Math.sin(frac * Math.PI) ** 2 * hype * hype * 4;
+    for (const r of this.rows) {
+      r.tiles.forEach((q, i) => {
+        const k = cWhole + i + r.phase;
+        q.show(pair[k & 1], pair[(k + 1) & 1]);
+        q.group.position.y = r.baseY + ((i + r.phase) & 1 ? hop : hop * 0.6);
+      });
+      const light = r.shade * (0.9 + pulse * 0.25 + this.strobe * 0.6);
+      r.matA.color.setScalar(light);
+      r.matB.color.setScalar(light);
+      r.matA.opacity = ca;
+      r.matB.opacity = cb;
+    }
 
     // Światła: wahają się wolno, błyskają na zmianę na bity; w Ultra niebieskie i szybsze.
     const sweep = st.ultra ? 1.7 : 1;
