@@ -17,7 +17,11 @@ import type { StageState } from './stage';
  * (snopy z reflektorów na kratownicy, ekran LED) rysuje kod, w kolorach nut, w Ultra niebieskie.
  */
 
-const ULTRA = new THREE.Color(0x8ff0ff);
+/** Kolor snopów w Ultra (autor: reflektory na niebiesko) i lekkie zabarwienie całej sceny. */
+const ULTRA = new THREE.Color(0x4a9cff);
+const ULTRA_TINT = new THREE.Color(0.8, 0.9, 1.12);
+const ULTRA_WASH = 0x1f5cff;
+const WHITE = new THREE.Color(1, 1, 1);
 /** Punkt w ułamkach obszaru 16:9 (y od góry) → jednostki sceny. */
 const safe = (fx: number, fy: number): [number, number] => [(fx - 0.5) * 640, (0.5 - fy) * 360];
 
@@ -35,25 +39,30 @@ const LAMPS: [number, number][] = [
 /** Ekran LED w ułamkach 16:9. */
 const LED = { x0: 455 / 1344, x1: 890 / 1344, y0: 185 / 756, y1: 408 / 756 };
 
-/** Muzycy: arkusz 4×2 klatek, środek i stopy w ułamkach 16:9, jednostki na piksel arkusza. */
-const PX = 0.185;
-/** Klatki muzyków na bit (autor 2026-12-16: szybciej niż 2; z przejściami między klatkami). */
-const MUSICIAN_FPB = 4;
+/**
+ * Muzycy: arkusze z Gemini (od 0.3.44 na przezroczystym tle, 24–32 klatki), środek i stopy w ułamkach 16:9,
+ * `h` = wysokość komórki w jednostkach. Animacja liczy się w bitach utworu: cała pętla trwa `LOOP_BEATS`
+ * bitów, więc w szybkim utworze muzycy ruszają się szybciej, w wolnym wolniej (prośba autora).
+ */
+const LOOP_BEATS = 8;
 const BAND = [
-  { url: guitarUrl, fx: 0.09, feet: 0.745, sway: 0.035, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
-  { url: vocalUrl, fx: 0.205, feet: 0.745, sway: 0.03, frames: [0, 1, 2, 3, 4, 5, 2, 1] },
-  { url: bassUrl, fx: 0.79, feet: 0.745, sway: -0.03, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
-  { url: drumsUrl, fx: 0.905, feet: 0.735, sway: 0, frames: [0, 1, 2, 3, 4, 5, 6, 7] },
+  { url: guitarUrl, cols: 8, rows: 4, h: 94, fx: 0.09, feet: 0.745, sway: 0.03 },
+  { url: vocalUrl, cols: 6, rows: 4, h: 97, fx: 0.205, feet: 0.745, sway: 0.02 },
+  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.79, feet: 0.745, sway: -0.025 },
+  { url: drumsUrl, cols: 6, rows: 4, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
 ];
 
 /** Rzędy publiczności (od tyłu): wysokość i dolna krawędź w jednostkach (y od góry 16:9), jasność. */
 const ROWS = [
-  { url: crowdBackUrl, h: 62, bottom: 330, shade: 0.5, phase: 0 },
-  { url: crowdMidUrl, h: 72, bottom: 353, shade: 0.62, phase: 1 },
-  { url: crowdFrontUrl, h: 86, bottom: 386, shade: 0.74, phase: 0 },
+  { url: crowdBackUrl, h: 76, bottom: 332, shade: 0.5, phase: 0 },
+  { url: crowdMidUrl, h: 88, bottom: 360, shade: 0.62, phase: 1 },
+  { url: crowdFrontUrl, h: 112, bottom: 402, shade: 0.74, phase: 0 },
   // Tylko na ekranach wyższych niż 16:9 (4:3), żeby pod publicznością nie było pustej podłogi.
-  { url: crowdFrontUrl, h: 104, bottom: 436, shade: 0.82, phase: 1 },
+  { url: crowdFrontUrl, h: 128, bottom: 456, shade: 0.82, phase: 1 },
 ];
+/** Publiczność: 5 klatek (spokój, część rąk, ręce w górze, skok, powrót), proporcje klatki arkusza. */
+const CROWD_FRAMES = 5;
+const CROWD_ASPECT = 2957 / 333;
 
 const loader = new THREE.TextureLoader();
 function texture(url: string): THREE.Texture {
@@ -220,7 +229,10 @@ export class ClubStage {
   private built = false;
   private w = 0;
   private h = 0;
-  private band: { fade: FadeSheet; pivot: THREE.Group; frames: number[]; sway: number; feet: number }[] = [];
+  private band: { fade: FadeSheet; pivot: THREE.Group; count: number; sway: number; feet: number }[] = [];
+  private tinted: { mat: THREE.MeshBasicMaterial; shade: number }[] = [];
+  private wash!: THREE.MeshBasicMaterial;
+  private ultraMix = 0;
   private rows: { tiles: FadeSheet[]; tileW: number; baseY: number; phase: number; matA: THREE.MeshBasicMaterial; matB: THREE.MeshBasicMaterial; shade: number }[] = [];
   private lamps: Lamp[] = [];
   private led!: THREE.ShaderMaterial;
@@ -244,14 +256,18 @@ export class ClubStage {
 
     // Tło 32:9; nad i pod nim (ekrany 4:3) kolory jego brzegów.
     const bg = texture(stageUrl);
-    add(new THREE.Mesh(new THREE.PlaneGeometry(1280, 360), basic(bg)));
+    const bgMat = basic(bg);
+    this.tinted.push({ mat: bgMat, shade: 1 });
+    add(new THREE.Mesh(new THREE.PlaneGeometry(1280, 360), bgMat));
     const bottomFill = add(new THREE.Mesh(new THREE.PlaneGeometry(1400, 80), new THREE.MeshBasicMaterial({ color: 0x1e1e23, depthTest: false })));
     bottomFill.position.y = -180 - 40;
     // Nad tłem (ekrany 4:3): górny skraj grafiki rozciągnięty w górę, żeby dach nie kończył się kreską.
     const topGeo = new THREE.PlaneGeometry(1280, 70);
     const topUv = topGeo.getAttribute('uv') as THREE.BufferAttribute;
     for (let i = 0; i < topUv.count; i++) topUv.setY(i, topUv.getY(i) > 0.5 ? 0.999 : 0.975);
-    const topFill = add(new THREE.Mesh(topGeo, new THREE.MeshBasicMaterial({ map: bg, depthTest: false, color: 0x9a9a9a })));
+    const topMat = new THREE.MeshBasicMaterial({ map: bg, depthTest: false });
+    this.tinted.push({ mat: topMat, shade: 0.6 });
+    const topFill = add(new THREE.Mesh(topGeo, topMat));
     topFill.position.y = 180 + 35;
 
     // Ekran LED.
@@ -270,7 +286,8 @@ export class ClubStage {
     // Muzycy: punkt obrotu przy stopach (kołysanie), w środku dwie warstwy przejścia.
     for (const m of BAND) {
       const tex = texture(m.url);
-      const fade = new FadeSheet(basic(tex, 0.88), basic(tex, 0.88), 1, 1, 4, 2);
+      const fade = new FadeSheet(basic(tex, 0.88), basic(tex, 0.88), 1, 1, m.cols, m.rows);
+      this.tinted.push({ mat: fade.matA, shade: 0.88 }, { mat: fade.matB, shade: 0.88 });
       const pivot = new THREE.Group();
       pivot.add(fade.group);
       const [x, y] = safe(m.fx, m.feet);
@@ -278,14 +295,14 @@ export class ClubStage {
       fade.group.scale.set(0.001, 0.001, 1);
       tex.onUpdate = () => {
         const img = tex.image as HTMLImageElement;
-        const w = (img.width / 4) * PX;
-        const h = (img.height / 2) * PX;
+        const h = m.h;
+        const w = (h * (img.width / m.cols)) / (img.height / m.rows);
         fade.group.scale.set(w, h, 1);
         fade.group.position.y = h / 2;
         tex.onUpdate = null;
       };
       add(pivot);
-      this.band.push({ fade, pivot, frames: m.frames, sway: m.sway, feet: y });
+      this.band.push({ fade, pivot, count: m.cols * m.rows, sway: m.sway, feet: y });
     }
 
     // Snopy z reflektorów (przed sceną i muzykami, za publicznością).
@@ -318,16 +335,32 @@ export class ClubStage {
       const tex = texture(r.url);
       const matA = basic(tex, r.shade);
       const matB = basic(tex, r.shade);
-      const aspect = r.url === crowdBackUrl ? 3285 / 277 : r.url === crowdMidUrl ? 3285 / 294 : 3285 / 309;
-      const tileW = r.h * aspect;
+      const tileW = r.h * CROWD_ASPECT;
       const tiles: FadeSheet[] = [];
       for (let i = 0; i < 4; i++) {
-        const q = new FadeSheet(matA, matB, tileW, r.h, 1, 4, 1, i % 2 === 1);
+        const q = new FadeSheet(matA, matB, tileW, r.h, 1, CROWD_FRAMES, 1, i % 2 === 1);
         add(q.group);
         tiles.push(q);
       }
       this.rows.push({ tiles, tileW, baseY: 180 - r.bottom + r.h / 2, phase: r.phase, matA, matB, shade: r.shade });
     }
+
+    // Ultra: lekko niebieska poświata na całej scenie (prośba autora), na wierzchu, addytywnie.
+    this.wash = new THREE.MeshBasicMaterial({
+      color: ULTRA_WASH,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    add(new THREE.Mesh(new THREE.PlaneGeometry(1400, 520), this.wash));
+  }
+
+  /** Kolor materiału: jasność `v`, w Ultra przesunięta w stronę niebieskiego. */
+  private tint(mat: THREE.MeshBasicMaterial, v: number): void {
+    const u = this.ultraMix;
+    mat.color.setRGB(v * (1 + (ULTRA_TINT.r - 1) * u), v * (1 + (ULTRA_TINT.g - 1) * u), v * (1 + (ULTRA_TINT.b - 1) * u));
   }
 
   /** Rozmiar obrazu w jednostkach sztuki (jak bufor pikselowy: 640–1280 × 360–480). */
@@ -372,48 +405,52 @@ export class ClubStage {
     this.jump = Math.max(0, this.jump - dt * 0.5);
     const hype = Math.min(1, st.energy + this.jump + (t < this.celebrateUntil ? 0.6 : 0));
 
-    // Muzycy: 4 klatki na bit (pętla 2 bity) z przejściami; do tego kiwanie w dół na bit i kołysanie.
-    const mStep = beat * MUSICIAN_FPB;
-    const mWhole = Math.floor(mStep);
-    const [ma, mb] = fadeMix(mStep - mWhole);
-    const nod = (0.5 + 0.5 * Math.cos(frac * Math.PI * 2)) * (0.6 + hype * 0.8);
+    // Ultra: płynne przejście kolorów (ok. 0,3 s).
+    this.ultraMix += ((st.ultra ? 1 : 0) - this.ultraMix) * Math.min(1, dt * 6);
+    for (const x of this.tinted) this.tint(x.mat, x.shade);
+    this.wash.opacity = this.ultraMix * (0.06 + pulse * 0.04);
+
+    // Muzycy: cała pętla klatek trwa LOOP_BEATS bitów utworu, z przejściami; kiwanie w dół na bit, kołysanie co 2 bity.
+    const nod = (0.5 + 0.5 * Math.cos(frac * Math.PI * 2)) * (0.5 + hype * 0.7);
     for (const m of this.band) {
-      const n = m.frames.length;
-      m.fade.show(m.frames[((mWhole % n) + n) % n], m.frames[(((mWhole + 1) % n) + n) % n]);
+      const step = (beat * m.count) / LOOP_BEATS;
+      const k = Math.floor(step);
+      const [ma, mb] = fadeMix(step - k);
+      const n = m.count;
+      m.fade.show(((k % n) + n) % n, (((k + 1) % n) + n) % n);
       m.fade.matA.opacity = ma;
       m.fade.matB.opacity = mb;
       m.pivot.position.y = m.feet - nod;
       m.pivot.rotation.z = Math.sin(beat * Math.PI) * m.sway;
     }
 
-    // Publiczność: dwie klatki zależne od zapału, zmiana co pół bitu z przejściem; podskok między bitami.
+    // Publiczność: co bit następna klatka z pary zależnej od zapału (spokój ↔ część rąk, ręce ↔ wszystkie w górze,
+    // wszystkie w górze ↔ skok), z przejściem; podskok między bitami.
     const pair = hype < 0.35 ? [0, 1] : hype < 0.7 ? [1, 2] : [2, 3];
-    const cStep = beat * 2;
-    const cWhole = Math.floor(cStep);
-    const [ca, cb] = fadeMix(cStep - cWhole);
+    const [ca, cb] = fadeMix(frac);
     const hop = Math.sin(frac * Math.PI) ** 2 * hype * hype * 4;
     for (const r of this.rows) {
       r.tiles.forEach((q, i) => {
-        const k = cWhole + i + r.phase;
+        const k = whole + i + r.phase;
         q.show(pair[k & 1], pair[(k + 1) & 1]);
         q.group.position.y = r.baseY + ((i + r.phase) & 1 ? hop : hop * 0.6);
       });
       const light = r.shade * (0.9 + pulse * 0.25 + this.strobe * 0.6);
-      r.matA.color.setScalar(light);
-      r.matB.color.setScalar(light);
+      this.tint(r.matA, light);
+      this.tint(r.matB, light);
       r.matA.opacity = ca;
       r.matB.opacity = cb;
     }
 
-    // Światła: wahają się wolno, błyskają na zmianę na bity; w Ultra niebieskie i szybsze.
-    const sweep = st.ultra ? 1.7 : 1;
+    // Światła: wahają się w rytm (pełne wahnięcie co 8 bitów), błyskają na zmianę na bity; w Ultra niebieskie i szybsze.
+    const sweep = st.ultra ? 2 : 1;
     for (const l of this.lamps) {
       const i = l.base;
-      l.beam.rotation.z = Math.sin(t * 0.55 * sweep + i * 1.3) * (st.ultra ? 0.55 : 0.38);
-      const c = (l.beamMat.uniforms.color.value as THREE.Color).setHex(LANE_COLORS[i % LANE_COLORS.length]).lerp(ULTRA, st.ultra ? 0.8 : 0);
-      (l.glowMat.uniforms.color.value as THREE.Color).copy(c).lerp(new THREE.Color(1, 1, 1), 0.35);
+      l.beam.rotation.z = Math.sin((beat * Math.PI * sweep) / 4 + i * 1.3) * (st.ultra ? 0.5 : 0.38);
+      const c = (l.beamMat.uniforms.color.value as THREE.Color).setHex(LANE_COLORS[i % LANE_COLORS.length]).lerp(ULTRA, this.ultraMix);
+      (l.glowMat.uniforms.color.value as THREE.Color).copy(c).lerp(WHITE, 0.35);
       const own = (whole + i) % 2 === 0 ? pulse : pulse * 0.35;
-      l.beamMat.uniforms.opacity.value = 0.1 + own * 0.22 + this.strobe * 0.35;
+      l.beamMat.uniforms.opacity.value = 0.1 + own * 0.22 + this.strobe * 0.35 + this.ultraMix * 0.06;
       l.glowMat.uniforms.opacity.value = 0.35 + own * 0.6 + this.strobe * 0.5;
     }
 

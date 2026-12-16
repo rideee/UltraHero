@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.44 (2026-12-16)
+
+- CLUB (TEST) background: new artwork with real transparency and many more animation frames (guitarist 32, singer, bassist and drummer 24 each, crowd 5). Animation follows the song's tempo: the musicians' whole loop lasts 8 beats, the crowd changes pose once per beat (slower than before). In Ultra the lamp beams turn blue and the whole stage takes on a light blue tint.
+
 ## 0.3.43 (2026-12-16)
 
 - CLUB (TEST) background: smoother and faster animation (musicians 4 frames per beat instead of 2, crowd changes every half beat, frames cross-fade into each other, musicians nod and sway to the beat, the crowd jumps smoothly); cleaner cut-outs without pink edges; no people on the balconies (they faced the wrong way).
@@ -401,6 +405,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.44 (2026-12-16)
+
+- Tło KLUB (TEST): nowe grafiki z prawdziwą przezroczystością i dużo większą liczbą klatek (gitarzysta 32, wokalista, basista i perkusista po 24, publiczność 5). Animacja idzie w tempie utworu: cała pętla muzyków trwa 8 bitów, publiczność zmienia pozę raz na bit (wolniej niż wcześniej). W Ultra snopy reflektorów robią się niebieskie, a cała scena lekko niebieska.
 
 ## 0.3.43 (2026-12-16)
 
