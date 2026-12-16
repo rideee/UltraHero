@@ -526,6 +526,7 @@ const pl = {
   'hint.strum': 'Trzymaj próg ({keys}) i uderz strum ({strum}), gdy nuta dojedzie do krążka. Wolisz same progi? Zmień tryb gry w okienku „Kto gra?” przed utworem.',
   'toast.loading': 'Wczytuję „{title}”…',
   'toast.cannotLoad': 'Nie można wczytać „{title}”: {msg}',
+  'toast.noChart': 'nie udało się wczytać nut utworu',
   'toast.nowPlaying': '{title} · {artist} · {part}',
 
   'calib.title': 'KALIBRACJA',
@@ -1053,6 +1054,7 @@ const en: Partial<Record<Key, string>> = {
   'hint.strum': 'Hold a fret ({keys}) and strum ({strum}) when the note reaches the ring. Prefer frets only? Change the play mode in the “Who is playing?” box before the song.',
   'toast.loading': 'Loading “{title}”…',
   'toast.cannotLoad': 'Cannot load “{title}”: {msg}',
+  'toast.noChart': 'could not load the song notes',
 
   'calib.title': 'CALIBRATION',
   'calib.videoTitle': 'VIDEO CALIBRATION',

@@ -222,22 +222,25 @@ function resultsHtml(): string {
           const secs = s.sections?.length ? s.sections : null;
           const open = openSecs === id && !!secs;
           const misses = secs ? secs.reduce((a, x) => a + Math.max(0, x.total - x.hit), 0) : null;
-          return `<tr class="${open ? 'sec-open' : ''}"><td class="muted">${esc(new Date(s.date).toLocaleString())}</td><td class="nick">${esc(s.nick)}</td>
-      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td>
-      <td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td><td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td>
-      <td>${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
+          // Kolumny ściśnięte, żeby tabela mieściła się bez przewijania w poziomie (autor 2026-12-16, 0.3.39):
+          // data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami.
+          const when = new Date(s.date);
+          return `<tr class="${open ? 'sec-open' : ''}"><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${esc(s.nick)}</td>
+      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum)}</td>
+      <td class="n">${num(s.score)}</td><td class="two"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span><br>${stars(Math.min(5, s.stars))}</td>
+      <td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
       <td class="n${misses ? ' miss' : ''}">${misses == null ? '<span class="faint">–</span>' : num(misses)}</td>
       <td>${secs ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(secs)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td></tr>${
-        open ? `<tr class="sec-tr"><td colspan="12">${secDetail(secs!)}</td></tr>` : ''
+        open ? `<tr class="sec-tr"><td colspan="10">${secDetail(secs!)}</td></tr>` : ''
       }`;
         })
         .join('')
-    : `<tr><td colspan="12" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
+    : `<tr><td colspan="10" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
   return `<form class="toolbar" id="result-f"><input type="search" name="q" value="${esc(resultF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:420px">
       <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
     ${d ? pagerHtml(d) : ''}
-    <div class="table-wrap"><table><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th><th>${tr('Czym', 'Played on')}</th>
-      <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th>
+    <div class="table-wrap"><table class="compact"><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
+      <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th>
       <th class="n">${tr('Combo', 'Combo')}</th><th class="n">${tr('Pudła', 'Misses')}</th><th>${tr('Sekcje', 'Sections')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${d ? pagerHtml(d) : ''}`;
 }

@@ -993,3 +993,31 @@ a.tile-link:hover > .tile {
 td.n.miss {
   color: #ff8f8f;
 }
+
+/* /stats Wyniki: tabela bez przewijania w poziomie (autor 2026-12-16, 0.3.39). */
+table.compact th,
+table.compact td {
+  padding: 10px 9px;
+}
+table.compact td.two {
+  line-height: 1.35;
+}
+table.compact td.wrap-cell {
+  min-width: 220px;
+}
+table.compact .sec-btn {
+  max-width: 100%;
+}
+table.compact .sec-strip {
+  gap: 1px;
+}
+table.compact .sec-strip i {
+  width: 6px;
+}
+table.compact {
+  font-size: 18px;
+}
+table.compact th {
+  font-size: 15px;
+  letter-spacing: 0.3px;
+}

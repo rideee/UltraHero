@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.39 (2026-12-16)
+
+- Fixed: a song could start with the metronome's notes instead of its own. The song preview or menu music freed the song's data while the game was still loading it, so the audio was there but the notes were not. Songs being loaded are no longer freed, and if the notes go missing anyway the game reads them again before starting.
+- /stats Scores: the table fits without horizontal scrolling (date and time in two lines, part with the "played on" icons, rank with stars, smaller text).
+
 ## 0.3.38 (2026-12-16)
 
 - "Press any key" with a pad or guitar now only wakes the main menu. Before, the button also picked PLAY SOLO from the hidden menu, so the game jumped straight to song select.
@@ -380,6 +385,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.39 (2026-12-16)
+
+- Poprawka: utwór mógł zacząć się z nutami metronomu zamiast własnymi. Podgląd utworu albo muzyka w menu zwalniały dane utworu, gdy gra jeszcze go wczytywała, więc był dźwięk, ale nie było nut. Wczytywany utwór nie jest już zwalniany, a gdyby nut i tak zabrakło, gra wczytuje je jeszcze raz przed startem.
+- /stats, Wyniki: tabela mieści się bez przewijania w poziomie (data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami, mniejszy tekst).
 
 ## 0.3.38 (2026-12-16)
 

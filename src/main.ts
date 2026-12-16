@@ -25,7 +25,7 @@ import { UiLayer } from './ui/uiLayer';
 import { DebugPanel } from './ui/debugPanel';
 import { Hud } from './ui/hud';
 import { AudioEngine } from './audio/audioEngine';
-import { LEAD_IN, SongPlayer } from './audio/songPlayer';
+import { LEAD_IN, SongPlayer, type Stem } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type InputSlot, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
@@ -401,13 +401,40 @@ function updateCountdown(): void {
   hud.setCountdown(Math.ceil(remaining));
 }
 
+/** Utwory, które gra właśnie ładuje do grania (nie wolno ich zwolnić, choć nie są jeszcze `currentEntry`). */
+const loadingEntries = new Set<LibraryEntry>();
+
+/**
+ * Zwalnia pamięć utworu, jeśli nic go nie używa (autor 2026-12-16, 0.3.39: podgląd albo muzyka w menu zwalniały
+ * utwór w trakcie jego ładowania do gry, bo nie był jeszcze `currentEntry`; zostawał dźwięk bez chartu,
+ * a `chartFor` dawał wtedy nuty metronomu).
+ */
+function releaseIfUnused(e: LibraryEntry | null): void {
+  if (!e || e === currentEntry || e === previewEntry || e === menuMusicEntry || loadingEntries.has(e)) return;
+  releaseEntry(e);
+}
+
+/** Dźwięk i chart utworu naraz; gdyby coś zwolniło chart po drodze, wczytuje go jeszcze raz. */
+async function loadFully(entry: LibraryEntry): Promise<Stem[]> {
+  loadingEntries.add(entry);
+  try {
+    const stems = await prepareEntry(audio.ctx, entry);
+    if (entry.origin !== 'metronome' && !entry.pkg) entry.pkg = (await entry.load()) ?? undefined;
+    if (entry.origin !== 'metronome' && !entry.pkg) throw new Error(t('toast.noChart'));
+    entry.stems = stems;
+    return stems;
+  } finally {
+    loadingEntries.delete(entry);
+  }
+}
+
 /** Ładuje utwór z biblioteki (i partię); zachowuje tryb gry. */
 function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
   loading = loading.then(async () => {
     if (entry.origin !== 'metronome' && !entry.stems) hud.toast(t('toast.loading', { title: entry.title }), 10000);
     let stems;
     try {
-      stems = await prepareEntry(audio.ctx, entry);
+      stems = await loadFully(entry);
     } catch (e) {
       hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
       if (mode === 'play') openSongSelectFromMenu();
@@ -416,8 +443,9 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     const wasPlaying = player.playing || mode === 'play';
     practice = null;
     player.dispose();
-    if (currentEntry !== entry) releaseEntry(currentEntry);
+    const old = currentEntry;
     currentEntry = entry;
+    if (old !== entry) releaseIfUnused(old);
     const parts = entry.parts;
     part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
     player = new SongPlayer(audio, stems);
@@ -660,7 +688,7 @@ function stopMenuMusic(): void {
   mainMenu.setNowPlaying(null);
   const e = menuMusicEntry;
   menuMusicEntry = null;
-  if (e && e !== currentEntry && e !== previewEntry) releaseEntry(e);
+  releaseIfUnused(e);
 }
 async function startMenuMusic(previous: LibraryEntry | null = null): Promise<void> {
   const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e));
@@ -677,7 +705,7 @@ async function startMenuMusic(previous: LibraryEntry | null = null): Promise<voi
       if (token !== menuMusicToken) return;
       menuMusicEntry = null;
       mainMenu.setNowPlaying(null);
-      if (entry !== currentEntry && entry !== previewEntry) releaseEntry(entry);
+      releaseIfUnused(entry);
       if (wantsMenuMusic()) void startMenuMusic(entry);
     });
     mainMenu.setNowPlaying({ title: entry.title, artist: entry.artist });
@@ -1083,12 +1111,13 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
   loading = loading.then(async () => {
     hud.toast(t('pr.preparing'), 30000);
     try {
-      const stems = await prepareEntry(audio.ctx, entry);
+      const stems = await loadFully(entry);
       const span = practiceAudioSpan(range);
       const cut = await practiceStems(audio.ctx, stems, span.offset, span.end, range.rate);
       player.dispose();
-      if (currentEntry !== entry) releaseEntry(currentEntry);
+      const old = currentEntry;
       currentEntry = entry;
+      if (old !== entry) releaseIfUnused(old);
       part = entry.parts.find((x) => x.instrument === wanted.instrument && x.difficulty === wanted.difficulty) ?? entry.parts[0];
       // Zegar startuje przed fragmentem (nuty muszą dojechać), dźwięk od początku rozbiegu.
       player = new SongPlayer(audio, cut, { rate: range.rate, offset: span.offset, startAt: Math.min(span.offset, range.from - LEAD_IN) });
@@ -1190,7 +1219,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
   menuAudio.stopPreview();
   mode = 'play';
   hud.setBanner('');
-  if (entry === currentEntry && entry.stems) {
+  if (entry === currentEntry && entry.stems && entry.pkg) {
     part = lanes[0].part;
     chart = chartFor(entry, part);
     setLaneCharts(entry);
@@ -1418,8 +1447,9 @@ let previewToken = 0;
 async function startPreview(entry: LibraryEntry | null): Promise<void> {
   const token = ++previewToken;
   menuAudio.stopPreview();
-  if (previewEntry && previewEntry !== entry && previewEntry !== currentEntry) releaseEntry(previewEntry);
+  const oldPreview = previewEntry;
   previewEntry = entry;
+  if (oldPreview !== entry) releaseIfUnused(oldPreview);
   if (!entry || audioUnsupported(entry) || !songSelect.isOpen) return;
   try {
     const stems = await prepareEntry(audio.ctx, entry);
