@@ -80,7 +80,7 @@ const CROWD_ROWS = [
 const CROWD_GAP = 0.95;
 
 /** Osoba w tłumie: `phase` = przesunięcie w pętli, `wake` = zapał, od którego gra pełną animację (inaczej stoi). */
-type Fan = { fade: FadeSheet; x: number; y: number; phase: number; wake: number; active: boolean; bob: number };
+type Fan = { fade: FadeSheet; p: number; row: number; x: number; y: number; phase: number; wake: number; active: boolean; bob: number };
 
 /** Prosty generator liczb pseudolosowych (ten sam tłum przy każdym uruchomieniu). */
 function rng(seed: number): () => number {
@@ -387,6 +387,27 @@ export class ClubStage {
     // Publiczność: osoby w rzędach od tyłu, losowo odbite, z własnym miejscem w pętli; dość osób na 32:9.
     const textures = CROWD_URLS.map((u) => texture(u));
     const rand = rng(7);
+    // Kto gdzie stoi (0.3.58, autor: obok siebie stali identyczni ludzie): dla każdego miejsca osoba, której
+    // najbliższy sobowtór (w tym rzędzie i w sąsiednich, odległość w poziomie liczona w szerokościach tułowia,
+    // sąsiedni rząd liczy się jak bliżej) jest najdalej; remisy losowo.
+    const placed: { p: number; x: number; row: number }[] = [];
+    const pick = (x: number, row: number, unit: number): number => {
+      let best = -1;
+      let bestD = -1;
+      for (let p = 0; p < CROWD.length; p++) {
+        let d = Infinity;
+        for (const q of placed) {
+          if (q.p !== p || Math.abs(q.row - row) > 1) continue;
+          d = Math.min(d, Math.abs(q.x - x) / unit + (q.row === row ? 0 : 1.5));
+        }
+        d += rand() * 0.5;
+        if (d > bestD) {
+          bestD = d;
+          best = p;
+        }
+      }
+      return best;
+    };
     CROWD_ROWS.forEach((r, ri) => {
       const mats = new Map<number, [THREE.MeshBasicMaterial, THREE.MeshBasicMaterial]>();
       const matsOf = (p: number) => {
@@ -399,11 +420,9 @@ export class ClubStage {
         return m;
       };
       let x = -700 + (ri % 2) * r.torso * 0.3;
-      let last = -1;
       while (x < 700) {
-        let p = Math.floor(rand() * CROWD.length);
-        if (p === last) p = (p + 1 + Math.floor(rand() * (CROWD.length - 1))) % CROWD.length;
-        last = p;
+        const p = pick(x, ri, r.torso * 0.5);
+        placed.push({ p, x, row: ri });
         const c = CROWD[p];
         const scale = 0.9 + rand() * 0.2;
         const h = (r.torso * scale) / c.torso;
@@ -416,7 +435,7 @@ export class ClubStage {
         const y = 180 - r.waist + h / 2;
         fade.group.position.set(x + off, y, 0);
         add(fade.group);
-        this.fans.push({ fade, x: x + off, y, phase: Math.floor(rand() * CROWD_FRAMES), wake: 0.15 + rand() * 0.75, active: false, bob: rand() * Math.PI * 2 });
+        this.fans.push({ fade, p, row: ri, x: x + off, y, phase: Math.floor(rand() * CROWD_FRAMES), wake: 0.15 + rand() * 0.75, active: false, bob: rand() * Math.PI * 2 });
         x += c.width * w * CROWD_GAP * (0.9 + rand() * 0.25);
       }
     });

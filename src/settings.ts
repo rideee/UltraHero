@@ -163,7 +163,7 @@ export function loadSettings(): Settings {
       // 0.3.47 (autor): Klub domyślnym tłem i tor 0,8 dla wszystkich, także w starszych zapisach (raz).
       if ((saved.defaultsV ?? 0) < 1) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       // 0.3.52 (autor): pusta scena domyślnym tłem, także w starszych zapisach (raz).
-      // 0.3.57 (autor): KLUB NA ŻYWO (pusta sala w menu, pełna w grze) domyślnym tłem dla wszystkich (raz).
+      // 0.3.57 (autor): KLUB DYNAMICZNIE (pusta sala w menu, pełna w grze) domyślnym tłem dla wszystkich (raz).
       if ((saved.defaultsV ?? 0) < 3) {
         s.background = 'clubLive';
         s.defaultsV = 3;

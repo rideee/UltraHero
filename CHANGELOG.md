@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.58 (2026-12-16)
+
+- The LIVE CLUB background is now called DYNAMIC CLUB.
+- Crowd: the same person no longer stands next to themselves. Each spot gets the person whose nearest copy (in this row and the neighbouring ones) is furthest away; a person repeats in a row only every 8–20 places.
+
 ## 0.3.57 (2026-12-16)
 
 - New default background LIVE CLUB (for everyone, once): an empty hall with the guitarist in the menus, the whole band and crowd while playing. EMPTY CLUB and CLUB stay selectable.
@@ -464,6 +469,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.58 (2026-12-16)
+
+- Tło KLUB NA ŻYWO nazywa się teraz KLUB DYNAMICZNIE.
+- Publiczność: ta sama osoba nie stoi już obok siebie. Na każde miejsce trafia osoba, której najbliższy sobowtór (w tym rzędzie i w sąsiednich) jest najdalej; w rzędzie powtarza się dopiero co 8–20 miejsc.
 
 ## 0.3.57 (2026-12-16)
 

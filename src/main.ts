@@ -2069,7 +2069,7 @@ function frame(now: number): void {
       ultra: mode === 'play' && judge.ultraActive,
     };
     if (isClub(settings.background)) {
-      // KLUB NA ŻYWO (0.3.57): pusta sala w menu, cała sala w grze (także w pauzie i na wynikach).
+      // KLUB DYNAMICZNIE (0.3.57): pusta sala w menu, cała sala w grze (także w pauzie i na wynikach).
       const live = mode === 'play' || mode === 'paused' || mode === 'results';
       club.setEmpty(settings.background === 'clubEmpty' || (settings.background === 'clubLive' && !live));
       club.update((now - start) / 1000, Math.min(dt, 0.1), st, pixels.viewport.renderW, pixels.viewport.renderH);
