@@ -48,8 +48,9 @@ const LOOP_BEATS = 8;
 const BAND = [
   { url: guitarUrl, cols: 8, rows: 5, h: 94, fx: 0.09, feet: 0.745, sway: 0.03, solo: true },
   { url: vocalUrl, cols: 8, rows: 5, h: 97, fx: 0.212, feet: 0.745, sway: 0 },
-  { url: bassUrl, cols: 8, rows: 5, h: 94, fx: 0.819, feet: 0.745, sway: -0.025 },
+  // Perkusja przed basistą w kolejności rysowania: basista stoi przed talerzami (autor 2026-12-16, 0.3.55).
   { url: drumsUrl, cols: 8, rows: 5, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
+  { url: bassUrl, cols: 8, rows: 5, h: 94, fx: 0.79, feet: 0.745, sway: -0.025 },
 ];
 
 /**

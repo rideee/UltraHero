@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.55 (2026-12-16)
+
+- CLUB stage: the bassist stands a bit further from the drummer and in front of the cymbals.
+
 ## 0.3.54 (2026-12-16)
 
 - CLUB stage: the whole band is now animated with Wan 2.2 (first and last frame = the Gemini character, so every loop closes smoothly): guitarist, singer, bassist and drummer, 40 frames each. The skeleton singer is gone.
@@ -450,6 +454,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.55 (2026-12-16)
+
+- Scena KLUB: basista odsunięty od perkusisty i stoi przed talerzami (wcześniej gryf chował się za talerzem).
 
 ## 0.3.54 (2026-12-16)
 
