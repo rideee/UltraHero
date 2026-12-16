@@ -6,11 +6,11 @@ Every finished change bumps the last number of the version (0.1.1, 0.1.2…). Th
 
 ## 0.3.53 (2026-12-16)
 
-- EMPTY STAGE: the musician left on stage is now the guitarist with the black guitar (0.3.52 kept the bassist by mistake).
+- EMPTY CLUB: the musician left on stage is now the guitarist with the black guitar (0.3.52 kept the bassist by mistake).
 
 ## 0.3.52 (2026-12-16)
 
-- New default background EMPTY STAGE: the CLUB stage with its lights and LED screen, but without the crowd and with only the bassist, standing where the singer was. Saved settings switch to it once; CLUB, STAGE and DARK stay available in the settings.
+- New default background EMPTY CLUB: the CLUB stage with its lights and LED screen, but without the crowd and with only the bassist, standing where the singer was. Saved settings switch to it once; CLUB, STAGE and DARK stay available in the settings.
 
 ## 0.3.51 (2026-12-16)
 
@@ -448,11 +448,11 @@ Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2�
 
 ## 0.3.53 (2026-12-16)
 
-- PUSTA SCENA: na scenie zostaje teraz gitarzysta z czarną gitarą (w 0.3.52 omyłkowo został basista).
+- PUSTY KLUB: na scenie zostaje teraz gitarzysta z czarną gitarą (w 0.3.52 omyłkowo został basista).
 
 ## 0.3.52 (2026-12-16)
 
-- Nowe domyślne tło PUSTA SCENA: scena KLUB z lampami i ekranem LED, ale bez publiczności i tylko z basistą, stojącym w miejscu wokalisty. Zapisane ustawienia przełączają się na nie raz; KLUB, SCENA i CIEMNE zostają do wyboru w ustawieniach.
+- Nowe domyślne tło PUSTY KLUB: scena KLUB z lampami i ekranem LED, ale bez publiczności i tylko z basistą, stojącym w miejscu wokalisty. Zapisane ustawienia przełączają się na nie raz; KLUB, SCENA i CIEMNE zostają do wyboru w ustawieniach.
 
 ## 0.3.51 (2026-12-16)
 

@@ -54,7 +54,7 @@ const BAND = [
 ];
 
 /**
- * Pusta scena (autor 2026-12-16, 0.3.52, domyślne tło PUSTA SCENA): bez publiczności, z zespołu zostaje tylko
+ * Pusta scena (autor 2026-12-16, 0.3.52, domyślne tło PUSTY KLUB): bez publiczności, z zespołu zostaje tylko
  * gitarzysta z czarną gitarą (`solo`, autor: wygląda najlepiej; od 0.3.53, w 0.3.52 omyłkowo basista), przestawiony na miejsce wokalisty; lampy i ekran LED bez zmian.
  */
 const SOLO_FX = 0.212;
