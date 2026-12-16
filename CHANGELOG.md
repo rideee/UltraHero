@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.47 (2026-12-16)
+
+- CLUB is now the default background (also switched on once for existing settings); the static stage option is gone (CLUB, STAGE, DARK remain).
+- Music videos: a song's video (`video.webm` / `.mp4` in its folder or .sng, start from `video_start_time` in song.ini) plays muted behind the highway, synced to the music, paused with the game; on ultrawide screens the stage stays visible at the sides. New setting MUSIC VIDEO BACKGROUND (on by default).
+- Highway width: the default is now the former 80% for everyone (applied once to existing settings and players), shown as 100%; the scale reads 80%, 90%, 100%, 110%, 120%.
+- CLUB background: the stage floor reaches further down, so the dark stage edge no longer shows between the crowd's heads.
+
 ## 0.3.46 (2026-12-16)
 
 - CLUB (TEST) background: the singer's microphone cable and the bassist's guitar cable are removed, since the empty stage has nothing to plug them into.
@@ -413,6 +420,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.47 (2026-12-16)
+
+- KLUB jest domyślnym tłem (w zapisanych ustawieniach włączony raz); opcja sceny statycznej usunięta (zostają KLUB, SCENA, CIEMNE).
+- Teledyski: teledysk utworu (`video.webm` / `.mp4` w folderze lub .sng, początek z `video_start_time` w song.ini) leci w tle za torem bez dźwięku, zgrany z muzyką, staje w pauzie; na ultrawide po bokach zostaje scena. Nowe ustawienie TELEDYSK W TLE (domyślnie włączone).
+- Szerokość toru: domyślnie dawne 80% dla wszystkich (raz także w zapisanych ustawieniach i u graczy), pokazywane jako 100%; skala 80%, 90%, 100%, 110%, 120%.
+- Tło KLUB: podłoga sceny sięga niżej, więc ciemna krawędź podestu nie prześwituje już między głowami publiczności.
 
 ## 0.3.46 (2026-12-16)
 

@@ -8,6 +8,7 @@ import {
   parseChartFrom,
   pickAlbumArt,
   pickAudio,
+  pickVideo,
   SongPackageError,
   type SongMeta,
   type SongPackage,
@@ -83,7 +84,7 @@ function lastSegment(path: string, fallback: string): string {
 }
 
 const CHART_FILES = ['notes.mid', 'notes.chart'];
-const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav))$/;
+const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|webm|mp4|m4v|ogv))$/;
 
 /** Pliki pogrupowane po folderach (tylko te, które mogą należeć do utworu). */
 export class FileIndex {
@@ -270,7 +271,9 @@ export async function loadSongFiles(summary: SongSummary, index: FileIndex): Pro
   if (summary.kind === 'folder') {
     const files = index.folders.get(summary.key);
     if (!files) throw new SongPackageError(`${summary.key}: folderu już nie ma.`);
-    const names = [summary.chartFile, 'song.ini', ...summary.audio.map((a) => a.fileName), ...(summary.art ? [summary.art] : [])];
+    // Teledysk nie jest w opisie skanu: bierzemy go prosto z listy plików folderu.
+    const video = pickVideo(files.keys());
+    const names = [summary.chartFile, 'song.ini', ...summary.audio.map((a) => a.fileName), ...(summary.art ? [summary.art] : []), ...(video ? [video] : [])];
     return { files: await readMap(files, names) };
   }
   if (summary.kind === 'sng') {

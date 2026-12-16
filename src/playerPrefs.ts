@@ -13,7 +13,7 @@ import { controlName, defaultControlProfiles, normalizeControlProfiles, type Con
 import type { ProfileClient } from './profiles';
 import { t } from './i18n';
 import { NOTE_SPEEDS } from './scene/highway';
-import { HIGHWAY_SCALES, type Settings } from './settings';
+import { DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, type Settings } from './settings';
 
 export interface PlayerPrefs {
   controlProfiles: ControlProfile[];
@@ -26,6 +26,8 @@ export interface PlayerPrefs {
   missMute: boolean;
   /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (0.2.21). */
   missMuteV: number;
+  /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
+  highwayScaleV?: number;
   /** Kalibracja na urządzenie: id urządzenia → ms. */
   calibration: Record<string, number>;
   /** Ostatnio wybrany profil sterowania gracza. */
@@ -69,7 +71,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
   return {
     controlProfiles: Array.isArray(s.controlProfiles) ? normalizeControlProfiles(s.controlProfiles) : defaultControlProfiles(),
     noteSpeed: typeof s.noteSpeed === 'number' && NOTE_SPEEDS.includes(s.noteSpeed) ? s.noteSpeed : 1.5,
-    highwayScale: typeof s.highwayScale === 'number' && HIGHWAY_SCALES.includes(s.highwayScale) ? s.highwayScale : 1,
+    highwayScale: s.highwayScaleV === 1 && typeof s.highwayScale === 'number' && HIGHWAY_SCALES.includes(s.highwayScale) ? s.highwayScale : DEFAULT_HIGHWAY_SCALE,
+    highwayScaleV: 1,
     colorblind: s.colorblind === true,
     autoUltra: s.autoUltra !== false,
     // Domyślnie włączone (autor 2026-12-10, 0.2.21); zapisy sprzed tej zmiany też dostają je włączone.
@@ -197,7 +200,7 @@ export class PrefsManager {
 
   highwayScale(owner: string | null): number {
     const v = this.prefs(owner)?.highwayScale ?? this.settings.highwayScale;
-    return HIGHWAY_SCALES.includes(v) ? v : 1;
+    return HIGHWAY_SCALES.includes(v) ? v : DEFAULT_HIGHWAY_SCALE;
   }
 
   colorblind(owner: string | null): boolean {

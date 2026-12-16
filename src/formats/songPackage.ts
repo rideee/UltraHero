@@ -19,6 +19,8 @@ export interface SongMeta {
   /** Przesunięcie nut względem dźwięku (ms), song.ini `delay`. */
   delayMs: number;
   previewStartMs: number;
+  /** Kiedy zaczyna się teledysk względem utworu (ms), song.ini `video_start_time`; ujemny = pominięty początek filmu. */
+  videoStartMs: number;
   songLengthMs?: number;
   hopoThreshold?: number;
   eighthNoteHopo?: boolean;
@@ -41,6 +43,8 @@ export interface SongPackage {
   chartFile: string;
   audio: AudioStem[];
   albumArt?: { data: Uint8Array; mime: string };
+  /** Teledysk (video.webm / .mp4 / .ogv w folderze lub .sng), gra puszcza go w tle. */
+  video?: { data: Uint8Array; mime: string; fileName: string };
 }
 
 export class SongPackageError extends Error {}
@@ -77,6 +81,21 @@ export function pickAudio(names: Iterable<string>): { stem: string; fileName: st
   return out;
 }
 
+/** Formaty teledysków, które odtwarza przeglądarka, w kolejności pierwszeństwa. */
+const VIDEO_MIME: Record<string, string> = { webm: 'video/webm', mp4: 'video/mp4', m4v: 'video/mp4', ogv: 'video/ogg' };
+export const VIDEO_FILE = /\.(webm|mp4|m4v|ogv)$/i;
+
+/** Plik teledysku: najpierw `video.*`, potem `background.*` / `bg.*`, a w nich webm przed mp4. */
+export function pickVideo(names: Iterable<string>): string | undefined {
+  const list = [...names].filter((n) => VIDEO_FILE.test(n) && !n.includes('/'));
+  const rank = (n: string) => {
+    const base = n.toLowerCase().replace(VIDEO_FILE, '');
+    const ext = n.toLowerCase().split('.').pop()!;
+    return (base === 'video' ? 0 : base === 'background' || base === 'bg' ? 10 : 20) + Object.keys(VIDEO_MIME).indexOf(ext);
+  };
+  return list.sort((a, b) => rank(a) - rank(b))[0];
+}
+
 /** Nazwa pliku okładki, jeśli jest. */
 export function pickAlbumArt(names: Iterable<string>): string | undefined {
   const set = new Set(names);
@@ -105,6 +124,7 @@ export function metaFrom(source: string, ini: SongIni, chartSong: Record<string,
     charter: text('charter', text('frets')),
     delayMs: iniNumber(ini, 'delay') ?? 0,
     previewStartMs: iniNumber(ini, 'preview_start_time') ?? 0,
+    videoStartMs: iniNumber(ini, 'video_start_time') ?? 0,
     songLengthMs: iniNumber(ini, 'song_length'),
     hopoThreshold: iniNumber(ini, 'hopo_frequency'),
     eighthNoteHopo: iniBool(ini, 'eighthnote_hopo'),
@@ -125,7 +145,11 @@ export function packageFromFiles(source: string, files: Map<string, Uint8Array>,
   if (audio.length === 0) throw new SongPackageError(`${source}: brak plików audio (song.ogg, guitar.ogg…).`);
   const artName = pickAlbumArt(files.keys());
   const albumArt = artName ? { data: files.get(artName)!, mime: artName.endsWith('png') ? 'image/png' : 'image/jpeg' } : undefined;
-  return { source, meta: metaFrom(source, ini, chartSong), chart, chartFile, audio, albumArt };
+  const videoName = pickVideo(files.keys());
+  const video = videoName
+    ? { data: files.get(videoName)!, mime: VIDEO_MIME[videoName.toLowerCase().split('.').pop()!], fileName: videoName }
+    : undefined;
+  return { source, meta: metaFrom(source, ini, chartSong), chart, chartFile, audio, albumArt, video };
 }
 
 /** Jeden plik .sng → paczka. */

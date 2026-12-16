@@ -13,7 +13,7 @@ export const TRASH_DIR = '.ultrahero-trash';
 export const UPLOAD_DIR = '.ultrahero-upload';
 
 /** Pliki, które wolno wgrać: pojedynczy utwór (.sng, .zip) albo pliki folderu utworu. */
-export const UPLOADABLE = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
+export const UPLOADABLE = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|webm|mp4|m4v|ogv|sng|zip))$/i;
 /** Największy wgrywany plik. */
 export const MAX_UPLOAD = 2 * 1024 ** 3;
 

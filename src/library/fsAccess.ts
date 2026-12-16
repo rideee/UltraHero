@@ -40,7 +40,7 @@ export async function pickFolder(): Promise<FsDirHandle> {
 
 /** Pliki potrzebne do skanu: znaczniki czasu tylko dla chartów, .sng i .zip; audio czytane leniwie. */
 const NEEDS_FILE = /^(notes\.(mid|chart)|song\.ini|.+\.(sng|zip))$/;
-const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/;
+const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|webm|mp4|m4v|ogv|sng|zip))$/;
 
 /** Przechodzi folder rekurencyjnie i zwraca pliki, które mogą należeć do utworów. */
 export async function walkFolder(dir: FsDirHandle, onFolder?: (count: number) => void): Promise<ScanFile[]> {

@@ -1,5 +1,5 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, HIGHWAY_SCALES, defaultSettings, type Settings } from '../settings';
+import { BACKGROUNDS, HIGHWAY_SCALES, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -187,7 +187,7 @@ export class SettingsScreen extends Screen {
         label: 'set.hwScale',
         desc: 'set.desc.hwScale',
         player: true,
-        value: () => choice(HIGHWAY_SCALES, g().highwayScale, (v) => `${Math.round(v * 100)}%`),
+        value: () => choice(HIGHWAY_SCALES, g().highwayScale, highwayScaleLabel),
         adjust: (st) => {
           const i = Math.max(0, HIGHWAY_SCALES.indexOf(g().highwayScale));
           g().highwayScale = HIGHWAY_SCALES[Math.max(0, Math.min(HIGHWAY_SCALES.length - 1, i + st))];
@@ -287,6 +287,13 @@ export class SettingsScreen extends Screen {
         value: () => `[ ${esc(t(s.karaoke ? 'set.on' : 'set.off'))} ]`,
         adjust: () => (s.karaoke = !s.karaoke),
         reset: () => (s.karaoke = d.karaoke),
+      },
+      {
+        label: 'set.videoBg',
+        desc: 'set.desc.videoBg',
+        value: () => `[ ${esc(t(s.videoBg ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (s.videoBg = !s.videoBg),
+        reset: () => (s.videoBg = d.videoBg),
       },
     ];
     this.el.addEventListener('click', (e) => {

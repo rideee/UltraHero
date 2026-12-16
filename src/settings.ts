@@ -5,8 +5,9 @@ import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
 /** `club`: scena z grafik autora (0.4, na razie test). */
-export type Background = 'stage' | 'static' | 'dark' | 'club';
-export const BACKGROUNDS: Background[] = ['stage', 'static', 'dark', 'club'];
+/** Tła (autor 2026-12-16, 0.3.47: Klub domyślny, bez sceny statycznej). */
+export type Background = 'club' | 'stage' | 'dark';
+export const BACKGROUNDS: Background[] = ['club', 'stage', 'dark'];
 
 /**
  * Ustawienia gracza zapisywane w przeglądarce. Odczyt i zapis mogą się nie udać
@@ -45,6 +46,10 @@ export interface Settings {
   liveNotices: boolean;
   /** Karaoke u góry w grze solo (autor 2026-12-11), domyślnie włączone. */
   karaoke: boolean;
+  /** Teledysk utworu w tle zamiast sceny, gdy utwór go ma (video.* w folderze lub .sng). */
+  videoBg: boolean;
+  /** 1 = zapis po 0.3.47 (Klub domyślny, tor domyślnie 0,8 dla wszystkich). */
+  defaultsV: number;
   /**
    * Profile sterowania (autor 2026-12-10): przypisania klawiatury i pada razem z trybem gry (gamepad mode
    * albo ze strumem). Co najmniej 4, pod grę wieloosobową.
@@ -89,8 +94,13 @@ const PAD_LAYOUT = 3;
 export const DEFAULT_VOLUME_UP = ['NumpadAdd', 'Equal'];
 export const DEFAULT_VOLUME_DOWN = ['NumpadSubtract', 'Minus'];
 
-/** Szerokości toru w grze solo (wiersz SZEROKOŚĆ TORU). */
+/**
+ * Szerokości toru w grze solo (wiersz SZEROKOŚĆ TORU). Od 0.3.47 (autor) domyślna 0,8 i pokazywana jako 100%
+ * (`highwayScaleLabel`: 0,6 = 80% … 1 = 120%).
+ */
 export const HIGHWAY_SCALES = [0.6, 0.7, 0.8, 0.9, 1];
+export const DEFAULT_HIGHWAY_SCALE = 0.8;
+export const highwayScaleLabel = (v: number): string => `${Math.round((v + 0.2) * 100)}%`;
 
 const KEY = 'ultrahero.settings';
 function defaults(): Settings {
@@ -102,16 +112,18 @@ function defaults(): Settings {
     musicVolume: 0.8,
     sfxVolume: 0.6,
     language: defaultLanguage(),
-    background: 'stage',
+    background: 'club',
     colorblind: false,
     autoUltra: true,
     missMute: true,
     missMuteV: 2,
     missSound: true,
-    highwayScale: 1,
+    highwayScale: 0.8,
     videoOffset: 0,
     liveNotices: true,
     karaoke: true,
+    videoBg: true,
+    defaultsV: 1,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
     playerControls: {},
@@ -141,8 +153,14 @@ export function loadSettings(): Settings {
       const saved = JSON.parse(raw) as Partial<Settings> & { bindings?: Partial<Bindings>; gamepadMode?: boolean };
       const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
-      if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
-      if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = 1;
+      if (!BACKGROUNDS.includes(s.background)) s.background = 'club';
+      if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
+      // 0.3.47 (autor): Klub domyślnym tłem i tor 0,8 dla wszystkich, także w starszych zapisach (raz).
+      if (saved.defaultsV !== 1) {
+        s.background = 'club';
+        s.highwayScale = DEFAULT_HIGHWAY_SCALE;
+        s.defaultsV = 1;
+      }
       // Wyciszanie przy pudle domyślnie włączone od 0.2.21 (autor): starsze zapisy dostają je włączone.
       if (saved.missMuteV !== 2) {
         s.missMute = true;

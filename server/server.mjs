@@ -15,7 +15,7 @@ import { rm } from 'node:fs/promises';
 import { emptyTrash, entryArt, entryMeta, groupEntries, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
-const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|sng|zip))$/i;
+const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|webm|mp4|m4v|ogv|sng|zip))$/i;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -197,6 +197,7 @@ export function cleanPrefs(body) {
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
   if (body.missMuteV === 2) out.missMuteV = 2;
+  if (body.highwayScaleV === 1) out.highwayScaleV = 1;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
   if (typeof body.songSort === 'string' && /^[a-z]{1,20}$/i.test(body.songSort)) out.songSort = body.songSort;
   if (typeof body.lastSong === 'string' && body.lastSong.length <= 600) out.lastSong = body.lastSong;

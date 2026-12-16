@@ -70,6 +70,20 @@ def drop_cables(im, k=13, L=71, minext=50):
     return Image.fromarray(a, 'RGBA')
 
 
+def extend_floor(bg, top=1060, end=1100, to=1200):
+    """Podłoga sceny przedłużona w dół (od 0.3.47, autor: czarny pas przy krawędzi sceny).
+
+    Krawędź podestu (czarny pas z jasną linią, wiersze ~1100–1150 grafiki 5120×1440) wychodziła spod
+    publiczności, gdy opuszczała ręce. Pas podłogi top..end rozciągamy do top..to, więc krawędź leży
+    niżej, zawsze za ludźmi. Tylko na szerokości podestu (boki z kuframi bez zmian).
+    """
+    x0, x1 = round(bg.width * 100 / 1820), round(bg.width * 1720 / 1820)
+    band = bg.crop((x0, top, x1, end)).resize((x1 - x0, to - top), Image.BICUBIC)
+    out = bg.copy()
+    out.paste(band, (x0, top))
+    return out
+
+
 def bbox_union(frames):
     boxes = [f.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox() for f in frames]
     boxes = [b for b in boxes if b]
@@ -119,6 +133,7 @@ for src, name in [('pub1', 'crowd-back'), ('pub2', 'crowd-mid'), ('pub3', 'crowd
 if STAGE_SRC:
     bg = Image.open(STAGE_SRC).convert('RGB')
     bg = bg.resize((5120, round(bg.height * 5120 / bg.width)), Image.LANCZOS)
+    bg = extend_floor(bg)
     bg.save(f'{OUT}/stage.webp', quality=88, method=6)
     print('stage', bg.size)
 
