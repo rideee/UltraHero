@@ -1,5 +1,5 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, defaultSettings, type Settings } from '../settings';
+import { BACKGROUNDS, HIGHWAY_SCALES, defaultSettings, type Settings } from '../settings';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -182,6 +182,16 @@ export class SettingsScreen extends Screen {
           g().noteSpeed = NOTE_SPEEDS[Math.max(0, Math.min(NOTE_SPEEDS.length - 1, i + st))];
         },
         reset: () => (g().noteSpeed = d.noteSpeed),
+      },
+      {
+        label: 'set.hwScale',
+        desc: 'set.desc.hwScale',
+        value: () => choice(HIGHWAY_SCALES, s.highwayScale, (v) => `${Math.round(v * 100)}%`),
+        adjust: (st) => {
+          const i = Math.max(0, HIGHWAY_SCALES.indexOf(s.highwayScale));
+          s.highwayScale = HIGHWAY_SCALES[Math.max(0, Math.min(HIGHWAY_SCALES.length - 1, i + st))];
+        },
+        reset: () => (s.highwayScale = d.highwayScale),
       },
       {
         label: 'set.autoUltra',

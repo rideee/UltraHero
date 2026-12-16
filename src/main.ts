@@ -211,7 +211,7 @@ function applyViewport(): void {
 function layoutLanes(): void {
   const v = pixels.viewport;
   if (!mp) {
-    highway.place(0.5, 1);
+    highway.place(0.5, settings.highwayScale);
     return;
   }
   for (const L of mp.lanes) {
@@ -335,6 +335,7 @@ function applySettings(): void {
     for (const sc of stack) sc.render();
   }
   applyAudioAndStatus();
+  layoutLanes();
   saveSettings(settings);
 }
 

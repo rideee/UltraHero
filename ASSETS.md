@@ -39,7 +39,7 @@ Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich 
 | `electron/icon.png`, `public/icon.png`, `public/favicon.png` | Ikona aplikacji „UH” (okrągła, pixel art), grafika autora 2026-12-09; przycięta i przeskalowana do 512 / 256 / 64 px, przezroczyste tło. Ikona `.exe`, karty przeglądarki i skrótu aplikacji. |
 | `assets/ui/cursor-64.png`, `cursor-128.png` | Kursor: gitara autora (2026-12-09), przycięta, wyśrodkowana w kwadracie i zmniejszona (Lanczos) do 64 i 128 px (HiDPI). |
 | `assets/ui/frets.webp` | Krążki progów (spoczynek, wciśnięty, trafienie × 5 kolorów), gładki arkusz autora z 2026-12-16 (wcześniej pikselowy z 2026-12-09); tło wycięte, komórki 512×256 (atlas 1536×1280), WebP 92. |
-| `assets/ui/notes.webp` | Nuty (zwykła, gwiazdkowa z frazy Ultra × 5 kolorów), gładki arkusz autora z 2026-12-16 (wcześniej pikselowy z 2026-12-09); komórki 384×224, WebP 92. |
+| `assets/ui/notes.webp` | Nuty (zwykła, gwiazdkowa z frazy Ultra × 5 kolorów), gładki arkusz autora z 2026-12-16 (wcześniej pikselowy z 2026-12-09), od 0.3.36 narysowany pod kątem kamery gry (~30°); komórki 384×224, WebP 92. |
 | `assets/ui/notes-tap.webp` | Nuty TAP z czarnym środkiem (zwykła, gwiazdkowa), arkusz autora z 2026-12-16; układ jak `notes.webp`. |
 | `assets/ui/notes-hopo.webp` | Nuty HOPO, jaśniejsze (zwykła, gwiazdkowa), arkusz autora z 2026-12-16; układ jak `notes.webp`. |
 | `assets/ui/tails.webp` | Ogony sustainów (zwykły, trzymany, trzymany z whammy × 5 kolorów), z arkusza autora; trapez wyprostowany do pasa, krawędzie wygładzone, kafel odbity w pionie, żeby się zapętlał. |

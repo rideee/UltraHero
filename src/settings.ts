@@ -38,6 +38,8 @@ export interface Settings {
   videoOffset: number;
   /** Dźwięk pudła (autor 2026-12-16), domyślnie włączony. */
   missSound: boolean;
+  /** Szerokość toru w grze solo 0,6–1 (autor 2026-12-16, 0.3.36: inne gry mają węższy tor); przy komputerze. */
+  highwayScale: number;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
   /** Karaoke u góry w grze solo (autor 2026-12-11), domyślnie włączone. */
@@ -86,6 +88,9 @@ const PAD_LAYOUT = 3;
 export const DEFAULT_VOLUME_UP = ['NumpadAdd', 'Equal'];
 export const DEFAULT_VOLUME_DOWN = ['NumpadSubtract', 'Minus'];
 
+/** Szerokości toru w grze solo (wiersz SZEROKOŚĆ TORU). */
+export const HIGHWAY_SCALES = [0.6, 0.7, 0.8, 0.9, 1];
+
 const KEY = 'ultrahero.settings';
 function defaults(): Settings {
   return {
@@ -102,6 +107,7 @@ function defaults(): Settings {
     missMute: true,
     missMuteV: 2,
     missSound: true,
+    highwayScale: 1,
     videoOffset: 0,
     liveNotices: true,
     karaoke: true,
@@ -135,6 +141,7 @@ export function loadSettings(): Settings {
       const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = 'stage';
+      if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = 1;
       // Wyciszanie przy pudle domyślnie włączone od 0.2.21 (autor): starsze zapisy dostają je włączone.
       if (saved.missMuteV !== 2) {
         s.missMute = true;

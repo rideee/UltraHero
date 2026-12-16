@@ -610,32 +610,16 @@ export class Highway {
   }
 
   /**
-   * Perspektywa sprite'ów leżących na torze (wyliczona z kamery, zob. docs/projekt-gry.md):
-   * grafiki są narysowane pod kątem ~26,6° (pomiar obręczy krążka), kamera widzi linię krążków pod ~30°,
-   * ale dalej tor widać coraz bardziej z boku (7,7° na końcu toru) — płaska nuta powinna się spłaszczać.
-   * Do tego linie zewnętrznych torów są na ekranie pochylone (dx/dy ≈ −0,54 na 1 jednostkę x),
-   * a sprite zwrócony do kamery stoi pionowo. Stąd dla nut: spłaszczenie sin(kąt w z) / sin(kąt przy krążkach)
-   * i ścięcie poziome równoległe do linii toru.
+   * Nuta leżąca na torze: płaszczyzna zwrócona do kamery, bez spłaszczania (autor 2026-12-16, 0.3.36: grafiki są
+   * narysowane pod kątem kamery, ~30°, więc wcześniejsze spłaszczanie z odległością zrobiło z nich płaskie płytki).
+   * Zostaje ścięcie równoległe do linii toru: linie zewnętrznych torów są na ekranie pochylone
+   * (dx/dy ≈ −0,54 na 1 jednostkę x), a grafika jest narysowana na wprost.
    */
   private placeFloorSprite(m: THREE.Mesh, x: number, y: number, z: number, size: number): void {
     const cam = this.camera.position;
     m.position.set(x, y, z);
     m.lookAt(x, cam.y, cam.z);
-    // Nuta to bryła, nie płaski prostokąt (autor: samo sin spłaszczało za mocno). Z grafiki: góra ~50% wysokości
-    // (skraca się jak sin kąta), skos 45° ~30% (sin(kąt+45°)), pionowa ścianka ~20% (cos kąta).
-    // Każdą część liczymy względem kąta przy krążkach, więc tam nuta ma dokładnie wygląd z grafiki.
-    const look = (zz: number) => Math.atan2(cam.y - y, cam.z - zz);
-    const a = look(z);
-    const a0 = look(0);
-    const QUARTER = Math.PI / 4;
-    const squash = Math.max(
-      0.45,
-      Math.min(
-        1.05,
-        0.5 * (Math.sin(a) / Math.sin(a0)) + 0.3 * (Math.sin(a + QUARTER) / Math.sin(a0 + QUARTER)) + 0.2 * (Math.cos(a) / Math.cos(a0)),
-      ),
-    );
-    m.scale.set(size, size * squash, 1);
+    m.scale.set(size, size, 1);
     m.updateMatrix();
     // Ścięcie: lokalne x przesuwa się z lokalnym y (płaszczyzna obrócona tylko wokół osi x, więc lokalne x = świat x).
     const s = this.laneLean * x;

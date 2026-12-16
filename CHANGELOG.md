@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.36 (2026-12-16)
+
+- New note art (normal, HOPO, TAP) drawn at the game camera's angle; notes are no longer flattened with distance, so they keep their 3D look along the whole highway.
+- Settings: HIGHWAY WIDTH (60–100%) makes the solo highway smaller, closer to other games; the strike line stays in place.
+
 ## 0.3.35 (2026-12-16)
 
 - Hints show pixel-art icons instead of button names: guitar frets and strum bar, d-pad, A/B/X/Y, LB and View on a pad.
@@ -366,6 +371,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.36 (2026-12-16)
+
+- Nowe grafiki nut (zwykłe, HOPO, TAP) narysowane pod kątem kamery gry; nuty nie są już spłaszczane z odległością, więc mają bryłę na całym torze.
+- Ustawienia: SZEROKOŚĆ TORU (60–100%) zmniejsza tor w grze solo, bliżej tego, co znasz z innych gier; linia krążków zostaje na miejscu.
 
 ## 0.3.35 (2026-12-16)
 
