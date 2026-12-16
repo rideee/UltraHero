@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('ultraHeroDesktop', {
   getServer: () => ipcRenderer.sendSync('get-server'),
   setServer: (url) => ipcRenderer.invoke('set-server', url),
   guitarsAvailable: () => ipcRenderer.sendSync('guitar-available'),
+  quit: () => ipcRenderer.send('quit'),
   onGuitars: (cb) => {
     ipcRenderer.on('guitars', (_e, json) => cb(json));
   },

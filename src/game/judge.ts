@@ -245,6 +245,11 @@ export class Judge {
     return this.next >= this.groups.length && this.sustains.length === 0;
   }
 
+  /** Czy gracz trzyma teraz jakiś sustain (whammy zmienia wtedy dźwięk). */
+  get sustaining(): boolean {
+    return this.sustains.length > 0;
+  }
+
   reset(): void {
     for (const g of this.groups) g.state = NoteState.Pending;
     this.noteState.fill(NoteState.Pending);

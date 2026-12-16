@@ -404,6 +404,12 @@ describe('statystyki i panel /admin', () => {
       expect((await log('q=free%20bird')).total).toBe(1);
       expect((await log(`from=${Date.now() + 60000}`)).total).toBe(0);
 
+      // Publiczna lista wyników na /stats: bez id i bez usuniętych profili w polach, ze stronami.
+      const pubList = await (await send('GET', '/api/stats/scores?q=kasia&size=10')).json();
+      expect(pubList.entries.map((e) => e.score).sort()).toEqual([1000, 2000]);
+      expect(pubList.entries.every((e) => !('id' in e) && !('deleted' in e))).toBe(true);
+      expect([pubList.page, pubList.pages, pubList.size]).toEqual([0, 1, 10]);
+
       // Wyniki: lista wszystkich i usunięcie jednego.
       const list = await (await send('GET', '/api/admin/scores?q=kasia', undefined, admin)).json();
       expect(list.entries.map((e) => e.score).sort()).toEqual([1000, 2000]);

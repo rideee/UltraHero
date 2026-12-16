@@ -972,3 +972,20 @@ a.tile.now-tile:hover {
 .feed.now .live-dot {
   margin-right: 8px;
 }
+
+/* Kafelek „Rozegranych gier” prowadzi do zakładki Wyniki (autor 2026-12-16). */
+a.tile-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+a.tile-link > .tile {
+  height: 100%;
+  box-sizing: border-box;
+}
+a.tile-link:hover > .tile {
+  border-color: var(--violet);
+}
+#result-f + .pager {
+  margin: 0 0 14px;
+}

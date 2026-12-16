@@ -21,6 +21,7 @@ export class Hud {
   private banner: HTMLDivElement;
   private status: HTMLDivElement;
   private hint: HTMLDivElement;
+  private progress: HTMLDivElement;
 
   constructor(parent: HTMLElement) {
     const root = document.createElement('div');
@@ -38,6 +39,7 @@ export class Hud {
       <div class="hud-solo"></div>
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div></div>
       <div class="hud-stars"></div>
+      <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
       <label class="hud-volume"><b></b> <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
@@ -51,6 +53,7 @@ export class Hud {
     this.scoreValue = root.querySelector('.hud-score-value')!;
     this.mult = root.querySelector('.hud-mult')!;
     this.stars = root.querySelector('.hud-stars')!;
+    this.progress = root.querySelector('.hud-progress')!;
     this.ultra = root.querySelector('.hud-ultra')!;
     this.ultraFill = root.querySelector('.hud-ultra-fill')!;
     this.volumeInput = root.querySelector('.hud-volume input')!;
@@ -87,6 +90,17 @@ export class Hud {
       this.mult.textContent = multiplier > 1 ? `×${multiplier}${ultraActive ? ' ULTRA!' : ''}` : '';
       this.mult.classList.toggle('ultra', ultraActive);
     }
+  }
+
+  /** Pasek postępu utworu pod gwiazdkami (autor 2026-12-16): wypełnienie i czas do końca. */
+  setProgress(t: number, duration: number): void {
+    const root = this.progress;
+    const p = duration > 0 ? Math.max(0, Math.min(1, t / duration)) : 0;
+    const left = Math.max(0, Math.ceil(duration - Math.max(0, t)));
+    const text = `-${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    root.style.setProperty('--p', p.toFixed(4));
+    const span = root.querySelector('span')!;
+    if (span.textContent !== text) span.textContent = text;
   }
 
   /** Gwiazdki 0–5. */

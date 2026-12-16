@@ -46,3 +46,19 @@ describe('karaoke: tekst z chartu', () => {
     expect(chart.phrases).toEqual([{ tick: 192, length: 192 }]);
   });
 });
+
+describe('znaczniki formatowania w tekście (YARG / Clone Hero)', () => {
+  it('usuwa <b> i <color> i zostawia styl', () => {
+    expect(cleanSyllable('<b><color=#ff0000>Shades')).toEqual({ text: 'Shades', joinNext: false, style: { bold: true, color: '#ff0000' } });
+    expect(cleanSyllable('<i>ou-</i>')).toEqual({ text: 'ou', joinNext: true });
+    expect(cleanSyllable('<color=red>so</color>')).toEqual({ text: 'so', joinNext: false });
+  });
+  it('linijka ma kolor słowa', () => {
+    const lines = buildLyricLines([
+      { time: 1, text: '<b><color=#ff0000>Up' },
+      { time: 1.2, text: 'and' },
+    ]);
+    expect(lines[0]!.words[0]).toMatchObject({ text: 'Up', color: '#ff0000', bold: true });
+    expect(lines[0]!.words[1]!.color).toBeUndefined();
+  });
+});

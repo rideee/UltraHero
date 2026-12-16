@@ -4,6 +4,20 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.32 (2026-12-16)
+
+- Notes: TAP notes now have a black centre (also the star versions), so they stand out from HOPOs; HOW TO PLAY shows the new icons.
+- Whammy: on a star note the tail turns Ultra blue, and the whammy bar now always bends the sound of the part (pitch bend with a light vibrato, no drift from the music).
+- Misses: a short muted-string sound (setting MISS SOUND), a red flash of the strike line and track edges, and a pad rumble (can be turned off per control profile: PAD RUMBLE ON MISS).
+- In-game bar with the time left to the end of the song (in practice: to the end of the section).
+- Video calibration: VIDEO CALIBRATION setting with AUTO (tap to the metronome notes on the highway) moves the notes against the music without changing the judgement.
+- Song select: remembers the last song and the sort/filter (e.g. favourites) per player instead of picking a random song. Songs are grouped (letter, period, play count, difficulty) with PgUp/PgDn (pad: LB / guitar: orange fret + up/down) to jump to the next group. Holding up/down keeps scrolling and speeds up (also with the guitar strum).
+- Song list: the stars show your best result on the song; 5 stars with at least 98% accuracy glow in the Ultra colour. Song difficulty is now a bar next to the details.
+- Hints show guitar fret colours when you play with a guitar. The confusing "Del/Y delete stored" hint appears only for songs stored in the browser.
+- Lyrics: formatting tags in charts (`<b>`, `<i>`, `<color=…>`, e.g. "Elevator Operator") are no longer shown as text; coloured words keep their colour.
+- /stats: new Scores tab (every finished game, newest first, search and pages, no deleting); the Games played tile opens it.
+- Desktop app: QUIT GAME in the main menu, F5 reloads, and the window is no longer throttled in the background; sound resumes when you come back to the game.
+
 ## 0.3.31 (2026-12-13)
 
 - Desktop app: Xbox One guitars (Rock Band 4, e.g. PDP Jaguar through the Xbox Wireless Adapter). Windows gives them only to the focused app through GameInput, so browsers never see them; the app reads them with a small native module (`native/gameinput`) and the game sees a standard "Rock Band 4 Guitar" pad: frets (upper and solo frets), strum, d-pad, Menu/View, whammy and tilt. Set it up with the guitar wizard in a control profile.
@@ -337,6 +351,20 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.32 (2026-12-16)
+
+- Nuty: TAP ma teraz czarny środek (także wersje z gwiazdką), więc łatwo go odróżnić od HOPO; JAK GRAĆ pokazuje nowe ikony.
+- Whammy: na nucie z gwiazdką ogon robi się niebieski jak Ultra, a whammy zawsze zmienia dźwięk partii (wygięcie wysokości z lekkim vibrato, bez rozjazdu z muzyką).
+- Pudła: krótki dźwięk stłumionej struny (ustawienie DŹWIĘK PUDŁA), czerwony błysk linii krążków i krawędzi toru oraz wibracja pada (do wyłączenia w profilu sterowania: WIBRACJA PADA PRZY PUDLE).
+- W grze pasek z czasem do końca utworu (w ćwiczeniach: do końca fragmentu).
+- Kalibracja obrazu: ustawienie KALIBRACJA OBRAZU z AUTO (uderzenia w nuty metronomu na torze) przesuwa nuty względem muzyki, nie zmieniając ocen.
+- Wybór utworu: pamięta ostatni utwór i sortowanie/filtr (np. ulubione) dla każdego gracza zamiast losować. Utwory są pogrupowane (litera, okres, liczba gier, trudność), PgUp/PgDn (pad: LB, gitara: pomarańczowy próg + góra/dół) skacze do następnej grupy. Przytrzymanie góra/dół przewija dalej i przyspiesza (także strumem gitary).
+- Lista utworów: gwiazdki pokazują Twój najlepszy wynik w utworze; 5 gwiazdek z celnością od 98% świeci kolorem Ultra. Trudność utworu to pasek obok szczegółów.
+- Podpowiedzi pokazują kolory progów, gdy grasz gitarą. Niejasna podpowiedź „Del/Y usuń zapisany” jest tylko przy utworach zapisanych w przeglądarce.
+- Tekst piosenki: znaczniki formatowania w chartach (`<b>`, `<i>`, `<color=…>`, np. „Elevator Operator”) nie wyświetlają się już jako tekst; kolorowe słowa mają swój kolor.
+- /stats: nowa zakładka Wyniki (każda ukończona gra, najnowsze na górze, szukanie i strony, bez usuwania); kafelek „Rozegranych gier” do niej prowadzi.
+- Aplikacja na komputer: WYJDŹ Z GRY w menu głównym, F5 odświeża, okno nie jest dławione w tle; po powrocie do gry dźwięk wznawia się sam.
 
 ## 0.3.31 (2026-12-13)
 

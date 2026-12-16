@@ -6,7 +6,7 @@ import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
 import { currentDevice, language, t, type TKey } from '../i18n';
 import { favHeartIcon, favHeartOutline, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
-import { playStats, SONG_SORTS, sortSongs, type SongSort } from '../library/songSort';
+import { groupOf, playStats, SONG_SORTS, sortSongs, type SongGroup, type SongSort, type SortContext } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
 import songSelectArtEnUrl from '../../assets/ui/songselect-en.webp';
@@ -31,6 +31,8 @@ export interface SongSelectActions {
   toggleFavorite(id: string): boolean;
   /** Zmiana sortowania listy (zapamiętanie). */
   sortChanged(sort: SongSort): void;
+  /** Zaznaczony utwór przy wyjściu z listy (pamięć ostatniego utworu profilu). */
+  remember(id: string): void;
   /** Klawisze „ulubiony” z ustawień (domyślnie F4). */
   favoriteKeys(): string[];
   /** Tryb ćwiczeń (tylko solo). */
@@ -43,10 +45,23 @@ function mb(bytes: number): string {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`;
 }
 
-function intensityStars(v: number | undefined): string {
-  if (v === undefined || v < 0) return '';
-  const n = Math.max(0, Math.min(6, v));
-  return `<span class="ss-int">${starsHtml(n, 6)}</span>`;
+/** Trudność utworu (0–6) jako pasek z segmentami (autor 2026-12-16: gwiazdki na liście są teraz wynikiem gracza). */
+function difficultyBar(v: number | undefined): string {
+  if (v === undefined || v < 0) return `<span class="ss-dbar none">?</span>`;
+  const n = Math.max(0, Math.min(6, Math.round(v)));
+  let seg = '';
+  for (let i = 0; i < 6; i++) seg += `<i class="${i < n ? `on d${n}` : ''}"></i>`;
+  return `<span class="ss-dbar" title="${n} / 6">${seg}</span>`;
+}
+
+/**
+ * Gwiazdki najlepszego wyniku na liście (autor 2026-12-16, jak w innych grach): 5 gwiazdek z celnością ≥ 98%
+ * (ranga S) świeci kolorem Ultra.
+ */
+function bestStars(best: { stars: number; accuracy: number } | null): string {
+  if (!best) return '';
+  const ultra = best.stars >= 5 && best.accuracy >= 0.98;
+  return `<span class="ss-int${ultra ? ' ultra' : ''}">${starsHtml(Math.max(0, Math.min(5, best.stars)), 5)}</span>`;
 }
 
 const PREVIEW_DELAY = 450;
@@ -151,6 +166,7 @@ export class SongSelect extends Screen {
       </div>
       <div class="ss-footer"></div>
       <div class="ss-sortbox" hidden></div>
+      <div class="ss-jump"></div>
       <div class="ss-busybox" hidden><span class="ss-busy-spin"></span><span class="ss-busy-text"></span></div>
       <input class="ss-file" type="file" multiple hidden accept=".zip,.sng,.chart,.mid,.ini,.ogg,.opus,.mp3,.wav,.png,.jpg,.jpeg">
       <input class="ss-dir" type="file" hidden webkitdirectory>`;
@@ -203,15 +219,21 @@ export class SongSelect extends Screen {
     this.dirInput.addEventListener('change', onFiles(this.dirInput));
   }
 
-  /** Otwiera ekran z losowo zaznaczonym utworem gracza. */
+  /** Utwór, od którego zaczyna lista (ostatnio zaznaczony przez profil; ustawia main.ts). */
+  preferredId: string | null = null;
+
+  /** Otwiera ekran z ostatnio wybranym utworem (autor 2026-12-16); bez niego losowy utwór gracza. */
   open(): void {
     this.confirmDelete = null;
     this.focus = 'list';
     this.show();
-    // Przy wejściu losowy utwór z biblioteki gracza (autor: żeby nie zaczynać zawsze od pierwszego), bez
-    // metronomu i utworów wbudowanych; bez takich utworów pierwszy niebędący metronomem.
-    const own = this.filtered.map((e, i) => (isPlayerSong(e, this.filtered) ? i : -1)).filter((i) => i >= 0);
-    let i = own.length ? own[Math.floor(Math.random() * own.length)] : this.filtered.findIndex((e) => e.origin !== 'metronome');
+    let i = this.preferredId ? this.filtered.findIndex((e) => e.id === this.preferredId) : -1;
+    if (i < 0) {
+      // Losowy utwór z biblioteki gracza (autor: żeby nie zaczynać zawsze od pierwszego), bez
+      // metronomu i utworów wbudowanych; bez takich utworów pierwszy niebędący metronomem.
+      const own = this.filtered.map((e, k) => (isPlayerSong(e, this.filtered) ? k : -1)).filter((k) => k >= 0);
+      i = own.length ? own[Math.floor(Math.random() * own.length)] : this.filtered.findIndex((e) => e.origin !== 'metronome');
+    }
     if (i < 0) i = 0;
     if (this.filtered.length) {
       this.select(i, true);
@@ -224,6 +246,7 @@ export class SongSelect extends Screen {
   }
 
   hide(): void {
+    if (this.isOpen && this.current) this.actions.remember(this.current.id);
     super.hide();
     this.sortMenu = null;
     this.sortBox.hidden = true;
@@ -310,7 +333,9 @@ export class SongSelect extends Screen {
       case 'pageUp':
       case 'pageDown':
         // Przewijanie listy jest ciche: słychać tylko zmieniający się podgląd muzyki.
-        this.select(this.selected + { up: -1, down: 1, pageUp: -8, pageDown: 8 }[n]);
+        // PgUp / PgDn (pad: pomarańczowy / LB + strum) skaczą między grupami (litery, okresy; autor 2026-12-16).
+        if (n === 'pageUp' || n === 'pageDown') return this.jumpGroup(n === 'pageUp' ? -1 : 1);
+        this.select(this.selected + (n === 'up' ? -1 : 1));
         return;
       case 'alt':
         // Tab / pad X na liście: menu sortowania (autor 2026-12-11); instrument zmienia się w panelu partii.
@@ -450,6 +475,43 @@ export class SongSelect extends Screen {
     const h = this.list.clientHeight || ROW_H * 10;
     if (top < this.list.scrollTop) this.list.scrollTop = top;
     else if (top + ROW_H > this.list.scrollTop + h) this.list.scrollTop = top + ROW_H - h + 4;
+  }
+
+  /** Grupy wierszy (równoległe do `filtered`). */
+  private groups: SongGroup[] = [];
+
+  private groupLabel(g: SongGroup): string {
+    return g.textKey ? t(g.textKey as TKey, { n: g.label }) : g.label;
+  }
+
+  /** Skok do następnej / poprzedniej grupy (początku bieżącej, gdy zaznaczenie jest w jej środku). */
+  private jumpGroup(dir: 1 | -1): void {
+    const gs = this.groups;
+    if (!gs.length) return;
+    const key = (i: number) => gs[i]?.key;
+    let i = this.selected;
+    if (dir > 0) {
+      while (i < gs.length - 1 && key(i) === key(this.selected)) i++;
+      if (key(i) === key(this.selected)) i = gs.length - 1;
+    } else {
+      // Na początku grupy: do początku poprzedniej; w środku: do początku bieżącej.
+      if (i > 0 && key(i - 1) === key(i)) {
+        while (i > 0 && key(i - 1) === key(this.selected)) i--;
+      } else if (i > 0) {
+        i--;
+        while (i > 0 && key(i - 1) === key(i)) i--;
+      }
+    }
+    if (i === this.selected) return;
+    this.select(i);
+    // Zaznaczenie na górze listy: widać całą grupę.
+    this.list.scrollTop = Math.max(0, i * ROW_H - 2);
+    this.renderRows();
+    const flash = this.el.querySelector<HTMLElement>('.ss-jump')!;
+    flash.textContent = this.groupLabel(gs[i]);
+    flash.classList.remove('show');
+    void flash.offsetWidth;
+    flash.classList.add('show');
   }
 
   private toggleFavorite(e: LibraryEntry | undefined): void {
@@ -634,11 +696,14 @@ export class SongSelect extends Screen {
     const q = this.search.value.trim().toLocaleLowerCase();
     const all = this.library.entries;
     const found = q ? all.filter((e) => `${e.title} ${e.artist} ${e.album}`.toLocaleLowerCase().includes(q)) : all;
-    this.filtered = sortSongs(found, this.sort, {
+    const ctx: SortContext = {
       favorites: this.favorites,
       stats: this.sort === 'recent' || this.sort === 'most' ? playStats(this.scores) : new Map(),
       difficulty: (e) => e.intensity[this.partFor(e).instrument] ?? -1,
-    });
+    };
+    this.filtered = sortSongs(found, this.sort, ctx);
+    const now = Date.now();
+    this.groups = this.filtered.map((e) => groupOf(e, this.sort, ctx, now));
     // Zaznaczenie idzie za utworem (zmiana sortowania, powrót z gry); po wyszukiwaniu zostaje pozycja.
     const keep = this.selectedId ? this.filtered.findIndex((e) => e.id === this.selectedId) : -1;
     if (keep >= 0) this.selected = keep;
@@ -667,17 +732,20 @@ export class SongSelect extends Screen {
     let html = '';
     for (let i = first; i < last; i++) {
       const e = this.filtered[i];
+      const g = this.groups[i];
+      const start = !!g && (i === 0 || this.groups[i - 1]?.key !== g.key);
       const part = this.partFor(e);
       const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
       const fav = this.favorites.has(e.id);
       html +=
-        `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
+        `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}${start ? ' grp-start' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
+        (start ? `<span class="ss-grp">${esc(this.groupLabel(g))}</span>` : '') +
         `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
         `<span class="ss-name"><span class="mq"><span class="mq-in">${esc(e.title)}</span></span><small>${esc(e.artist)}</small></span>` +
         // Stałe miejsca (autor 2026-12-11): serduszko, ranga, trudność (gwiazdki do prawej); nic się nie przesuwa, gdy czegoś brakuje.
         `<span class="ss-meta"><span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : favHeartOutline()}</span>` +
         `<span class="ss-rank${best ? ` rank-${best.rank}` : ''}">${best ? best.rank : ''}</span>` +
-        `<span class="ss-intslot">${intensityStars(e.intensity[part.instrument])}</span>` +
+        `<span class="ss-intslot">${bestStars(best)}</span>` +
         `</span></div>`;
     }
     this.rows.innerHTML = html;
@@ -717,7 +785,7 @@ export class SongSelect extends Screen {
       `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}${e.lyrics ? `<span class="ss-kar" title="${esc(t('ss.karaoke'))}">${micIcon()}</span>` : ''}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
-      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${intensityStars(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
+      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${difficultyBar(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
       `<div class="ss-playrow"><button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
       `</div>` +
@@ -790,7 +858,7 @@ export class SongSelect extends Screen {
     this.footer.innerHTML =
       `<div>${folder}</div>` +
       `<div class="ss-actions">${rescanServer}<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${errors}<span class="ss-storage ss-pix"></span></div>` +
-      `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint', { fav: this.favKeyName() })) + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
+      `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint', { fav: this.favKeyName() })) + (this.current?.origin === 'stored' ? ` · ${esc(t('ss.hintDel'))}` : '') + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');
       if (el && est) el.textContent = t('lib.storage', { used: mb(est.usage), quota: mb(est.quota) });

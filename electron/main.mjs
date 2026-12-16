@@ -94,7 +94,8 @@ app.whenReady().then(async () => {
     icon: join(here, 'icon.png'),
     autoHideMenuBar: true,
     fullscreen: !!config.fullscreen,
-    webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true },
+    // Bez dławienia w tle (autor 2026-12-16): po powrocie do okna gra nie „budzi się” dziwnie.
+    webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
 
   const localUrl = `http://127.0.0.1:${server.port}`;
@@ -175,11 +176,17 @@ app.whenReady().then(async () => {
   win.on('enter-full-screen', fullscreenChanged);
   win.on('leave-full-screen', fullscreenChanged);
 
-  // F11 pełny ekran, F12 narzędzia (do zgłaszania błędów).
+  // Menu WYJDŹ Z GRY.
+  ipcMain.on('quit', () => app.quit());
+  // F11 pełny ekran, F5 odświeżenie, F12 narzędzia (do zgłaszania błędów).
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') {
       win.setFullScreen(!win.isFullScreen());
+      e.preventDefault();
+    } else if (input.key === 'F5') {
+      // Odświeżenie gry (autor 2026-12-16), jak w przeglądarce.
+      win.webContents.reload();
       e.preventDefault();
     } else if (input.key === 'F12') {
       win.webContents.toggleDevTools();

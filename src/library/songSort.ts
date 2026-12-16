@@ -64,3 +64,60 @@ export function sortSongs(list: readonly LibraryEntry[], sort: SongSort, ctx: So
   };
   return [...songs.sort(cmp[sort]), ...(sort === 'favorites' ? [] : metronome)];
 }
+
+/**
+ * Grupa utworu na liście (autor 2026-12-16): litera alfabetu dla wykonawcy i tytułu, przedziały czasu
+ * dla „ostatnio”, liczba gier, trudność. Zwraca klucz grupy (porównywany) i jej napis.
+ */
+export interface SongGroup {
+  key: string;
+  label: string;
+  /** Napis do przetłumaczenia (`ss.grp.*`) albo null = `label` gotowy. */
+  textKey: string | null;
+}
+
+/** Pierwsza litera bez znaków diakrytycznych (Ł → L), cyfry i reszta jako „#”. */
+export function letterOf(s: string): string {
+  const c = s.trim().charAt(0).toLocaleUpperCase();
+  const base = c === 'Ł' ? 'L' : c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return /^[A-Z]$/.test(base) ? base : '#';
+}
+
+const DAY = 86_400_000;
+
+function ageGroup(time: number, now: number): SongGroup {
+  if (!time) return { key: '9', label: '', textKey: 'ss.grp.never' };
+  const age = now - time;
+  if (age < DAY) return { key: '0', label: '', textKey: 'ss.grp.today' };
+  if (age < 7 * DAY) return { key: '1', label: '', textKey: 'ss.grp.week' };
+  if (age < 31 * DAY) return { key: '2', label: '', textKey: 'ss.grp.month' };
+  return { key: '3', label: '', textKey: 'ss.grp.older' };
+}
+
+export function groupOf(e: LibraryEntry, sort: SongSort, ctx: SortContext, now = Date.now()): SongGroup {
+  if (e.origin === 'metronome') return { key: '~', label: '', textKey: 'ss.grp.other' };
+  const stat = ctx.stats.get(e.id) ?? { count: 0, last: 0 };
+  switch (sort) {
+    case 'title': {
+      const l = letterOf(e.title);
+      return { key: l, label: l, textKey: null };
+    }
+    case 'recent':
+      return ageGroup(stat.last, now);
+    case 'added':
+      return ageGroup(e.addedAt ?? 0, now);
+    case 'most': {
+      const c = stat.count;
+      const k = c >= 10 ? 10 : c >= 5 ? 5 : c >= 2 ? 2 : c;
+      return { key: String(10 - k).padStart(2, '0'), label: k >= 2 ? `${k}+` : String(k), textKey: 'ss.grp.plays' };
+    }
+    case 'difficulty': {
+      const d = ctx.difficulty(e);
+      return d < 0 ? { key: '9', label: '?', textKey: null } : { key: String(d), label: '★'.repeat(Math.max(1, d)), textKey: null };
+    }
+    default: {
+      const l = letterOf(e.artist);
+      return { key: l, label: l, textKey: null };
+    }
+  }
+}

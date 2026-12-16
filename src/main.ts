@@ -31,7 +31,7 @@ import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type Game
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
-import { deviceOf, emptyUse, type PlayDevice } from './game/playStyle';
+import { deviceOf, emptyUse, GUITAR_ID, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
@@ -59,7 +59,7 @@ import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
 import { MpResultsScreen } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
-import { currentDevice, fullscreenKey, setDevice, setLanguage, t, type Device } from './i18n';
+import { currentDevice, fullscreenKey, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device } from './i18n';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -520,6 +520,26 @@ function muteStem(stem: string, on: boolean): void {
   player.setStemVolume(stem, on ? 0.12 : 1);
 }
 
+/** Whammy na trzymanym sustainie zmienia dźwięk ścieżki partii (bez niej całego utworu); autor 2026-12-16. */
+let whammySent = -1;
+function updateWhammyAudio(): void {
+  let amount = 0;
+  let stem: string | null = null;
+  if (mode === 'play' && player.playing) {
+    const lanes = mp ? mp.lanes.map((L) => ({ j: L.judge, w: input.whammyOf(L.slot), p: L.part })) : [{ j: judge, w: input.whammy, p: part }];
+    for (const l of lanes) {
+      if (!l.j.sustaining || l.w <= amount) continue;
+      amount = l.w;
+      const name = stemOfPart(l.p);
+      stem = player.stems.some((st) => st.name === name) ? name : null;
+    }
+  }
+  const key = amount < 0.03 ? 0 : Math.round(amount * 40) / 40;
+  if (key === whammySent) return;
+  whammySent = key;
+  player.setWhammy(stem, key);
+}
+
 function restartSong(): void {
   input.resetUsage();
   for (const stem of [...mutedStems]) muteStem(stem, false);
@@ -578,6 +598,13 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       if (!autoplay && prefs.missMute(lane ? lane.owner : soloOwner())) muteStem(stemOfPart(lane?.part ?? part), true);
       h.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
+      // Sygnał pudła (autor 2026-12-16): czerwony błysk linii trafień, dźwięk, wibracja pada gracza.
+      hw.flashMiss(songTime);
+      if (!autoplay) {
+        if (settings.missSound) menuAudio.playMiss();
+        const prof = lane ? lane.controls : controls();
+        if (prof?.rumble !== false) input.rumble(lane?.slot ?? 0);
+      }
       energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05) / (mp ? mp.lanes.length : 1));
       if (!mp && e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         const pad = currentDevice() === 'gamepad';
@@ -661,6 +688,9 @@ function pushScreen(sc: Screen): void {
   stack.push(sc);
   if (sc === songSelect) {
     songSelect.favorites = prefs.favorites(favoritesOwner());
+    // Pamięć profilu (autor 2026-12-16): ostatni filtr / sortowanie i ostatni utwór.
+    songSelect.sort = prefs.songSort(favoritesOwner());
+    songSelect.preferredId = prefs.lastSong(favoritesOwner());
     songSelect.open();
   } else sc.show();
   syncMenuMusic();
@@ -768,6 +798,10 @@ const mainMenu = new MainMenu(
   () => sfx('move'),
 );
 
+/** WYJDŹ Z GRY: tylko w aplikacji na komputer, zawsze na końcu menu (autor 2026-12-16). */
+const quitItem: MenuItem = { label: () => t('menu.quit'), run: () => (sfx('back'), desktopBridge()?.quit?.()) };
+if (desktopBridge()?.quit) mainMenu.items = [...mainMenu.items, quitItem];
+
 const PAUSE_ITEMS: MenuItem[] = [
   { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
   { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || announceRetry(), enterPlay()) },
@@ -806,10 +840,8 @@ const songSelect = new SongSelect(ui.root, library, {
     saveSettings(settings);
   },
   toggleFavorite: (id) => prefs.toggleFavorite(favoritesOwner(), id),
-  sortChanged: (sort) => {
-    settings.songSort = sort;
-    saveSettings(settings);
-  },
+  sortChanged: (sort) => prefs.setSongSort(favoritesOwner(), sort),
+  remember: (id) => prefs.setLastSong(favoritesOwner(), id),
   favoriteKeys: () => settings.favoriteKeys,
   practice: (entry, p) => void openPractice(entry, p, false),
   canPractice: () => !multiMode,
@@ -821,7 +853,8 @@ songSelect.difficulty = settings.lastDifficulty;
 
 const settingsScreen = new SettingsScreen(ui.root, settings, {
   changed: applySettings,
-  calibrate: (owner) => enterCalibration(owner),
+  calibrate: (owner) => enterCalibration(owner, 'audio'),
+  calibrateVideo: (owner) => enterCalibration(owner, 'video'),
   controls: () => pushScreen(controlsScreen),
   captureKey: (done) => input.captureNext(done && ((device, code) => done(device === 'keyboard' ? (code as string) : null))),
   back: () => popScreen(),
@@ -1263,8 +1296,8 @@ function applyProfile(): void {
   songSelect.scores = scores;
   songSelect.clearRecords();
   songSelect.recordFor = profiles.available ? (key) => profiles.board(key).then((rows) => rows[0] ?? null) : null;
-  const base = mainMenu.items.filter((it) => !profileItems.includes(it));
-  mainMenu.items = profiles.available ? [...base, ...profileItems] : base;
+  const base = mainMenu.items.filter((it) => !profileItems.includes(it) && it !== quitItem);
+  mainMenu.items = [...base, ...(profiles.available ? profileItems : []), ...(desktopBridge()?.quit ? [quitItem] : [])];
   mainMenu.selected = Math.min(mainMenu.selected, mainMenu.items.length - 1);
   if (top() === mainMenu) mainMenu.render();
   // Ustawienia gry należą do graczy (0.2.14): po zalogowaniu albo zmianie profilu głównego bierzemy jego.
@@ -1413,8 +1446,13 @@ let beforeCalibration: { entry: LibraryEntry; part: Part; mode: Mode; stack: Scr
 
 /** Czyja kalibracja jest mierzona (osoba wybrana w ustawieniach; null = przeglądarka). */
 let calibOwner: string | null = null;
-function enterCalibration(owner: string | null = calibOwner): void {
+/** Kalibracja dźwięku (klik, bez patrzenia) albo obrazu (nuty bez dźwięku; autor 2026-12-16). */
+let calibKind: 'audio' | 'video' = 'audio';
+/** Przesunięcie rysowania toru: kalibracja obrazu (s). */
+const videoShift = () => settings.videoOffset / 1000;
+function enterCalibration(owner: string | null = calibOwner, kind: 'audio' | 'video' = calibKind): void {
   calibOwner = prefs.owner(owner);
+  calibKind = kind;
   if (mode !== 'calibrate') beforeCalibration = { entry: currentEntry, part, mode, stack: [...stack] };
   for (const sc of stack) sc.hide();
   stack.length = 0;
@@ -1426,7 +1464,13 @@ function enterCalibration(owner: string | null = calibOwner): void {
   drawCalibration();
   void loadEntry(metronomeOf()).then(() => {
     if (mode !== 'calibrate') return;
-    highway.setChart({ notes: [], beats: [] }, null);
+    if (calibKind === 'video') {
+      for (const st of player.stems) player.setStemVolume(st.name, 0);
+      highway.setChart(chart, null);
+    } else {
+      for (const st of player.stems) player.setStemVolume(st.name, 1);
+      highway.setChart({ notes: [], beats: [] }, null);
+    }
     player.restart();
     player.play();
   });
@@ -1450,22 +1494,28 @@ function useDevice(d: Device): void {
 }
 
 function drawCalibration(): void {
+  const video = calibKind === 'video';
+  const title = t(video ? 'calib.videoTitle' : 'calib.title');
   if (calibrationResult !== null) {
+    const current = video ? settings.videoOffset : prefs.calibration(calibOwner);
     hud.setBanner(
-      `<div class="banner-title">${t('calib.title')}</div><div>${t('calib.result', { ms: calibrationResult, current: prefs.calibration(calibOwner) })}</div>` +
+      `<div class="banner-title">${title}</div><div>${t('calib.result', { ms: calibrationResult, current })}</div>` +
         `<div>${t('calib.resultHint')}</div>`,
     );
     return;
   }
   hud.setBanner(
-    `<div class="banner-title">${t('calib.title')}</div><div>${t('calib.instructions', { strum: strumKeys() })}</div>` +
+    `<div class="banner-title">${title}</div><div>${t(video ? 'calib.videoInstructions' : 'calib.instructions', { strum: strumKeys() })}</div>` +
       `<div>${calibrationTaps.length} / ${CALIBRATION_TAPS}</div><div class="banner-small">${t('calib.cancel')}</div>`,
   );
 }
 
 function leaveCalibration(save: boolean): void {
   if (save && calibrationResult !== null) {
-    prefs.setCalibration(calibOwner, calibrationResult);
+    if (calibKind === 'video') {
+      settings.videoOffset = calibrationResult;
+      saveSettings(settings);
+    } else prefs.setCalibration(calibOwner, calibrationResult);
     sfx('confirm');
   } else sfx('back');
   const prev = beforeCalibration ?? { entry: metronomeOf(), part, mode: 'menu' as Mode, stack: [mainMenu, settingsScreen] };
@@ -1474,6 +1524,7 @@ function leaveCalibration(save: boolean): void {
   // Gra po kalibracji wraca do ekranu, z którego ją uruchomiono (utwór od początku, zatrzymany).
   mode = prev.mode === 'play' ? 'paused' : prev.mode;
   player.pause();
+  for (const st of player.stems) player.setStemVolume(st.name, 1);
   setStack(prev.stack.length ? prev.stack : [mainMenu, settingsScreen]);
   void loadEntry(prev.entry, prev.part);
 }
@@ -1516,8 +1567,40 @@ const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', '
  */
 let padPressUsed = -1;
 
+/**
+ * Przytrzymany kierunek na padzie / gitarze powtarza ruch i przyspiesza (autor 2026-12-16: przewijanie listy strumem).
+ * Klawiatura ma własne powtarzanie systemu (przyspieszenie w nasłuchu klawiszy).
+ */
+let navRepeat: { source: string; timer: number } | null = null;
+function stopNavRepeat(): void {
+  if (navRepeat) window.clearTimeout(navRepeat.timer);
+  navRepeat = null;
+}
+function startNavRepeat(nav: Nav, source: string): void {
+  stopNavRepeat();
+  const started = performance.now();
+  const rep = { source, timer: 0 };
+  const tick = () => {
+    const sc = top();
+    if (navRepeat !== rep || !sc) return stopNavRepeat();
+    sc.nav(nav);
+    const held = performance.now() - started;
+    rep.timer = window.setTimeout(tick, held > 2600 ? 26 : held > 1400 ? 50 : 90);
+  };
+  rep.timer = window.setTimeout(tick, 360);
+  navRepeat = rep;
+}
+
 function onAction(e: InputEvent): void {
-  if (e.pressed && e.source === 'gamepad') useDevice('gamepad');
+  if (!e.pressed && navRepeat?.source === e.action) stopNavRepeat();
+  if (e.pressed && e.source === 'gamepad') {
+    const guitar = GUITAR_ID.test(input.padId);
+    if (guitar !== padIsGuitar() && currentDevice() === 'gamepad') {
+      setGuitarPad(guitar);
+      top()?.render();
+    } else setGuitarPad(guitar);
+    useDevice('gamepad');
+  }
   // Menu: pad nawiguje stałymi przyciskami (klawiaturę obsługuje osobny nasłuch niżej).
   const sc = top();
   if (sc) {
@@ -1528,7 +1611,12 @@ function onAction(e: InputEvent): void {
       sfx('confirm');
       return enterPlay();
     }
-    if (NAV_ACTIONS.has(e.action) && e.time !== padPressUsed) sc.nav(e.action as NavAction);
+    if (!NAV_ACTIONS.has(e.action) || e.time === padPressUsed) return;
+    let nav: Nav = e.action as NavAction;
+    // LB / pomarańczowy próg + góra / dół (strum) = skok o grupę (autor 2026-12-16).
+    if ((nav === 'up' || nav === 'down') && input.padButtonHeld(4)) nav = nav === 'up' ? 'pageUp' : 'pageDown';
+    sc.nav(nav);
+    if (nav === 'up' || nav === 'down' || nav === 'pageUp' || nav === 'pageDown') startNavRepeat(nav, e.action);
     return;
   }
   if (e.source === 'gamepad' && e.pressed && !NAV_ACTIONS.has(e.action)) padPressUsed = e.time;
@@ -1584,6 +1672,10 @@ function onAction(e: InputEvent): void {
         calibrationTaps.push(t);
         if (calibrationTaps.length >= CALIBRATION_TAPS) {
           calibrationResult = calibrationMs(calibrationTaps, 60 / METRONOME_BPM);
+          // Obraz: uderzenia względem nut rysowanych z obecnym przesunięciem; wynik = przesunięcie, przy którym
+          // nuta dotyka linii wtedy, gdy gra oczekuje uderzenia (kalibracja dźwięku osoby).
+          if (calibrationResult !== null && calibKind === 'video')
+            calibrationResult = Math.max(-300, Math.min(300, calibrationResult + settings.videoOffset - prefs.calibration(calibOwner)));
           if (calibrationResult === null) calibrationTaps = [];
           else player.pause();
         }
@@ -1675,12 +1767,21 @@ window.addEventListener(
     const nav = KEY_NAV[e.code];
     if (nav) {
       e.preventDefault();
-      if (!e.repeat || nav === 'up' || nav === 'down' || nav === 'left' || nav === 'right' || nav === 'pageUp' || nav === 'pageDown') sc.nav(nav);
+      if (!e.repeat) keyHeldSince = performance.now();
+      if (!e.repeat || nav === 'up' || nav === 'down' || nav === 'left' || nav === 'right' || nav === 'pageUp' || nav === 'pageDown') {
+        // Przytrzymana strzałka na liście przyspiesza (autor 2026-12-16): po 1,2 s dwa kroki, po 2,5 s cztery.
+        const held = e.repeat && (nav === 'up' || nav === 'down') ? performance.now() - keyHeldSince : 0;
+        const steps = held > 2500 ? 4 : held > 1200 ? 2 : 1;
+        for (let k = 0; k < steps; k++) sc.nav(nav);
+      }
     }
   },
   true,
 );
 window.addEventListener('pointerdown', () => wake(), true);
+
+/** Chwila pierwszego wciśnięcia przytrzymanej strzałki (przyspieszanie listy). */
+let keyHeldSince = 0;
 
 // Mysz w menu: prawy przycisk i boczny „wstecz” cofają (jak Backspace). Menu kontekstowe tylko w polach tekstowych.
 const inTextField = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.('input, textarea');
@@ -1754,6 +1855,12 @@ debug.extra = () => [
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'play') enterPause();
   if (document.hidden) menuAudio.stopPreview();
+  // Po długim czasie w tle przeglądarka / system potrafi wstrzymać dźwięk (autor 2026-12-16: gra „dziwnie się
+  // zachowywała” po powrocie): wznawiamy go i odświeżamy muzykę menu.
+  if (!document.hidden && mode !== 'start') {
+    void audio.ctx.resume().catch(() => undefined);
+    syncMenuMusic();
+  }
 });
 
 // Metronom od razu, biblioteka w tle.
@@ -1882,9 +1989,11 @@ function frame(now: number): void {
 
   highway.held = input.held;
   highway.whammy = input.whammy;
+  updateWhammyAudio();
   highway.ultraActive = judge.ultraActive;
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
   hud.setStars(starsFor(judge.stats.score, baseScore));
+  hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   freeBeat += dt * 2;
   if (settings.background === 'stage') {
@@ -1924,14 +2033,14 @@ function frame(now: number): void {
       L.hud.setUltraReady(mode === 'play' && full);
       L.hud.showKeys(mode === 'paused' || (mode === 'play' && songTime < KEYS_HINT_SECONDS));
       if (L.highway !== highway) {
-        if (inGame) L.highway.update(songTime);
+        if (inGame) L.highway.update(songTime + videoShift());
         L.highway.tick(Math.min(dt, 0.1), now / 1000);
       }
     }
   }
   laneLayer.visible = !!mp && inGame;
   live.setCompact(!!mp && inGame && liveCovers);
-  if (inGame) highway.update(songTime);
+  if (inGame) highway.update(songTime + videoShift());
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();
   updateSections();

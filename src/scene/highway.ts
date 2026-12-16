@@ -5,6 +5,7 @@ import { NoteState, TailState } from '../game/judge';
 import { Particles } from './particles';
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
+import notesTapUrl from '../../assets/ui/notes-tap.webp';
 import tailsUrl from '../../assets/ui/tails.webp';
 
 /**
@@ -107,6 +108,8 @@ const BOARD_COLOR = 0x15121f;
 const BOARD_ULTRA_COLOR = 0x0b2a48;
 const EDGE_COLOR = 0x9a7aff;
 const FLASH_TIME = 0.15;
+const MISS_FLASH = 0.28;
+const MISS_RED = new THREE.Color(0xff2a3a);
 
 /** Prędkości nut z ustawień (jak na makiecie). 1× = 5 jednostek toru na sekundę, czyli 2 s widoczności. */
 export const NOTE_SPEEDS = [1, 1.5, 2, 2.5];
@@ -190,6 +193,7 @@ export class Highway {
       if (phrases.some((p) => n.time >= p.time - 0.002 && n.time < p.end)) this.inPhrase[i] = 1;
     });
     this.lastHit.fill(-Infinity);
+    this.lastMiss = -Infinity;
   }
 
   /** Iskry przy krążkach (efekt trafienia); stały rozmiar w pikselach. */
@@ -202,6 +206,12 @@ export class Highway {
   private sparkColor = new THREE.Color();
 
   /** Rozbłysk krążków trafionych progów i iskry (więcej przy Perfect i w Ultra). */
+  /** Pudło (autor 2026-12-16): linia trafień i krawędzie toru na chwilę czerwone. */
+  flashMiss(t: number): void {
+    this.lastMiss = t;
+  }
+  private lastMiss = -Infinity;
+
   flashHit(mask: number, t: number, perfect = false): void {
     if (this.colorblind !== null) setColorblind(this.colorblind);
     if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
@@ -331,7 +341,9 @@ export class Highway {
         const sz = small ? 0.85 : 1;
         this.placeFloorSprite(sp, laneX(n.lane), small ? 0.035 : 0.05, z, sz);
         const sm = sp.material as THREE.MeshBasicMaterial;
-        sm.map = this.noteTex[n.lane][0];
+        // Tap (autor 2026-12-16): ta sama nuta z czarnym środkiem, jak w innych grach tego typu.
+        const tex = n.kind === 'tap' ? this.noteTapTex : this.noteTex;
+        sm.map = tex[n.lane][0];
         const star = this.starSprites[usedSprites - 1];
         const special = !!this.inPhrase[i] && state !== NoteState.Missed;
         star.visible = special;
@@ -342,14 +354,13 @@ export class Highway {
           star.matrix.copy(sp.matrix);
           star.matrixWorldNeedsUpdate = true;
           const stm = star.material as THREE.MeshBasicMaterial;
-          stm.map = this.noteTex[n.lane][1];
+          stm.map = tex[n.lane][1];
           stm.opacity = fadeFor(z) * (0.7 + 0.3 * pulse);
           stm.color.setScalar(1 + 0.1 * pulse);
         }
         // HOPO wyraźnie bielsza (autor: mnożenie koloru prawie nie było widać na nasyconych nutach), tap ciemna.
         (sm.userData.white as { value: number }).value = state !== NoteState.Missed && n.kind === 'hopo' ? 0.5 : 0;
         if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
-        else if (n.kind === 'tap') sm.color.setRGB(0.5, 0.5, 0.55);
         else sm.color.setRGB(1, 1, 1);
         sm.opacity = fadeFor(z);
         continue;
@@ -411,13 +422,16 @@ export class Highway {
         sp.scale.set(TAIL_SPRITE_W * wob, 1, length);
         sp.position.set(laneX(n.lane), 0.01, (zStart + zEnd) / 2);
         const kind = holding ? (this.whammy > 0.1 ? 2 : 1) : 0;
+        // Nuta z gwiazdką z whammy (autor 2026-12-16): ogon w niebieskim kolorze Ultra (fala z niebieskiego toru).
+        const ultraTail = kind === 2 && !!this.inPhrase[i];
         const map = (sp.material as THREE.MeshBasicMaterial).map!;
-        map.offset.x = ((n.lane * 3 + kind) * TAIL_SHEET.colW + TAIL_SHEET.gutter) / TAIL_SHEET.width;
+        map.offset.x = (((ultraTail ? 3 : n.lane) * 3 + kind) * TAIL_SHEET.colW + TAIL_SHEET.gutter) / TAIL_SHEET.width;
         map.repeat.y = length / TAIL_TILE_LEN;
         // Zjedzona część ogona (trzymany) + płynięcie efektu.
         map.offset.y = ((start - n.time) * ups) / TAIL_TILE_LEN + (kind ? t * 1.5 : 0);
         const tm = sp.material as THREE.MeshBasicMaterial;
         if (grey) tm.color.setRGB(0.4, 0.38, 0.45);
+        else if (ultraTail) tm.color.setRGB(1.1, 1.6, 1.7);
         else if (this.inPhrase[i]) tm.color.setRGB(0.85, 1.05, 1.15);
         else tm.color.setRGB(1, 1, 1);
         // Nietrzymany ogon półprzezroczysty: odróżnia się od nut; trzymany pełny.
@@ -460,8 +474,15 @@ export class Highway {
     // Linia trafień błyska na każdy bit.
     const lastBeat = lowerBound(beats, t + 1e-6) - 1;
     const beatFlash = lastBeat >= 0 ? Math.max(0, 1 - (t - beats[lastBeat].time) / 0.12) : 0;
-    (this.strikeLine.material as THREE.MeshBasicMaterial).color.setScalar(0.55 + beatFlash * 0.45);
-    this.strikeLine.scale.y = 1 + beatFlash * 1.5;
+    const sinceMiss = t - this.lastMiss;
+    const miss = sinceMiss >= 0 && sinceMiss < MISS_FLASH ? 1 - sinceMiss / MISS_FLASH : 0;
+    const line = (this.strikeLine.material as THREE.MeshBasicMaterial).color;
+    line.setScalar(0.55 + beatFlash * 0.45);
+    if (miss > 0) {
+      line.lerp(MISS_RED, miss);
+      for (const e of this.edges) (e.material as THREE.MeshBasicMaterial).color.lerp(MISS_RED, miss * 0.8);
+    }
+    this.strikeLine.scale.y = 1 + beatFlash * 1.5 + miss * 2.5;
   }
 
   private buildBoard(): void {
@@ -571,6 +592,7 @@ export class Highway {
   /** Nakładki z gwiazdką na nutach z fraz Ultra: przenikają się z nutą zwykłą (miganie gwiazdki). */
   private starSprites: THREE.Mesh[] = [];
   private noteTex: THREE.Texture[][] = [];
+  private noteTapTex: THREE.Texture[][] = [];
   private tailSprites: THREE.Mesh[] = [];
   private tailSheet!: THREE.Texture;
 
@@ -645,17 +667,20 @@ export class Highway {
   }
 
   private buildNoteSprites(): void {
-    const sheet = Highway.sheet(notesUrl);
-    for (let lane = 0; lane < LANES; lane++) {
-      this.noteTex.push(
-        [0, 1].map((col) => {
-          const t = sheet.clone();
-          t.repeat.set(1 / NOTE_SHEET.cols, 1 / NOTE_SHEET.rows);
-          t.offset.set(col / NOTE_SHEET.cols, 1 - (lane + 1) / NOTE_SHEET.rows);
-          return t;
-        }),
-      );
-    }
+    const cells = (sheet: THREE.Texture, into: THREE.Texture[][]) => {
+      for (let lane = 0; lane < LANES; lane++) {
+        into.push(
+          [0, 1].map((col) => {
+            const t = sheet.clone();
+            t.repeat.set(1 / NOTE_SHEET.cols, 1 / NOTE_SHEET.rows);
+            t.offset.set(col / NOTE_SHEET.cols, 1 - (lane + 1) / NOTE_SHEET.rows);
+            return t;
+          }),
+        );
+      }
+    };
+    cells(Highway.sheet(notesUrl), this.noteTex);
+    cells(Highway.sheet(notesTapUrl), this.noteTapTex);
     const geo = new THREE.PlaneGeometry(NOTE_SPRITE_W, NOTE_SPRITE_W * (NOTE_SHEET.cellH / NOTE_SHEET.cellW));
     for (let i = 0; i < NOTE_POOL; i++) {
       const m = new THREE.Mesh(geo, Highway.whitenableMaterial());

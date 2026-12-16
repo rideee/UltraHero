@@ -1,5 +1,6 @@
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
+import notesTapUrl from '../../assets/ui/notes-tap.webp';
 import tailsUrl from '../../assets/ui/tails.webp';
 import { currentDevice, t, type Key } from '../i18n';
 import { keyLabel, padLabel, type Bindings, type GameAction } from '../input/input';
@@ -26,10 +27,10 @@ const TAIL = { w: 13, h: 23.25, cols: 15 };
 function note(lane: number, opts: { star?: boolean; kind?: 'hopo' | 'tap'; y?: number; x?: number } = {}): string {
   const col = opts.star ? 1 : 0;
   const small = opts.kind ? 0.85 : 1;
-  const filter = opts.kind === 'hopo' ? 'saturate(0.45) brightness(1.45)' : opts.kind === 'tap' ? 'brightness(0.5)' : '';
+  const filter = opts.kind === 'hopo' ? 'saturate(0.45) brightness(1.45)' : '';
   return (
     `<span class="ht-sprite" style="left:${opts.x ?? laneX(lane)}px;top:${opts.y ?? 4}px;width:${NOTE.w * small}px;height:${NOTE.h * small}px;` +
-    `background-image:url(${notesUrl});background-size:${NOTE.w * NOTE.cols * small}px ${NOTE.h * NOTE.rows * small}px;` +
+    `background-image:url(${opts.kind === 'tap' ? notesTapUrl : notesUrl});background-size:${NOTE.w * NOTE.cols * small}px ${NOTE.h * NOTE.rows * small}px;` +
     `background-position:${-col * NOTE.w * small}px ${-lane * NOTE.h * small}px;${filter ? `filter:${filter};` : ''}"></span>`
   );
 }
@@ -113,7 +114,7 @@ export class HowToScreen extends Screen {
         `how.hopo.${mode}`,
       ),
       this.section('open', board('<span class="ht-open"></span>'), { strum }),
-      this.section('phrase', board(note(1, { y: 0, star: true }) + note(2, { y: 6, star: true }) + note(3, { y: 12, star: true }))),
+      this.section('phrase', board(note(1, { y: 0, star: true }) + note(2, { y: 6, star: true, kind: 'hopo', x: laneX(2) + 2 }) + note(3, { y: 12, star: true, kind: 'tap', x: laneX(3) + 2 }))),
       this.section(
         'ultra',
         `<div class="ht-ultra"><div class="ht-meter"><span></span></div><div class="ht-ultra-key">${k('ultra')}</div></div>`,

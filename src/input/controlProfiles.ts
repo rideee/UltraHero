@@ -19,6 +19,8 @@ export interface ControlProfile {
   name: string | null;
   /** true = gamepad mode (nutę gra wciśnięcie progu), false = ze strumem. */
   gamepadMode: boolean;
+  /** Wibracja pada przy pudle (autor 2026-12-16); brak = włączona. */
+  rumble?: boolean;
   bindings: Bindings;
   /** Wersja domyślnych przypisań wzoru, z którą profil był zapisany (`DEFAULTS_VERSION`). */
   defaults?: number;
@@ -154,6 +156,7 @@ export function normalizeControlProfiles(saved: unknown): ControlProfile[] {
           template,
           name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 24) : null,
           gamepadMode: p.gamepadMode !== false,
+          ...(p.rumble === false ? { rumble: false } : {}),
           bindings: normalizeBindingsFor(template, p.bindings),
           defaults: typeof p.defaults === 'number' ? p.defaults : 1,
         }),

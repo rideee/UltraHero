@@ -6,6 +6,7 @@
  * nawet jeśli klatka narysuje się 16 ms później.
  */
 import { allGamepads } from './desktopPads';
+import { padIsGuitar, t, type TKey } from '../i18n';
 import { emptyUse, type DeviceUse } from '../game/playStyle';
 
 /** Akcje rozgrywki: te gracz może przypisać do dowolnych klawiszy i przycisków pada. */
@@ -249,7 +250,23 @@ export function keyLabel(code: string): string {
 }
 
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', '↑', '↓', '←', '→', 'Home'];
+/** Przyciski gitary w standardowym układzie (Xbox / RB4): kolory progów zamiast liter. */
+const GUITAR_NAMES: Record<number, string> = {
+  0: 'pad.g.0',
+  1: 'pad.g.1',
+  2: 'pad.g.2',
+  3: 'pad.g.3',
+  4: 'pad.g.4',
+  12: 'pad.g.strumUp',
+  13: 'pad.g.strumDown',
+  17: 'pad.g.tilt',
+};
 export function padLabel(button: number): string {
+  if (padIsGuitar()) {
+    const g = GUITAR_NAMES[button];
+    if (g) return t(g as TKey);
+    if (button === AXIS_FULL + 5) return t('pad.g.whammy');
+  }
   if (button >= STICK_FIRST && button < STICK_FIRST + STICK_COUNT) return STICK_NAMES[button - STICK_FIRST];
   if (button >= HAT) return `H${(button - HAT) >> 2}${'↑↓←→'[(button - HAT) & 3]}`;
   if (button >= AXIS_FULL) return `A${(button - AXIS_FULL) >> 1}${(button - AXIS_FULL) & 1 ? '+' : '−'} 100%`;
@@ -281,6 +298,10 @@ export class InputManager {
   /** Z czego gracz w danym slocie grał w tym podejściu (statystyki urządzeń, autor 2026-12-10). */
   usage: DeviceUse[] = [];
   private padIdNow = '';
+  /** Nazwa pada, który ostatnio coś wcisnął (gitara czy zwykły pad: podpowiedzi). */
+  get padId(): string {
+    return this.padIdNow;
+  }
   private keysDown = new Set<string>();
   private padButtons = new Map<number, boolean[]>();
   private pollTimer: number;
@@ -401,6 +422,25 @@ export class InputManager {
     for (const [slot, action] of actions) this.emit(slot, action, pressed, e.timeStamp, 'keyboard', e.code);
   }
 
+  /** Czy przycisk (standardowy numer) jest wciśnięty na którymkolwiek padzie. */
+  padButtonHeld(i: number): boolean {
+    for (const b of this.padButtons.values()) if (b[i]) return true;
+    return false;
+  }
+
+  /** Pad, którym gracz w slocie ostatnio grał (do wibracji). */
+  private lastPad: (number | null)[] = [];
+
+  /** Krótka wibracja pada gracza (pudło; autor 2026-12-16). Bez pada albo bez wibracji nic nie robi. */
+  rumble(slot: number, strong = 0.55, ms = 90): void {
+    const idx = this.lastPad[slot] ?? this.slots[slot]?.padIndex ?? null;
+    if (idx === null) return;
+    const gp = allGamepads().find((g) => g?.index === idx);
+    const act = (gp as (Gamepad & { vibrationActuator?: { playEffect?: (t: string, p: object) => Promise<unknown> } }) | null | undefined)
+      ?.vibrationActuator;
+    act?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * 0.6 })?.catch(() => undefined);
+  }
+
   private pollGamepads(): void {
     const pads = allGamepads();
     const monitoring = this.padMonitor !== null;
@@ -436,7 +476,11 @@ export class InputManager {
         this.padLagMs = performance.now() - time;
         this.slots.forEach((sl, slot) => {
           if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== gp.index)) return;
-          for (const a of GAME_ACTIONS) if (sl.gamepad[a].includes(i)) this.emit(slot, a, pressed, time, 'gamepad', i);
+          for (const a of GAME_ACTIONS)
+            if (sl.gamepad[a].includes(i)) {
+              this.lastPad[slot] = gp.index;
+              this.emit(slot, a, pressed, time, 'gamepad', i);
+            }
         });
         const nav = MENU_GAMEPAD[i];
         if (nav) this.queue.push({ action: nav, pressed, time, source: 'gamepad', held: this.held, slot: 0 });

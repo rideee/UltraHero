@@ -5,6 +5,10 @@ import { SongClock } from './songClock';
 export const LEAD_IN = 2;
 /** Zapas na zaplanowanie startu dźwięku, żeby nie spóźnić się względem `currentTime`. */
 const SCHEDULE_AHEAD = 0.05;
+/** Whammy: stałe opóźnienie ścieżek (s), zakres wygięcia dźwignią i głębokość vibrato. */
+const BEND_BASE = 0.002;
+const BEND_RANGE = 0.007;
+const BEND_VIBRATO = 0.0007;
 
 /** Jedna ścieżka utworu (song, guitar, bass…), każda z własną głośnością. */
 export interface Stem {
@@ -21,6 +25,9 @@ export class SongPlayer {
   readonly duration: number;
   private sources: AudioBufferSourceNode[] = [];
   private gains = new Map<string, GainNode>();
+  /** Whammy (autor 2026-12-16): opóźnienie ścieżki zmieniane dźwignią = wygięcie dźwięku przy każdym ruchu. */
+  private bends = new Map<string, { delay: DelayNode; depth: GainNode }>();
+  private lfo: OscillatorNode;
   private output: GainNode;
 
   /** Tempo (tryb ćwiczeń): ścieżki są już rozciągnięte, zegar biegnie wolniej. */
@@ -42,10 +49,21 @@ export class SongPlayer {
     this.clock.set(this.startAt);
     this.output = engine.ctx.createGain();
     this.output.connect(engine.master);
+    const ctx = engine.ctx;
+    // Wolne vibrato dla whammy trzymanego bez ruchu (np. klawisz): jeden oscylator dla wszystkich ścieżek.
+    this.lfo = ctx.createOscillator();
+    this.lfo.frequency.value = 5.5;
+    this.lfo.start();
     for (const s of stems) {
-      const g = engine.ctx.createGain();
-      g.connect(this.output);
+      const g = ctx.createGain();
+      const delay = ctx.createDelay(0.05);
+      delay.delayTime.value = BEND_BASE;
+      const depth = ctx.createGain();
+      depth.gain.value = 0;
+      this.lfo.connect(depth).connect(delay.delayTime);
+      g.connect(delay).connect(this.output);
       this.gains.set(s.name, g);
+      this.bends.set(s.name, { delay, depth });
     }
     this.duration = this.offset + Math.max(0, ...stems.map((s) => s.buffer.duration)) * this.rate;
   }
@@ -58,6 +76,21 @@ export class SongPlayer {
   setStemVolume(name: string, volume: number): void {
     const g = this.gains.get(name);
     if (g) g.gain.setTargetAtTime(volume, this.engine.ctx.currentTime, 0.02);
+  }
+
+  /**
+   * Whammy na ścieżce (`null` = wszystkie, gdy utwór nie ma osobnej ścieżki partii), `amount` 0–1.
+   * Ruch dźwigni zmienia opóźnienie (słychać wygięcie w dół i powrót), trzymanie dokłada vibrato.
+   * Opóźnienie wraca do stałej wartości, więc ścieżki się nie rozjeżdżają.
+   */
+  setWhammy(stem: string | null, amount: number): void {
+    const now = this.engine.ctx.currentTime;
+    for (const [name, b] of this.bends) {
+      const a = stem === null || name === stem ? Math.max(0, Math.min(1, amount)) : 0;
+      const k = stem === null ? 0.5 : 1;
+      b.delay.delayTime.setTargetAtTime(BEND_BASE + BEND_RANGE * k * a, now, 0.045);
+      b.depth.gain.setTargetAtTime(BEND_VIBRATO * k * a, now, 0.08);
+    }
   }
 
   /** Startuje lub wznawia od bieżącego czasu utworu. */
@@ -104,6 +137,8 @@ export class SongPlayer {
   dispose(): void {
     this.pause();
     this.stopSources();
+    this.lfo.stop();
+    this.lfo.disconnect();
     this.output.disconnect();
   }
 

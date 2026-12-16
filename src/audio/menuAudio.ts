@@ -58,6 +58,54 @@ export class MenuAudio {
     });
   }
 
+  private noise: AudioBuffer | null = null;
+
+  /**
+   * Pudło w grze (autor 2026-12-16; jak w innych grach tego typu: stłumiona, „brzęcząca” struna zamiast bipu):
+   * krótki szum przez filtr pasmowy plus niski, szybko gasnący brzęk; za każdym razem trochę inny.
+   */
+  playMiss(): void {
+    const ctx = this.ctx;
+    if (ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    if (!this.noise) {
+      this.noise = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.2), ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const out = ctx.createGain();
+    out.gain.value = 0.55;
+    out.connect(this.sfxGain);
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 900 + Math.random() * 700;
+    band.Q.value = 1.2;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.exponentialRampToValueAtTime(0.9, now + 0.004);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    src.connect(band).connect(ng).connect(out);
+    src.start(now, Math.random() * 0.05, 0.12);
+    const buzz = ctx.createOscillator();
+    buzz.type = 'sawtooth';
+    const f = 92 + Math.random() * 30;
+    buzz.frequency.setValueAtTime(f, now);
+    buzz.frequency.exponentialRampToValueAtTime(f * 0.8, now + 0.12);
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 700;
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.0001, now);
+    bg.gain.exponentialRampToValueAtTime(0.5, now + 0.006);
+    bg.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    buzz.connect(low).connect(bg).connect(out);
+    buzz.start(now);
+    buzz.stop(now + 0.16);
+    setTimeout(() => out.disconnect(), 400);
+  }
+
   /**
    * Gra wszystkie ścieżki od `start` sekund: fragment do 30 s z łagodnym wejściem i wyciszeniem
    * na końcu, potem krótka cisza i fragment od nowa.

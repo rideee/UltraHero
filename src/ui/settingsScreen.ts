@@ -30,6 +30,8 @@ export interface SettingsActions {
   changed(): void;
   /** Kalibracja automatyczna dla właściciela ustawień (gracz albo null = przeglądarka). */
   calibrate(owner: string | null): void;
+  /** Kalibracja obrazu (autor 2026-12-16). */
+  calibrateVideo(owner: string | null): void;
   controls(): void;
   /** Czeka na jeden klawisz (code null = przycisk pada); done null przerywa czekanie. */
   captureKey(done: ((code: string | null) => void) | null): void;
@@ -102,6 +104,14 @@ export class SettingsScreen extends Screen {
           this.owner = people[(i + st + people.length) % people.length].owner;
         },
         reset: () => (this.owner = prefs.people()[0].owner),
+      },
+      {
+        label: 'set.video',
+        desc: 'set.desc.video',
+        value: () => `${s.videoOffset} ms <span class="set-btn">[ AUTO ]</span>`,
+        adjust: (st) => (s.videoOffset = Math.max(-300, Math.min(300, s.videoOffset + st * 5))),
+        open: () => actions.calibrateVideo(this.owner),
+        reset: () => (s.videoOffset = d.videoOffset),
       },
       {
         label: 'set.calibration',
@@ -188,6 +198,13 @@ export class SettingsScreen extends Screen {
         value: () => `[ ${esc(t(g().missMute ? 'set.on' : 'set.off'))} ]`,
         adjust: () => (g().missMute = !g().missMute),
         reset: () => (g().missMute = d.missMute),
+      },
+      {
+        label: 'set.missSound',
+        desc: 'set.desc.missSound',
+        value: () => `[ ${esc(t(s.missSound ? 'set.on' : 'set.off'))} ]`,
+        adjust: () => (s.missSound = !s.missSound),
+        reset: () => (s.missSound = d.missSound),
       },
       {
         label: 'set.controls',
@@ -550,13 +567,25 @@ export class ControlsScreen extends Screen {
    * zmiana trybu w ustawieniach w trakcie gry psuła strum na padzie); wybiera się go tylko w „Kto gra?” i w lobby.
    */
   private get editCount(): number {
-    return 1 + GAME_ACTIONS.length + 2;
+    return 1 + GAME_ACTIONS.length + 3;
+  }
+  private get rumbleRow(): number {
+    return 3 + GAME_ACTIONS.length;
   }
   private get resetRow(): number {
     return 1 + GAME_ACTIONS.length;
   }
   private get wizardRow(): number {
     return 2 + GAME_ACTIONS.length;
+  }
+
+  private toggleRumble(): void {
+    const p = this.editing!;
+    if (p.rumble === false) delete p.rumble;
+    else p.rumble = false;
+    this.actions.sfx('move');
+    this.changed();
+    this.render();
   }
 
   private get listCount(): number {
@@ -614,7 +643,8 @@ export class ControlsScreen extends Screen {
     const last = this.resetRow;
     const reset =
       `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>` +
-      `<div class="ctl-row ctl-reset ctl-wizrow${sel(this.wizardRow)}" data-i="${this.wizardRow}"><span>${esc(t('wiz.row'))}</span></div>`;
+      `<div class="ctl-row ctl-reset ctl-wizrow${sel(this.wizardRow)}" data-i="${this.wizardRow}"><span>${esc(t('wiz.row'))}</span></div>` +
+      `<div class="ctl-row ctl-reset${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}: [ ${esc(t(p.rumble === false ? 'set.off' : 'set.on'))} ]</span></div>`;
     const wait = this.wizard
       ? this.wizardHtml()
       : this.waiting
@@ -710,6 +740,7 @@ export class ControlsScreen extends Screen {
         }
         if (this.selected === this.resetRow) return this.resetAll();
         if (this.selected === this.wizardRow) return this.startWizard();
+        if (this.selected === this.rumbleRow) return this.toggleRumble();
         return this.startCapture(GAME_ACTIONS[this.selected - 1]);
       case 'del':
         if (this.selected === 0) {
@@ -718,6 +749,8 @@ export class ControlsScreen extends Screen {
           return this.resetAll();
         } else if (this.selected === this.wizardRow) {
           return;
+        } else if (this.selected === this.rumbleRow) {
+          delete p.rumble;
         } else {
           const a = GAME_ACTIONS[this.selected - 1];
           const d = templateBindings(p.template);
@@ -727,6 +760,10 @@ export class ControlsScreen extends Screen {
         this.actions.sfx('back');
         this.changed();
         return this.render();
+      case 'left':
+      case 'right':
+        if (this.selected === this.rumbleRow) return this.toggleRumble();
+        return;
       case 'back':
         this.actions.sfx('back');
         this.editing = null;

@@ -6,6 +6,35 @@ export interface LyricWord {
   time: number;
   text: string;
   join: boolean;
+  /** Formatowanie ze znaczników w tekście (YARG / Clone Hero: `<b>`, `<i>`, `<color=#ff0000>`). */
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+}
+
+/** Styl sylaby ze znaczników w rodzaju HTML; same znaczniki znikają z tekstu (autor 2026-12-16, „Elevator Operator”). */
+export interface LyricStyle {
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+}
+
+const TAG = /<\s*(\/?)\s*([a-z]+)\s*(?:=\s*["']?([^>"']*)["']?)?\s*>/gi;
+
+function takeTags(raw: string): { text: string; style: LyricStyle } {
+  const style: LyricStyle = {};
+  const text = raw.replace(TAG, (_m, close: string, name: string, value?: string) => {
+    const tag = name.toLowerCase();
+    if (close) {
+      if (tag === 'color') delete style.color;
+      else if (tag === 'b') delete style.bold;
+      else if (tag === 'i') delete style.italic;
+    } else if (tag === 'b') style.bold = true;
+    else if (tag === 'i') style.italic = true;
+    else if (tag === 'color' && value && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(value.trim())) style.color = value.trim();
+    return '';
+  });
+  return { text, style };
 }
 export interface LyricLine {
   time: number;
@@ -17,8 +46,9 @@ export interface LyricLine {
  * Znaczniki Rock Band / Clone Hero w sylabach: „-” na końcu = słowo trwa dalej, „=” = łącznik widoczny,
  * „+” = przeciągnięcie (bez tekstu), # ^ * % $ / = znaczniki bez wysokości / ukryte, „_” i „§” = spacja.
  */
-export function cleanSyllable(raw: string): { text: string; joinNext: boolean } | null {
-  let t = raw.trim();
+export function cleanSyllable(raw: string): { text: string; joinNext: boolean; style?: LyricStyle } | null {
+  const tagged = takeTags(raw);
+  let t = tagged.text.trim();
   if (t === '' || t === '+') return null;
   t = t.replace(/[#^*%$/]/g, '').replace(/[_§]/g, ' ');
   let joinNext = false;
@@ -30,7 +60,8 @@ export function cleanSyllable(raw: string): { text: string; joinNext: boolean } 
     joinNext = true;
   }
   t = t.replace(/\+$/, '').trim();
-  return t ? { text: t, joinNext } : null;
+  if (!t) return null;
+  return Object.keys(tagged.style).length ? { text: t, joinNext, style: tagged.style } : { text: t, joinNext };
 }
 
 /** Przerwa (s) dzieląca linijki, gdy chart nie ma fraz. */
@@ -45,14 +76,21 @@ export function buildLyricLines(syllables: { time: number; text: string }[], phr
   for (const s of [...syllables].sort((a, b) => a.time - b.time)) {
     const c = cleanSyllable(s.text);
     if (!c) continue;
-    words.push({ time: s.time, text: c.text, join: joinNext, joinNext: c.joinNext });
+    words.push({ time: s.time, text: c.text, join: joinNext, joinNext: c.joinNext, ...c.style });
     joinNext = c.joinNext;
   }
   if (!words.length) return [];
   const lines: LyricLine[] = [];
   const push = (list: typeof words, end?: number) => {
     if (!list.length) return;
-    const ws = list.map(({ time, text, join }, i) => ({ time, text, join: i > 0 && join }));
+    const ws = list.map(({ time, text, join, color, bold, italic }, i) => ({
+      time,
+      text,
+      join: i > 0 && join,
+      ...(color ? { color } : {}),
+      ...(bold ? { bold } : {}),
+      ...(italic ? { italic } : {}),
+    }));
     lines.push({ time: ws[0]!.time, end: Math.max(end ?? 0, ws[ws.length - 1]!.time + 0.8), words: ws });
   };
   const sorted = [...phrases].sort((a, b) => a.time - b.time);

@@ -165,8 +165,70 @@ setInterval(() => {
 }, 10e3);
 
 // Zakładki (autor 2026-12-10): przegląd mieści się na jednym ekranie, reszta osobno; adres #players / #scores.
-type Tab = 'overview' | 'players' | 'scores';
-const TABS: Tab[] = ['overview', 'players', 'scores'];
+type Tab = 'overview' | 'players' | 'scores' | 'results';
+const TABS: Tab[] = ['overview', 'players', 'scores', 'results'];
+
+/** Zakładka Wyniki (autor 2026-12-16): wszystkie zapisane wyniki, najnowsze na górze, strony po 25. */
+interface ResultRow {
+  score: number;
+  stars: number;
+  rank: string;
+  accuracy: number;
+  date: number;
+  device?: 'keyboard' | 'gamepad' | 'guitar';
+  strum?: boolean;
+  nick: string;
+  title: string;
+  artist: string;
+  instrument: string;
+  difficulty: string;
+}
+interface ResultPage {
+  entries: ResultRow[];
+  page: number;
+  pages: number;
+  total: number;
+}
+const resultF = { q: '', page: 0 };
+let results: ResultPage | null = null;
+async function loadResults(): Promise<void> {
+  results = await api<ResultPage>(`/api/stats/scores?${new URLSearchParams({ page: String(resultF.page), q: resultF.q, size: '25' })}`);
+}
+
+/** Strony: pierwsza, poprzednia, numery wokół bieżącej, następna, ostatnia. */
+function pagerHtml(d: ResultPage): string {
+  if (d.pages <= 1) return `<div class="pager">${tr('Wyników', 'Scores')}: ${num(d.total)}</div>`;
+  const btn = (p: number, label: string, on = false, off = false) =>
+    `<button class="btn small${on ? ' primary' : ''}" data-rpage="${p}" ${off ? 'disabled' : ''}>${label}</button>`;
+  const from = Math.max(0, d.page - 3);
+  const to = Math.min(d.pages - 1, d.page + 3);
+  let nums = '';
+  if (from > 0) nums += btn(0, '1') + (from > 1 ? '<span class="muted">…</span>' : '');
+  for (let p = from; p <= to; p++) nums += btn(p, String(p + 1), p === d.page);
+  if (to < d.pages - 1) nums += (to < d.pages - 2 ? '<span class="muted">…</span>' : '') + btn(d.pages - 1, String(d.pages));
+  return `<div class="pager">${btn(d.page - 1, '←', false, d.page <= 0)}${nums}${btn(d.page + 1, '→', false, d.page >= d.pages - 1)}
+    <span class="muted">${tr('wyników', 'scores')}: ${num(d.total)}</span></div>`;
+}
+
+function resultsHtml(): string {
+  const d = results;
+  const rows = d?.entries.length
+    ? d.entries
+        .map(
+          (s) => `<tr><td class="muted">${esc(new Date(s.date).toLocaleString())}</td><td class="nick">${esc(s.nick)}</td>
+      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td>
+      <td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td><td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td>
+      <td>${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td></tr>`,
+        )
+        .join('')
+    : `<tr><td colspan="9" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
+  return `<form class="toolbar" id="result-f"><input type="search" name="q" value="${esc(resultF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:420px">
+      <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
+    ${d ? pagerHtml(d) : ''}
+    <div class="table-wrap"><table><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th><th>${tr('Czym', 'Played on')}</th>
+      <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${d ? pagerHtml(d) : ''}`;
+}
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'overview';
 
 function render(): void {
@@ -186,6 +248,7 @@ function render(): void {
     { id: 'overview', label: tr('Przegląd', 'Overview') },
     { id: 'players', label: tr('Gracze', 'Players'), count: t.players },
     { id: 'scores', label: tr('Najlepsze wyniki', 'High scores'), count: t.scores },
+    { id: 'results', label: tr('Wyniki', 'Scores'), count: t.scores },
   ];
   const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
   const tabsLine = `<div class="tabs">${tabs
@@ -214,6 +277,13 @@ function render(): void {
   </div>${foot}`;
     return;
   }
+  if (tab === 'results') {
+    root.innerHTML = `${head}${tabsLine}
+  <section class="card"><h2>${tr('Wyniki', 'Scores')}</h2><p class="hint">${tr('Wszystkie ukończone gry, najnowsze na górze', 'Every finished game, newest first')}</p>
+    ${resultsHtml()}</section>${foot}`;
+    if (!results) void loadResults().then(render, () => undefined);
+    return;
+  }
   if (tab === 'scores') {
     root.innerHTML = `${head}${tabsLine}
   <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Wszystkie wyniki w danej partii, od najlepszego', 'Every score in a part, best first')}</p>
@@ -224,7 +294,7 @@ function render(): void {
   <div class="tiles">
     ${tile(tr('Graczy', 'Players'), num(t.players))}
     ${nowTile(d)}
-    ${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}
+    <a class="tile-link" href="#results" data-tab="results">${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}</a>
     ${tile(tr('Różnych utworów', 'Different songs'), num(t.songs))}
     ${tile(tr('Wyników', 'Scores'), num(t.scores), `${num(t.records)} ${tr('rekordów (najlepszy gracza na partię)', "records (a player's best per part)")}`)}
   </div>
@@ -281,11 +351,23 @@ root.addEventListener('click', (e) => {
     render();
     return;
   }
+  const rp = el.closest<HTMLElement>('[data-rpage]');
+  if (rp) {
+    resultF.page = Number(rp.dataset.rpage);
+    void loadResults().then(() => {
+      render();
+      scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return;
+  }
   const tb = el.closest<HTMLElement>('[data-tab]');
   if (tb) {
+    e.preventDefault();
     tab = tb.dataset.tab as Tab;
     history.replaceState(null, '', tab === 'overview' ? location.pathname : `#${tab}`);
     render();
+    // Wyniki zawsze świeże przy wejściu na zakładkę (mogły dojść nowe gry).
+    if (tab === 'results' && results) void loadResults().then(render, () => undefined);
     scrollTo(0, 0);
     return;
   }
@@ -356,4 +438,14 @@ window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1) as Tab;
   tab = TABS.includes(h) ? h : 'overview';
   render();
+});
+
+// Szukanie w zakładce Wyniki.
+root.addEventListener('submit', (e) => {
+  const f = e.target as HTMLFormElement;
+  if (f.id !== 'result-f') return;
+  e.preventDefault();
+  resultF.q = (f.elements.namedItem('q') as HTMLInputElement).value.trim();
+  resultF.page = 0;
+  void loadResults().then(render, () => undefined);
 });

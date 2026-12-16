@@ -25,6 +25,8 @@ export interface DesktopBridge {
   getServer?(): { server: string | null; current: string; local: string; down: { server: string; error: string } | null };
   /** Zmienia serwer gry (null / '' = ten komputer); przy sukcesie aplikacja przeładowuje okno. */
   setServer?(url: string | null): Promise<{ ok: boolean; error?: string }>;
+  /** Zamyka aplikację (menu WYJDŹ Z GRY). */
+  quit?(): void;
 }
 
 export function desktopBridge(): DesktopBridge | null {

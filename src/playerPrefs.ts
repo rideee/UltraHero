@@ -1,3 +1,4 @@
+import { SONG_SORTS, type SongSort } from './library/songSort';
 /**
  * Ustawienia gracza (autor 2026-12-10, 0.2.14): profile sterowania, prędkość nut, tryb dla daltonistów,
  * automatyczne Ultra i kalibracja należą do profilu gracza i leżą w bazie serwera, więc gracz ma je na każdym
@@ -29,6 +30,9 @@ export interface PlayerPrefs {
   lastControls: string | null;
   /** Ulubione utwory (id), autor 2026-12-11: należą do profilu domyślnego na urządzeniu. */
   favorites: string[];
+  /** Wybór utworu (autor 2026-12-16): ostatnie sortowanie / filtr i ostatnio zaznaczony utwór profilu. */
+  songSort?: SongSort;
+  lastSong?: string | null;
 }
 
 /** Wybór profilu sterowania: właściciel (gracz albo null = przeglądarka) i profil. */
@@ -71,6 +75,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     calibration,
     lastControls: typeof s.lastControls === 'string' ? s.lastControls : null,
     favorites: Array.isArray(s.favorites) ? s.favorites.filter((f): f is string => typeof f === 'string') : [],
+    ...(SONG_SORTS.includes(s.songSort as SongSort) ? { songSort: s.songSort } : {}),
+    ...(typeof s.lastSong === 'string' ? { lastSong: s.lastSong } : {}),
   };
 }
 
@@ -210,6 +216,38 @@ export class PrefsManager {
       this.save(owner);
     } else {
       this.settings.calibrationMs = ms;
+      this.saveLocal();
+    }
+  }
+
+  /** Sortowanie / filtr listy utworów właściciela (profil domyślny albo przeglądarka). */
+  songSort(owner: string | null): SongSort {
+    return this.prefs(owner)?.songSort ?? this.settings.songSort;
+  }
+  setSongSort(owner: string | null, sort: SongSort): void {
+    const p = this.prefs(owner);
+    if (p) {
+      if (p.songSort === sort) return;
+      p.songSort = sort;
+      this.save(owner);
+    } else {
+      this.settings.songSort = sort;
+      this.saveLocal();
+    }
+  }
+  /** Ostatnio zaznaczony utwór właściciela (wybór utworu zaczyna od niego). */
+  lastSong(owner: string | null): string | null {
+    const p = this.prefs(owner);
+    return p ? (p.lastSong ?? this.settings.lastSong) : this.settings.lastSong;
+  }
+  setLastSong(owner: string | null, id: string): void {
+    const p = this.prefs(owner);
+    if (p) {
+      if (p.lastSong === id) return;
+      p.lastSong = id;
+      this.save(owner);
+    } else if (this.settings.lastSong !== id) {
+      this.settings.lastSong = id;
       this.saveLocal();
     }
   }

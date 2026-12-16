@@ -1,11 +1,20 @@
 // Karaoke u góry ekranu w grze solo (autor 2026-12-11): bez punktacji, dla oglądających.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { lyricAt, type LyricLine } from '../game/lyrics';
+import { lyricAt, type LyricLine, type LyricWord } from '../game/lyrics';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /** Pasek z bieżącą linijką (słowa podświetlają się w rytmie) i mniejszą następną pod spodem. */
+/** Kolor i pogrubienie sylaby ze znaczników w tekście (kolor tylko z bezpiecznej listy znaków). */
+function wordStyle(w: LyricWord): string {
+  const st: string[] = [];
+  if (w.color && /^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i.test(w.color)) st.push(`--kc:${w.color}`);
+  if (w.bold) st.push('font-weight:700');
+  if (w.italic) st.push('font-style:italic');
+  return st.length ? ` class="${w.color ? 'kc' : ''}" style="${st.join(';')}"` : '';
+}
+
 export class Karaoke {
   private el: HTMLDivElement;
   private lines: LyricLine[] = [];
@@ -39,8 +48,8 @@ export class Karaoke {
       this.sung = -1;
       this.el.classList.toggle('show', !!line);
       this.el.innerHTML = line
-        ? `<div class="kar-line">${line.words.map((w, i) => `${i && !w.join ? ' ' : ''}<span>${esc(w.text)}</span>`).join('')}</div>` +
-          (next ? `<div class="kar-next">${next.words.map((w, i) => (i && !w.join ? ' ' : '') + esc(w.text)).join('')}</div>` : '')
+        ? `<div class="kar-line">${line.words.map((w, i) => `${i && !w.join ? ' ' : ''}<span${wordStyle(w)}>${esc(w.text)}</span>`).join('')}</div>` +
+          (next ? `<div class="kar-next">${next.words.map((w, i) => `${i && !w.join ? ' ' : ''}<span${wordStyle(w)}>${esc(w.text)}</span>`).join('')}</div>` : '')
         : '';
     }
     if (!line) return;

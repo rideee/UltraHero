@@ -3793,3 +3793,132 @@ body.game-paused .hud .hud-solo {
   font-weight: 400;
   color: #d8cff5;
 }
+
+/* Pasek postępu utworu pod gwiazdkami (autor 2026-12-16). */
+.hud-progress {
+  position: absolute;
+  right: 6px;
+  top: 33px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  line-height: 1;
+  color: #d8cff5;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+}
+.hud-progress-bar {
+  width: 64px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(20, 14, 40, 0.75);
+  box-shadow: 0 0 0 1px rgba(154, 122, 255, 0.45);
+  overflow: hidden;
+}
+.hud-progress-bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--p, 0) * 100%);
+  background: linear-gradient(90deg, #9a7aff, #8ff0ff);
+}
+body.mp .hud-progress {
+  right: 50%;
+  translate: 50% 0;
+  top: 4px;
+}
+
+/* Grupy na liście utworów (autor 2026-12-16): litera / okres na pierwszym wierszu grupy, skok PgUp PgDn. */
+.ss-row.grp-start {
+  border-top-color: #8ff0ff;
+}
+.ss-grp {
+  position: absolute;
+  top: -4px;
+  right: 6px;
+  z-index: 1;
+  padding: 0 3px;
+  font-family: 'VT323', monospace;
+  font-size: 8px;
+  line-height: 7px;
+  color: #10122a;
+  background: #8ff0ff;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.ss-jump {
+  position: absolute;
+  left: 30%;
+  top: 46%;
+  translate: -50% -50%;
+  min-width: 46px;
+  z-index: 5;
+  padding: 4px 10px;
+  font-family: 'Jersey 10', monospace;
+  font-size: 34px;
+  line-height: 1;
+  text-align: center;
+  color: #8ff0ff;
+  background: rgba(10, 6, 24, 0.85);
+  border: 1px solid #8ff0ff;
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(143, 240, 255, 0.5);
+  opacity: 0;
+  pointer-events: none;
+}
+.ss-jump.show {
+  animation: ss-jump 0.7s ease-out;
+}
+@keyframes ss-jump {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* Gwiazdki najlepszego wyniku: 5 gwiazdek z celnością ≥ 98% w kolorze Ultra. */
+.ss-int.ultra {
+  filter: hue-rotate(150deg) saturate(1.6) brightness(1.2) drop-shadow(0 0 2px rgba(143, 240, 255, 0.9));
+}
+/* Trudność utworu: pasek z 6 segmentów (zielony → czerwony). */
+.ss-dbar {
+  display: inline-flex;
+  gap: 1px;
+  vertical-align: middle;
+  margin-left: 3px;
+}
+.ss-dbar i {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: rgba(120, 110, 170, 0.35);
+}
+.ss-dbar i.on {
+  background: #5fd35f;
+}
+.ss-dbar i.on.d3,
+.ss-dbar i.on.d4 {
+  background: #f0c63a;
+}
+.ss-dbar i.on.d5 {
+  background: #f08a2a;
+}
+.ss-dbar i.on.d6 {
+  background: #f0443a;
+}
+.ss-dbar.none {
+  font-family: 'VT323', monospace;
+  color: #a99fd0;
+}
+
+/* Karaoke: słowa wyróżnione kolorem w charcie (znaczniki <color=…>, autor 2026-12-16). */
+.karaoke span.kc {
+  color: var(--kc);
+}
+.kar-line span.kc.sung {
+  color: var(--kc);
+  filter: brightness(1.35);
+  text-shadow: 0 0 4px var(--kc), 1px 1px 0 #000;
+}

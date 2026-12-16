@@ -34,6 +34,10 @@ export interface Settings {
   missMute: boolean;
   /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (autor 2026-12-10, 0.2.21). */
   missMuteV: number;
+  /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); przy komputerze. */
+  videoOffset: number;
+  /** Dźwięk pudła (autor 2026-12-16), domyślnie włączony. */
+  missSound: boolean;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
   /** Karaoke u góry w grze solo (autor 2026-12-11), domyślnie włączone. */
@@ -97,6 +101,8 @@ function defaults(): Settings {
     autoUltra: true,
     missMute: true,
     missMuteV: 2,
+    missSound: true,
+    videoOffset: 0,
     liveNotices: true,
     karaoke: true,
     controlProfiles: defaultControlProfiles(),

@@ -184,6 +184,7 @@ export function cleanPrefs(body) {
           template: PREF_TEMPLATES.includes(p.template) ? p.template : 'custom',
           name: shortStr(p.name, 24),
           gamepadMode: p.gamepadMode !== false,
+          ...(p.rumble === false ? { rumble: false } : {}),
           bindings: { keyboard: map(p.bindings?.keyboard, 'kb'), gamepad: map(p.bindings?.gamepad, 'pad') },
           ...(Number.isInteger(p.defaults) && p.defaults > 0 && p.defaults < 100 ? { defaults: p.defaults } : {}),
         },
@@ -196,6 +197,8 @@ export function cleanPrefs(body) {
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
   if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
+  if (typeof body.songSort === 'string' && /^[a-z]{1,20}$/i.test(body.songSort)) out.songSort = body.songSort;
+  if (typeof body.lastSong === 'string' && body.lastSong.length <= 600) out.lastSong = body.lastSong;
   if (Array.isArray(body.favorites)) out.favorites = body.favorites.filter((f) => typeof f === 'string' && f.length > 0 && f.length <= 600).slice(0, 5000);
   if (body.calibration && typeof body.calibration === 'object') {
     out.calibration = {};
@@ -545,6 +548,13 @@ export function startServer(opts) {
 
     // Publiczne statystyki (strona /stats, autor 2026-12-10): tylko to, co i tak widać w grze.
     if (path === '/api/stats' && method === 'GET') return sendJson(res, 200, { ...publicStats(store), nowPlaying: live.nowPlaying() });
+    // Wszystkie wyniki na /stats (autor 2026-12-16): jak w panelu administratora, ale bez id i bez usuwania.
+    if (path === '/api/stats/scores' && method === 'GET') {
+      const qs = new URL(req.url, 'http://x').searchParams;
+      const size = Math.min(100, Math.max(10, Math.floor(Number(qs.get('size') ?? 25)) || 25));
+      const page = scoreList(store.db, { page: Number(qs.get('page') ?? 0), q: (qs.get('q') ?? '').trim().slice(0, 100), size });
+      return sendJson(res, 200, { ...page, entries: page.entries.map(({ id: _id, deleted: _d, ...rest }) => rest) });
+    }
 
     // --- Administrator ---
     if (path === '/api/admin/setup' && method === 'POST') {

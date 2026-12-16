@@ -15,6 +15,7 @@ const pl = {
   'menu.options': 'USTAWIENIA',
   'menu.highScores': 'NAJLEPSZE WYNIKI',
   'menu.credits': 'INFORMACJE',
+  'menu.quit': 'WYJDŹ Z GRY',
   'pf.title': 'KTO GRA?',
   'pf.new': '+ NOWY PROFIL',
   'pf.admin': 'ADMINISTRATOR',
@@ -54,12 +55,12 @@ const pl = {
   'how.whammy.title': 'Whammy',
   'how.whammy.text': 'Podczas trzymania paska możesz poruszać whammy ({whammy}): pasek faluje, a w nutach z gwiazdką (fraza Ultra) whammy dodatkowo ładuje pasek Ultra.',
   'how.hopo.title': 'HOPO i tap',
-  'how.hopo.pad': 'Jaśniejsza, mniejsza nuta to HOPO, ciemna to tap. W trybie pada grasz je tak samo jak zwykłe nuty: samym progiem.',
-  'how.hopo.strum': 'Jaśniejsza, mniejsza nuta to HOPO: gdy masz combo, wystarczy zmienić próg, bez strumu. Ciemna nuta to tap: zawsze wystarczy sam próg. Strum też je zagra.',
+  'how.hopo.pad': 'Jaśniejsza, mniejsza nuta to HOPO, nuta z czarnym środkiem to tap. W trybie pada grasz je tak samo jak zwykłe nuty: samym progiem.',
+  'how.hopo.strum': 'Jaśniejsza, mniejsza nuta to HOPO: gdy masz combo, wystarczy zmienić próg, bez strumu. Nuta z czarnym środkiem to tap: zawsze wystarczy sam próg. Strum też je zagra.',
   'how.open.title': 'Nuta open',
   'how.open.text': 'Fioletowy pasek przez cały tor to nuta open: zagraj ją strumem ({strum}) bez wciskania progów.',
   'how.phrase.title': 'Fraza Ultra',
-  'how.phrase.text': 'Nuty z gwiazdką tworzą frazę Ultra. Trafisz wszystkie nuty frazy, a pasek Ultra naładuje się o ćwierć. Jedno pudło we frazie i ta fraza przepada.',
+  'how.phrase.text': 'Nuty z gwiazdką tworzą frazę Ultra. Trafisz wszystkie nuty frazy, a pasek Ultra naładuje się o ćwierć. Jedno pudło we frazie i ta fraza przepada. HOPO i tap też mają wersje z gwiazdką. Ogon nuty z gwiazdką z whammy błyszczy na niebiesko i dokłada Ultra.',
   'how.ultra.title': 'Ultra',
   'how.ultra.manual': 'Od połowy paska Ultra możesz go włączyć ({ultra}). Wtedy tor robi się niebieski, a każdy punkt liczy się podwójnie, dopóki pasek się nie opróżni. Przy pełnym pasku u góry toru pokazuje się napis ULTRA GOTOWE.',
   'how.ultra.auto': 'Pełny pasek Ultra włącza się sam (automatyczne Ultra jest włączone w ustawieniach), a od połowy paska możesz go włączyć wcześniej ({ultra}). W Ultra tor robi się niebieski, a każdy punkt liczy się podwójnie, dopóki pasek się nie opróżni.',
@@ -161,6 +162,22 @@ const pl = {
   'hs.coop': 'KOOPERACJA',
   'hs.coopEmpty': 'Nie ma jeszcze wyników drużyn. Zapisują się po ukończonym utworze w kooperacji (na serwerze, gdy gra choć jeden profil).',
   'btn.mouseBack': 'PPM',
+  'btn.g.nav': 'strum ↑ ↓',
+  'btn.g.adjust': '✚ ← →',
+  'btn.g.confirm': 'zielony',
+  'btn.g.back': 'czerwony',
+  'btn.g.alt': 'niebieski',
+  'btn.g.del': 'żółty',
+  'btn.g.page': 'pomarańczowy + strum',
+  'pad.g.0': 'Zielony',
+  'pad.g.1': 'Czerwony',
+  'pad.g.2': 'Niebieski',
+  'pad.g.3': 'Żółty',
+  'pad.g.4': 'Pomarańczowy',
+  'pad.g.tilt': 'Przechył',
+  'pad.g.whammy': 'Whammy',
+  'pad.g.strumUp': 'Strum ↑',
+  'pad.g.strumDown': 'Strum ↓',
   'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero',
   'menu.hint': '{nav} wybór · {confirm} zatwierdź',
   'pause.hint': '{nav} wybór · {adjust} głośność · {confirm} zatwierdź · {back} wznów',
@@ -203,7 +220,15 @@ const pl = {
   'ss.sort.added': 'Ostatnio dodane',
   'ss.sort.difficulty': 'Trudność',
   'ss.sort.favorites': 'Tylko ulubione',
-  'ss.hint': '{nav} wybór · {confirm} wybierz · {alt} sortowanie · {fav} ulubiony · {back} wróć · {del} usuń zapisany',
+  'ss.grp.today': 'Dzisiaj',
+  'ss.grp.week': 'W tym tygodniu',
+  'ss.grp.month': 'W tym miesiącu',
+  'ss.grp.older': 'Dawniej',
+  'ss.grp.never': 'Nigdy',
+  'ss.grp.plays': 'Gier: {n}',
+  'ss.grp.other': 'Inne',
+  'ss.hint': '{nav} wybór · {page} grupa · {confirm} wybierz · {alt} sortowanie · {fav} ulubiony · {back} wróć',
+  'ss.hintDel': '{del} usuń utwór dodany do tej przeglądarki',
   'ss.hintDetails': '{nav} wiersz · {adjust} zmiana · {alt} instrument · {confirm} graj · {back} lista utworów',
   'ss.play': 'GRAJ',
   'ss.hintType': 'pisz, żeby szukać',
@@ -267,6 +292,8 @@ const pl = {
   'set.speed': 'PRĘDKOŚĆ NUT',
   'set.autoUltra': 'AUTOMATYCZNE ULTRA',
   'set.missMute': 'WYCISZANIE PRZY PUDLE',
+  'set.missSound': 'DŹWIĘK PUDŁA',
+  'set.desc.missSound': 'Pudło i overstrum słychać jak stłumioną, brzęczącą strunę (jak w innych grach na gitarę), a linia trafień błyska na czerwono. Głośność to głośność efektów.',
   'set.desc.missMute': 'Jak w grach na gitarę: pudło albo overstrum wycisza ścieżkę twojego instrumentu (gitara, bas, rytmiczna), aż znowu trafisz. Działa w utworach z osobnymi ścieżkami instrumentów. Domyślnie wyłączone.',
   'set.live': 'POWIADOMIENIA NA ŻYWO',
   'set.karaoke': 'KARAOKE',
@@ -334,6 +361,7 @@ const pl = {
   'cp.editHint': '{nav} wybór · {confirm} dodaj / zdejmij klawisz · {del} domyślne · {back} wróć',
   'cp.name': 'NAZWA',
   'cp.nameHint': 'Wpisz nazwę, Enter zapisuje, Esc anuluje',
+  'cp.rumble': 'WIBRACJA PADA PRZY PUDLE',
   'cp.mode': 'TRYB GRY',
   'cp.keys': 'PROGI',
   'cp.mode.pad': 'BEZ STRUMU',
@@ -506,6 +534,10 @@ const pl = {
   'toast.nowPlaying': '{title} · {artist} · {part}',
 
   'calib.title': 'KALIBRACJA',
+  'calib.videoTitle': 'KALIBRACJA OBRAZU',
+  'calib.videoInstructions': 'Dźwięk jest wyłączony. Patrz na tor i uderzaj strum ({strum}), gdy nuta dotyka linii krążków.',
+  'set.video': 'KALIBRACJA OBRAZU',
+  'set.desc.video': 'Opóźnienie ekranu (telewizor, projektor): przesuwa rysowanie nut względem dźwięku, nie zmienia oceniania. Najpierw ustaw KALIBRACJĘ DŹWIĘKU, potem AUTO tutaj: uderzasz w rytm nut bez dźwięku. ← → zmienia o 5 ms.',
   'calib.instructions': 'Nie patrz na ekran. Uderzaj strum ({strum}) w rytm klików.',
   'calib.progress': '{n} / {total}',
   'calib.cancel': '{back} anuluj',
@@ -524,6 +556,7 @@ const en: Partial<Record<Key, string>> = {
   'menu.options': 'OPTIONS',
   'menu.highScores': 'HIGH SCORES',
   'menu.credits': 'ABOUT',
+  'menu.quit': 'QUIT GAME',
   'pf.title': 'WHO IS PLAYING?',
   'pf.new': '+ NEW PROFILE',
   'pf.admin': 'ADMINISTRATOR',
@@ -563,12 +596,12 @@ const en: Partial<Record<Key, string>> = {
   'how.whammy.title': 'Whammy',
   'how.whammy.text': 'While holding a bar you can move the whammy ({whammy}): the bar waves, and on star notes (Ultra phrase) the whammy also charges the Ultra meter.',
   'how.hopo.title': 'HOPOs and taps',
-  'how.hopo.pad': 'A brighter, smaller note is a HOPO, a dark one is a tap. In pad mode you play them like normal notes: with the fret alone.',
-  'how.hopo.strum': 'A brighter, smaller note is a HOPO: while you have a combo, just change the fret, no strum needed. A dark note is a tap: the fret alone is always enough. Strumming plays them too.',
+  'how.hopo.pad': 'A brighter, smaller note is a HOPO, a note with a black centre is a tap. In pad mode you play them like normal notes: with the fret alone.',
+  'how.hopo.strum': 'A brighter, smaller note is a HOPO: while you have a combo, just change the fret, no strum needed. A note with a black centre is a tap: the fret alone is always enough. Strumming plays them too.',
   'how.open.title': 'Open note',
   'how.open.text': 'A purple bar across the whole highway is an open note: strum it ({strum}) without holding any fret.',
   'how.phrase.title': 'Ultra phrase',
-  'how.phrase.text': 'Star notes form an Ultra phrase. Hit every note of the phrase and the Ultra meter fills by a quarter. One miss in the phrase and that phrase is lost.',
+  'how.phrase.text': 'Star notes form an Ultra phrase. Hit every note of the phrase and the Ultra meter fills by a quarter. One miss in the phrase and that phrase is lost. HOPOs and taps have star versions too. The tail of a star note glows blue while you use the whammy and adds Ultra.',
   'how.ultra.title': 'Ultra',
   'how.ultra.manual': 'From half of the Ultra meter you can activate it ({ultra}). The highway turns blue and every point counts double until the meter runs out. With a full meter, ULTRA READY appears at the top of the highway.',
   'how.ultra.auto': 'A full Ultra meter activates by itself (automatic Ultra is on in the options), and from half of the meter you can activate it earlier ({ultra}). During Ultra the highway turns blue and every point counts double until the meter runs out.',
@@ -670,6 +703,22 @@ const en: Partial<Record<Key, string>> = {
   'hs.coop': 'CO-OP',
   'hs.coopEmpty': 'No team scores yet. They are saved after a finished co-op song (on a server, when at least one profile plays).',
   'btn.mouseBack': 'RMB',
+  'btn.g.nav': 'strum ↑ ↓',
+  'btn.g.adjust': '✚ ← →',
+  'btn.g.confirm': 'green',
+  'btn.g.back': 'red',
+  'btn.g.alt': 'blue',
+  'btn.g.del': 'yellow',
+  'btn.g.page': 'orange + strum',
+  'pad.g.0': 'Green',
+  'pad.g.1': 'Red',
+  'pad.g.2': 'Blue',
+  'pad.g.3': 'Yellow',
+  'pad.g.4': 'Orange',
+  'pad.g.tilt': 'Tilt',
+  'pad.g.whammy': 'Whammy',
+  'pad.g.strumUp': 'Strum ↑',
+  'pad.g.strumDown': 'Strum ↓',
   'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero',
   'menu.hint': '{nav} select · {confirm} confirm',
   'pause.hint': '{nav} select · {adjust} volume · {confirm} confirm · {back} resume',
@@ -711,7 +760,15 @@ const en: Partial<Record<Key, string>> = {
   'ss.sort.added': 'Recently added',
   'ss.sort.difficulty': 'Difficulty',
   'ss.sort.favorites': 'Favourites only',
-  'ss.hint': '{nav} select · {confirm} choose · {alt} sort · {fav} favourite · {back} back · {del} delete saved',
+  'ss.grp.today': 'Today',
+  'ss.grp.week': 'This week',
+  'ss.grp.month': 'This month',
+  'ss.grp.older': 'Earlier',
+  'ss.grp.never': 'Never',
+  'ss.grp.plays': 'Plays: {n}',
+  'ss.grp.other': 'Other',
+  'ss.hint': '{nav} select · {page} group · {confirm} choose · {alt} sort · {fav} favourite · {back} back',
+  'ss.hintDel': '{del} remove song added to this browser',
   'ss.hintDetails': '{nav} row · {adjust} change · {alt} instrument · {confirm} play · {back} song list',
   'ss.play': 'PLAY',
   'ss.hintType': 'type to search',
@@ -773,6 +830,8 @@ const en: Partial<Record<Key, string>> = {
   'set.speed': 'NOTE SPEED',
   'set.autoUltra': 'AUTO ULTRA',
   'set.missMute': 'MUTE ON MISS',
+  'set.missSound': 'MISS SOUND',
+  'set.desc.missSound': 'A miss or overstrum sounds like a muted, buzzing string (like other guitar games), and the hit line flashes red. Its volume is the effects volume.',
   'set.desc.missMute': 'Like in guitar games: a miss or overstrum mutes your instrument’s track (guitar, bass, rhythm) until you hit again. Works with songs that have separate instrument tracks. Off by default.',
   'set.live': 'LIVE NOTIFICATIONS',
   'set.karaoke': 'KARAOKE',
@@ -839,6 +898,7 @@ const en: Partial<Record<Key, string>> = {
   'cp.editHint': '{nav} select · {confirm} add / remove key · {del} default · {back} back',
   'cp.name': 'NAME',
   'cp.nameHint': 'Type a name, Enter saves, Esc cancels',
+  'cp.rumble': 'PAD RUMBLE ON MISS',
   'cp.mode': 'PLAY MODE',
   'cp.keys': 'FRETS',
   'cp.mode.pad': 'NO STRUM',
@@ -1005,6 +1065,10 @@ const en: Partial<Record<Key, string>> = {
   'toast.cannotLoad': 'Cannot load “{title}”: {msg}',
 
   'calib.title': 'CALIBRATION',
+  'calib.videoTitle': 'VIDEO CALIBRATION',
+  'calib.videoInstructions': 'Sound is off. Watch the highway and strum ({strum}) when a note touches the fret line.',
+  'set.video': 'VIDEO CALIBRATION',
+  'set.desc.video': 'Screen delay (TV, projector): shifts how notes are drawn against the sound, judging does not change. Set AUDIO CALIBRATION first, then AUTO here: you strum along with the notes without sound. ← → changes by 5 ms.',
   'calib.instructions': "Don't look at the screen. Strum ({strum}) along with the clicks.",
   'calib.cancel': '{back} cancel',
   'calib.result': 'Result: <b>{ms} ms</b> (currently {current} ms)',
@@ -1039,11 +1103,19 @@ export function setDevice(d: Device): void {
 export function currentDevice(): Device {
   return device;
 }
+/** Ostatni pad to gitara (autor 2026-12-16): podpowiedzi pokazują kolory progów zamiast Ⓐ Ⓑ. */
+let guitarPad = false;
+export function setGuitarPad(on: boolean): void {
+  guitarPad = on;
+}
+export function padIsGuitar(): boolean {
+  return device === 'gamepad' && guitarPad;
+}
 
 /** Nazwy przycisków menu podstawiane w tekstach jako {nav}, {adjust}, {confirm}, {back}, {alt}, {del}. */
 const BUTTONS: Record<Device, Record<string, string>> = {
-  keyboard: { nav: '↑ ↓', adjust: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del' },
-  gamepad: { nav: '✚ ↑ ↓', adjust: '✚ ← →', confirm: 'Ⓐ', back: 'Ⓑ', alt: 'Ⓧ', del: 'Ⓨ' },
+  keyboard: { nav: '↑ ↓', adjust: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn' },
+  gamepad: { nav: '✚ ↑ ↓', adjust: '✚ ← →', confirm: 'Ⓐ', back: 'Ⓑ', alt: 'Ⓧ', del: 'Ⓨ', page: 'LB + ✚' },
 };
 
 /** Przyciski bieżącego urządzenia; na klawiaturze „wróć” to też prawy przycisk myszy. */
@@ -1059,6 +1131,10 @@ export function fullscreenKey(): string {
 }
 
 function buttons(): Record<string, string> {
+  if (padIsGuitar()) {
+    const g = (k: string) => (DICT[current] as Record<string, string>)[`btn.g.${k}`] ?? (pl as Record<string, string>)[`btn.g.${k}`];
+    return { nav: g('nav'), adjust: g('adjust'), confirm: g('confirm'), back: g('back'), alt: g('alt'), del: g('del'), page: g('page') };
+  }
   if (device !== 'keyboard') return BUTTONS[device];
   return { ...BUTTONS.keyboard, back: `${BUTTONS.keyboard.back} / ${DICT[current]['btn.mouseBack'] ?? pl['btn.mouseBack']}` };
 }
