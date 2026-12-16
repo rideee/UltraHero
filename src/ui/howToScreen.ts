@@ -18,7 +18,7 @@ export interface HowToOptions {
   autoUltra: boolean;
 }
 
-// Wycinki arkuszy w pikselach interfejsu (640×360). Nuty: komórka 192×112 → 30×17,5; krążki 256×128 → 32×16;
+// Wycinki arkuszy w pikselach interfejsu (640×360). Nuty: komórka 384×224 → 30×17,5; krążki 256×128 → 32×16;
 // ogony: kolumna 104 px, kafel 186 px wysokości → 13×23,25.
 const NOTE = { w: 30, h: 17.5, cols: 2, rows: 5 };
 const FRET = { w: 32, h: 16, cols: 3, rows: 5 };

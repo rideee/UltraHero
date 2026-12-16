@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.33 (2026-12-16)
+
+- New note artwork from the author: smooth, high-resolution notes (normal, star, TAP with a black centre and star TAP) in the game and in HOW TO PLAY.
+
 ## 0.3.32 (2026-12-16)
 
 - Notes: TAP notes now have a black centre (also the star versions), so they stand out from HOPOs; HOW TO PLAY shows the new icons.
@@ -351,6 +355,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.33 (2026-12-16)
+
+- Nowe grafiki nut od autora: gładkie, w wyższej rozdzielczości (zwykłe, z gwiazdką, TAP z czarnym środkiem i TAP z gwiazdką), w grze i w JAK GRAĆ.
 
 ## 0.3.32 (2026-12-16)
 

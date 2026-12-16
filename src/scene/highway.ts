@@ -79,8 +79,8 @@ varying float vCap;`)
   };
 }
 
-/** Nuty z grafik (assets/ui/notes.webp): kolumny zwykła i gwiazdkowa (fraza Ultra) × 5 progów, komórka 192×112. */
-const NOTE_SHEET = { cols: 2, rows: 5, cellW: 192, cellH: 112, bodyW: 130 };
+/** Nuty z grafik (assets/ui/notes.webp): kolumny zwykła i gwiazdkowa (fraza Ultra) × 5 progów, komórka 384×224 (od 0.3.33 gładkie grafiki autora w 2× rozdzielczości; kod liczy w proporcjach). */
+const NOTE_SHEET = { cols: 2, rows: 5, cellW: 384, cellH: 224, bodyW: 260 };
 const NOTE_SPRITE_W = 0.4 * (NOTE_SHEET.cellW / NOTE_SHEET.bodyW);
 /**
  * Ogony z grafik (assets/ui/tails.webp): 15 kolumn (próg × [zwykły, trzymany, trzymany z whammy]),
