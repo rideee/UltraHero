@@ -20,7 +20,7 @@ import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
 import { ClubStage } from './scene/club';
-import { VideoBackdrop } from './scene/videoBackdrop';
+import { SongVideo } from './scene/songVideo';
 import { Stage } from './scene/stage';
 import { Highway, setColorblind } from './scene/highway';
 import { UiLayer } from './ui/uiLayer';
@@ -71,7 +71,7 @@ const pixels = new PixelRenderer(canvas);
 const stage = new Stage();
 /** Scena KLUB z grafik autora (0.4, test); grafiki ładuje przy pierwszym użyciu. */
 const club = new ClubStage();
-const videoBg = new VideoBackdrop();
+const songVideo = new SongVideo();
 const highway = new Highway();
 const overlay = new SafeAreaOverlay();
 // Tło ekranów menu i przyciemnienie pauzy na cały ekran (także pasy poza 16:9), pod warstwą interfejsu.
@@ -2113,26 +2113,21 @@ function frame(now: number): void {
     karaoke.setLines(chart.lyrics);
   }
   karaoke.update(songTime, inGame && !mp && settings.karaoke);
-  // Teledysk utworu w tle (ustawienie TELEDYSK W TLE), tylko w grze i na wynikach; boki ultrawide zostają dla sceny.
-  const withVideo = settings.videoBg && (mode === 'play' || mode === 'paused' || mode === 'results') ? (currentEntry?.pkg ?? null) : null;
-  videoBg.setSource(withVideo);
-  videoBg.update(songTime, player.playing && mode !== 'paused', player.rate, pixels.viewport.renderW, pixels.viewport.renderH);
-  const videoOn = videoBg.showing;
   const clubOn = settings.background === 'club';
+  // Teledysk utworu na ekranie LED sceny KLUB (autor 0.3.48: tylko przy tej scenie; wyłącza go ustawienie TELEDYSKI).
+  const withVideo = clubOn && settings.videoBg && (mode === 'play' || mode === 'paused' || mode === 'results') ? (currentEntry?.pkg ?? null) : null;
+  songVideo.setSource(withVideo);
+  songVideo.update(songTime, player.playing && mode !== 'paused', player.rate);
+  if (clubOn) club.setVideo(songVideo.showing ? songVideo.texture : null, songVideo.aspect);
   pixels.render(
     (gl) => {
-      if (settings.background === 'dark' && !videoOn) gl.render(darkScene, stage.camera);
-      else if (!clubOn && !videoOn) gl.render(stage.scene, stage.camera);
+      if (settings.background === 'dark') gl.render(darkScene, stage.camera);
+      else if (!clubOn) gl.render(stage.scene, stage.camera);
       gl.clearDepth();
       overlay.render(gl);
     },
     inGame ? drawHighways : undefined,
-    clubOn || videoOn
-      ? (gl) => {
-          if (clubOn) gl.render(club.scene, club.camera);
-          if (videoOn) gl.render(videoBg.scene, videoBg.camera);
-        }
-      : undefined,
+    clubOn ? (gl) => gl.render(club.scene, club.camera) : undefined,
   );
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
@@ -2144,7 +2139,7 @@ requestAnimationFrame(frame);
   pixels,
   stage,
   club,
-  videoBg,
+  songVideo,
   highway,
   audio,
   input,
@@ -2170,6 +2165,8 @@ requestAnimationFrame(frame);
   },
   nav: (n: Nav) => top()?.nav(n),
   loadEntry,
+  /** Granie utworu z pominięciem menu (testy): `ultraHero.playSong(entry, entry.parts[0])`. */
+  playSong,
   get currentEntry() {
     return currentEntry;
   },

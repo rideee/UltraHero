@@ -145,7 +145,7 @@ function fadeMix(p: number): [number, number] {
   return [Math.min(1, 2 * (1 - f)), Math.min(1, 2 * f)];
 }
 
-function basic(map: THREE.Texture, shade = 1): THREE.MeshBasicMaterial {
+function basic(map: THREE.Texture | null, shade = 1): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false });
   m.color.setScalar(shade);
   return m;
@@ -236,6 +236,9 @@ export class ClubStage {
   private rows: { tiles: FadeSheet[]; tileW: number; baseY: number; phase: number; matA: THREE.MeshBasicMaterial; matB: THREE.MeshBasicMaterial; shade: number }[] = [];
   private lamps: Lamp[] = [];
   private led!: THREE.ShaderMaterial;
+  private screen!: THREE.Mesh;
+  private screenMat!: THREE.MeshBasicMaterial;
+  private ledAspect = 2;
   private strobe = 0;
   private jump = 0;
   private celebrateUntil = 0;
@@ -282,6 +285,13 @@ export class ClubStage {
     const [lx1, ly1] = safe(LED.x1, LED.y1);
     const led = add(new THREE.Mesh(new THREE.PlaneGeometry(lx1 - lx0, ly0 - ly1), this.led));
     led.position.set((lx0 + lx1) / 2, (ly0 + ly1) / 2, 0);
+    // Teledysk utworu na ekranie LED (0.3.48), przykrywa wizualizację, gdy jest.
+    this.ledAspect = (lx1 - lx0) / (ly0 - ly1);
+    this.screenMat = basic(null, 0.9);
+    this.tinted.push({ mat: this.screenMat, shade: 0.9 });
+    this.screen = add(new THREE.Mesh(new THREE.PlaneGeometry(lx1 - lx0, ly0 - ly1), this.screenMat));
+    this.screen.position.copy(led.position);
+    this.screen.visible = false;
 
     // Muzycy: punkt obrotu przy stopach (kołysanie), w środku dwie warstwy przejścia.
     for (const m of BAND) {
@@ -378,6 +388,21 @@ export class ClubStage {
         q.group.position.x = start + i * r.tileW;
       });
     }
+  }
+
+  /** Teledysk na ekranie LED (null = wizualizacja); obraz przycięty do proporcji ekranu. */
+  setVideo(tex: THREE.Texture | null, aspect: number): void {
+    if (!this.built) return;
+    this.screen.visible = !!tex;
+    if (!tex) return;
+    if (this.screenMat.map !== tex) {
+      this.screenMat.map = tex;
+      this.screenMat.needsUpdate = true;
+    }
+    const sx = Math.min(1, this.ledAspect / aspect);
+    const sy = Math.min(1, aspect / this.ledAspect);
+    tex.repeat.set(sx, sy);
+    tex.offset.set((1 - sx) / 2, (1 - sy) / 2);
   }
 
   ultraBurst(): void {

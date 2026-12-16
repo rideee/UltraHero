@@ -2,29 +2,28 @@ import * as THREE from 'three';
 import type { SongPackage } from '../formats/songPackage';
 
 /**
- * Teledysk utworu w tle (autor 2026-12-16, 0.3.47): plik `video.*` z folderu albo .sng, bez dźwięku,
- * zgrany z czasem utworu (`video_start_time` z song.ini). Rysowany gładko jak scena KLUB, pod torem;
- * na ekranach szerszych niż film boki zostają dla sceny pod spodem.
+ * Teledysk utworu (autor 2026-12-16): plik `video.*` z folderu albo .sng, bez dźwięku, zgrany z czasem
+ * utworu (`video_start_time` z song.ini). Od 0.3.48 leci na ekranie LED sceny KLUB (`ClubStage.setVideo`),
+ * nie na całym tle (autor: „wkomponowany w ekran na scenie”).
  */
-export class VideoBackdrop {
-  readonly scene = new THREE.Scene();
-  readonly camera = new THREE.OrthographicCamera(-320, 320, 180, -180, -10, 10);
+export class SongVideo {
   private video: HTMLVideoElement | null = null;
-  private texture: THREE.VideoTexture | null = null;
+  private tex: THREE.VideoTexture | null = null;
   private url: string | null = null;
   private pkg: SongPackage | null = null;
   private failed = false;
-  private readonly mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.78, 0.78, 0.78), depthTest: false, depthWrite: false });
-  private readonly mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat);
+  /** Czy film jest teraz do pokazania (wczytany i po swoim początku). */
+  showing = false;
 
-  constructor() {
-    this.mesh.visible = false;
-    this.scene.add(this.mesh);
+  /** Tekstura filmu (null bez filmu). */
+  get texture(): THREE.VideoTexture | null {
+    return this.tex;
   }
 
-  /** Czy teledysk jest teraz widoczny (gra wtedy nie rysuje sceny pikselowej). */
-  get showing(): boolean {
-    return this.mesh.visible;
+  /** Proporcje filmu (szerokość / wysokość), 16:9 do czasu wczytania. */
+  get aspect(): number {
+    const v = this.video;
+    return v && v.videoWidth > 0 ? v.videoWidth / v.videoHeight : 16 / 9;
   }
 
   /** Film z paczki utworu albo null (brak, wyłączony, poza grą). */
@@ -43,10 +42,8 @@ export class VideoBackdrop {
     this.url = URL.createObjectURL(new Blob([next.video.data.slice()], { type: next.video.mime }));
     v.src = this.url;
     this.video = v;
-    this.texture = new THREE.VideoTexture(v);
-    this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.mat.map = this.texture;
-    this.mat.needsUpdate = true;
+    this.tex = new THREE.VideoTexture(v);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
   }
 
   private clear(): void {
@@ -55,38 +52,30 @@ export class VideoBackdrop {
       this.video.removeAttribute('src');
       this.video.load();
     }
-    this.texture?.dispose();
+    this.tex?.dispose();
     if (this.url) URL.revokeObjectURL(this.url);
     this.video = null;
-    this.texture = null;
+    this.tex = null;
     this.url = null;
     this.pkg = null;
     this.failed = false;
-    this.mat.map = null;
-    this.mesh.visible = false;
+    this.showing = false;
   }
 
   /**
-   * Co klatkę: czas utworu (s), czy muzyka gra, tempo (ćwiczenia), rozmiar obrazu w jednostkach sztuki.
+   * Co klatkę: czas utworu (s), czy muzyka gra, tempo (ćwiczenia).
    * Film goni czas utworu: przy rozjeździe ponad 0,15 s przeskakuje, w pauzie stoi.
    */
-  update(songTime: number, playing: boolean, rate: number, renderW: number, renderH: number): void {
+  update(songTime: number, playing: boolean, rate: number): void {
     const v = this.video;
     if (!v || !this.pkg || this.failed) {
-      this.mesh.visible = false;
+      this.showing = false;
       return;
     }
-    Object.assign(this.camera, { left: -renderW / 2, right: renderW / 2, top: renderH / 2, bottom: -renderH / 2 });
-    this.camera.updateProjectionMatrix();
     const target = songTime - this.pkg.meta.videoStartMs / 1000;
     const ready = v.readyState >= 2 && v.videoWidth > 0;
-    // Przed początkiem filmu i do pierwszej klatki widać scenę.
-    this.mesh.visible = ready && target >= 0;
-    if (ready) {
-      const aspect = v.videoWidth / v.videoHeight;
-      const w = Math.min(renderW, renderH * aspect);
-      this.mesh.scale.set(w, w / aspect, 1);
-    }
+    // Przed początkiem filmu i do pierwszej klatki ekran sceny gra swoje.
+    this.showing = ready && target >= 0;
     const t = Math.max(0, target);
     const end = Number.isFinite(v.duration) ? v.duration : Infinity;
     if (playing && target >= 0 && t < end) {

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.48 (2026-12-16)
+
+- Music videos now play on the CLUB stage's LED screen instead of covering the whole background, and only with the CLUB background. The setting is renamed MUSIC VIDEOS (turn it off to never play them).
+
 ## 0.3.47 (2026-12-16)
 
 - CLUB is now the default background (also switched on once for existing settings); the static stage option is gone (CLUB, STAGE, DARK remain).
@@ -420,6 +424,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.48 (2026-12-16)
+
+- Teledyski lecą teraz na ekranie LED sceny KLUB zamiast na całym tle, i tylko przy tle KLUB. Ustawienie nazywa się TELEDYSKI (wyłączone = teledyski nigdy się nie odtwarzają).
 
 ## 0.3.47 (2026-12-16)
 
