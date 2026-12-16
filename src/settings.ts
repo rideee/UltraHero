@@ -6,8 +6,10 @@ import { defaultControlProfiles, normalizeControlProfiles, templateBindings, typ
 
 /** `club`: scena z grafik autora (0.4, na razie test). */
 /** Tła (autor 2026-12-16, 0.3.47: Klub domyślny, bez sceny statycznej). */
-export type Background = 'club' | 'stage' | 'dark';
-export const BACKGROUNDS: Background[] = ['club', 'stage', 'dark'];
+export type Background = 'clubEmpty' | 'club' | 'stage' | 'dark';
+export const BACKGROUNDS: Background[] = ['clubEmpty', 'club', 'stage', 'dark'];
+/** Tła rysowane sceną KLUB (`ClubStage`); `clubEmpty` = pusta scena z samym basistą (0.3.52). */
+export const isClub = (b: Background): boolean => b === 'club' || b === 'clubEmpty';
 
 /**
  * Ustawienia gracza zapisywane w przeglądarce. Odczyt i zapis mogą się nie udać
@@ -112,7 +114,7 @@ function defaults(): Settings {
     musicVolume: 0.8,
     sfxVolume: 0.6,
     language: defaultLanguage(),
-    background: 'club',
+    background: 'clubEmpty',
     colorblind: false,
     autoUltra: true,
     missMute: true,
@@ -123,7 +125,7 @@ function defaults(): Settings {
     liveNotices: true,
     karaoke: true,
     videoBg: true,
-    defaultsV: 1,
+    defaultsV: 2,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
     playerControls: {},
@@ -153,13 +155,14 @@ export function loadSettings(): Settings {
       const saved = JSON.parse(raw) as Partial<Settings> & { bindings?: Partial<Bindings>; gamepadMode?: boolean };
       const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
-      if (!BACKGROUNDS.includes(s.background)) s.background = 'club';
+      if (!BACKGROUNDS.includes(s.background)) s.background = 'clubEmpty';
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       // 0.3.47 (autor): Klub domyślnym tłem i tor 0,8 dla wszystkich, także w starszych zapisach (raz).
-      if (saved.defaultsV !== 1) {
-        s.background = 'club';
-        s.highwayScale = DEFAULT_HIGHWAY_SCALE;
-        s.defaultsV = 1;
+      if ((saved.defaultsV ?? 0) < 1) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
+      // 0.3.52 (autor): pusta scena domyślnym tłem, także w starszych zapisach (raz).
+      if ((saved.defaultsV ?? 0) < 2) {
+        s.background = 'clubEmpty';
+        s.defaultsV = 2;
       }
       // Wyciszanie przy pudle domyślnie włączone od 0.2.21 (autor): starsze zapisy dostają je włączone.
       if (saved.missMuteV !== 2) {

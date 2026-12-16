@@ -49,9 +49,15 @@ const LOOP_BEATS = 8;
 const BAND = [
   { url: guitarUrl, cols: 8, rows: 4, h: 94, fx: 0.09, feet: 0.745, sway: 0.03 },
   { url: vocalRigUrl, cols: 6, rows: 4, h: 97, fx: 0.212, feet: 0.745, sway: 0, rig: true },
-  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.819, feet: 0.745, sway: -0.025 },
+  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.819, feet: 0.745, sway: -0.025, solo: true },
   { url: drumsUrl, cols: 6, rows: 4, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
 ];
+
+/**
+ * Pusta scena (autor 2026-12-16, 0.3.52, domyślne tło PUSTA SCENA): bez publiczności, z zespołu zostaje tylko
+ * basista (`solo`, autor: wygląda najlepiej), przestawiony na miejsce wokalisty; lampy i ekran LED bez zmian.
+ */
+const SOLO_FX = 0.212;
 
 /** Rzędy publiczności (od tyłu): wysokość i dolna krawędź w jednostkach (y od góry 16:9), jasność. */
 const ROWS = [
@@ -332,7 +338,7 @@ export class ClubStage {
   private built = false;
   private w = 0;
   private h = 0;
-  private band: { fade: FadeSheet | null; rig: VocalRig | null; pivot: THREE.Group; count: number; sway: number; feet: number }[] = [];
+  private band: { fade: FadeSheet | null; rig: VocalRig | null; pivot: THREE.Group; count: number; sway: number; feet: number; fx: number; solo: boolean }[] = [];
   private tinted: { mat: THREE.MeshBasicMaterial; shade: number }[] = [];
   private wash!: THREE.MeshBasicMaterial;
   private ultraMix = 0;
@@ -411,7 +417,7 @@ export class ClubStage {
         pivot.add(rig.group);
         pivot.position.set(x, y, 0);
         add(pivot);
-        this.band.push({ fade: null, rig, pivot, count: 1, sway: 0, feet: y });
+        this.band.push({ fade: null, rig, pivot, count: 1, sway: 0, feet: y, fx: m.fx, solo: false });
         continue;
       }
       const fade = new FadeSheet(basic(tex, 0.88), basic(tex, 0.88), 1, 1, m.cols, m.rows);
@@ -429,7 +435,7 @@ export class ClubStage {
         tex.onUpdate = null;
       };
       add(pivot);
-      this.band.push({ fade, rig: null, pivot, count: m.cols * m.rows, sway: m.sway, feet: y });
+      this.band.push({ fade, rig: null, pivot, count: m.cols * m.rows, sway: m.sway, feet: y, fx: m.fx, solo: 'solo' in m });
     }
 
     // Snopy z reflektorów (przed sceną i muzykami, za publicznością).
@@ -501,10 +507,10 @@ export class ClubStage {
       const n = Math.ceil(renderW / r.tileW) + 1;
       const start = -(n * r.tileW) / 2 + r.tileW / 2;
       r.tiles.forEach((q, i) => {
-        q.group.visible = i < n;
         q.group.position.x = start + i * r.tileW;
       });
     }
+    this.applyEmpty();
   }
 
   /** Teledysk na ekranie LED (null = wizualizacja); obraz przycięty do proporcji ekranu. */
@@ -534,6 +540,26 @@ export class ClubStage {
   celebrate(seconds: number): void {
     this.celebrateUntil = this.time + seconds;
   }
+
+  /** Pusta scena: chowa publiczność i muzyków poza basistą, basistę stawia na miejscu wokalisty. */
+  setEmpty(empty: boolean): void {
+    if (empty === this.empty) return;
+    this.empty = empty;
+    this.applyEmpty();
+  }
+  /** Scena buduje się leniwie (pierwsza klatka), a `resize` przestawia kafle: oba wołają to ponownie. */
+  private applyEmpty(): void {
+    const empty = this.empty;
+    for (const m of this.band) {
+      m.pivot.visible = !empty || m.solo;
+      m.pivot.position.x = safe(empty && m.solo ? SOLO_FX : m.fx, 0)[0];
+    }
+    for (const r of this.rows) {
+      const n = Math.ceil(this.w / r.tileW) + 1;
+      r.tiles.forEach((q, i) => (q.group.visible = !empty && i < n));
+    }
+  }
+  private empty = false;
 
   update(t: number, dt: number, st: StageState, renderW: number, renderH: number): void {
     if (!this.built) this.build();

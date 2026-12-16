@@ -35,7 +35,7 @@ import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULT
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
-import { activeControls, loadSettings, saveSettings } from './settings';
+import { activeControls, isClub, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
@@ -2058,7 +2058,7 @@ function frame(now: number): void {
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   freeBeat += dt * 2;
-  if (settings.background === 'stage' || settings.background === 'club') {
+  if (settings.background === 'stage' || isClub(settings.background)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
@@ -2068,8 +2068,10 @@ function frame(now: number): void {
       energy: sceneEnergy,
       ultra: mode === 'play' && judge.ultraActive,
     };
-    if (settings.background === 'club') club.update((now - start) / 1000, Math.min(dt, 0.1), st, pixels.viewport.renderW, pixels.viewport.renderH);
-    else stage.update((now - start) / 1000, Math.min(dt, 0.1), st);
+    if (isClub(settings.background)) {
+      club.setEmpty(settings.background === 'clubEmpty');
+      club.update((now - start) / 1000, Math.min(dt, 0.1), st, pixels.viewport.renderW, pixels.viewport.renderH);
+    } else stage.update((now - start) / 1000, Math.min(dt, 0.1), st);
   }
   const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
   hud.setVisible(inGame);
@@ -2113,7 +2115,7 @@ function frame(now: number): void {
     karaoke.setLines(chart.lyrics);
   }
   karaoke.update(songTime, inGame && !mp && settings.karaoke);
-  const clubOn = settings.background === 'club';
+  const clubOn = isClub(settings.background);
   // Teledysk utworu na ekranie LED sceny KLUB (autor 0.3.48: tylko przy tej scenie; wyłącza go ustawienie TELEDYSKI).
   const withVideo = clubOn && settings.videoBg && (mode === 'play' || mode === 'paused' || mode === 'results') ? (currentEntry?.pkg ?? null) : null;
   songVideo.setSource(withVideo);

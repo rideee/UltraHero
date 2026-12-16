@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.52 (2026-12-16)
+
+- New default background EMPTY STAGE: the CLUB stage with its lights and LED screen, but without the crowd and with only the bassist, standing where the singer was. Saved settings switch to it once; CLUB, STAGE and DARK stay available in the settings.
+
 ## 0.3.51 (2026-12-16)
 
 - CLUB background: the singer is now animated with a skeleton instead of frame swaps: body bounce and lean, head nods and a free arm that gestures to the crowd, all in time with the song. The microphone cable is gone.
@@ -437,6 +441,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.52 (2026-12-16)
+
+- Nowe domyślne tło PUSTA SCENA: scena KLUB z lampami i ekranem LED, ale bez publiczności i tylko z basistą, stojącym w miejscu wokalisty. Zapisane ustawienia przełączają się na nie raz; KLUB, SCENA i CIEMNE zostają do wyboru w ustawieniach.
 
 ## 0.3.51 (2026-12-16)
 
