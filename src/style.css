@@ -3941,3 +3941,17 @@ body.calib-video .banner-title {
   image-rendering: pixelated;
   margin: 0 1px;
 }
+
+/* Lista utworów (autor 2026-12-16, 0.3.40): ranga A żółta jak gwiazdki; wynik Ultra (S + 5 gwiazdek)
+   ma niebieskie S, a zaznaczony taki wiersz niebieską ramkę (bez zaznaczenia ramka zwykła, autor: inaczej za dużo). */
+.ss-row .ss-rank.rank-A {
+  color: #ffd23f;
+}
+.ss-row.ultra .ss-rank.rank-S {
+  color: #8ff0ff;
+  text-shadow: 0 0 3px rgba(143, 240, 255, 0.9);
+}
+.ss-row.ultra.sel {
+  border-color: #8ff0ff;
+  box-shadow: 0 0 7px rgba(143, 240, 255, 0.8);
+}

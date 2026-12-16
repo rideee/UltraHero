@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.40 (2026-12-16)
+
+- Song list: an Ultra best score (rank S with 5 stars) shows a blue S like the Ultra stars, and the selected song with such a score gets a blue frame. Rank A is yellow like the stars.
+
 ## 0.3.39 (2026-12-16)
 
 - Fixed: a song could start with the metronome's notes instead of its own. The song preview or menu music freed the song's data while the game was still loading it, so the audio was there but the notes were not. Songs being loaded are no longer freed, and if the notes go missing anyway the game reads them again before starting.
@@ -385,6 +389,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.40 (2026-12-16)
+
+- Lista utworów: najlepszy wynik Ultra (ranga S z 5 gwiazdkami) ma niebieskie S jak gwiazdki Ultra, a zaznaczony utwór z takim wynikiem niebieską ramkę. Ranga A jest żółta jak gwiazdki.
 
 ## 0.3.39 (2026-12-16)
 

@@ -58,9 +58,13 @@ function difficultyBar(v: number | undefined): string {
  * Gwiazdki najlepszego wyniku na liście (autor 2026-12-16, jak w innych grach): 5 gwiazdek z celnością ≥ 98%
  * (ranga S) świeci kolorem Ultra.
  */
+/** Wynik „Ultra” na liście: 5 gwiazdek i celność ≥ 98% (ranga S). */
+function isUltraBest(best: { stars: number; accuracy: number } | null): boolean {
+  return !!best && best.stars >= 5 && best.accuracy >= 0.98;
+}
 function bestStars(best: { stars: number; accuracy: number } | null): string {
   if (!best) return '';
-  const ultra = best.stars >= 5 && best.accuracy >= 0.98;
+  const ultra = isUltraBest(best);
   return `<span class="ss-int${ultra ? ' ultra' : ''}">${starsHtml(Math.max(0, Math.min(5, best.stars)), 5)}</span>`;
 }
 
@@ -742,7 +746,8 @@ export class SongSelect extends Screen {
       const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
       const fav = this.favorites.has(e.id);
       html +=
-        `<div class="ss-row${i === this.selected ? ' sel' : ''}${audioUnsupported(e) ? ' bad' : ''}${start ? ' grp-start' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
+        // Utwór z wynikiem Ultra (autor 2026-12-16, 0.3.40): niebieska ramka i niebieskie S jak gwiazdki.
+        `<div class="ss-row${i === this.selected ? ' sel' : ''}${isUltraBest(best) ? ' ultra' : ''}${audioUnsupported(e) ? ' bad' : ''}${start ? ' grp-start' : ''}" data-i="${i}" style="top:${i * ROW_H + 2}px">` +
         (start ? `<span class="ss-grp">${esc(this.groupLabel(g))}</span>` : '') +
         `<span class="ss-icon" title="${esc(t(`origin.${e.origin}` as TKey))}">${originIcon(e.origin)}</span>` +
         `<span class="ss-name"><span class="mq"><span class="mq-in">${esc(e.title)}</span></span><small>${esc(e.artist)}</small></span>` +
