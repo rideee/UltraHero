@@ -6,10 +6,13 @@ import { defaultControlProfiles, normalizeControlProfiles, templateBindings, typ
 
 /** `club`: scena z grafik autora (0.4, na razie test). */
 /** Tła (autor 2026-12-16, 0.3.47: Klub domyślny, bez sceny statycznej). */
-export type Background = 'clubEmpty' | 'club' | 'stage' | 'dark';
-export const BACKGROUNDS: Background[] = ['clubEmpty', 'club', 'stage', 'dark'];
-/** Tła rysowane sceną KLUB (`ClubStage`); `clubEmpty` = pusta scena z samym basistą (0.3.52). */
-export const isClub = (b: Background): boolean => b === 'club' || b === 'clubEmpty';
+export type Background = 'clubLive' | 'clubEmpty' | 'club' | 'stage' | 'dark';
+export const BACKGROUNDS: Background[] = ['clubLive', 'clubEmpty', 'club', 'stage', 'dark'];
+/**
+ * Tła rysowane sceną KLUB (`ClubStage`): `clubEmpty` = pusta sala z samym gitarzystą (0.3.52), `club` = pełna sala,
+ * `clubLive` (0.3.57, domyślne) = w menu pusta sala, w grze pełna (`clubEmptyNow` w `main.ts`).
+ */
+export const isClub = (b: Background): boolean => b === 'club' || b === 'clubEmpty' || b === 'clubLive';
 
 /**
  * Ustawienia gracza zapisywane w przeglądarce. Odczyt i zapis mogą się nie udać
@@ -114,7 +117,7 @@ function defaults(): Settings {
     musicVolume: 0.8,
     sfxVolume: 0.6,
     language: defaultLanguage(),
-    background: 'clubEmpty',
+    background: 'clubLive',
     colorblind: false,
     autoUltra: true,
     missMute: true,
@@ -125,7 +128,7 @@ function defaults(): Settings {
     liveNotices: true,
     karaoke: true,
     videoBg: true,
-    defaultsV: 2,
+    defaultsV: 3,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
     playerControls: {},
@@ -155,14 +158,15 @@ export function loadSettings(): Settings {
       const saved = JSON.parse(raw) as Partial<Settings> & { bindings?: Partial<Bindings>; gamepadMode?: boolean };
       const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
-      if (!BACKGROUNDS.includes(s.background)) s.background = 'clubEmpty';
+      if (!BACKGROUNDS.includes(s.background)) s.background = 'clubLive';
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       // 0.3.47 (autor): Klub domyślnym tłem i tor 0,8 dla wszystkich, także w starszych zapisach (raz).
       if ((saved.defaultsV ?? 0) < 1) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       // 0.3.52 (autor): pusta scena domyślnym tłem, także w starszych zapisach (raz).
-      if ((saved.defaultsV ?? 0) < 2) {
-        s.background = 'clubEmpty';
-        s.defaultsV = 2;
+      // 0.3.57 (autor): KLUB NA ŻYWO (pusta sala w menu, pełna w grze) domyślnym tłem dla wszystkich (raz).
+      if ((saved.defaultsV ?? 0) < 3) {
+        s.background = 'clubLive';
+        s.defaultsV = 3;
       }
       // Wyciszanie przy pudle domyślnie włączone od 0.2.21 (autor): starsze zapisy dostają je włączone.
       if (saved.missMuteV !== 2) {

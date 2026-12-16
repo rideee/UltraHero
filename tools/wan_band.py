@@ -12,7 +12,7 @@ Publiczność (od 0.3.56): pojedyncze osoby od tyłu z Gemini (po 4 na grafice, 
   python tools/wan_band.py crowd-starts <folder z grafikami publiczności> <folder input ComfyUI>
   python tools/wan_band.py crowd-queue  [adres ComfyUI]
   python tools/wan_band.py crowd-sheets <folder output ComfyUI>/ultrahero assets/stage/club/crowd
-Osoba = 480×640, tułów na dole (ucięty w pasie), góra pusta na ręce. Arkusz osoby 4×4 (16 z 80 klatek).
+Osoba = 480×640, tułów na dole (ucięty w pasie), góra pusta na ręce. Arkusz osoby 8×4 (32 z 80 klatek, od 0.3.57; wcześniej 4×4).
 Po wygenerowaniu obejrzeć wszystkie: Wan potrafi dorysować efekty (iskry, płomienie, obręcze) albo włosy łysemu;
 takie przegenerować (`crowd-queue` z numerem osoby) i podmienić klatki w folderze output.
 
@@ -169,8 +169,8 @@ CROWD_NEG = ('fire, flames, sparkles, glow, rings, circles, halo, light effects,
 # Osoby z poprawionym promptem (autor 2026-12-16: łysemu Wan dorysował włosy; nr 17 dostał inny ruch).
 CROWD_FIX = {5: ('anime concert fan with a completely bald shaved head seen from behind, the head stays bald the whole time, facing away toward the stage, ', 3, ', hair, growing hair, wig, hat'),
              17: ('', 0, '')}
-CROWD_COLS = CROWD_ROWS = 4
-CROWD_CELL_H = 240
+CROWD_COLS, CROWD_ROWS = 8, 4
+CROWD_CELL_H = 200
 
 
 def crowd_people(src):

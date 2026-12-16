@@ -59,7 +59,7 @@ const SOLO_FX = 0.212;
 
 /**
  * Publiczność (autor 2026-12-16, 0.3.56): pojedyncze osoby od tyłu (Gemini), każda z własną pętlą z Wan 2.2
- * (`tools/wan_band.py crowd-*`, arkusz 4×4 na osobę, `crowd.json`: proporcje komórki i tułów z pierwszej klatki).
+ * (`tools/wan_band.py crowd-*`, arkusz 8×4 na osobę (32 klatki od 0.3.57, wcześniej 16), `crowd.json`: proporcje komórki i tułów z pierwszej klatki).
  * Dawne pasy publiczności patrzyły częściowo w bok („jakby gapili się w ścianę”).
  * Rzędy od tyłu: `torso` = wysokość tułowia (pas–czubek głowy) w jednostkach, `waist` = linia pasa (y od góry 16:9),
  * `shade` = jasność; czwarty rząd widać tylko na ekranach wyższych niż 16:9.
@@ -68,8 +68,8 @@ const CROWD_URLS = Object.values(
   import.meta.glob('../../assets/stage/club/crowd/p*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>,
 );
 const CROWD = crowdMeta as { aspect: number; torso: number; width: number; cx: number }[];
-const CROWD_COLS = 4;
-const CROWD_FRAMES = 16;
+const CROWD_COLS = 8;
+const CROWD_FRAMES = 32;
 const CROWD_ROWS = [
   { torso: 54, waist: 348, shade: 0.5 },
   { torso: 66, waist: 376, shade: 0.62 },
@@ -526,7 +526,7 @@ export class ClubStage {
       m.pivot.rotation.z = Math.sin(beat * Math.PI) * m.sway;
     }
 
-    // Publiczność: pełna pętla (16 klatek) trwa LOOP_BEATS bitów, każda osoba od innego miejsca. Kto ma zapał niższy
+    // Publiczność: pełna pętla (32 klatki) trwa LOOP_BEATS bitów, każda osoba od innego miejsca. Kto ma zapał niższy
     // niż swój próg, stoi w pierwszej klatce (ręce w dole) i tylko się kołysze; włącza się i wyłącza zawsze na początku
     // swojej pętli, bo pierwsza i ostatnia klatka filmu są takie same (bez przeskoku).
     const cstep = (beat * CROWD_FRAMES) / LOOP_BEATS;

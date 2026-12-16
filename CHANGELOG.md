@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.57 (2026-12-16)
+
+- New default background LIVE CLUB (for everyone, once): an empty hall with the guitarist in the menus, the whole band and crowd while playing. EMPTY CLUB and CLUB stay selectable.
+- Smoother crowd: 32 frames per person instead of 16, from the same videos.
+
 ## 0.3.56 (2026-12-16)
 
 - CLUB stage: a new crowd made of 20 single people seen from behind (everyone faces the stage), each animated with Wan 2.2 and placed in rows with depth, random mirroring and their own loop offset. The more the crowd is excited, the more people cheer with their hands up; the rest stand and sway.
@@ -459,6 +464,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.57 (2026-12-16)
+
+- Nowe domyślne tło KLUB NA ŻYWO (dla wszystkich, raz): w menu pusta sala z gitarzystą, w grze cały zespół i publiczność. PUSTY KLUB i KLUB dalej do wyboru.
+- Płynniejsza publiczność: 32 klatki na osobę zamiast 16, z tych samych filmów.
 
 ## 0.3.56 (2026-12-16)
 
