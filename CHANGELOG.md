@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.54 (2026-12-16)
+
+- CLUB stage: the whole band is now animated with Wan 2.2 (first and last frame = the Gemini character, so every loop closes smoothly): guitarist, singer, bassist and drummer, 40 frames each. The skeleton singer is gone.
+- New `tools/wan_band.py`: start frames on green, ComfyUI queue and sprite sheets from the generated frames.
+
 ## 0.3.53 (2026-12-16)
 
 - EMPTY CLUB: the musician left on stage is now the guitarist with the black guitar (0.3.52 kept the bassist by mistake).
@@ -445,6 +450,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.54 (2026-12-16)
+
+- Scena KLUB: cały zespół animowany w Wan 2.2 (pierwsza i ostatnia klatka = postać z Gemini, więc pętla domyka się płynnie): gitarzysta, wokalista, basista i perkusista, po 40 klatek. Szkieletowy wokalista usunięty.
+- Nowe narzędzie `tools/wan_band.py`: klatki startowe na zielonym tle, kolejka ComfyUI i arkusze z wygenerowanych klatek.
 
 ## 0.3.53 (2026-12-16)
 

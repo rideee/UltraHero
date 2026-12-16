@@ -6,8 +6,7 @@ import crowdMidUrl from '../../assets/stage/club/crowd-mid.webp';
 import drumsUrl from '../../assets/stage/club/drums.webp';
 import guitarUrl from '../../assets/stage/club/guitar.webp';
 import stageUrl from '../../assets/stage/club/stage.webp';
-import vocalRigMeta from '../../assets/stage/club/vocal-rig.json';
-import vocalRigUrl from '../../assets/stage/club/vocal-rig.webp';
+import vocalUrl from '../../assets/stage/club/vocal.webp';
 import { LANE_COLORS } from './highway';
 import type { StageState } from './stage';
 
@@ -41,16 +40,16 @@ const LAMPS: [number, number][] = [
 const LED = { x0: 455 / 1344, x1: 890 / 1344, y0: 185 / 756, y1: 408 / 756 };
 
 /**
- * Muzycy: arkusze z Gemini (od 0.3.44 na przezroczystym tle, 24–32 klatki), środek i stopy w ułamkach 16:9,
+ * Muzycy: od 0.3.54 animacje z Wan 2.2 (klatka startowa z Gemini = pierwsza i ostatnia klatka, 40 z 80 klatek, arkusz 8×5), środek i stopy w ułamkach 16:9,
  * `h` = wysokość komórki w jednostkach. Animacja liczy się w bitach utworu: cała pętla trwa `LOOP_BEATS`
  * bitów, więc w szybkim utworze muzycy ruszają się szybciej, w wolnym wolniej (prośba autora).
  */
 const LOOP_BEATS = 8;
 const BAND = [
-  { url: guitarUrl, cols: 8, rows: 4, h: 94, fx: 0.09, feet: 0.745, sway: 0.03, solo: true },
-  { url: vocalRigUrl, cols: 6, rows: 4, h: 97, fx: 0.212, feet: 0.745, sway: 0, rig: true },
-  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.819, feet: 0.745, sway: -0.025 },
-  { url: drumsUrl, cols: 6, rows: 4, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
+  { url: guitarUrl, cols: 8, rows: 5, h: 94, fx: 0.09, feet: 0.745, sway: 0.03, solo: true },
+  { url: vocalUrl, cols: 8, rows: 5, h: 97, fx: 0.212, feet: 0.745, sway: 0 },
+  { url: bassUrl, cols: 8, rows: 5, h: 94, fx: 0.819, feet: 0.745, sway: -0.025 },
+  { url: drumsUrl, cols: 8, rows: 5, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
 ];
 
 /**
@@ -161,93 +160,6 @@ class FadeSheet {
   }
 }
 
-type RigPart = { cell: number[]; atlas: number[] };
-const RIG = vocalRigMeta as { body: RigPart; head: RigPart; upper: RigPart; fore: RigPart; size: number[]; cellSize: number[]; neck: number[]; shoulder: number[]; elbow: number[]; hip: number; knee: number };
-
-/**
- * Wokalista na szkielecie (autor 2026-12-16, 0.3.51): jedna klatka pocięta na części w `tools/club_assets.py`
- * (`vocal-rig.webp` + `vocal-rig.json`, współrzędne w pikselach komórki, y w dół). Ciało to siatka z pasami
- * w poziomie: nad biodrami opada na bit (ugięte kolana, przejście do kolan) i lekko się przechyla (ścinanie, bez
- * szwów); głowa kiwa się wokół szyi; wolna ręka (ramię + przedramię z dłonią) buja się i w drugiej połowie
- * pętli 8 bitów gestykuluje do publiczności. Grupa ma odwróconą oś y, więc materiał jest dwustronny.
- */
-class VocalRig {
-  readonly group = new THREE.Group();
-  readonly mat: THREE.MeshBasicMaterial;
-  private body: THREE.BufferAttribute;
-  private bodyBase: Float32Array;
-  private head = new THREE.Group();
-  private shoulder = new THREE.Group();
-  private elbow = new THREE.Group();
-
-  constructor(tex: THREE.Texture) {
-    this.mat = basic(tex, 0.88);
-    this.mat.side = THREE.DoubleSide;
-    const body = this.part(RIG.body, 0, 0, 40);
-    this.group.add(body);
-    this.body = body.geometry.getAttribute('position') as THREE.BufferAttribute;
-    this.bodyBase = Float32Array.from(this.body.array as Float32Array);
-    // Kolejność dodawania = kolejność rysowania: ciało, głowa, przedramię, ramię.
-    this.head.add(this.part(RIG.head, RIG.neck[0], RIG.neck[1]));
-    this.elbow.add(this.part(RIG.fore, RIG.elbow[0], RIG.elbow[1]));
-    this.shoulder.add(this.part(RIG.upper, RIG.shoulder[0], RIG.shoulder[1]));
-    this.elbow.position.set(RIG.elbow[0] - RIG.shoulder[0], RIG.elbow[1] - RIG.shoulder[1], 0);
-    this.shoulder.add(this.elbow);
-    this.group.add(this.head, this.shoulder);
-  }
-
-  /** Prostokąt części z UV z atlasu; (px, py) = punkt obrotu w komórce, siatka liczona względem niego. */
-  private part(p: RigPart, px: number, py: number, rows = 1): THREE.Mesh {
-    const [cx, cy, w, h] = p.cell;
-    const [ax, ay] = p.atlas;
-    const g = new THREE.PlaneGeometry(w, h, 1, rows);
-    const pos = g.getAttribute('position') as THREE.BufferAttribute;
-    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < pos.count; i++) {
-      // Oś y grupy rośnie w dół (jak w obrazku): lokalne y = y obrazka.
-      const lx = pos.getX(i) + w / 2;
-      const ly = h / 2 - pos.getY(i);
-      pos.setXY(i, cx + lx - px, cy + ly - py);
-      uv.setXY(i, (ax + lx) / RIG.size[0], 1 - (ay + ly) / RIG.size[1]);
-    }
-    return new THREE.Mesh(g, this.mat);
-  }
-
-  /** Odkształcenie ciała: punkt komórki → położenie (opadanie nad biodrami, przechył). */
-  private warp(x: number, y: number, bounce: number, lean: number): [number, number] {
-    const t = THREE.MathUtils.clamp((RIG.knee - y) / (RIG.knee - RIG.hip), 0, 1);
-    return [x + Math.tan(lean) * Math.max(0, RIG.hip - y), y + bounce * t];
-  }
-
-  update(beat: number, hype: number): void {
-    const p = beat - Math.floor(beat);
-    const loop = ((beat % 8) + 8) % 8;
-    const amp = 0.5 + hype * 0.7;
-    const down = (0.5 + 0.5 * Math.cos(2 * Math.PI * p)) ** 2;
-    const bounce = 3.3 * down * amp;
-    const lean = THREE.MathUtils.degToRad(1.6 * Math.sin((2 * Math.PI * beat) / 4));
-    const arr = this.body.array as Float32Array;
-    for (let i = 0; i < arr.length; i += 3) {
-      const [x, y] = this.warp(this.bodyBase[i], this.bodyBase[i + 1], bounce, lean);
-      arr[i] = x;
-      arr[i + 1] = y;
-    }
-    this.body.needsUpdate = true;
-    // Głowa: przechył co 2 bity i kiwnięcie na bit, z lekkim opóźnieniem.
-    const nod = (0.5 + 0.5 * Math.cos(2 * Math.PI * (p - 0.1))) ** 2;
-    const [nx, ny] = this.warp(RIG.neck[0], RIG.neck[1], bounce, lean);
-    this.head.position.set(nx, ny + 1.6 * nod * amp, 0);
-    this.head.rotation.z = THREE.MathUtils.degToRad(2.2 * Math.sin(Math.PI * beat + 0.6) + 1.2 * nod * amp) + lean * 0.6;
-    // Ręka: wahanie, w bitach 4–7 pętli gest (ramię na bok, przedramię w górę) z pompowaniem na bit.
-    const g = THREE.MathUtils.smoothstep(loop, 3.6, 4.2) * (1 - THREE.MathUtils.smoothstep(loop, 7.2, 7.8));
-    const pump = g * (0.5 + 0.5 * Math.cos(2 * Math.PI * p)) ** 1.5;
-    const [sx, sy] = this.warp(RIG.shoulder[0], RIG.shoulder[1], bounce, lean);
-    this.shoulder.position.set(sx, sy, 0);
-    this.shoulder.rotation.z = THREE.MathUtils.degToRad(3 * Math.sin(Math.PI * beat) + g * 17 + pump * 5 * amp) + lean;
-    this.elbow.rotation.z = THREE.MathUtils.degToRad(2 * Math.sin(Math.PI * beat - 0.5) + g * 30 + pump * 16 * amp);
-  }
-}
-
 /** Krycie warstw przejścia dla postępu `p` (0–1) jednego kroku animacji: [bieżąca, następna]. */
 function fadeMix(p: number): [number, number] {
   const f = THREE.MathUtils.smoothstep(p, 0.5, 1);
@@ -338,7 +250,7 @@ export class ClubStage {
   private built = false;
   private w = 0;
   private h = 0;
-  private band: { fade: FadeSheet | null; rig: VocalRig | null; pivot: THREE.Group; count: number; sway: number; feet: number; fx: number; solo: boolean }[] = [];
+  private band: { fade: FadeSheet | null; pivot: THREE.Group; count: number; sway: number; feet: number; fx: number; solo: boolean }[] = [];
   private tinted: { mat: THREE.MeshBasicMaterial; shade: number }[] = [];
   private wash!: THREE.MeshBasicMaterial;
   private ultraMix = 0;
@@ -406,20 +318,6 @@ export class ClubStage {
     for (const m of BAND) {
       const tex = texture(m.url);
       const [x, y] = safe(m.fx, m.feet);
-      if ('rig' in m) {
-        // Wokalista na szkielecie: komórka (y w dół) ustawiona tak jak klatka arkusza, stopy w punkcie obrotu.
-        const rig = new VocalRig(tex);
-        this.tinted.push({ mat: rig.mat, shade: 0.88 });
-        const pivot = new THREE.Group();
-        const s = m.h / RIG.cellSize[1];
-        rig.group.scale.set(s, -s, 1);
-        rig.group.position.set((-RIG.cellSize[0] * s) / 2, m.h, 0);
-        pivot.add(rig.group);
-        pivot.position.set(x, y, 0);
-        add(pivot);
-        this.band.push({ fade: null, rig, pivot, count: 1, sway: 0, feet: y, fx: m.fx, solo: false });
-        continue;
-      }
       const fade = new FadeSheet(basic(tex, 0.88), basic(tex, 0.88), 1, 1, m.cols, m.rows);
       this.tinted.push({ mat: fade.matA, shade: 0.88 }, { mat: fade.matB, shade: 0.88 });
       const pivot = new THREE.Group();
@@ -435,7 +333,7 @@ export class ClubStage {
         tex.onUpdate = null;
       };
       add(pivot);
-      this.band.push({ fade, rig: null, pivot, count: m.cols * m.rows, sway: m.sway, feet: y, fx: m.fx, solo: 'solo' in m });
+      this.band.push({ fade, pivot, count: m.cols * m.rows, sway: m.sway, feet: y, fx: m.fx, solo: 'solo' in m });
     }
 
     // Snopy z reflektorów (przed sceną i muzykami, za publicznością).
@@ -581,10 +479,6 @@ export class ClubStage {
     // Muzycy: cała pętla klatek trwa LOOP_BEATS bitów utworu, z przejściami; kiwanie w dół na bit, kołysanie co 2 bity.
     const nod = (0.5 + 0.5 * Math.cos(frac * Math.PI * 2)) * (0.5 + hype * 0.7);
     for (const m of this.band) {
-      if (m.rig) {
-        m.rig.update(beat, hype);
-        continue;
-      }
       if (!m.fade) continue;
       const step = (beat * m.count) / LOOP_BEATS;
       const k = Math.floor(step);
