@@ -2,7 +2,7 @@
   <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.3.48 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.3.49 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -25,6 +25,7 @@
 - [2. Serwer domowy (Docker)](#2-serwer-domowy-docker)
 - [3. Ze źródeł (dla programistów)](#3-ze-źródeł-dla-programistów)
 - [Utwory](#utwory)
+- [Chart Forge (generator poziomów trudności)](#chart-forge-generator-poziomów-trudności)
 - [Sterowanie](#sterowanie)
 - [Profile, wyniki i administrator](#profile-wyniki-i-administrator)
 - [Licencje i autorzy](#licencje-i-autorzy)
@@ -205,6 +206,18 @@ Songs/
 ```
 
 Gra ma w sobie jeden przykładowy utwór (*Rock Theme Song*, Umplix, CC0) i metronom do kalibracji. Resztę utworów dodajesz sam; używaj tylko takich, do których masz prawo.
+
+## Chart Forge (generator poziomów trudności)
+
+**Ultra Hero Chart Forge** to osobna aplikacja na Windows (własne wydanie, `UltraHero-ChartForge-<wersja>.exe`), która zapisuje łatwiejsze poziomy generowane przez grę prosto do plików chartów, więc działają też w Clone Hero i YARG.
+
+1. Wybierz folder biblioteki utworów (albo przeciągnij go na okno). Narzędzie skanuje foldery utworów (`notes.mid` / `notes.chart`) i pliki `.sng` i pokazuje, jakie poziomy ma każdy instrument, a których brakuje.
+2. Wybierz zapis: **Do nowego folderu** (domyślnie: trafiają tam tylko zmienione utwory, w tym samym układzie folderów, oryginały zostają nietknięte) albo **Podmień oryginalne pliki** (z opcjonalną kopią `.bak`).
+3. Kliknij **Generuj**. Brakujące poziomy Trudny, Średni i Łatwy powstają z najtrudniejszego istniejącego według tych samych zasad co w grze; każdy zapisany plik jest odczytywany ponownie i sprawdzany.
+
+Ze źródeł: `npm run forge` (okno), `npm run dist:forge` (przenośny .exe w `release-forge/`).
+
+![Chart Forge](docs/screenshots/chart-forge.png)
 
 ## Sterowanie
 

@@ -2,7 +2,7 @@
   <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.3.48 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.3.49 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -25,6 +25,7 @@
 - [2. Home server (Docker)](#2-home-server-docker)
 - [3. From source (developers)](#3-from-source-developers)
 - [Songs](#songs)
+- [Chart Forge (difficulty generator)](#chart-forge-difficulty-generator)
 - [Controls](#controls)
 - [Profiles, scores and the administrator](#profiles-scores-and-the-administrator)
 - [Licences and credits](#licences-and-credits)
@@ -205,6 +206,18 @@ Songs/
 ```
 
 The game ships with one example song (*Rock Theme Song* by Umplix, CC0) and a metronome track used for calibration. Other songs you add yourself; only use songs you have the right to use.
+
+## Chart Forge (difficulty generator)
+
+**Ultra Hero Chart Forge** is a separate Windows app (its own release, `UltraHero-ChartForge-<version>.exe`) that writes the easier difficulties the game generates into the chart files themselves, so they also work in Clone Hero or YARG.
+
+1. Choose your song library folder (or drop it on the window). The tool scans song folders (`notes.mid` / `notes.chart`) and `.sng` files and shows which difficulties each instrument has and which are missing.
+2. Pick the output: **To a new folder** (default: only changed songs are written there, keeping the folder layout, originals untouched) or **Replace the original files** (optionally keeping a `.bak` copy).
+3. Click **Generate**. Missing Hard, Medium and Easy are made from the hardest existing difficulty with the same rules as in the game; every written file is read back and checked.
+
+From source: `npm run forge` (window), `npm run dist:forge` (portable .exe in `release-forge/`).
+
+![Chart Forge](docs/screenshots/chart-forge.png)
 
 ## Controls
 

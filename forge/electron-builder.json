@@ -1,0 +1,17 @@
+{
+  "appId": "io.github.rideee.ultrahero.chartforge",
+  "productName": "Ultra Hero Chart Forge",
+  "extraMetadata": {
+    "name": "ultrahero-chart-forge",
+    "productName": "Ultra Hero Chart Forge",
+    "version": "1.0.0",
+    "main": "forge/electron/main.mjs"
+  },
+  "directories": { "output": "release-forge" },
+  "files": ["forge/dist/**", "forge/electron/**", "package.json", "!node_modules/**"],
+  "win": {
+    "target": "portable",
+    "icon": "forge/electron/icon.png",
+    "artifactName": "UltraHero-ChartForge-${version}.exe"
+  }
+}

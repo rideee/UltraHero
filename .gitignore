@@ -10,3 +10,5 @@ data/
 local/
 CLAUDE.local.md
 native/gameinput/build/
+forge/dist/
+release-forge/

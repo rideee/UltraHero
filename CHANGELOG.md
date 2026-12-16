@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.49 (2026-12-16)
+
+- New separate app **Ultra Hero Chart Forge** (Windows, its own release, version 1.0.0): pick a song library folder, it finds which instruments are missing Hard / Medium / Easy and writes those difficulties into the charts (`notes.mid`, `notes.chart`, `.sng`) with the same rules the game uses. Output to a new folder (default, only changed songs) or replacing the originals with optional `.bak` copies; every written file is read back and checked.
+
 ## 0.3.48 (2026-12-16)
 
 - Music videos now play on the CLUB stage's LED screen instead of covering the whole background, and only with the CLUB background. The setting is renamed MUSIC VIDEOS (turn it off to never play them).
@@ -424,6 +428,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.49 (2026-12-16)
+
+- Nowa osobna aplikacja **Ultra Hero Chart Forge** (Windows, własne wydanie, wersja 1.0.0): wybierasz folder biblioteki, a ona sprawdza, którym instrumentom brakuje poziomów Trudny / Średni / Łatwy, i dopisuje je do chartów (`notes.mid`, `notes.chart`, `.sng`) według tych samych zasad co gra. Zapis do nowego folderu (domyślnie, tylko zmienione utwory) albo podmiana oryginałów z opcjonalną kopią `.bak`; każdy zapisany plik jest odczytywany ponownie i sprawdzany.
 
 ## 0.3.48 (2026-12-16)
 
