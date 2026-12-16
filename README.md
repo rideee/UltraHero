@@ -2,11 +2,11 @@
   <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.3.60 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.4.0 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
-  <b>An open source rhythm guitar game with a pixel-art stage, played with your own Clone Hero songs.</b><br>
+  <b>An open source rhythm guitar game with a live club stage, played with your own Clone Hero songs.</b><br>
   In the browser, as a Windows desktop app, or on your own home server.
 </p>
 
@@ -33,11 +33,14 @@
 
 ## Features
 
+- **A live club stage.** An illustrated club with an animated band (guitarist, singer, bassist, drummer) and a crowd of individually animated people seen from behind, all moving to the song's tempo. The better you play, the more of the crowd cheers and jumps; Ultra turns the lights blue. Menus show the empty hall with just the guitarist, and the whole club fills up when a song starts (*Dynamic club*, the default; *Empty club*, *Club*, the old pixel *Stage* and *Dark* are in Options → Background). A song's music video (`video.webm` / `.mp4`) plays on the LED screen behind the band.
 - **Your music.** Reads songs in the Clone Hero format: a folder with `notes.chart` or `notes.mid` plus `song.ini`, a `.zip`, or a `.sng` file. Multi-track audio (guitar, bass, drums, vocals as separate stems) plays in sync.
 - **Full mechanics.** Chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points, charged by special phrases), solos with a bonus, section names.
 - **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).
 - **Missing difficulties are generated.** When a song only has an Expert chart, the game builds Hard, Medium and Easy from it (marked with a robot icon).
-- **Honest timing.** Time comes from the audio clock; built-in latency calibration; Perfect / Good / OK grades.
+- **Honest timing.** Time comes from the audio clock; built-in audio and video latency calibration; Perfect / Good / OK grades.
+- **Practice and karaoke.** Practice any section at a slower tempo (pitch stays the same) in a loop; results are split into sections with the weakest one marked; song lyrics run at the top of the screen in solo play.
+- **Handy library.** Favourites, sorting and groups (artist, title, recently or most played, difficulty), fast scrolling, song preview, your best score next to every song. Parts: guitar, bass, rhythm, co-op guitar and keys.
 - **Profiles and shared high scores.** On a server every player has a password-protected profile, several players can be logged in on one device, and everyone sees everyone's scores. Every finished song stays on the board for good, with a small icon showing what it was played on (keyboard, pad, guitar) and whether with strum. Search the board by player, song, artist or level.
 - **Settings that follow the player.** Control profiles, note speed, colour-blind mode, auto Ultra, mute on miss and calibration (per device) belong to the player's profile on the server, so they follow them to any computer.
 - **Home server extras.** A public `/stats` page with charts and every score, an `/admin` panel in the browser (event log, profiles, scores, song library with uploads, database backup) and live bubbles in the game when someone logs in or starts a song.
@@ -281,7 +284,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 ## Licences and credits
 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
-- **Own art, logo, icons and charts:** CC BY-SA 4.0, by the author.
+- **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
 - **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
 - **Fonts:** Exo 2, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Built with** three.js, Vite, TypeScript and Electron.
@@ -294,4 +297,5 @@ Created by Michał Kątnik.
 
 - **0.2 (done):** local multiplayer for 2–4 players, co-op with band Ultra and a team leaderboard, control profiles. See [CHANGELOG.md](CHANGELOG.md).
 - **0.3 (done):** USB guitar wizard, player settings stored on the server, `/stats` and `/admin` pages, live notices, SQLite database, every score kept with device and strum icons.
-- **Next:** final stage and band art.
+- **0.4 (done):** the live club stage with an animated band and crowd, music videos on the stage's LED screen, practice mode and karaoke, favourites and sorting, Chart Forge.
+- **Next:** more stages and backgrounds.

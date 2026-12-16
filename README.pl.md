@@ -2,11 +2,11 @@
   <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.3.60 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.4.0 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
-  <b>Otwarta gra rytmiczna z gitarą i sceną w pixel arcie, w którą grasz własnymi utworami z Clone Hero.</b><br>
+  <b>Otwarta gra rytmiczna z gitarą i żywą sceną w klubie, w którą grasz własnymi utworami z Clone Hero.</b><br>
   W przeglądarce, jako aplikacja na Windows albo na własnym serwerze domowym.
 </p>
 
@@ -33,11 +33,14 @@
 
 ## Co potrafi
 
+- **Żywa scena w klubie.** Ilustrowany klub z animowanym zespołem (gitarzysta, wokalista, basista, perkusista) i publicznością z osobno animowanych ludzi widzianych od tyłu, wszystko w tempie utworu. Im lepiej grasz, tym więcej osób wiwatuje i skacze; Ultra zmienia światła na niebieskie. W menu pusta sala z samym gitarzystą, a po starcie utworu klub się zapełnia (*Klub dynamicznie*, domyślnie; *Pusty klub*, *Klub*, dawna pikselowa *Scena* i *Ciemne* są w Ustawienia → Tło). Teledysk utworu (`video.webm` / `.mp4`) leci na ekranie LED za zespołem.
 - **Twoja muzyka.** Czyta utwory w formacie Clone Hero: folder z `notes.chart` albo `notes.mid` i `song.ini`, plik `.zip` albo `.sng`. Utwory z osobnymi ścieżkami (gitara, bas, perkusja, wokal) grają razem, równo.
 - **Pełne mechaniki.** Akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty, ładowane specjalnymi frazami), solówki z bonusem, nazwy sekcji.
 - **Dwa style gry.** *Gamepad mode* (nutę gra samo wciśnięcie progu, wygodne na klawiaturze i padzie) albo klasyczny *tryb ze strumem* (trzymasz próg i uderzasz strum).
 - **Brakujące poziomy liczy gra.** Gdy utwór ma tylko poziom Ekspert, gra sama robi z niego Trudny, Średni i Łatwy (oznaczone ikonką robota).
-- **Uczciwy rytm.** Czas liczony z zegara dźwięku, wbudowana kalibracja opóźnienia, oceny Perfect / Good / OK.
+- **Uczciwy rytm.** Czas liczony z zegara dźwięku, wbudowana kalibracja opóźnienia dźwięku i obrazu, oceny Perfect / Good / OK.
+- **Ćwiczenia i karaoke.** Ćwiczenie wybranej sekcji w wolniejszym tempie (bez zmiany wysokości dźwięku) w pętli; wyniki z podziałem na sekcje z zaznaczoną najsłabszą; tekst piosenki u góry ekranu w grze solo.
+- **Wygodna biblioteka.** Ulubione, sortowanie i grupy (wykonawca, tytuł, ostatnio lub najczęściej grane, trudność), szybkie przewijanie, podgląd utworu, najlepszy wynik przy każdym utworze. Partie: gitara, bas, rytmiczna, gitara co-op i klawisze.
 - **Profile i wspólne wyniki.** Na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a wyniki wszystkich widać w tablicy. Każdy ukończony utwór zostaje w tablicy na zawsze, z małą ikonką, czym grano (klawiatura, pad, gitara) i czy ze strumem. Tablicę można przeszukiwać po graczu, utworze, wykonawcy i poziomie.
 - **Ustawienia przy graczu.** Profile sterowania, prędkość nut, tryb dla daltonistów, automatyczne Ultra, wyciszanie przy pudle i kalibracja (osobno dla każdego urządzenia) należą do profilu gracza na serwerze, więc idą za nim na każdy komputer.
 - **Dodatki serwera domowego.** Publiczna strona `/stats` z wykresami i wszystkimi wynikami, panel `/admin` w przeglądarce (dziennik zdarzeń, profile, wyniki, biblioteka utworów z wgrywaniem, kopia bazy) i dymki na żywo w grze, gdy ktoś się zaloguje albo zacznie utwór.
@@ -281,7 +284,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 ## Licencje i autorzy
 
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
-- **Własne grafiki, logo, ikony i charty:** CC BY-SA 4.0, autor gry.
+- **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
 - **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
 - **Czcionki:** Exo 2, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Zbudowane na** three.js, Vite, TypeScript i Electronie.
@@ -294,4 +297,5 @@ Autor: Michał Kątnik.
 
 - **0.2 (gotowe):** gra wieloosobowa dla 2–4 graczy, kooperacja z Ultra zespołu i tabelą drużyn, profile sterowania. Zobacz [CHANGELOG.md](CHANGELOG.md#polski).
 - **0.3 (gotowe):** kreator gitary USB, ustawienia graczy na serwerze, strony `/stats` i `/admin`, powiadomienia na żywo, baza SQLite, każdy wynik zapisany z ikonkami urządzenia i strumu.
-- **Dalej:** docelowa grafika sceny i zespołu.
+- **0.4 (gotowe):** żywa scena w klubie z animowanym zespołem i publicznością, teledyski na ekranie LED sceny, tryb ćwiczeń i karaoke, ulubione i sortowanie, Chart Forge.
+- **Dalej:** kolejne sceny i tła.

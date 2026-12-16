@@ -4,6 +4,18 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.0 (2026-12-16)
+
+The club release. Everything since 0.3.41 (0.3.42–0.3.60) in one place:
+
+- **Live club stage, the new default background.** An illustrated club (Gemini art, upscaled) with a band animated in Wan 2.2: guitarist, singer, bassist and drummer, each a closed 40-frame loop that follows the song's tempo (one loop = 8 beats). In front of the stage a crowd of 20 different people seen from behind, each with their own 32-frame animation; the better you play, the more of them cheer and jump. Light beams in the note colours, everything turns blue in Ultra, wide screens show the whole hall with balconies.
+- **DYNAMIC CLUB** (default for everyone): the empty hall with just the guitarist in the menus, the whole band and crowd while playing. Options → Background also has EMPTY CLUB, CLUB, the old pixel STAGE and DARK.
+- **Music videos** (`video.webm` / `.mp4` in the song folder or .sng, `video_start_time` from song.ini) play muted on the club's LED screen, in sync with the song; the MUSIC VIDEOS setting turns them off.
+- **Chart Forge 1.0.0**, a separate Windows app that writes the generated Hard / Medium / Easy difficulties into `notes.mid`, `notes.chart` and `.sng` files, so they also work in Clone Hero and YARG.
+- Highway width: the default is the former 80%, shown as 100%.
+- HUD: the combo counter sits under the multiplier.
+- README, About screen and all game screenshots updated.
+
 ## 0.3.60 (2026-12-16)
 
 - HUD: the combo counter now sits right under the multiplier in the top-left corner.
@@ -477,6 +489,18 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.0 (2026-12-16)
+
+Wydanie klubowe. Wszystko od 0.3.41 (0.3.42–0.3.60) w jednym miejscu:
+
+- **Żywa scena w klubie, nowe domyślne tło.** Ilustrowany klub (grafika z Gemini, powiększona) z zespołem animowanym w Wan 2.2: gitarzysta, wokalista, basista i perkusista, każdy w zamkniętej pętli 40 klatek, która idzie w tempie utworu (jedna pętla = 8 bitów). Przed sceną publiczność z 20 różnych osób widzianych od tyłu, każda z własną animacją z 32 klatek; im lepiej grasz, tym więcej z nich wiwatuje i skacze. Snopy światła w kolorach nut, w Ultra wszystko na niebiesko, szerokie ekrany pokazują całą salę z balkonami.
+- **KLUB DYNAMICZNIE** (domyślnie dla wszystkich): w menu pusta sala z samym gitarzystą, w grze cały zespół i publiczność. W Ustawienia → Tło są też PUSTY KLUB, KLUB, dawna pikselowa SCENA i CIEMNE.
+- **Teledyski** (`video.webm` / `.mp4` w folderze utworu albo .sng, `video_start_time` z song.ini) lecą bez dźwięku na ekranie LED klubu, równo z utworem; ustawienie TELEDYSKI je wyłącza.
+- **Chart Forge 1.0.0**, osobna aplikacja na Windows, która zapisuje wygenerowane poziomy Trudny / Średni / Łatwy do plików `notes.mid`, `notes.chart` i `.sng`, więc działają też w Clone Hero i YARG.
+- Szerokość toru: domyślna to dawne 80%, pokazywane jako 100%.
+- HUD: licznik combo stoi pod mnożnikiem.
+- README, ekran Informacje i wszystkie zrzuty ekranu zaktualizowane.
 
 ## 0.3.60 (2026-12-16)
 

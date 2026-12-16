@@ -503,16 +503,16 @@ const pl = {
     '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia dźwięku i obrazu, oceny Perfect / Good / OK.</li>' +
     '<li><b>Ćwiczenia i karaoke:</b> tryb ćwiczeń wybranego fragmentu w wolniejszym tempie (bez zmiany wysokości dźwięku), wyniki z podziałem na sekcje, tekst piosenki u góry ekranu w grze solo.</li>' +
     '<li><b>Wygodna biblioteka:</b> ulubione utwory, sortowanie i grupy, szybkie przewijanie, podgląd utworu, najlepszy wynik przy każdym utworze. Partie: gitara, bas, rytmiczna, gitara co-op i klawisze.</li>' +
-    '<li><b>Styl graficzny mieszany:</b> scena i logo w pixel arcie, tor i interfejs gładkie i czytelne. Szerokie monitory (21:9, 32:9) pokazują więcej sceny.</li>' +
+    '<li><b>Scena KLUB:</b> ilustrowany klub z żywym zespołem (gitarzysta, wokalista, basista, perkusista) i publicznością widzianą od tyłu, wszystko w rytm utworu; im lepiej grasz, tym bardziej szaleje sala. W menu pusta sala z samym gitarzystą, w grze cały klub (tło KLUB DYNAMICZNIE; w ustawieniach także PUSTY KLUB, KLUB, dawna pikselowa SCENA i CIEMNE). Teledysk utworu leci na ekranie LED za zespołem. Szerokie monitory (21:9, 32:9) pokazują więcej sceny.</li>' +
     '<li><b>Profile i wspólne wyniki:</b> na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a każdy ukończony utwór zostaje w tablicy wyników na zawsze, z ikonką urządzenia i trybu. Profil gracza trzyma też jego sterowanie, prędkość nut, kalibrację i inne ustawienia gry. Bez serwera wyniki i ustawienia zostają w przeglądarce.</li>' +
     '<li><b>Serwer domowy:</b> strona /stats ze statystykami, wykresami i wynikami dla wszystkich, panel /admin dla administratora (profile, dziennik zdarzeń, wyniki, biblioteka utworów z wgrywaniem i koszem, kopia bazy) i dymki na żywo, gdy ktoś się zaloguje albo zacznie grać.</li>' +
     '<li><b>Gra wieloosobowa:</b> 2–4 graczy przy jednym komputerze, każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze: lewa i prawa strona), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i osobną tabelą wyników drużyn.</li>' +
     '<li><b>Profile sterowania:</b> kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry; wybór przed każdą grą.</li>' +
     '<li><b>Gitara USB:</b> kreator w ustawieniach sterowania prosi po kolei o progi, strum, whammy, Ultra i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków. Gitary Xbox One (np. przez adapter) działają w aplikacji na komputer.</li>' +
-    '<li><b>W planach:</b> docelowa grafika sceny i zespołu.</li>' +
+    '<li><b>Chart Forge:</b> osobna aplikacja na komputer, która dopisuje brakujące poziomy (Hard / Medium / Easy) prosto do plików utworów.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
-    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony i grafiki interfejsu: autor gry (CC BY-SA 4.0). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
+    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony, grafiki interfejsu i scena KLUB: autor gry (CC BY-SA 4.0; scena i zespół wygenerowane w Gemini, animacje w Wan 2.2). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
     '<p>Kod i pełna lista zasobów (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'DŹWIĘK WYŁ. (F8)',
@@ -1038,16 +1038,16 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Honest timing:</b> time comes from the audio clock, audio and video latency calibration, Perfect / Good / OK grades.</li>' +
     '<li><b>Practice and karaoke:</b> practice a chosen part at a slower tempo (pitch stays the same), results split into sections, song lyrics at the top of the screen in solo play.</li>' +
     '<li><b>Handy library:</b> favourite songs, sorting and groups, fast scrolling, song preview, your best score next to every song. Parts: guitar, bass, rhythm, co-op guitar and keys.</li>' +
-    '<li><b>Mixed art style:</b> stage and logo in pixel art, highway and interface smooth and readable. Wide screens (21:9, 32:9) show more of the stage.</li>' +
+    '<li><b>CLUB stage:</b> an illustrated club with a live band (guitarist, singer, bassist, drummer) and a crowd seen from behind, all moving to the song; the better you play, the wilder the crowd. Menus show the empty hall with just the guitarist, the whole club comes alive in the game (DYNAMIC CLUB background; the settings also offer EMPTY CLUB, CLUB, the old pixel STAGE and DARK). A song’s music video plays on the LED screen behind the band. Wide screens (21:9, 32:9) show more of the stage.</li>' +
     '<li><b>Profiles and shared scores:</b> on a server every player has a password-protected profile, several players can be logged in on one device, and every finished song stays on the leaderboard for good, with a device and mode icon. A player’s profile also keeps their controls, note speed, calibration and other game settings. Without a server, scores and settings stay in the browser.</li>' +
     '<li><b>Home server:</b> a /stats page with statistics, charts and scores for everyone, an /admin panel for the administrator (profiles, event log, scores, song library with uploads and a bin, database backup) and live bubbles when someone logs in or starts a song.</li>' +
     '<li><b>Multiplayer:</b> 2–4 players at one computer, each on their own gamepad or keyboard (two people can share one keyboard: left and right side), each with their own part and level. Versus, or co-op with a band score, band Ultra and a separate team leaderboard.</li>' +
     '<li><b>Control profiles:</b> several sets of keys and pad buttons, each with its own play mode; chosen before every game.</li>' +
     '<li><b>USB guitar:</b> a wizard in the controls settings asks for the frets, strum, whammy, Ultra and Start in turn and recognises buttons, axes and the direction switch by itself. Xbox One guitars (e.g. through an adapter) work in the desktop app.</li>' +
-    '<li><b>Planned:</b> final stage and band art.</li>' +
+    '<li><b>Chart Forge:</b> a separate desktop app that writes missing difficulties (Hard / Medium / Easy) straight into your song files.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +
-    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons and interface art: the game’s author (CC BY-SA 4.0). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +
+    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons, interface art and the CLUB stage: the game’s author (CC BY-SA 4.0; stage and band generated with Gemini, animated with Wan 2.2). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +
     '<p>Code and full asset list (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'SOUND OFF (F8)',
