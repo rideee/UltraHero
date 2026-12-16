@@ -8,6 +8,14 @@ Użycie (po kolei):
   python tools/wan_band.py queue  [adres ComfyUI, domyślnie http://127.0.0.1:8188]
   python tools/wan_band.py sheets <folder output ComfyUI>/ultrahero assets/stage/club
 
+Publiczność (od 0.3.56): pojedyncze osoby od tyłu z Gemini (po 4 na grafice, przezroczyste tło), każda osobno:
+  python tools/wan_band.py crowd-starts <folder z grafikami publiczności> <folder input ComfyUI>
+  python tools/wan_band.py crowd-queue  [adres ComfyUI]
+  python tools/wan_band.py crowd-sheets <folder output ComfyUI>/ultrahero assets/stage/club/crowd
+Osoba = 480×640, tułów na dole (ucięty w pasie), góra pusta na ręce. Arkusz osoby 4×4 (16 z 80 klatek).
+Po wygenerowaniu obejrzeć wszystkie: Wan potrafi dorysować efekty (iskry, płomienie, obręcze) albo włosy łysemu;
+takie przegenerować (`crowd-queue` z numerem osoby) i podmienić klatki w folderze output.
+
 `starts` zapisuje ultrahero-<postać>-start.png (zielone tło, zapas nad głową i pod stopami).
 `queue` kolejkuje 4 filmy (480×832, perkusja 832×480, 81 klatek, 4 kroki z LoRA lightx2v); wyniki to klatki PNG
 w output/ultrahero/<postać>_NNNNN_.png. Potrzebne modele (Comfy-Org/Wan_2.2_ComfyUI_Repackaged):
@@ -147,6 +155,99 @@ def sheets(src, out):
         print(name, sheet.size, 'cell', (w, h))
 
 
+CROWD_W, CROWD_H = 480, 640
+CROWD_MOVES = [
+    'nodding the head to the beat and swaying the shoulders, then raising one fist high and pumping it in rhythm, then lowering it',
+    'raising one hand with devil horns sign high above the head and shaking it to the beat, head banging',
+    'clapping hands high above the head in rhythm, bobbing up and down',
+    'jumping up and down on the beat with both arms raised high, cheering',
+    'head banging hard to the beat, hair swinging, then throwing both fists in the air',
+]
+CROWD_NEG = ('fire, flames, sparkles, glow, rings, circles, halo, light effects, magic, motion lines, speed lines, particles, '
+             'turning around, face, looking at the viewer, profile view, camera movement, zoom, pan, walking away, '
+             'cropped hands, extra arms, extra fingers, background change, shadows, text, watermark, blurry')
+# Osoby z poprawionym promptem (autor 2026-12-16: łysemu Wan dorysował włosy; nr 17 dostał inny ruch).
+CROWD_FIX = {5: ('anime concert fan with a completely bald shaved head seen from behind, the head stays bald the whole time, facing away toward the stage, ', 3, ', hair, growing hair, wig, hat'),
+             17: ('', 0, '')}
+CROWD_COLS = CROWD_ROWS = 4
+CROWD_CELL_H = 240
+
+
+def crowd_people(src):
+    """Osoby z grafik Gemini: kolumny z pikselami rozdzielone pustymi, zbyt szerokie kawałki (dwie stykające się
+    osoby) dzielone w najwęższym miejscu środkowej części."""
+    people = []
+    for f in sorted(glob.glob(f'{src}/*.png')):
+        A = np.asarray(Image.open(f).convert('RGBA')).copy()
+        col = (A[..., 3] > 40).sum(0)
+        segs, x = [], 0
+        while x < len(col):
+            if col[x]:
+                s = x
+                while x < len(col) and col[x]:
+                    x += 1
+                if x - s > 40:
+                    segs.append((s, x))
+            x += 1
+        for s, e in segs:
+            parts = [(s, e)]
+            if e - s > 500:
+                m = s + (e - s) // 3 + int(np.argmin(col[s + (e - s) // 3:e - (e - s) // 3]))
+                parts = [(s, m), (m, e)]
+            for a, b in parts:
+                p = Image.fromarray(A[:, a:b])
+                people.append(p.crop(p.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()))
+    return people
+
+
+def crowd_starts(src, out):
+    for i, p in enumerate(crowd_people(src), 1):
+        k = min(CROWD_H * 0.6 / p.height, CROWD_W * 0.82 / p.width)
+        p = p.resize((round(p.width * k), round(p.height * k)), Image.LANCZOS)
+        bg = Image.new('RGBA', (CROWD_W, CROWD_H), GREEN)
+        bg.alpha_composite(p, ((CROWD_W - p.width) // 2, CROWD_H - p.height))
+        bg.convert('RGB').save(f'{out}/ultrahero-crowd{i:02d}-start.png')
+    print('people', i)
+
+
+def crowd_queue(url, only=None):
+    base = 'anime concert fan seen from behind, facing away toward the stage, back of the head visible the whole time, '
+    for i in (only or range(1, 21)):
+        pre, move, neg = CROWD_FIX.get(i, ('', (i - 1) % len(CROWD_MOVES), ''))
+        pos = (pre or base) + CROWD_MOVES[move] + ', plain realistic motion without any visual effects, static camera, the person stays in the same place, flat green background'
+        g = workflow(f'ultrahero-crowd{i:02d}-start.png', f'ultrahero/crowd{i:02d}', CROWD_W, CROWD_H, pos, CROWD_NEG + neg, random.randint(0, 2**31))
+        req = urllib.request.Request(f'{url}/prompt', data=json.dumps({'prompt': g}).encode(), headers={'Content-Type': 'application/json'})
+        print(i, urllib.request.urlopen(req).read().decode())
+
+
+def crowd_sheets(src, out):
+    pack = club_assets().pack
+    os.makedirs(out, exist_ok=True)
+    n = CROWD_COLS * CROWD_ROWS
+    meta = []
+    i = 1
+    while glob.glob(f'{src}/crowd{i:02d}_*.png'):
+        files = sorted(glob.glob(f'{src}/crowd{i:02d}_*.png'))[-81:]
+        frames = [key(Image.open(files[round(j * 80 / n)])) for j in range(n)]
+        bb = [f.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox() for f in frames]
+        # Dół zostaje do krawędzi kadru (osoba ucięta w pasie), boki i góra przycięte do ruchu.
+        x0, y0 = max(0, min(b[0] for b in bb) - 4), max(0, min(b[1] for b in bb) - 4)
+        x1, y1 = min(CROWD_W, max(b[2] for b in bb) + 4), CROWD_H
+        s = CROWD_CELL_H / (y1 - y0)
+        w, h = round((x1 - x0) * s), CROWD_CELL_H
+        sheet = pack([f.crop((x0, y0, x1, y1)).resize((w, h), Image.LANCZOS) for f in frames], CROWD_COLS, CROWD_ROWS, w, h)
+        sheet.save(f'{out}/p{i:02d}.webp', quality=86, method=6)
+        # Tułów z pierwszej klatki (ręce w dole): wysokość i środek jako ułamki komórki, żeby gra dała wszystkim
+        # tę samą skalę tułowia, niezależnie od tego, jak wysoko sięgają ręce w animacji.
+        t0 = bb[0]
+        meta.append({'aspect': round(w / h, 4), 'torso': round((y1 - t0[1]) / (y1 - y0), 4),
+                     'width': round((t0[2] - t0[0]) / (x1 - x0), 4), 'cx': round(((t0[0] + t0[2]) / 2 - x0) / (x1 - x0), 4)})
+        print(i, sheet.size, 'cell', (w, h), meta[-1])
+        i += 1
+    with open(f'{out}/crowd.json', 'w', encoding='utf8') as fh:
+        json.dump(meta, fh)
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'starts':
@@ -155,3 +256,9 @@ if __name__ == '__main__':
         queue(sys.argv[2] if len(sys.argv) > 2 else 'http://127.0.0.1:8188')
     elif cmd == 'sheets':
         sheets(sys.argv[2], sys.argv[3])
+    elif cmd == 'crowd-starts':
+        crowd_starts(sys.argv[2], sys.argv[3])
+    elif cmd == 'crowd-queue':
+        crowd_queue(sys.argv[2] if len(sys.argv) > 2 else 'http://127.0.0.1:8188', [int(x) for x in sys.argv[3:]] or None)
+    elif cmd == 'crowd-sheets':
+        crowd_sheets(sys.argv[2], sys.argv[3])

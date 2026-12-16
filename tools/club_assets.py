@@ -3,9 +3,9 @@
 Użycie:
   python tools/club_assets.py <folder z PNG z Upscayl> assets/stage/club [<plik szerokiej sceny 32:9 PNG>]
 
-Publiczność na przezroczystym tle (Gemini): pub1.png / pub2.png / pub3.png (tył, środek, przód),
-5 klatek jedna pod drugą. Muzycy od 0.3.54 powstają w Wan 2.2: `tools/wan_band.py` (klatki startowe
-z 1.png–4.png tego folderu, generowanie w ComfyUI, arkusze). Funkcje pomocnicze stąd używa też tamten skrypt.
+Od 0.3.56 skrypt robi tylko tło sceny; muzycy (0.3.54) i publiczność (0.3.56) powstają w Wan 2.2:
+`tools/wan_band.py` (klatki startowe z 1.png–4.png tego folderu i z grafik publiczności, generowanie w ComfyUI,
+arkusze). Funkcje pomocnicze stąd (`clean`, `grid`, `drop_cables`, `pack`) używa tamten skrypt.
 Skrypt przycina klatki do wspólnej ramki (stopy na jednej linii), czyści półprzezroczysty pył
 przy krawędziach i zapisuje arkusze WebP w rozmiarach wystarczających do 4K.
 """
@@ -79,47 +79,13 @@ def grid(im, cols, rows):
     return [im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch))) for r in range(rows) for c in range(cols)]
 
 
-def crowd_frames(im, n=5, reach=16):
-    """Publiczność: klatki jedna pod drugą, ale granice w arkuszu z Gemini są przesunięte o kilka pikseli
-    (autor 2026-12-16: cienka ciemna linia nad publicznością). Cięcie w pierwszym pustym wierszu za dołem
-    poprzedniej klatki, nie w równej n-tej części."""
-    rgba = im.convert('RGBA')
-    full = (np.asarray(rgba)[..., 3] > 24).sum(axis=1)
-    cuts = [0]
-    for k in range(1, n):
-        b = round(k * rgba.height / n)
-        y = b - reach
-        while y < b + reach and full[y] > 0:
-            y += 1
-        cuts.append(y)
-    cuts.append(rgba.height)
-    # Każda klatka w oknie o wysokości n-tej części arkusza, wyrównana do dołu (stopy publiczności równo).
-    fh = round(rgba.height / n)
-    out = []
-    for k in range(n):
-        f = rgba.crop((0, max(cuts[k], cuts[k + 1] - fh), rgba.width, cuts[k + 1]))
-        canvas = Image.new('RGBA', (rgba.width, fh), (0, 0, 0, 0))
-        canvas.paste(f, (0, fh - f.height))
-        # Dół klatki w źródle wygasa w przezroczystość: ostatni pełny wiersz powielony do samego dołu.
-        al = np.asarray(canvas)[..., 3]
-        solid = np.nonzero((al > 230).sum(axis=1) > 0.9 * canvas.width)[0]
-        if len(solid) and solid[-1] < fh - 1:
-            last = int(solid[-1])
-            canvas.paste(canvas.crop((0, last, canvas.width, last + 1)).resize((canvas.width, fh - 1 - last)), (0, last + 1))
-        out.append(canvas)
-    return out
-
-
-
-
 # Margines między klatkami arkusza (autor 2026-12-16: cienka ciemna linia nad sprite'ami). Bez niego dół
-# klatki powyżej (np. zwarta publiczność) przenika na górną krawędź następnej przez kompresję WebP
+# klatki powyżej przenika na górną krawędź następnej przez kompresję WebP
 # i filtrowanie tekstury. Gra czyta wycinek bez marginesu (`GUTTER` w `src/scene/club.ts`).
 GUTTER = 8
 
 
 def pack(frames, cols, rows, w, h, extrude_bottom=False, gx=GUTTER):
-    # Publiczność ma jedną kolumnę i kafle stykają się bokami: bez marginesu w poziomie (gx=0), inaczej szwy.
     cw, ch = w + 2 * gx, h + 2 * GUTTER
     out = Image.new('RGBA', (cw * cols, ch * rows), (0, 0, 0, 0))
     for i, f in enumerate(frames):
@@ -135,17 +101,6 @@ if __name__ == '__main__':
     SRC, OUT = sys.argv[1], sys.argv[2]
     STAGE_SRC = sys.argv[3] if len(sys.argv) > 3 else None
     manifest = {}
-
-    # Publiczność: 5 klatek jedna pod drugą (pasy na całą szerokość).
-    for src, name in [('pub1', 'crowd-back'), ('pub2', 'crowd-mid'), ('pub3', 'crowd-front')]:
-        im = Image.open(f'{SRC}/{src}.png')
-        frames = [clean(f) for f in crowd_frames(im)]
-        s = 0.55
-        w, h = round(frames[0].width * s), round(frames[0].height * s)
-        out = pack([f.resize((w, h), Image.LANCZOS) for f in frames], 1, 5, w, h, extrude_bottom=True, gx=0)
-        out.save(f'{OUT}/{name}.webp', quality=86, method=6)
-        manifest[name] = {'frames': 5, 'cell': [w, h]}
-        print(name, out.size, 'frame', (w, h))
 
     # Tło: szeroka scena 32:9 (od 0.3.45 pusta scena bez sprzętu na podłodze); środek 16:9 = obszar gry.
     if STAGE_SRC:

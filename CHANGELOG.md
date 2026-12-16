@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.56 (2026-12-16)
+
+- CLUB stage: a new crowd made of 20 single people seen from behind (everyone faces the stage), each animated with Wan 2.2 and placed in rows with depth, random mirroring and their own loop offset. The more the crowd is excited, the more people cheer with their hands up; the rest stand and sway.
+- `tools/wan_band.py crowd-*`: cutting people out of the Gemini pictures, ComfyUI queue and per-person sheets. The old crowd strips are gone.
+
 ## 0.3.55 (2026-12-16)
 
 - CLUB stage: the bassist stands a bit further from the drummer and in front of the cymbals.
@@ -454,6 +459,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.56 (2026-12-16)
+
+- Scena KLUB: nowa publiczność z 20 pojedynczych osób od tyłu (wszyscy patrzą na scenę), każda animowana w Wan 2.2 i ustawiona w rzędach z głębią, losowym odbiciem i własnym miejscem w pętli. Im większy zapał, tym więcej ludzi szaleje z rękami w górze; reszta stoi i się kołysze.
+- `tools/wan_band.py crowd-*`: wycinanie osób z grafik Gemini, kolejka ComfyUI i arkusze osób. Dawne pasy publiczności usunięte.
 
 ## 0.3.55 (2026-12-16)
 
