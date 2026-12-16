@@ -47,8 +47,8 @@ const LED = { x0: 455 / 1344, x1: 890 / 1344, y0: 185 / 756, y1: 408 / 756 };
 const LOOP_BEATS = 8;
 const BAND = [
   { url: guitarUrl, cols: 8, rows: 4, h: 94, fx: 0.09, feet: 0.745, sway: 0.03 },
-  { url: vocalUrl, cols: 6, rows: 4, h: 97, fx: 0.205, feet: 0.745, sway: 0.02 },
-  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.79, feet: 0.745, sway: -0.025 },
+  { url: vocalUrl, cols: 6, rows: 4, h: 97, fx: 0.212, feet: 0.745, sway: 0.02 },
+  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.819, feet: 0.745, sway: -0.025 },
   { url: drumsUrl, cols: 6, rows: 4, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
 ];
 

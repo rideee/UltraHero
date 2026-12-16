@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.46 (2026-12-16)
+
+- CLUB (TEST) background: the singer's microphone cable and the bassist's guitar cable are removed, since the empty stage has nothing to plug them into.
+
 ## 0.3.45 (2026-12-16)
 
 - CLUB (TEST) background: new empty stage artwork without microphones, monitors and cables on the floor, so the band no longer stands on equipment.
@@ -409,6 +413,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.46 (2026-12-16)
+
+- Tło KLUB (TEST): usunięte kable od mikrofonu wokalisty i od gitary basisty, bo na pustej scenie nie miały być do czego podłączone.
 
 ## 0.3.45 (2026-12-16)
 

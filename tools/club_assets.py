@@ -12,7 +12,9 @@ przy krawędziach i zapisuje arkusze WebP w rozmiarach wystarczających do 4K.
 import json
 import sys
 import numpy as np
-from PIL import Image
+from collections import deque
+
+from PIL import Image, ImageFilter
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 STAGE_SRC = sys.argv[3] if len(sys.argv) > 3 else None
@@ -25,6 +27,47 @@ def clean(im):
     al = np.clip((al - 24) / (235 - 24), 0, 1) * 255
     a[..., 3] = al
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def vopen(m, L):
+    # pionowe otwarcie: piksel zostaje, gdy leży na pionowym odcinku długości >= L
+    h=m.shape[0]; e=m.copy()
+    for d in range(1,L): e[:h-d]&=m[d:]; 
+    e[h-L+1:]=False
+    o=e.copy()
+    for d in range(1,L): o[d:]|=e[:h-d]
+    return o
+
+def drop_cables(im, k=13, L=71, minext=50):
+    """Usuwa kable (od 0.3.46, autor: kable od mikrofonu i gitary nie były do niczego podłączone).
+
+    Cienkie fragmenty sylwetki = to, co znika po otwarciu kwadratem k i nie leży na pionowym odcinku
+    długości L (statyw mikrofonu zostaje). Spośród nich usuwamy długie (≥ minext px) sięgające dolnej części klatki.
+    """
+    a=np.asarray(im).copy(); m=a[...,3]>100
+    mi=Image.fromarray((m*255).astype(np.uint8))
+    sq=np.asarray(mi.filter(ImageFilter.MinFilter(k)).filter(ImageFilter.MaxFilter(k)))>0
+    keep=sq|vopen(m,L)
+    rem=m&~keep
+    h,w=m.shape; seen=np.zeros_like(rem); kill=np.zeros_like(rem)
+    ys,xs=np.nonzero(rem)
+    for y0,x0 in zip(ys,xs):
+        if seen[y0,x0]: continue
+        q=deque([(y0,x0)]); seen[y0,x0]=True; pts=[]
+        while q:
+            y,x=q.popleft(); pts.append((y,x))
+            for dy in (-1,0,1):
+                for dx in (-1,0,1):
+                    yy,xx=y+dy,x+dx
+                    if 0<=yy<h and 0<=xx<w and rem[yy,xx] and not seen[yy,xx]:
+                        seen[yy,xx]=True; q.append((yy,xx))
+        p=np.array(pts); ext=max(np.ptp(p[:,0]),np.ptp(p[:,1]))
+        if ext>=minext and p[:,0].max()>h*0.55:
+            kill[p[:,0],p[:,1]]=True
+    k2=np.asarray(Image.fromarray((kill*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)))>0
+    k2&=~keep
+    a[...,3][k2]=0
+    return Image.fromarray(a, 'RGBA')
 
 
 def bbox_union(frames):
@@ -43,6 +86,8 @@ manifest = {}
 # Muzycy: arkusz cols × rows, klatki czytane wierszami.
 for src, name, cols, rows in [('1', 'guitar', 8, 4), ('2', 'vocal', 6, 4), ('3', 'bass', 6, 4), ('4', 'drums', 6, 4)]:
     frames = [clean(f) for f in grid(Image.open(f'{SRC}/{src}.png'), cols, rows)]
+    if name in ('vocal', 'bass'):
+        frames = [drop_cables(f) for f in frames]
     x0, y0, x1, y1 = bbox_union(frames)
     pad = 6
     x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), min(frames[0].width, x1 + pad), min(frames[0].height, y1 + pad)
