@@ -123,9 +123,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 .hud-combo {
-  position: absolute;
-  left: 70px;
-  top: 270px;
+  /* Pod mnożnikiem w bloku wyniku (autor 2026-12-16, 0.3.60: wcześniej nisko po lewej, daleko od mnożnika). */
+  margin-top: -1px;
   font-size: 11px;
   font-weight: 700;
   color: #ffb84a;
@@ -2633,7 +2632,6 @@ body.on-main-menu .mute-badge {
 .mpresults .mr-team,
 .mpresults .mr-table,
 .mpresults .mr-note,
-.hud-combo,
 .hud-banner,
 .hud-countdown,
 .hud-ultra-ready,

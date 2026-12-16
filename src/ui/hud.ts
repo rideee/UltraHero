@@ -28,7 +28,6 @@ export class Hud {
     root.className = 'hud';
     root.innerHTML = `
       <div class="hud-judgement"></div>
-      <div class="hud-combo"></div>
       <div class="hud-counters"></div>
       <div class="hud-banner"></div>
       <div class="hud-status"></div>
@@ -37,7 +36,7 @@ export class Hud {
       <div class="hud-section"></div>
       <div class="hud-ultra-ready"></div>
       <div class="hud-solo"></div>
-      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div></div>
+      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div><div class="hud-combo"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>

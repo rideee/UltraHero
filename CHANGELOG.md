@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.60 (2026-12-16)
+
+- HUD: the combo counter now sits right under the multiplier in the top-left corner.
+
 ## 0.3.59 (2026-12-16)
 
 - CLUB stage: the singer (with the mic stand) and the drummer (with the whole kit) no longer bob up and down on the beat; their movement comes only from the animation.
@@ -473,6 +477,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.60 (2026-12-16)
+
+- HUD: licznik combo stoi teraz zaraz pod mnożnikiem w lewym górnym rogu.
 
 ## 0.3.59 (2026-12-16)
 
