@@ -72,6 +72,13 @@ function texture(url: string): THREE.Texture {
   return t;
 }
 
+/**
+ * Przezroczysty margines wokół każdej klatki w arkuszach (px, `GUTTER` w `tools/club_assets.py`; publiczność
+ * tylko w pionie). Autor 2026-12-16: bez niego dół klatki powyżej przenikał na górną krawędź następnej
+ * (cienka ciemna linia nad sprite'ami).
+ */
+const GUTTER = 8;
+
 /** Prostokąt z wycinkiem arkusza; `frame` przestawia UV na klatkę (kolumny × wiersze), `flip` odbija w poziomie. */
 class SheetQuad {
   readonly mesh: THREE.Mesh;
@@ -85,6 +92,7 @@ class SheetQuad {
     private rows: number,
     private uSpan = 1,
     private flip = false,
+    private gutterX = true,
   ) {
     const g = new THREE.PlaneGeometry(w, h);
     this.uv = g.getAttribute('uv') as THREE.BufferAttribute;
@@ -92,15 +100,21 @@ class SheetQuad {
     this.frame(0);
   }
   frame(i: number): void {
-    if (i === this.shown) return;
-    this.shown = i;
+    // Margines liczony z rozmiaru obrazu: póki tekstura się nie wczytała, klatka nie jest zapamiętana.
+    const img = this.mat.map?.image as { width: number; height: number } | undefined;
+    if (i === this.shown && img?.width) return;
+    this.shown = img?.width ? i : -1;
+    const cw = img?.width ? img.width / this.cols : 0;
+    const ch = img?.height ? img.height / this.rows : 0;
+    const gu = this.gutterX && cw ? GUTTER / cw : 0;
+    const gv = ch ? GUTTER / ch : 0;
     const c = i % this.cols;
     const r = Math.floor(i / this.cols);
-    let u0 = c / this.cols;
-    let u1 = u0 + this.uSpan / this.cols;
+    let u0 = (c + gu) / this.cols;
+    let u1 = u0 + (this.uSpan - 2 * gu * this.uSpan) / this.cols;
     if (this.flip) [u0, u1] = [u1, u0];
-    const v1 = 1 - r / this.rows;
-    const v0 = v1 - 1 / this.rows;
+    const v1 = 1 - (r + gv) / this.rows;
+    const v0 = v1 - (1 - 2 * gv) / this.rows;
     // PlaneGeometry: wierzchołki lewo-góra, prawo-góra, lewo-dół, prawo-dół.
     this.uv.setXY(0, u0, v1);
     this.uv.setXY(1, u1, v1);
@@ -128,9 +142,10 @@ class FadeSheet {
     rows: number,
     uSpan = 1,
     flip = false,
+    gutterX = true,
   ) {
-    this.a = new SheetQuad(matA, w, h, cols, rows, uSpan, flip);
-    this.b = new SheetQuad(matB, w, h, cols, rows, uSpan, flip);
+    this.a = new SheetQuad(matA, w, h, cols, rows, uSpan, flip, gutterX);
+    this.b = new SheetQuad(matB, w, h, cols, rows, uSpan, flip, gutterX);
     this.group.add(this.a.mesh, this.b.mesh);
   }
   show(from: number, to: number): void {
@@ -348,7 +363,7 @@ export class ClubStage {
       const tileW = r.h * CROWD_ASPECT;
       const tiles: FadeSheet[] = [];
       for (let i = 0; i < 4; i++) {
-        const q = new FadeSheet(matA, matB, tileW, r.h, 1, CROWD_FRAMES, 1, i % 2 === 1);
+        const q = new FadeSheet(matA, matB, tileW, r.h, 1, CROWD_FRAMES, 1, i % 2 === 1, false);
         add(q.group);
         tiles.push(q);
       }

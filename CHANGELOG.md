@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.50 (2026-12-16)
+
+- CLUB background: fixed the thin dark line above the crowd and the musicians. Frames in the sprite sheets now have a transparent gap between them, and the crowd frames are cut at their real edges.
+
 ## 0.3.49 (2026-12-16)
 
 - New separate app **Ultra Hero Chart Forge** (Windows, its own release, version 1.0.0): pick a song library folder, it finds which instruments are missing Hard / Medium / Easy and writes those difficulties into the charts (`notes.mid`, `notes.chart`, `.sng`) with the same rules the game uses. Output to a new folder (default, only changed songs) or replacing the originals with optional `.bak` copies; every written file is read back and checked.
@@ -428,6 +432,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.50 (2026-12-16)
+
+- Tło KLUB: usunięta cienka ciemna linia nad publicznością i muzykami. Klatki w arkuszach mają teraz przezroczysty odstęp, a klatki publiczności są cięte po ich rzeczywistych krawędziach.
 
 ## 0.3.49 (2026-12-16)
 

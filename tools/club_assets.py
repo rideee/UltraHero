@@ -95,7 +95,56 @@ def grid(im, cols, rows):
     return [im.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch))) for r in range(rows) for c in range(cols)]
 
 
+def crowd_frames(im, n=5, reach=16):
+    """Publiczność: klatki jedna pod drugą, ale granice w arkuszu z Gemini są przesunięte o kilka pikseli
+    (autor 2026-12-16: cienka ciemna linia nad publicznością). Cięcie w pierwszym pustym wierszu za dołem
+    poprzedniej klatki, nie w równej n-tej części."""
+    rgba = im.convert('RGBA')
+    full = (np.asarray(rgba)[..., 3] > 24).sum(axis=1)
+    cuts = [0]
+    for k in range(1, n):
+        b = round(k * rgba.height / n)
+        y = b - reach
+        while y < b + reach and full[y] > 0:
+            y += 1
+        cuts.append(y)
+    cuts.append(rgba.height)
+    # Każda klatka w oknie o wysokości n-tej części arkusza, wyrównana do dołu (stopy publiczności równo).
+    fh = round(rgba.height / n)
+    out = []
+    for k in range(n):
+        f = rgba.crop((0, max(cuts[k], cuts[k + 1] - fh), rgba.width, cuts[k + 1]))
+        canvas = Image.new('RGBA', (rgba.width, fh), (0, 0, 0, 0))
+        canvas.paste(f, (0, fh - f.height))
+        # Dół klatki w źródle wygasa w przezroczystość: ostatni pełny wiersz powielony do samego dołu.
+        al = np.asarray(canvas)[..., 3]
+        solid = np.nonzero((al > 230).sum(axis=1) > 0.9 * canvas.width)[0]
+        if len(solid) and solid[-1] < fh - 1:
+            last = int(solid[-1])
+            canvas.paste(canvas.crop((0, last, canvas.width, last + 1)).resize((canvas.width, fh - 1 - last)), (0, last + 1))
+        out.append(canvas)
+    return out
+
+
 manifest = {}
+
+# Margines między klatkami arkusza (autor 2026-12-16: cienka ciemna linia nad sprite'ami). Bez niego dół
+# klatki powyżej (np. zwarta publiczność) przenika na górną krawędź następnej przez kompresję WebP
+# i filtrowanie tekstury. Gra czyta wycinek bez marginesu (`GUTTER` w `src/scene/club.ts`).
+GUTTER = 8
+
+
+def pack(frames, cols, rows, w, h, extrude_bottom=False, gx=GUTTER):
+    # Publiczność ma jedną kolumnę i kafle stykają się bokami: bez marginesu w poziomie (gx=0), inaczej szwy.
+    cw, ch = w + 2 * gx, h + 2 * GUTTER
+    out = Image.new('RGBA', (cw * cols, ch * rows), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        x, y = (i % cols) * cw + gx, (i // cols) * ch + GUTTER
+        out.paste(f, (x, y))
+        if extrude_bottom:
+            out.paste(f.crop((0, h - 1, w, h)).resize((w, GUTTER)), (x, y + h))
+    return out
+
 
 # Muzycy: arkusz cols × rows, klatki czytane wierszami.
 for src, name, cols, rows in [('1', 'guitar', 8, 4), ('2', 'vocal', 6, 4), ('3', 'bass', 6, 4), ('4', 'drums', 6, 4)]:
@@ -107,9 +156,7 @@ for src, name, cols, rows in [('1', 'guitar', 8, 4), ('2', 'vocal', 6, 4), ('3',
     x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), min(frames[0].width, x1 + pad), min(frames[0].height, y1 + pad)
     scale = 0.66
     w, h = round((x1 - x0) * scale), round((y1 - y0) * scale)
-    out = Image.new('RGBA', (w * cols, h * rows), (0, 0, 0, 0))
-    for i, f in enumerate(frames):
-        out.paste(f.crop((x0, y0, x1, y1)).resize((w, h), Image.LANCZOS), ((i % cols) * w, (i // cols) * h))
+    out = pack([f.crop((x0, y0, x1, y1)).resize((w, h), Image.LANCZOS) for f in frames], cols, rows, w, h)
     out.save(f'{OUT}/{name}.webp', quality=88, method=6)
     manifest[name] = {'cols': cols, 'rows': rows, 'cell': [w, h]}
     print(name, out.size, 'cell', (w, h))
@@ -117,14 +164,10 @@ for src, name, cols, rows in [('1', 'guitar', 8, 4), ('2', 'vocal', 6, 4), ('3',
 # Publiczność: 5 klatek jedna pod drugą (pasy na całą szerokość).
 for src, name in [('pub1', 'crowd-back'), ('pub2', 'crowd-mid'), ('pub3', 'crowd-front')]:
     im = Image.open(f'{SRC}/{src}.png')
-    frames = [clean(f) for f in grid(im, 1, 5)]
-    x0, y0, x1, y1 = bbox_union(frames)
-    frames = [f.crop((0, y0, f.width, y1)) for f in frames]
+    frames = [clean(f) for f in crowd_frames(im)]
     s = 0.55
     w, h = round(frames[0].width * s), round(frames[0].height * s)
-    out = Image.new('RGBA', (w, h * 5), (0, 0, 0, 0))
-    for i, f in enumerate(frames):
-        out.paste(f.resize((w, h), Image.LANCZOS), (0, i * h))
+    out = pack([f.resize((w, h), Image.LANCZOS) for f in frames], 1, 5, w, h, extrude_bottom=True, gx=0)
     out.save(f'{OUT}/{name}.webp', quality=86, method=6)
     manifest[name] = {'frames': 5, 'cell': [w, h]}
     print(name, out.size, 'frame', (w, h))
