@@ -44,11 +44,12 @@ const LED = { x0: 455 / 1344, x1: 890 / 1344, y0: 185 / 756, y1: 408 / 756 };
  */
 const LOOP_BEATS = 8;
 const BAND = [
-  { url: guitarUrl, cols: 8, rows: 5, h: 94, fx: 0.09, feet: 0.745, sway: 0.03, solo: true },
-  { url: vocalUrl, cols: 8, rows: 5, h: 97, fx: 0.212, feet: 0.745, sway: 0 },
+  { url: guitarUrl, cols: 8, rows: 5, h: 94, fx: 0.09, feet: 0.745, sway: 0.03, nod: 1, solo: true },
+  // Wokalista i perkusja bez kiwania całości (0.3.59, autor: statyw i cały zestaw skakały); ruch jest w animacji.
+  { url: vocalUrl, cols: 8, rows: 5, h: 97, fx: 0.212, feet: 0.745, sway: 0, nod: 0 },
   // Perkusja przed basistą w kolejności rysowania: basista stoi przed talerzami (autor 2026-12-16, 0.3.55).
-  { url: drumsUrl, cols: 8, rows: 5, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
-  { url: bassUrl, cols: 8, rows: 5, h: 94, fx: 0.79, feet: 0.745, sway: -0.025 },
+  { url: drumsUrl, cols: 8, rows: 5, h: 86, fx: 0.905, feet: 0.735, sway: 0, nod: 0 },
+  { url: bassUrl, cols: 8, rows: 5, h: 94, fx: 0.79, feet: 0.745, sway: -0.025, nod: 1 },
 ];
 
 /**
@@ -272,7 +273,7 @@ export class ClubStage {
   private built = false;
   private w = 0;
   private h = 0;
-  private band: { fade: FadeSheet | null; pivot: THREE.Group; count: number; sway: number; feet: number; fx: number; solo: boolean }[] = [];
+  private band: { fade: FadeSheet | null; pivot: THREE.Group; count: number; sway: number; nod: number; feet: number; fx: number; solo: boolean }[] = [];
   private tinted: { mat: THREE.MeshBasicMaterial; shade: number }[] = [];
   private wash!: THREE.MeshBasicMaterial;
   private ultraMix = 0;
@@ -356,7 +357,7 @@ export class ClubStage {
         tex.onUpdate = null;
       };
       add(pivot);
-      this.band.push({ fade, pivot, count: m.cols * m.rows, sway: m.sway, feet: y, fx: m.fx, solo: 'solo' in m });
+      this.band.push({ fade, pivot, count: m.cols * m.rows, sway: m.sway, nod: m.nod, feet: y, fx: m.fx, solo: 'solo' in m });
     }
 
     // Snopy z reflektorów (przed sceną i muzykami, za publicznością).
@@ -541,7 +542,7 @@ export class ClubStage {
       m.fade.show(((k % n) + n) % n, (((k + 1) % n) + n) % n);
       m.fade.matA.opacity = ma;
       m.fade.matB.opacity = mb;
-      m.pivot.position.y = m.feet - nod;
+      m.pivot.position.y = m.feet - nod * m.nod;
       m.pivot.rotation.z = Math.sin(beat * Math.PI) * m.sway;
     }
 

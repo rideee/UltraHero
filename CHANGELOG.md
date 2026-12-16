@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.59 (2026-12-16)
+
+- CLUB stage: the singer (with the mic stand) and the drummer (with the whole kit) no longer bob up and down on the beat; their movement comes only from the animation.
+
 ## 0.3.58 (2026-12-16)
 
 - The LIVE CLUB background is now called DYNAMIC CLUB.
@@ -469,6 +473,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.59 (2026-12-16)
+
+- Scena KLUB: wokalista (ze statywem) i perkusista (z całym zestawem) nie podskakują już na bit; ruszają się tylko w animacji.
 
 ## 0.3.58 (2026-12-16)
 
