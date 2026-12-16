@@ -496,13 +496,15 @@ const pl = {
     '<li><b>Twoja muzyka:</b> gra czyta utwory w formacie Clone Hero (folder z notes.chart / notes.mid i song.ini, ZIP, .sng). Możesz powiązać folder z muzyką, dodać utwory do przeglądarki, a na serwerze domowym gra bierze je ze wspólnego folderu serwera. Gdy utwór ma tylko trudny poziom, łatwiejsze gra wylicza sama (oznaczone robotem).</li>' +
     '<li><b>Dwa tryby gry:</b> same przyciski (gamepad mode, nutę gra wciśnięcie progu) albo ze strumem jak na gitarze (progi + uderzenie).</li>' +
     '<li><b>Pełne mechaniki:</b> akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty po naładowaniu frazami), solówki z bonusem.</li>' +
-    '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia, oceny Perfect / Good / OK.</li>' +
+    '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia dźwięku i obrazu, oceny Perfect / Good / OK.</li>' +
+    '<li><b>Ćwiczenia i karaoke:</b> tryb ćwiczeń wybranego fragmentu w wolniejszym tempie (bez zmiany wysokości dźwięku), wyniki z podziałem na sekcje, tekst piosenki u góry ekranu w grze solo.</li>' +
+    '<li><b>Wygodna biblioteka:</b> ulubione utwory, sortowanie i grupy, szybkie przewijanie, podgląd utworu, najlepszy wynik przy każdym utworze. Partie: gitara, bas, rytmiczna, gitara co-op i klawisze.</li>' +
     '<li><b>Styl graficzny mieszany:</b> scena i logo w pixel arcie, tor i interfejs gładkie i czytelne. Szerokie monitory (21:9, 32:9) pokazują więcej sceny.</li>' +
     '<li><b>Profile i wspólne wyniki:</b> na serwerze każdy gracz ma profil z hasłem, na jednym urządzeniu może być zalogowanych kilku graczy, a każdy ukończony utwór zostaje w tablicy wyników na zawsze, z ikonką urządzenia i trybu. Profil gracza trzyma też jego sterowanie, prędkość nut, kalibrację i inne ustawienia gry. Bez serwera wyniki i ustawienia zostają w przeglądarce.</li>' +
     '<li><b>Serwer domowy:</b> strona /stats ze statystykami, wykresami i wynikami dla wszystkich, panel /admin dla administratora (profile, dziennik zdarzeń, wyniki, biblioteka utworów z wgrywaniem i koszem, kopia bazy) i dymki na żywo, gdy ktoś się zaloguje albo zacznie grać.</li>' +
     '<li><b>Gra wieloosobowa:</b> 2–4 graczy przy jednym komputerze, każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze: lewa i prawa strona), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i osobną tabelą wyników drużyn.</li>' +
     '<li><b>Profile sterowania:</b> kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry; wybór przed każdą grą.</li>' +
-    '<li><b>Gitara USB:</b> kreator w ustawieniach sterowania prosi po kolei o progi, strum, whammy, Ultra i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków.</li>' +
+    '<li><b>Gitara USB:</b> kreator w ustawieniach sterowania prosi po kolei o progi, strum, whammy, Ultra i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków. Gitary Xbox One (np. przez adapter) działają w aplikacji na komputer.</li>' +
     '<li><b>W planach:</b> docelowa grafika sceny i zespołu.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
@@ -1025,13 +1027,15 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Your music:</b> the game reads Clone Hero songs (folder with notes.chart / notes.mid and song.ini, ZIP, .sng). Link your music folder, add songs to the browser, or on a home server play them from the server’s shared folder. When a song only has a hard chart, the game works out the easier levels itself (marked with a robot).</li>' +
     '<li><b>Two play modes:</b> buttons only (gamepad mode, a fret press plays the note) or guitar-style strum (frets + strum).</li>' +
     '<li><b>Full mechanics:</b> chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points once charged by phrases), solos with a bonus.</li>' +
-    '<li><b>Honest timing:</b> time comes from the audio clock, latency calibration, Perfect / Good / OK grades.</li>' +
+    '<li><b>Honest timing:</b> time comes from the audio clock, audio and video latency calibration, Perfect / Good / OK grades.</li>' +
+    '<li><b>Practice and karaoke:</b> practice a chosen part at a slower tempo (pitch stays the same), results split into sections, song lyrics at the top of the screen in solo play.</li>' +
+    '<li><b>Handy library:</b> favourite songs, sorting and groups, fast scrolling, song preview, your best score next to every song. Parts: guitar, bass, rhythm, co-op guitar and keys.</li>' +
     '<li><b>Mixed art style:</b> stage and logo in pixel art, highway and interface smooth and readable. Wide screens (21:9, 32:9) show more of the stage.</li>' +
     '<li><b>Profiles and shared scores:</b> on a server every player has a password-protected profile, several players can be logged in on one device, and every finished song stays on the leaderboard for good, with a device and mode icon. A player’s profile also keeps their controls, note speed, calibration and other game settings. Without a server, scores and settings stay in the browser.</li>' +
     '<li><b>Home server:</b> a /stats page with statistics, charts and scores for everyone, an /admin panel for the administrator (profiles, event log, scores, song library with uploads and a bin, database backup) and live bubbles when someone logs in or starts a song.</li>' +
     '<li><b>Multiplayer:</b> 2–4 players at one computer, each on their own gamepad or keyboard (two people can share one keyboard: left and right side), each with their own part and level. Versus, or co-op with a band score, band Ultra and a separate team leaderboard.</li>' +
     '<li><b>Control profiles:</b> several sets of keys and pad buttons, each with its own play mode; chosen before every game.</li>' +
-    '<li><b>USB guitar:</b> a wizard in the controls settings asks for the frets, strum, whammy, Ultra and Start in turn and recognises buttons, axes and the direction switch by itself.</li>' +
+    '<li><b>USB guitar:</b> a wizard in the controls settings asks for the frets, strum, whammy, Ultra and Start in turn and recognises buttons, axes and the direction switch by itself. Xbox One guitars (e.g. through an adapter) work in the desktop app.</li>' +
     '<li><b>Planned:</b> final stage and band art.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +

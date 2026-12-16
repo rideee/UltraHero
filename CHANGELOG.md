@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.41 (2026-12-16)
+
+- About screen: describes what came after 0.3.0 (practice and karaoke, song library with favourites and sorting, keys part, video calibration, Xbox One guitars in the desktop app).
+
 ## 0.3.40 (2026-12-16)
 
 - Song list: an Ultra best score (rank S with 5 stars) shows a blue S like the Ultra stars, and the selected song with such a score gets a blue frame. Rank A is yellow like the stars.
@@ -389,6 +393,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.41 (2026-12-16)
+
+- Ekran Informacje: opisuje to, co doszło po 0.3.0 (ćwiczenia i karaoke, biblioteka z ulubionymi i sortowaniem, partia klawiszy, kalibracja obrazu, gitary Xbox One w aplikacji).
 
 ## 0.3.40 (2026-12-16)
 

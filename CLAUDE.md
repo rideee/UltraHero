@@ -114,7 +114,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Zmiana w wejściu lub ocenach → w przeglądarce symulowane uderzenia (`KeyboardEvent` w czasie nut przez `window.ultraHero`) albo autoplay (P).
 - Zmiana w audio → dodatkowo odsłuch w przeglądarce: nuty przecinają linię razem z klikiem, także po pauzie.
 - Zmiana w renderze, scenie lub UI → `npm run typecheck` + podgląd w przeglądarce w 16:9, 32:9 i 4:3.
-- Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd), testy w Firefoksie i Edge oraz **przegląd ekranu „Informacje o projekcie”** (`cr.body` w `src/i18n.ts`, PL i EN): zaktualizować założenia, jeśli coś się zmieniło (prośba autora 2026-12-09). Ostatni przegląd: 2026-12-10 przed 0.3.0 (wyniki bez limitu z ikonkami, ustawienia graczy, /stats i /admin, dymki na żywo).
+- Przed wydaniem: wszystko (`npm test`, `npm run build`, podgląd), testy w Firefoksie i Edge oraz **przegląd ekranu „Informacje o projekcie”** (`cr.body` w `src/i18n.ts`, PL i EN): zaktualizować założenia, jeśli coś się zmieniło (prośba autora 2026-12-09). Ostatni przegląd: 2026-12-16 przed wydaniem 0.3.41 (ćwiczenia i karaoke, biblioteka, partia klawiszy, kalibracja obrazu, gitary Xbox One w aplikacji); wcześniej 2026-12-10 przed 0.3.0.
 
 ## Znane braki
 
