@@ -48,6 +48,7 @@ import { LiveFeed } from './live';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
+import { iconize } from './ui/buttonIcons';
 import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
@@ -1453,6 +1454,8 @@ const videoShift = () => settings.videoOffset / 1000;
 function enterCalibration(owner: string | null = calibOwner, kind: 'audio' | 'video' = calibKind): void {
   calibOwner = prefs.owner(owner);
   calibKind = kind;
+  // Kalibracja obrazu: ramka z opisem u góry, żeby nie zasłaniała toru (autor 2026-12-16).
+  document.body.classList.toggle('calib-video', kind === 'video');
   if (mode !== 'calibrate') beforeCalibration = { entry: currentEntry, part, mode, stack: [...stack] };
   for (const sc of stack) sc.hide();
   stack.length = 0;
@@ -1500,17 +1503,18 @@ function drawCalibration(): void {
     const current = video ? settings.videoOffset : prefs.calibration(calibOwner);
     hud.setBanner(
       `<div class="banner-title">${title}</div><div>${t('calib.result', { ms: calibrationResult, current })}</div>` +
-        `<div>${t('calib.resultHint')}</div>`,
+        `<div>${iconize(t('calib.resultHint'))}</div>`,
     );
     return;
   }
   hud.setBanner(
     `<div class="banner-title">${title}</div><div>${t(video ? 'calib.videoInstructions' : 'calib.instructions', { strum: strumKeys() })}</div>` +
-      `<div>${calibrationTaps.length} / ${CALIBRATION_TAPS}</div><div class="banner-small">${t('calib.cancel')}</div>`,
+      `<div>${calibrationTaps.length} / ${CALIBRATION_TAPS}</div><div class="banner-small">${iconize(t('calib.cancel'))}</div>`,
   );
 }
 
 function leaveCalibration(save: boolean): void {
+  document.body.classList.remove('calib-video');
   if (save && calibrationResult !== null) {
     if (calibKind === 'video') {
       settings.videoOffset = calibrationResult;
@@ -1619,12 +1623,14 @@ function onAction(e: InputEvent): void {
     if (nav === 'up' || nav === 'down' || nav === 'pageUp' || nav === 'pageDown') startNavRepeat(nav, e.action);
     return;
   }
-  if (e.source === 'gamepad' && e.pressed && !NAV_ACTIONS.has(e.action)) padPressUsed = e.time;
-  if (mode === 'calibrate' && e.pressed && e.source === 'gamepad' && e.time !== padPressUsed) {
+  // Kalibracja: przyciski menu z pada mają pierwszeństwo (autor 2026-12-16: na gitarze zielony to też próg gry,
+  // więc zdarzenie progu blokowało „zapisz”; kalibracja i tak liczy tylko strum).
+  if (mode === 'calibrate' && e.pressed && e.source === 'gamepad') {
     if (e.action === 'back') return leaveCalibration(false);
     if (calibrationResult !== null && e.action === 'confirm') return leaveCalibration(true);
     if (calibrationResult !== null && e.action === 'alt') return enterCalibration();
   }
+  if (e.source === 'gamepad' && e.pressed && !NAV_ACTIONS.has(e.action)) padPressUsed = e.time;
   if (NAV_ACTIONS.has(e.action)) return;
   const strum = e.pressed && (e.action === 'strumUp' || e.action === 'strumDown');
   const fret = FRET_ACTIONS.indexOf(e.action);

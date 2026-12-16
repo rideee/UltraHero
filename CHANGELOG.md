@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.35 (2026-12-16)
+
+- Hints show pixel-art icons instead of button names: guitar frets and strum bar, d-pad, A/B/X/Y, LB and View on a pad.
+- Song select: in the part panel the yellow fret (pad Y, keyboard Del) cycles the difficulty, so the guitar does not need the d-pad. Songs without a score show only the heart, at the right edge.
+- Calibration: on a guitar the frets now work as SAVE / REPEAT / CANCEL after the result (before, the fret was taken as a note). In video calibration the text box sits at the top so it does not cover the highway.
+- /stats Scores tab: max combo, number of misses and the sections strip (click to see where the misses were), like in High scores.
+
 ## 0.3.34 (2026-12-16)
 
 - New artwork from the author for the frets (idle ring, pressed, hit flash) and for HOPO notes (a lighter set instead of whitening the normal notes), in the game and in HOW TO PLAY.
@@ -359,6 +366,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.35 (2026-12-16)
+
+- Podpowiedzi mają pikselowe ikonki zamiast nazw przycisków: progi i strum gitary, krzyżak, A/B/X/Y, LB i View na padzie.
+- Wybór utworu: w panelu partii żółty próg (pad Y, klawiatura Del) przełącza poziom w kółko, więc na gitarze nie trzeba krzyżaka. Utwory bez wyniku mają samo serduszko przy prawej krawędzi.
+- Kalibracja: na gitarze progi działają po wyniku jako ZAPISZ / POWTÓRZ / ANULUJ (wcześniej próg brał się za nutę). W kalibracji obrazu ramka z opisem jest u góry i nie zasłania toru.
+- /stats, zakładka Wyniki: najdłuższe combo, liczba pudeł i pasek sekcji (klik pokazuje, gdzie były pudła), jak w Najlepszych wynikach.
 
 ## 0.3.34 (2026-12-16)
 

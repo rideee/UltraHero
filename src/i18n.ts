@@ -162,13 +162,6 @@ const pl = {
   'hs.coop': 'KOOPERACJA',
   'hs.coopEmpty': 'Nie ma jeszcze wyników drużyn. Zapisują się po ukończonym utworze w kooperacji (na serwerze, gdy gra choć jeden profil).',
   'btn.mouseBack': 'PPM',
-  'btn.g.nav': 'strum ↑ ↓',
-  'btn.g.adjust': '✚ ← →',
-  'btn.g.confirm': 'zielony',
-  'btn.g.back': 'czerwony',
-  'btn.g.alt': 'niebieski',
-  'btn.g.del': 'żółty',
-  'btn.g.page': 'pomarańczowy + strum',
   'pad.g.0': 'Zielony',
   'pad.g.1': 'Czerwony',
   'pad.g.2': 'Niebieski',
@@ -229,7 +222,7 @@ const pl = {
   'ss.grp.other': 'Inne',
   'ss.hint': '{nav} wybór · {page} grupa · {confirm} wybierz · {alt} sortowanie · {fav} ulubiony · {back} wróć',
   'ss.hintDel': '{del} usuń utwór dodany do tej przeglądarki',
-  'ss.hintDetails': '{nav} wiersz · {adjust} zmiana · {alt} instrument · {confirm} graj · {back} lista utworów',
+  'ss.hintDetails': '{nav} wiersz · {adjust} zmiana · {alt} instrument · {del} poziom · {confirm} graj · {back} lista utworów',
   'ss.play': 'GRAJ',
   'ss.hintType': 'pisz, żeby szukać',
   'ss.preview': '♪ podgląd',
@@ -703,13 +696,6 @@ const en: Partial<Record<Key, string>> = {
   'hs.coop': 'CO-OP',
   'hs.coopEmpty': 'No team scores yet. They are saved after a finished co-op song (on a server, when at least one profile plays).',
   'btn.mouseBack': 'RMB',
-  'btn.g.nav': 'strum ↑ ↓',
-  'btn.g.adjust': '✚ ← →',
-  'btn.g.confirm': 'green',
-  'btn.g.back': 'red',
-  'btn.g.alt': 'blue',
-  'btn.g.del': 'yellow',
-  'btn.g.page': 'orange + strum',
   'pad.g.0': 'Green',
   'pad.g.1': 'Red',
   'pad.g.2': 'Blue',
@@ -769,7 +755,7 @@ const en: Partial<Record<Key, string>> = {
   'ss.grp.other': 'Other',
   'ss.hint': '{nav} select · {page} group · {confirm} choose · {alt} sort · {fav} favourite · {back} back',
   'ss.hintDel': '{del} remove song added to this browser',
-  'ss.hintDetails': '{nav} row · {adjust} change · {alt} instrument · {confirm} play · {back} song list',
+  'ss.hintDetails': '{nav} row · {adjust} change · {alt} instrument · {del} difficulty · {confirm} play · {back} song list',
   'ss.play': 'PLAY',
   'ss.hintType': 'type to search',
   'ss.preview': '♪ preview',
@@ -1112,10 +1098,33 @@ export function padIsGuitar(): boolean {
   return device === 'gamepad' && guitarPad;
 }
 
+/** Znacznik pikselowej ikonki przycisku (`src/ui/buttonIcons.ts`); `esc` w `screens.ts` zamienia go na SVG. */
+export function iconToken(name: string): string {
+  return `\uE000${name}\uE001`;
+}
+
 /** Nazwy przycisków menu podstawiane w tekstach jako {nav}, {adjust}, {confirm}, {back}, {alt}, {del}. */
 const BUTTONS: Record<Device, Record<string, string>> = {
   keyboard: { nav: '↑ ↓', adjust: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn' },
-  gamepad: { nav: '✚ ↑ ↓', adjust: '✚ ← →', confirm: 'Ⓐ', back: 'Ⓑ', alt: 'Ⓧ', del: 'Ⓨ', page: 'LB + ✚' },
+  gamepad: {
+    nav: `${iconToken('dpad')} ↑ ↓`,
+    adjust: `${iconToken('dpad')} ← →`,
+    confirm: iconToken('A'),
+    back: iconToken('B'),
+    alt: iconToken('X'),
+    del: iconToken('Y'),
+    page: `${iconToken('LB')} + ${iconToken('dpad')}`,
+  },
+};
+/** Gitara (autor 2026-12-16): pikselowe progi i strum zamiast nazw kolorów. */
+const GUITAR_BUTTONS: Record<string, string> = {
+  nav: `${iconToken('strum')} ↑ ↓`,
+  adjust: `${iconToken('dpad')} ← →`,
+  confirm: iconToken('g0'),
+  back: iconToken('g1'),
+  alt: iconToken('g2'),
+  del: iconToken('g3'),
+  page: `${iconToken('g4')} + ${iconToken('strum')}`,
 };
 
 /** Przyciski bieżącego urządzenia; na klawiaturze „wróć” to też prawy przycisk myszy. */
@@ -1131,10 +1140,7 @@ export function fullscreenKey(): string {
 }
 
 function buttons(): Record<string, string> {
-  if (padIsGuitar()) {
-    const g = (k: string) => (DICT[current] as Record<string, string>)[`btn.g.${k}`] ?? (pl as Record<string, string>)[`btn.g.${k}`];
-    return { nav: g('nav'), adjust: g('adjust'), confirm: g('confirm'), back: g('back'), alt: g('alt'), del: g('del'), page: g('page') };
-  }
+  if (padIsGuitar()) return GUITAR_BUTTONS;
   if (device !== 'keyboard') return BUTTONS[device];
   return { ...BUTTONS.keyboard, back: `${BUTTONS.keyboard.back} / ${DICT[current]['btn.mouseBack'] ?? pl['btn.mouseBack']}` };
 }

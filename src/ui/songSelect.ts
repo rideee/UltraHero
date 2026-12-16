@@ -4,7 +4,7 @@ import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import type { BoardRow } from '../profiles';
-import { currentDevice, language, t, type TKey } from '../i18n';
+import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
 import { favHeartIcon, favHeartOutline, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
 import { groupOf, playStats, SONG_SORTS, sortSongs, type SongGroup, type SongSort, type SortContext } from '../library/songSort';
 import { keyLabel } from '../input/input';
@@ -397,6 +397,9 @@ export class SongSelect extends Screen {
       }
       case 'alt':
         return this.changeInstrument(1);
+      // Poziom jednym przyciskiem, w kółko (autor 2026-12-16: na gitarze krzyżak jest niewygodny): żółty / Y / Del.
+      case 'del':
+        return this.changeDifficulty(1, true);
       case 'confirm':
         return this.row === 3 ? this.practice() : this.play();
       case 'back':
@@ -426,12 +429,13 @@ export class SongSelect extends Screen {
     this.actions.play(e, this.partFor(e));
   }
 
-  private changeDifficulty(step: number): void {
+  private changeDifficulty(step: number, wrap = false): void {
     const e = this.current;
     if (!e) return;
     const part = this.partFor(e);
     const diffs = DIFFICULTIES.filter((d) => e.parts.some((p) => p.instrument === part.instrument && p.difficulty === d));
-    const i = diffs.indexOf(part.difficulty) + step;
+    let i = diffs.indexOf(part.difficulty) + step;
+    if (wrap && diffs.length > 1) i = (i + diffs.length) % diffs.length;
     if (i < 0 || i >= diffs.length) return this.actions.sfx('error');
     this.difficulty = diffs[i];
     this.instrument = part.instrument;
@@ -593,7 +597,7 @@ export class SongSelect extends Screen {
 
   /** Nazwa klawisza „ulubiony” do podpowiedzi (pad: View). */
   private favKeyName(): string {
-    if (currentDevice() !== 'keyboard') return 'View';
+    if (currentDevice() !== 'keyboard') return iconToken('view');
     const k = this.actions.favoriteKeys()[0];
     return k ? keyLabel(k) : '—';
   }
@@ -744,8 +748,8 @@ export class SongSelect extends Screen {
         `<span class="ss-name"><span class="mq"><span class="mq-in">${esc(e.title)}</span></span><small>${esc(e.artist)}</small></span>` +
         // Stałe miejsca (autor 2026-12-11): serduszko, ranga, trudność (gwiazdki do prawej); nic się nie przesuwa, gdy czegoś brakuje.
         `<span class="ss-meta"><span class="ss-fav" title="${esc(t(fav ? 'ss.favOff' : 'ss.favOn'))}">${fav ? favHeartIcon() : favHeartOutline()}</span>` +
-        `<span class="ss-rank${best ? ` rank-${best.rank}` : ''}">${best ? best.rank : ''}</span>` +
-        `<span class="ss-intslot">${bestStars(best)}</span>` +
+        // Bez wyniku (autor 2026-12-16) zostaje samo serduszko przy prawej krawędzi, bez pustych kolumn.
+        (best ? `<span class="ss-rank rank-${best.rank}">${best.rank}</span><span class="ss-intslot">${bestStars(best)}</span>` : '') +
         `</span></div>`;
     }
     this.rows.innerHTML = html;

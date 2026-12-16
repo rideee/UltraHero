@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS player_prefs (
 
 const ORDER = 'score DESC, date ASC, id ASC';
 /** Sekcje wyniku z bazy (JSON); zepsuty zapis = brak. */
-const parseSections = (s) => {
+export const parseSections = (s) => {
   try {
     const v = JSON.parse(s);
     return Array.isArray(v) ? v : undefined;

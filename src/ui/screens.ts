@@ -1,3 +1,4 @@
+import { iconize } from './buttonIcons';
 import type { NavAction } from '../input/input';
 import { btn, language, t, type Key } from '../i18n';
 import highScoresArtUrl from '../../assets/ui/highscores.webp';
@@ -48,8 +49,9 @@ export function playIconsHtml(device?: PlayDevice, strum?: boolean): string {
 
 export type Nav = NavAction | 'pageUp' | 'pageDown';
 
+/** Tekst do HTML; znaczniki ikonek przycisków (`iconToken`) stają się pikselowymi SVG. */
 export function esc(s: string): string {
-  return s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!);
+  return iconize(s.replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' })[c]!));
 }
 
 export function formatScore(n: number): string {

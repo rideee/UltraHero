@@ -182,6 +182,8 @@ interface ResultRow {
   artist: string;
   instrument: string;
   difficulty: string;
+  maxCombo?: number;
+  sections?: Score['sections'];
 }
 interface ResultPage {
   entries: ResultRow[];
@@ -212,21 +214,31 @@ function pagerHtml(d: ResultPage): string {
 
 function resultsHtml(): string {
   const d = results;
+  // Pudła i sekcje jak w Najlepszych wynikach (autor 2026-12-16); wyniki sprzed 0.3.7 nie mają sekcji.
   const rows = d?.entries.length
     ? d.entries
-        .map(
-          (s) => `<tr><td class="muted">${esc(new Date(s.date).toLocaleString())}</td><td class="nick">${esc(s.nick)}</td>
+        .map((s) => {
+          const id = `r|${s.date}|${s.nick}|${s.title}`;
+          const secs = s.sections?.length ? s.sections : null;
+          const open = openSecs === id && !!secs;
+          const misses = secs ? secs.reduce((a, x) => a + Math.max(0, x.total - x.hit), 0) : null;
+          return `<tr class="${open ? 'sec-open' : ''}"><td class="muted">${esc(new Date(s.date).toLocaleString())}</td><td class="nick">${esc(s.nick)}</td>
       <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td>
       <td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td><td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td>
-      <td>${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td></tr>`,
-        )
+      <td>${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
+      <td class="n${misses ? ' miss' : ''}">${misses == null ? '<span class="faint">–</span>' : num(misses)}</td>
+      <td>${secs ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(secs)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td></tr>${
+        open ? `<tr class="sec-tr"><td colspan="12">${secDetail(secs!)}</td></tr>` : ''
+      }`;
+        })
         .join('')
-    : `<tr><td colspan="9" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
+    : `<tr><td colspan="12" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
   return `<form class="toolbar" id="result-f"><input type="search" name="q" value="${esc(resultF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:420px">
       <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
     ${d ? pagerHtml(d) : ''}
     <div class="table-wrap"><table><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th><th>${tr('Czym', 'Played on')}</th>
-      <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th>
+      <th class="n">${tr('Combo', 'Combo')}</th><th class="n">${tr('Pudła', 'Misses')}</th><th>${tr('Sekcje', 'Sections')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${d ? pagerHtml(d) : ''}`;
 }
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'overview';

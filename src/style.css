@@ -3922,3 +3922,22 @@ body.mp .hud-progress {
   filter: brightness(1.35);
   text-shadow: 0 0 4px var(--kc), 1px 1px 0 #000;
 }
+
+/* Kalibracja obrazu (autor 2026-12-16): ramka z opisem przy górnej krawędzi, tor zostaje odsłonięty. */
+body.calib-video .hud-banner {
+  top: 6px;
+  padding: 4px 10px;
+  line-height: 1.4;
+}
+body.calib-video .banner-title {
+  font-size: 11px;
+  margin-bottom: 1px;
+}
+
+/* Pikselowe ikonki przycisków w podpowiedziach (autor 2026-12-16): progi gitary, strum, krzyżak, A B X Y, LB, View. */
+.bicon {
+  display: inline-block;
+  vertical-align: -1px;
+  image-rendering: pixelated;
+  margin: 0 1px;
+}

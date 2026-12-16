@@ -989,3 +989,7 @@ a.tile-link:hover > .tile {
 #result-f + .pager {
   margin: 0 0 14px;
 }
+/* Pudła w zakładce Wyniki (autor 2026-12-16). */
+td.n.miss {
+  color: #ff8f8f;
+}

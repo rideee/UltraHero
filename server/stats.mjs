@@ -3,6 +3,7 @@
 // działań administratora, ustawień i sesji.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { parseSections } from './store.mjs';
 const DAY = 86400e3;
 const RANKS = ['S', 'A', 'B', 'C', 'D'];
 const DIFFS = ['expert', 'hard', 'medium', 'easy'];
@@ -214,7 +215,7 @@ export function filteredLog(db, { types = [], nick = '', q = '', from = 0, to = 
 }
 
 /** Pojedyncze wyniki (wszystkie zapisane, nie tylko rekordy) do przeglądania i usuwania. */
-export function scoreList(db, { q = '', page = 0, size = 50 } = {}) {
+export function scoreList(db, { q = '', page = 0, size = 50, sections = false } = {}) {
   const args = [];
   let w = '';
   if (q) {
@@ -227,7 +228,7 @@ export function scoreList(db, { q = '', page = 0, size = 50 } = {}) {
   const pg = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
   const entries = db
     .prepare(
-      `SELECT s.id, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
+      `SELECT s.id, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.sections, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
        ${from} ORDER BY s.date DESC, s.id DESC LIMIT ? OFFSET ?`,
     )
     .all(...args, size, pg * size)
@@ -247,6 +248,7 @@ export function scoreList(db, { q = '', page = 0, size = 50 } = {}) {
       artist: r.artist,
       instrument: r.instrument,
       difficulty: r.difficulty,
+      ...(sections && r.sections ? { sections: parseSections(r.sections) } : {}),
     }));
   return { entries, page: pg, pages, total, size };
 }

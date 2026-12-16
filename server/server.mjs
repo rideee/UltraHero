@@ -552,7 +552,7 @@ export function startServer(opts) {
     if (path === '/api/stats/scores' && method === 'GET') {
       const qs = new URL(req.url, 'http://x').searchParams;
       const size = Math.min(100, Math.max(10, Math.floor(Number(qs.get('size') ?? 25)) || 25));
-      const page = scoreList(store.db, { page: Number(qs.get('page') ?? 0), q: (qs.get('q') ?? '').trim().slice(0, 100), size });
+      const page = scoreList(store.db, { page: Number(qs.get('page') ?? 0), q: (qs.get('q') ?? '').trim().slice(0, 100), size, sections: true });
       return sendJson(res, 200, { ...page, entries: page.entries.map(({ id: _id, deleted: _d, ...rest }) => rest) });
     }
 
