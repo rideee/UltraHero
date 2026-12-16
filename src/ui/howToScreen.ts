@@ -1,6 +1,7 @@
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
 import notesTapUrl from '../../assets/ui/notes-tap.webp';
+import notesHopoUrl from '../../assets/ui/notes-hopo.webp';
 import tailsUrl from '../../assets/ui/tails.webp';
 import { currentDevice, t, type Key } from '../i18n';
 import { keyLabel, padLabel, type Bindings, type GameAction } from '../input/input';
@@ -18,7 +19,7 @@ export interface HowToOptions {
   autoUltra: boolean;
 }
 
-// Wycinki arkuszy w pikselach interfejsu (640×360). Nuty: komórka 384×224 → 30×17,5; krążki 256×128 → 32×16;
+// Wycinki arkuszy w pikselach interfejsu (640×360). Nuty: komórka 384×224 → 30×17,5; krążki 512×256 → 32×16;
 // ogony: kolumna 104 px, kafel 186 px wysokości → 13×23,25.
 const NOTE = { w: 30, h: 17.5, cols: 2, rows: 5 };
 const FRET = { w: 32, h: 16, cols: 3, rows: 5 };
@@ -27,11 +28,11 @@ const TAIL = { w: 13, h: 23.25, cols: 15 };
 function note(lane: number, opts: { star?: boolean; kind?: 'hopo' | 'tap'; y?: number; x?: number } = {}): string {
   const col = opts.star ? 1 : 0;
   const small = opts.kind ? 0.85 : 1;
-  const filter = opts.kind === 'hopo' ? 'saturate(0.45) brightness(1.45)' : '';
+  const sheet = opts.kind === 'tap' ? notesTapUrl : opts.kind === 'hopo' ? notesHopoUrl : notesUrl;
   return (
     `<span class="ht-sprite" style="left:${opts.x ?? laneX(lane)}px;top:${opts.y ?? 4}px;width:${NOTE.w * small}px;height:${NOTE.h * small}px;` +
-    `background-image:url(${opts.kind === 'tap' ? notesTapUrl : notesUrl});background-size:${NOTE.w * NOTE.cols * small}px ${NOTE.h * NOTE.rows * small}px;` +
-    `background-position:${-col * NOTE.w * small}px ${-lane * NOTE.h * small}px;${filter ? `filter:${filter};` : ''}"></span>`
+    `background-image:url(${sheet});background-size:${NOTE.w * NOTE.cols * small}px ${NOTE.h * NOTE.rows * small}px;` +
+    `background-position:${-col * NOTE.w * small}px ${-lane * NOTE.h * small}px;"></span>`
   );
 }
 

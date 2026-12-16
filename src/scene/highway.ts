@@ -6,6 +6,7 @@ import { Particles } from './particles';
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
 import notesTapUrl from '../../assets/ui/notes-tap.webp';
+import notesHopoUrl from '../../assets/ui/notes-hopo.webp';
 import tailsUrl from '../../assets/ui/tails.webp';
 
 /**
@@ -31,7 +32,7 @@ export function setColorblind(on: boolean): void {
 /** Grafiki krążków są w kolorach zwykłej palety; dla daltonistów zostają krążki rysowane w kodzie. */
 let colorblindOn = false;
 
-/** Arkusz krążków (assets/ui/frets.webp): 3 kolumny (spoczynek, wciśnięty, trafienie) × 5 progów, komórka 256×128. */
+/** Arkusz krążków (assets/ui/frets.webp): 3 kolumny (spoczynek, wciśnięty, trafienie) × 5 progów, komórka 512×256 (od 0.3.34 gładkie grafiki autora; kod liczy w proporcjach). */
 const FRET_SHEET = { cols: 3, rows: 5 };
 /** Szerokość obręczy w komórce (px z 256) → rozmiar płaszczyzny w świecie, żeby obręcz miała ~0,42 szerokości (tor 0,5). */
 const FRET_SPRITE_W = 0.42 * (256 / 168);
@@ -342,7 +343,8 @@ export class Highway {
         this.placeFloorSprite(sp, laneX(n.lane), small ? 0.035 : 0.05, z, sz);
         const sm = sp.material as THREE.MeshBasicMaterial;
         // Tap (autor 2026-12-16): ta sama nuta z czarnym środkiem, jak w innych grach tego typu.
-        const tex = n.kind === 'tap' ? this.noteTapTex : this.noteTex;
+        // HOPO (autor 2026-12-16, 0.3.34): własny jaśniejszy arkusz zamiast rozbielania w shaderze.
+        const tex = n.kind === 'tap' ? this.noteTapTex : n.kind === 'hopo' ? this.noteHopoTex : this.noteTex;
         sm.map = tex[n.lane][0];
         const star = this.starSprites[usedSprites - 1];
         const special = !!this.inPhrase[i] && state !== NoteState.Missed;
@@ -359,7 +361,7 @@ export class Highway {
           stm.color.setScalar(1 + 0.1 * pulse);
         }
         // HOPO wyraźnie bielsza (autor: mnożenie koloru prawie nie było widać na nasyconych nutach), tap ciemna.
-        (sm.userData.white as { value: number }).value = state !== NoteState.Missed && n.kind === 'hopo' ? 0.5 : 0;
+        (sm.userData.white as { value: number }).value = 0;
         if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
         else sm.color.setRGB(1, 1, 1);
         sm.opacity = fadeFor(z);
@@ -593,6 +595,7 @@ export class Highway {
   private starSprites: THREE.Mesh[] = [];
   private noteTex: THREE.Texture[][] = [];
   private noteTapTex: THREE.Texture[][] = [];
+  private noteHopoTex: THREE.Texture[][] = [];
   private tailSprites: THREE.Mesh[] = [];
   private tailSheet!: THREE.Texture;
 
@@ -681,6 +684,7 @@ export class Highway {
     };
     cells(Highway.sheet(notesUrl), this.noteTex);
     cells(Highway.sheet(notesTapUrl), this.noteTapTex);
+    cells(Highway.sheet(notesHopoUrl), this.noteHopoTex);
     const geo = new THREE.PlaneGeometry(NOTE_SPRITE_W, NOTE_SPRITE_W * (NOTE_SHEET.cellH / NOTE_SHEET.cellW));
     for (let i = 0; i < NOTE_POOL; i++) {
       const m = new THREE.Mesh(geo, Highway.whitenableMaterial());
