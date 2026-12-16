@@ -38,7 +38,7 @@ export interface Settings {
   videoOffset: number;
   /** Dźwięk pudła (autor 2026-12-16), domyślnie włączony. */
   missSound: boolean;
-  /** Szerokość toru w grze solo 0,6–1 (autor 2026-12-16, 0.3.36: inne gry mają węższy tor); przy komputerze. */
+  /** Szerokość toru w grze solo 0,6–1 (autor 2026-12-16, 0.3.36: inne gry mają węższy tor); bez gracza (zalogowani mają swoją w `PlayerPrefs`). */
   highwayScale: number;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;

@@ -88,7 +88,7 @@ export class SettingsScreen extends Screen {
     const s = settings;
     const d = defaultSettings();
     // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
-    const g = (): { noteSpeed: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
+    const g = (): { noteSpeed: number; highwayScale: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
     const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
@@ -186,12 +186,13 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.hwScale',
         desc: 'set.desc.hwScale',
-        value: () => choice(HIGHWAY_SCALES, s.highwayScale, (v) => `${Math.round(v * 100)}%`),
+        player: true,
+        value: () => choice(HIGHWAY_SCALES, g().highwayScale, (v) => `${Math.round(v * 100)}%`),
         adjust: (st) => {
-          const i = Math.max(0, HIGHWAY_SCALES.indexOf(s.highwayScale));
-          s.highwayScale = HIGHWAY_SCALES[Math.max(0, Math.min(HIGHWAY_SCALES.length - 1, i + st))];
+          const i = Math.max(0, HIGHWAY_SCALES.indexOf(g().highwayScale));
+          g().highwayScale = HIGHWAY_SCALES[Math.max(0, Math.min(HIGHWAY_SCALES.length - 1, i + st))];
         },
-        reset: () => (s.highwayScale = d.highwayScale),
+        reset: () => (g().highwayScale = d.highwayScale),
       },
       {
         label: 'set.autoUltra',

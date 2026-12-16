@@ -74,7 +74,8 @@ export class MenuAudio {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     const out = ctx.createGain();
-    out.gain.value = 0.55;
+    // Głośno względem dźwięków menu (autor 2026-12-16, 0.3.37: przy 0,55 szczyt ~−31 dB, pod muzyką niesłyszalny).
+    out.gain.value = 6;
     out.connect(this.sfxGain);
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
@@ -95,7 +96,7 @@ export class MenuAudio {
     buzz.frequency.exponentialRampToValueAtTime(f * 0.8, now + 0.12);
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
-    low.frequency.value = 700;
+    low.frequency.value = 1400;
     const bg = ctx.createGain();
     bg.gain.setValueAtTime(0.0001, now);
     bg.gain.exponentialRampToValueAtTime(0.5, now + 0.006);

@@ -211,7 +211,7 @@ function applyViewport(): void {
 function layoutLanes(): void {
   const v = pixels.viewport;
   if (!mp) {
-    highway.place(0.5, settings.highwayScale);
+    highway.place(0.5, prefs.highwayScale(soloOwner()));
     return;
   }
   for (const L of mp.lanes) {
@@ -315,6 +315,7 @@ function applyPlayerPrefs(): void {
     hw.colorblind = prefs.colorblind(owner);
   }
   setColorblind(prefs.colorblind(lanes[0].owner));
+  if (!mp) highway.place(0.5, prefs.highwayScale(soloOwner()));
 }
 
 /** Kalibracja toru (ms): gracz na tym urządzeniu. */

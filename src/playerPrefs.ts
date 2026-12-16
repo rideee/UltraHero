@@ -13,11 +13,13 @@ import { controlName, defaultControlProfiles, normalizeControlProfiles, type Con
 import type { ProfileClient } from './profiles';
 import { t } from './i18n';
 import { NOTE_SPEEDS } from './scene/highway';
-import type { Settings } from './settings';
+import { HIGHWAY_SCALES, type Settings } from './settings';
 
 export interface PlayerPrefs {
   controlProfiles: ControlProfile[];
   noteSpeed: number;
+  /** Szerokość toru w grze solo (autor 2026-12-16, 0.3.37: każdy gracz ma swoją). */
+  highwayScale: number;
   colorblind: boolean;
   autoUltra: boolean;
   /** Pudło wycisza ścieżkę instrumentu (domyślnie wyłączone). */
@@ -67,6 +69,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
   return {
     controlProfiles: Array.isArray(s.controlProfiles) ? normalizeControlProfiles(s.controlProfiles) : defaultControlProfiles(),
     noteSpeed: typeof s.noteSpeed === 'number' && NOTE_SPEEDS.includes(s.noteSpeed) ? s.noteSpeed : 1.5,
+    highwayScale: typeof s.highwayScale === 'number' && HIGHWAY_SCALES.includes(s.highwayScale) ? s.highwayScale : 1,
     colorblind: s.colorblind === true,
     autoUltra: s.autoUltra !== false,
     // Domyślnie włączone (autor 2026-12-10, 0.2.21); zapisy sprzed tej zmiany też dostają je włączone.
@@ -190,6 +193,11 @@ export class PrefsManager {
   noteSpeed(owner: string | null): number {
     const v = this.prefs(owner)?.noteSpeed ?? this.settings.noteSpeed;
     return NOTE_SPEEDS.includes(v) ? v : 1.5;
+  }
+
+  highwayScale(owner: string | null): number {
+    const v = this.prefs(owner)?.highwayScale ?? this.settings.highwayScale;
+    return HIGHWAY_SCALES.includes(v) ? v : 1;
   }
 
   colorblind(owner: string | null): boolean {

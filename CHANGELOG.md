@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.37 (2026-12-16)
+
+- HIGHWAY WIDTH is now a player setting (each profile keeps its own), like note speed.
+- The miss sound is much louder (it was about −31 dB and got lost under the music). It plays on every song; only muting the part on a miss needs a separate guitar track.
+
 ## 0.3.36 (2026-12-16)
 
 - New note art (normal, HOPO, TAP) drawn at the game camera's angle; notes are no longer flattened with distance, so they keep their 3D look along the whole highway.
@@ -371,6 +376,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.37 (2026-12-16)
+
+- SZEROKOŚĆ TORU jest ustawieniem gracza (każdy profil ma swoją), jak prędkość nut.
+- Dźwięk pudła jest dużo głośniejszy (miał ok. −31 dB i ginął pod muzyką). Gra przy każdym utworze; tylko wyciszanie partii przy pudle wymaga osobnej ścieżki gitary.
 
 ## 0.3.36 (2026-12-16)
 
