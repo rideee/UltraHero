@@ -42,6 +42,7 @@ Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich 
 | `assets/ui/notes.webp` | Nuty (zwykła, gwiazdkowa z frazy Ultra × 5 kolorów), gładki arkusz autora z 2026-12-16 (wcześniej pikselowy z 2026-12-09), od 0.3.36 narysowany pod kątem kamery gry (~30°); komórki 384×224, WebP 92. |
 | `assets/ui/notes-tap.webp` | Nuty TAP z czarnym środkiem (zwykła, gwiazdkowa), arkusz autora z 2026-12-16; układ jak `notes.webp`. |
 | `assets/ui/notes-hopo.webp` | Nuty HOPO, jaśniejsze (zwykła, gwiazdkowa), arkusz autora z 2026-12-16; układ jak `notes.webp`. |
+| `assets/stage/club/*.webp` | Scena KLUB (0.4, test): tło 32:9 `stage.webp`, muzycy `guitar`/`vocal`/`bass`/`drums` (arkusze 4×2 klatek), publiczność `crowd-back`/`crowd-mid`/`crowd-front`/`crowd-balcony` (4 klatki jedna pod drugą). Grafiki autora z 2026-12-16 (wygenerowane w Gemini według promptów projektu, powiększone ×4 w Upscayl, model digital-art); tło magenta wycięte i arkusze złożone przez `tools/club_assets.py`. |
 | `assets/ui/tails.webp` | Ogony sustainów (zwykły, trzymany, trzymany z whammy × 5 kolorów), z arkusza autora; trapez wyprostowany do pasa, krawędzie wygładzone, kafel odbity w pionie, żeby się zapętlał. |
 | `assets/ui/pause.webp` | Grafika „PAUZA” z gitarami (pixel art autora z 2026-12-09); czarne tło usunięte, poświata zamieniona na przezroczystość, 720 px szerokości. |
 | `assets/ui/star-on.webp`, `assets/ui/star-off.webp` | Gwiazdki złota i szara (pixel art autora z 2026-12-09), tło usunięte, 96×96. |

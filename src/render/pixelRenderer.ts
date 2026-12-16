@@ -70,6 +70,7 @@ export class PixelRenderer {
         }`,
       depthTest: false,
       depthWrite: false,
+      transparent: true,
     });
     this.blitScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.blitMaterial));
 
@@ -135,11 +136,17 @@ export class PixelRenderer {
   /**
    * Rysuje jedną klatkę: `draw` renderuje sceny w pikselach sztuki, potem powiększenie na ekran;
    * `drawSmooth` (opcjonalnie) rysuje warstwę gładką w wyższej rozdzielczości na wierzchu.
+   * `drawBackdrop` (opcjonalnie, scena KLUB) rysuje tło prosto na ekran w pełnej rozdzielczości,
+   * pod warstwą pikselową (która wtedy jest przezroczysta tam, gdzie nic nie narysowano).
    */
-  render(draw: (gl: THREE.WebGLRenderer) => void, drawSmooth?: (gl: THREE.WebGLRenderer) => void): void {
+  render(
+    draw: (gl: THREE.WebGLRenderer) => void,
+    drawSmooth?: (gl: THREE.WebGLRenderer) => void,
+    drawBackdrop?: (gl: THREE.WebGLRenderer) => void,
+  ): void {
     const gl = this.gl;
     gl.setRenderTarget(this.target);
-    gl.setClearColor(0x000000, 1);
+    gl.setClearColor(0x000000, drawBackdrop ? 0 : 1);
     gl.clear();
     draw(gl);
 
@@ -149,6 +156,10 @@ export class PixelRenderer {
     gl.clear();
     const { offsetX, offsetY, displayW, displayH } = this.viewport;
     gl.setViewport(offsetX, this.canvasH - offsetY - displayH, displayW, displayH);
+    if (drawBackdrop) {
+      drawBackdrop(gl);
+      gl.setViewport(offsetX, this.canvasH - offsetY - displayH, displayW, displayH);
+    }
     gl.render(this.blitScene, this.blitCamera);
 
     if (!drawSmooth) return;

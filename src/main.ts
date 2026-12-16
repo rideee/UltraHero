@@ -19,6 +19,7 @@ import './style.css';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
+import { ClubStage } from './scene/club';
 import { Stage } from './scene/stage';
 import { Highway, setColorblind } from './scene/highway';
 import { UiLayer } from './ui/uiLayer';
@@ -67,6 +68,8 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 
 const pixels = new PixelRenderer(canvas);
 const stage = new Stage();
+/** Scena KLUB z grafik autora (0.4, test); grafiki ładuje przy pierwszym użyciu. */
+const club = new ClubStage();
 const highway = new Highway();
 const overlay = new SafeAreaOverlay();
 // Tło ekranów menu i przyciemnienie pauzy na cały ekran (także pasy poza 16:9), pod warstwą interfejsu.
@@ -517,7 +520,10 @@ function showResults(): void {
   mode = 'results';
   setStack([results]);
   energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
-  if (rank === 'S' || rank === 'A') stage.celebrate(rank === 'S' ? 6 : 3);
+  if (rank === 'S' || rank === 'A') {
+    stage.celebrate(rank === 'S' ? 6 : 3);
+    club.celebrate(rank === 'S' ? 6 : 3);
+  }
   sfx('confirm');
 }
 
@@ -620,12 +626,16 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       else hud.showGrade(e.grade, Math.round(e.offset * 1000));
       energy = Math.min(1, energy + (e.grade === 'perfect' ? 0.035 : 0.02) / (mp ? mp.lanes.length : 1));
       const combo = j.stats.combo;
-      if (combo > 0 && combo % 50 === 0) stage.cheer();
+      if (combo > 0 && combo % 50 === 0) {
+        stage.cheer();
+        club.cheer();
+      }
     } else if (e.kind === 'phrase') {
       h.flashUltra();
     } else if (e.kind === 'ultraOn') {
       h.flashUltra();
       stage.ultraBurst();
+      club.ultraBurst();
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       if (!autoplay && prefs.missMute(lane ? lane.owner : soloOwner())) muteStem(stemOfPart(lane?.part ?? part), true);
       h.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
@@ -1295,7 +1305,10 @@ function showMpResults(): void {
   setStack([mpResults]);
   const best = rows.some((r) => r.rank === 'S') ? 'S' : rows.some((r) => r.rank === 'A') ? 'A' : 'B';
   energy = best === 'S' ? 1 : best === 'A' ? 0.85 : 0.6;
-  if (best !== 'B') stage.celebrate(best === 'S' ? 6 : 3);
+  if (best !== 'B') {
+    stage.celebrate(best === 'S' ? 6 : 3);
+    club.celebrate(best === 'S' ? 6 : 3);
+  }
   sfx('confirm');
 }
 
@@ -2043,16 +2056,18 @@ function frame(now: number): void {
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   freeBeat += dt * 2;
-  if (settings.background === 'stage') {
+  if (settings.background === 'stage' || settings.background === 'club') {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
     const sceneEnergy = playing ? energy : mode === 'paused' ? 0.15 : 0.55;
-    stage.update((now - start) / 1000, Math.min(dt, 0.1), {
+    const st = {
       beat: playing ? beatClock.pos(songTime) : freeBeat,
       energy: sceneEnergy,
       ultra: mode === 'play' && judge.ultraActive,
-    });
+    };
+    if (settings.background === 'club') club.update((now - start) / 1000, Math.min(dt, 0.1), st, pixels.viewport.renderW, pixels.viewport.renderH);
+    else stage.update((now - start) / 1000, Math.min(dt, 0.1), st);
   }
   const inGame = mode === 'play' || mode === 'paused' || mode === 'calibrate';
   hud.setVisible(inGame);
@@ -2096,12 +2111,17 @@ function frame(now: number): void {
     karaoke.setLines(chart.lyrics);
   }
   karaoke.update(songTime, inGame && !mp && settings.karaoke);
-  pixels.render((gl) => {
-    if (settings.background === 'dark') gl.render(darkScene, stage.camera);
-    else gl.render(stage.scene, stage.camera);
-    gl.clearDepth();
-    overlay.render(gl);
-  }, inGame ? drawHighways : undefined);
+  const clubOn = settings.background === 'club';
+  pixels.render(
+    (gl) => {
+      if (settings.background === 'dark') gl.render(darkScene, stage.camera);
+      else if (!clubOn) gl.render(stage.scene, stage.camera);
+      gl.clearDepth();
+      overlay.render(gl);
+    },
+    inGame ? drawHighways : undefined,
+    clubOn ? (gl) => gl.render(club.scene, club.camera) : undefined,
+  );
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
 }
@@ -2111,6 +2131,7 @@ requestAnimationFrame(frame);
 (window as unknown as { ultraHero: unknown }).ultraHero = {
   pixels,
   stage,
+  club,
   highway,
   audio,
   input,

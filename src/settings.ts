@@ -4,8 +4,9 @@ import { normalizeBindings, type Bindings } from './input/input';
 import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
-export type Background = 'stage' | 'static' | 'dark';
-export const BACKGROUNDS: Background[] = ['stage', 'static', 'dark'];
+/** `club`: scena z grafik autora (0.4, na razie test). */
+export type Background = 'stage' | 'static' | 'dark' | 'club';
+export const BACKGROUNDS: Background[] = ['stage', 'static', 'dark', 'club'];
 
 /**
  * Ustawienia gracza zapisywane w przeglądarce. Odczyt i zapis mogą się nie udać

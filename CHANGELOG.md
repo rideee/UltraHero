@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.42 (2026-12-16)
+
+- New background option CLUB (TEST) in Settings → Background: an illustrated club stage from the author's artwork (drawn smoothly at screen resolution under the highway). Musicians and crowd move to the song's beat, the crowd jumps harder with a good combo, lamp beams in note colours (blue in Ultra) and an LED screen pulse with the music. Wide screens see balconies with people; the old stage stays available.
+
 ## 0.3.41 (2026-12-16)
 
 - About screen: describes what came after 0.3.0 (practice and karaoke, song library with favourites and sorting, keys part, video calibration, Xbox One guitars in the desktop app).
@@ -393,6 +397,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.42 (2026-12-16)
+
+- Nowa opcja tła KLUB (TEST) w Ustawienia → Tło: scena klubowa z grafik autora (rysowana gładko w rozdzielczości ekranu, pod torem). Muzycy i publiczność ruszają się w bitach utworu, publiczność skacze mocniej przy dobrym combo, snopy z reflektorów w kolorach nut (w Ultra niebieskie) i ekran LED pulsują z muzyką. Na szerokich ekranach widać balkony z ludźmi; dawna scena zostaje do wyboru.
 
 ## 0.3.41 (2026-12-16)
 
