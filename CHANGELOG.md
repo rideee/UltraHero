@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.38 (2026-12-16)
+
+- "Press any key" with a pad or guitar now only wakes the main menu. Before, the button also picked PLAY SOLO from the hidden menu, so the game jumped straight to song select.
+
 ## 0.3.37 (2026-12-16)
 
 - HIGHWAY WIDTH is now a player setting (each profile keeps its own), like note speed.
@@ -376,6 +380,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.38 (2026-12-16)
+
+- „Naciśnij dowolny klawisz” na padzie lub gitarze tylko odsłania menu główne. Wcześniej przycisk wybierał też GRAJ SOLO ze schowanego menu i gra przeskakiwała od razu do wyboru utworu.
 
 ## 0.3.37 (2026-12-16)
 

@@ -1607,6 +1607,15 @@ function onAction(e: InputEvent): void {
     } else setGuitarPad(guitar);
     useDevice('gamepad');
   }
+  // „Naciśnij dowolny klawisz”: przycisk pada tylko budzi menu (autor 2026-12-16, 0.3.38: próg gitary = „zatwierdź”
+  // wybierał od razu GRAJ SOLO ze schowanego menu i gra przeskakiwała do wyboru utworu).
+  if (mode === 'start') {
+    if (e.pressed && e.source === 'gamepad') {
+      padPressUsed = e.time;
+      wake();
+    }
+    return;
+  }
   // Menu: pad nawiguje stałymi przyciskami (klawiaturę obsługuje osobny nasłuch niżej).
   const sc = top();
   if (sc) {
