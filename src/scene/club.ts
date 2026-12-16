@@ -47,15 +47,15 @@ const LED = { x0: 455 / 1344, x1: 890 / 1344, y0: 185 / 756, y1: 408 / 756 };
  */
 const LOOP_BEATS = 8;
 const BAND = [
-  { url: guitarUrl, cols: 8, rows: 4, h: 94, fx: 0.09, feet: 0.745, sway: 0.03 },
+  { url: guitarUrl, cols: 8, rows: 4, h: 94, fx: 0.09, feet: 0.745, sway: 0.03, solo: true },
   { url: vocalRigUrl, cols: 6, rows: 4, h: 97, fx: 0.212, feet: 0.745, sway: 0, rig: true },
-  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.819, feet: 0.745, sway: -0.025, solo: true },
+  { url: bassUrl, cols: 6, rows: 4, h: 94, fx: 0.819, feet: 0.745, sway: -0.025 },
   { url: drumsUrl, cols: 6, rows: 4, h: 86, fx: 0.905, feet: 0.735, sway: 0 },
 ];
 
 /**
  * Pusta scena (autor 2026-12-16, 0.3.52, domyślne tło PUSTA SCENA): bez publiczności, z zespołu zostaje tylko
- * basista (`solo`, autor: wygląda najlepiej), przestawiony na miejsce wokalisty; lampy i ekran LED bez zmian.
+ * gitarzysta z czarną gitarą (`solo`, autor: wygląda najlepiej; od 0.3.53, w 0.3.52 omyłkowo basista), przestawiony na miejsce wokalisty; lampy i ekran LED bez zmian.
  */
 const SOLO_FX = 0.212;
 

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.53 (2026-12-16)
+
+- EMPTY STAGE: the musician left on stage is now the guitarist with the black guitar (0.3.52 kept the bassist by mistake).
+
 ## 0.3.52 (2026-12-16)
 
 - New default background EMPTY STAGE: the CLUB stage with its lights and LED screen, but without the crowd and with only the bassist, standing where the singer was. Saved settings switch to it once; CLUB, STAGE and DARK stay available in the settings.
@@ -441,6 +445,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.53 (2026-12-16)
+
+- PUSTA SCENA: na scenie zostaje teraz gitarzysta z czarną gitarą (w 0.3.52 omyłkowo został basista).
 
 ## 0.3.52 (2026-12-16)
 
