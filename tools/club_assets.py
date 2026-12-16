@@ -1,7 +1,7 @@
 """Grafiki sceny KLUB (0.4) z plików autora (Gemini + Upscayl digital-art 4x).
 
 Użycie:
-  python tools/club_assets.py <folder z PNG z Upscayl> assets/stage/club [<folder ze sceną 1b.png>]
+  python tools/club_assets.py <folder z PNG z Upscayl> assets/stage/club [<plik szerokiej sceny 32:9 PNG>]
 
 Od 0.3.44 postacie i publiczność są na przezroczystym tle (Gemini), z większą liczbą klatek:
   1.png  gitarzysta 8×4 klatek, 2.png wokalista 6×4, 3.png basista 6×4, 4.png perkusista 6×4,
@@ -70,9 +70,9 @@ for src, name in [('pub1', 'crowd-back'), ('pub2', 'crowd-mid'), ('pub3', 'crowd
     manifest[name] = {'frames': 5, 'cell': [w, h]}
     print(name, out.size, 'frame', (w, h))
 
-# Tło: szeroka scena 32:9; środek 16:9 = obszar gry.
+# Tło: szeroka scena 32:9 (od 0.3.45 pusta scena bez sprzętu na podłodze); środek 16:9 = obszar gry.
 if STAGE_SRC:
-    bg = Image.open(f'{STAGE_SRC}/1b.png').convert('RGB')
+    bg = Image.open(STAGE_SRC).convert('RGB')
     bg = bg.resize((5120, round(bg.height * 5120 / bg.width)), Image.LANCZOS)
     bg.save(f'{OUT}/stage.webp', quality=88, method=6)
     print('stage', bg.size)
