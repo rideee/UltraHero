@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.3.51 (2026-12-16)
+
+- CLUB background: the singer is now animated with a skeleton instead of frame swaps: body bounce and lean, head nods and a free arm that gestures to the crowd, all in time with the song. The microphone cable is gone.
+- CLUB background: the stage floor is back to the original art (the stretched planks at the front edge from 0.3.47 are removed).
+
 ## 0.3.50 (2026-12-16)
 
 - CLUB background: fixed the thin dark line above the crowd and the musicians. Frames in the sprite sheets now have a transparent gap between them, and the crowd frames are cut at their real edges.
@@ -432,6 +437,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.3.51 (2026-12-16)
+
+- Tło KLUB: wokalista animowany szkieletem zamiast podmiany klatek: ugięcie kolan i przechył, kiwanie głową i wolna ręka gestykulująca do publiczności, wszystko w rytm utworu. Bez kabla mikrofonu.
+- Tło KLUB: podłoga sceny znów jak w oryginalnej grafice (usunięte rozciągnięte deski przy krawędzi z 0.3.47).
 
 ## 0.3.50 (2026-12-16)
 
