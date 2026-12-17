@@ -142,6 +142,17 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - **Gitara gitarzysty na scenie KLUB**: inny kolor gitary (wymaga nowych klatek z Wan, więc później).
 - **Nowe tła sceny**: gdy powstaną nowe sceny (autor odłożył), mogą być do kupienia albo do odblokowania w kampanii; obecne zostają za darmo.
 
+**Strona profilu gracza na /stats (autor 2026-12-17: „profil w stats też do dostosowania za gotówkę”):**
+- **Baner u góry profilu**: tło z gradientem albo motywem (neon, płomienie, scena, kosmos, kaseta), później grafiki autora; animowane warianty droższe.
+- **Kolor akcentu strony**: ramki kart, wykresy i przyciski profilu w wybranym kolorze (wykresy tylko z palet sprawdzonych walidatorem kolorów, żeby zostały czytelne).
+- **Ramka i efekt awatara**: poświata, płomienie, błyskawice, obracająca się płyta.
+- **Gablota**: wybrane przez gracza najlepsze wyniki, osiągnięcia i trofea kampanii (bus, ukończone trasy) w kolejności, którą sam ustala; więcej miejsc w gablocie do kupienia.
+- **Opis „o mnie”** (krótki tekst, za darmo) i **ulubiony utwór** z biblioteki z okładką w nagłówku.
+- **Naklejki**: pikselowe naklejki rozrzucone na banerze (kostka, wzmacniacz, czaszka, serce, Ultcoin).
+- **Plakietka zespołu**: nazwa i logo zespołu z kampanii przy nicku.
+- **Licznik Ultcoinów na profilu**: zawsze widoczny (za darmo), ze złotym wyglądem dla najbogatszych.
+- Ustawienia profilu zmienia się w grze (ekran SKLEP → zakładka PROFIL, podgląd na żywo), a /stats tylko je pokazuje; gra wysyła je w ustawieniach gracza, serwer sprawdza, czy rzecz jest kupiona.
+
 **Dźwięk:**
 - **Dźwięk pudła** (kilka wariantów: stłumiona struna, zgrzyt, „buczenie” publiczności), dźwięki menu w innym stylu, okrzyk publiczności przy pełnym combo.
 
@@ -156,7 +167,7 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - Serwer: tabela `purchases` (profil, przedmiot, cena, data), saldo = zarobione (`ultcoin_log`) − wydane; zakup w jednej transakcji (sprawdzenie salda), wpis w dzienniku `shopBuy`. Zwrotów nie ma (albo „sprzedaż” za połowę ceny, do decyzji).
 - Ustawienia gracza: założone przedmioty (`PlayerPrefs.cosmetics`: motyw toru, Ultra, iskry, kolor nicku, ramka, tytuł…).
 - Ekran SKLEP w menu (przy profilu): zakładki kategorii, podgląd na żywo (tor z przykładowymi nutami, nick w ramce), cena, KUP / ZAŁÓŻ; saldo Ultcoinów u góry.
-- /stats: nick z kolorem, ramką i tytułem; w profilu gracza kolekcja kupionych rzeczy.
+- /stats: nick z kolorem, ramką i tytułem wszędzie; strona profilu gracza (powstaje w kroku 6 planu 0.5) z banerem, akcentem, gablotą i naklejkami z zakupów, kolekcja kupionych rzeczy.
 - Kolejność: najpierw rzeczy bez grafik (motywy toru, Ultra, iskry, kolor nicku, ramka, tytuł), potem awatary i zestawy nut, gdy autor zrobi grafiki.
 
 ## Otwarte pytania (na później)
