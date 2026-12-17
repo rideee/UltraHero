@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.26 (2026-12-17)
+
+- **/stats: new score details window** that uses the width of the screen: a header with the title, rank badge, score and stars; the play details as chips (when, player, part, device, mode, modifiers, table and place); big tiles (accuracy, best combo, notes hit, misses, overstrum); timing and frets / note types side by side with a bigger timing chart and coloured fret cards; sections in two columns. Fonts and colours like the game.
+- **Calibration info in the details**: whether the player keeps hitting early or late, by how much to change the audio calibration and where to do it in the game (or that the calibration is fine).
+- **Settings**: on the calibration rows the value sits in the middle and the CALIBRATOR button at the right edge, so they no longer shift with the value. SHARED CALIBRATION moved up, right under EQUIPMENT SET above the calibrations (still on by default).
+
 ## 0.4.25 (2026-12-17)
 
 - **SHARED CALIBRATION** (new setting, kept with the computer, on by default): in multiplayer every player uses the audio and video calibration of the main profile (★) from its current equipment set, because the speakers and the screen are the same for everyone; without logged-in players the browser's calibration. Off = every player uses their own, as before. Solo play is unchanged. The multiplayer lobby shows whose calibration applies.
@@ -623,6 +629,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.26 (2026-12-17)
+
+- **/stats: nowe okno szczegółów wyniku** na całą szerokość ekranu: nagłówek z tytułem, odznaką rangi, wynikiem i gwiazdkami; dane gry jako okienka (kiedy, gracz, partia, urządzenie, tryb, modyfikatory, tabela i miejsce); duże kafelki (celność, najdłuższe combo, trafione nuty, pudła, overstrum); wyczucie czasu oraz progi / rodzaje nut obok siebie, z większym wykresem i kolorowymi kartami progów; sekcje w dwóch kolumnach. Czcionki i kolory jak w grze.
+- **Informacja o kalibracji w szczegółach**: czy gracz stale trafia za wcześnie albo za późno, o ile zmienić kalibrację dźwięku i gdzie to zrobić w grze (albo że kalibracja jest w porządku).
+- **Ustawienia**: w wierszach kalibracji wartość stoi na środku, a przycisk KALIBRATOR przy prawej krawędzi, więc nie przesuwają się razem z wartością. WSPÓLNA KALIBRACJA przeniesiona wyżej, zaraz pod ZESTAW SPRZĘTU nad kalibracje (nadal domyślnie włączona).
 
 ## 0.4.25 (2026-12-17)
 

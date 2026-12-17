@@ -101,72 +101,112 @@ const LANE_NAMES: [string, string][] = [
   ['Pomarańczowy', 'Orange'],
   ['Open', 'Open'],
 ];
+/** Jak w grze (`calibSuggestion`): od 20 trafień i mediany 6 ms. */
+const CALIB_MIN_HITS = 20;
+const CALIB_MIN_SHIFT = 6;
+const pctOf = (hit: number, total: number) => (total ? Math.floor((hit / total) * 100) : 100);
+const barCls = (p: number) => (p === 100 ? 'full' : p >= 90 ? 'great' : p >= 70 ? 'good' : 'low');
+const msTxt = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))} ms`;
 
-/** Analiza gry w oknie szczegółów (autor 2026-12-17, 0.4.24): wyczucie czasu z histogramem, progi, rodzaje nut. */
-function analysisWeb(a: NonNullable<Score['analysis']>): string {
-  const ms = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} ms`;
-  const side = Math.abs(a.median) < 3 ? tr('w punkt', 'on time') : a.median > 0 ? tr('za późno', 'too late') : tr('za wcześnie', 'too early');
+/** Karta z informacją o kalibracji (autor 2026-12-17, 0.4.26): czy gracz stale trafia za wcześnie / za późno. */
+function calibCard(a: NonNullable<Score['analysis']>): string {
+  if (a.hits < CALIB_MIN_HITS)
+    return `<div class="dt-calib info"><b>${tr('Kalibracja', 'Calibration')}</b><span>${tr(
+      `Za mało trafień (${a.hits}), żeby ocenić kalibrację.`,
+      `Too few hits (${a.hits}) to judge the calibration.`,
+    )}</span></div>`;
+  if (Math.abs(a.median) < CALIB_MIN_SHIFT)
+    return `<div class="dt-calib ok"><b>${tr('Kalibracja w porządku', 'Calibration is fine')}</b><span>${tr(
+      `Mediana trafień ${msTxt(a.median)}: gracz trafia równo z nutami.`,
+      `Median hit ${msTxt(a.median)}: the player hits in time with the notes.`,
+    )}</span></div>`;
+  const early = a.median < 0;
+  return `<div class="dt-calib warn"><b>${tr('Warto poprawić kalibrację', 'Calibration may need a change')}</b><span>${tr(
+    `Gracz trafia średnio ${Math.abs(Math.round(a.median))} ms ${early ? 'za wcześnie' : 'za późno'}. Zmień KALIBRACJĘ DŹWIĘKU o <b>${msTxt(a.median)}</b> (w grze: ekran wyników → zakładka ANALIZA → Ustaw kalibrację, albo Ustawienia → Kalibracja dźwięku).`,
+    `The player hits ${Math.abs(Math.round(a.median))} ms too ${early ? 'early' : 'late'} on average. Change the AUDIO CALIBRATION by <b>${msTxt(a.median)}</b> (in the game: results screen → ANALYSIS tab → Set calibration, or Settings → Audio calibration).`,
+  )}</span></div>`;
+}
+
+/** Wyczucie czasu: liczby i histogram. */
+function timingCard(a: NonNullable<Score['analysis']>): string {
+  const side = Math.abs(a.median) < 3 ? ['on', tr('w punkt', 'on time')] : a.median > 0 ? ['l', tr('za późno', 'too late')] : ['e', tr('za wcześnie', 'too early')];
   const peak = Math.max(1, ...a.hist);
   const mid = a.hist.length / 2;
   const hist = a.hist
     .map((n, i) => {
       const from = -150 + i * 10;
-      return `<i class="${i < mid ? 'e' : 'l'}${Math.abs(i - mid + 0.5) < 1.6 ? ' c' : ''}" style="height:${n ? Math.max(4, Math.round((n / peak) * 100)) : 0}%" title="${esc(`${from}…${from + 10} ms: ${n}`)}"></i>`;
+      return `<i class="${i < mid ? 'e' : 'l'}${Math.abs(i - mid + 0.5) < 1.6 ? ' c' : ''}" style="height:${n ? Math.max(3, Math.round((n / peak) * 100)) : 0}%" title="${esc(`${from}…${from + 10} ms: ${n}`)}"></i>`;
     })
     .join('');
+  const onTime = a.hits - a.early - a.late;
+  const share = (n: number) => `${a.hits ? Math.round((n / a.hits) * 100) : 0}%`;
+  return `<section class="dt-card"><h4>${tr('Wyczucie czasu', 'Timing')}<span class="dt-side ${side[0]}">${esc(side[1]!)}</span></h4>
+    <div class="dt-timing">
+      <div class="dt-big e"><span>${tr('za wcześnie', 'early')}</span><b>${num(a.early)}</b><em>${share(a.early)}</em></div>
+      <div class="dt-big c"><span>${tr('w punkt', 'on time')}</span><b>${num(onTime)}</b><em>${share(onTime)}</em></div>
+      <div class="dt-big l"><span>${tr('za późno', 'late')}</span><b>${num(a.late)}</b><em>${share(a.late)}</em></div>
+      <div class="dt-big"><span>${tr('mediana', 'median')}</span><b>${esc(msTxt(a.median))}</b><em>${tr('średnio', 'mean')} ${esc(msTxt(a.mean))}</em></div>
+    </div>
+    <div class="an-hist">${hist}</div><div class="an-axis"><span>−150 ms · ${tr('za wcześnie', 'early')}</span><span>0</span><span>${tr('za późno', 'late')} · +150 ms</span></div></section>`;
+}
+
+/** Progi i rodzaje nut. */
+function notesCard(a: NonNullable<Score['analysis']>): string {
   const lanes = a.lanes.hit
     .map((hit, l) => ({ hit, miss: a.lanes.miss[l] ?? 0, l }))
     .filter((x) => x.l < 5 || x.hit + x.miss > 0)
-    .map((x) => `<div class="an-lane l${x.l}"><i></i><span>${esc(tr(...LANE_NAMES[x.l]!))}</span><b>${num(x.miss)}</b><span class="muted">/ ${num(x.hit + x.miss)}</span></div>`)
+    .map((x) => {
+      const total = x.hit + x.miss;
+      const p = pctOf(x.hit, total);
+      return `<div class="dt-lane l${x.l}${total ? '' : ' none'}"><span class="dt-lname">${esc(tr(...LANE_NAMES[x.l]!))}</span><b class="${x.miss ? 'miss' : ''}">${num(x.miss)}</b><em>${tr('pudeł', 'misses')} · ${num(total)} ${tr('nut', 'notes')}</em><span class="dt-lbar"><i style="width:${p}%"></i></span></div>`;
+    })
     .join('');
   const types = AN_TYPES.filter(([k]) => a.types[k])
     .map(([k, pl, en]) => {
       const [hit, total] = a.types[k]!;
-      const p = total ? Math.floor((hit / total) * 100) : 100;
-      return `<div class="sec-row"><span class="sec-name">${esc(tr(pl, en))}</span><span class="sec-bar"><i style="width:${p}%"></i></span><span class="n">${p}%</span><span class="n muted">${hit}/${total}</span><span class="n miss">${total - hit ? tr(`${total - hit} pudeł`, `${total - hit} misses`) : ''}</span></div>`;
+      const p = pctOf(hit, total);
+      return `<div class="dt-type"><span>${esc(tr(pl, en))}</span><span class="dt-tbar ${barCls(p)}"><i style="width:${p}%"></i></span><b>${p}%</b><em>${hit}/${total}</em><em class="miss">${total - hit ? tr(`${total - hit} pudeł`, `${total - hit} missed`) : ''}</em></div>`;
     })
     .join('');
-  return (
-    `<h4>${tr('Wyczucie czasu', 'Timing')}: <span class="an-side">${esc(side)}</span> <span class="muted">${tr('mediana', 'median')} ${esc(ms(a.median))} · ${tr('średnio', 'mean')} ${esc(ms(a.mean))}</span></h4>` +
-    `<div class="an-split"><span>${tr('za wcześnie', 'early')} <b class="e">${num(a.early)}</b></span><span>${tr('w punkt', 'on time')} <b>${num(a.hits - a.early - a.late)}</b></span><span>${tr('za późno', 'late')} <b class="l">${num(a.late)}</b></span></div>` +
-    `<div class="an-hist">${hist}</div><div class="an-axis"><span>−150 ms</span><span>0</span><span>+150 ms</span></div>` +
-    `<h4>${tr('Pudła na progach', 'Misses per fret')} <span class="muted">· overstrum ${num(a.overstrum)}</span></h4><div class="an-lanes">${lanes}</div>` +
-    `<h4>${tr('Rodzaje nut', 'Note types')}</h4><div class="sec-detail">${types}</div>`
-  );
+  return `<section class="dt-card"><h4>${tr('Pudła na progach', 'Misses per fret')}<span class="dt-over">overstrum <b>${num(a.overstrum)}</b></span></h4><div class="dt-lanes">${lanes}</div>
+    <h4 class="dt-h2">${tr('Rodzaje nut', 'Note types')}</h4><div class="dt-types">${types}</div></section>`;
 }
 
 function openDetail(d: DetailData): void {
   const secs = d.sections?.length ? d.sections : null;
   const notes = secs ? secs.reduce((a, s) => a + s.total, 0) : null;
   const hit = secs ? secs.reduce((a, s) => a + s.hit, 0) : null;
-  const row = (label: string, value: string) => `<dt>${esc(label)}</dt><dd>${value}</dd>`;
-  const dl =
-    row(tr('Kiedy', 'When'), esc(dateTime(d.date))) +
-    row(tr('Gracz', 'Player'), `<b>${esc(d.nick)}</b>`) +
-    row(tr('Partia', 'Part'), `${esc(INSTR(d.instrument))} · ${esc(DIFF(d.difficulty))}`) +
-    row(tr('Czym', 'Played on'), `${playIconsWeb(d.device, d.strum)} ${esc(deviceName(d.device))}`) +
-    row(tr('Tryb', 'Mode'), esc(d.strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'))) +
-    row(tr('Modyfikatory', 'Modifiers'), d.mods ? esc(modsWeb(d.mods)) : `<span class="faint">${tr('brak', 'none')}</span>`) +
-    row(tr('Tabela', 'Table'), esc(tableWeb(d.strum, d.mods)) + (d.place ? ` · ${tr('miejsce', 'place')} <b>${d.place}</b>` : ''));
-  const tiles = [
-    [tr('Wynik', 'Score'), num(d.score)],
-    [tr('Ranga', 'Rank'), `<span class="rank rank-${esc(d.rank)}">${esc(d.rank)}</span>`],
-    [tr('Gwiazdki', 'Stars'), stars(Math.min(5, d.stars), 5)],
-    [tr('Celność', 'Accuracy'), pct(d.accuracy ?? null)],
-    [tr('Najdłuższe combo', 'Best combo'), d.maxCombo != null ? num(d.maxCombo) : '–'],
-    [tr('Trafione nuty', 'Notes hit'), hit != null && notes ? `${num(hit)} <span class="muted">/ ${num(notes)}</span>` : '–'],
-    [tr('Pudła', 'Misses'), hit != null && notes != null ? num(notes - hit) : '–'],
-  ]
-    .map(([l, v]) => `<div class="dt-tile"><span>${esc(l)}</span><b>${v}</b></div>`)
-    .join('');
+  const a = d.analysis;
+  const chip = (label: string, value: string, cls = '') => `<div class="dt-chip ${cls}"><span>${esc(label)}</span><b>${value}</b></div>`;
+  const chips =
+    chip(tr('Kiedy', 'When'), esc(dateTime(d.date))) +
+    chip(tr('Gracz', 'Player'), esc(d.nick), 'nick') +
+    chip(tr('Partia', 'Part'), `${esc(INSTR(d.instrument))} · ${esc(DIFF(d.difficulty))}`) +
+    chip(tr('Czym', 'Played on'), `${playIconsWeb(d.device, d.strum)} ${esc(deviceName(d.device))}`) +
+    chip(tr('Tryb', 'Mode'), esc(d.strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'))) +
+    chip(tr('Modyfikatory', 'Modifiers'), d.mods ? esc(modsWeb(d.mods)) : `<span class="faint">${tr('brak', 'none')}</span>`, d.mods ? 'mods' : '') +
+    chip(tr('Tabela', 'Table'), esc(tableWeb(d.strum, d.mods)) + (d.place ? ` · <span class="gold">#${d.place}</span>` : ''));
+  const tile = (label: string, value: string, cls = '') => `<div class="dt-tile ${cls}"><span>${esc(label)}</span><b>${value}</b></div>`;
+  const tiles =
+    tile(tr('Celność', 'Accuracy'), pct(d.accuracy ?? null), 'acc') +
+    tile(tr('Najdłuższe combo', 'Best combo'), d.maxCombo != null ? num(d.maxCombo) : '–') +
+    tile(tr('Trafione nuty', 'Notes hit'), hit != null && notes ? `${num(hit)}<small> / ${num(notes)}</small>` : '–') +
+    tile(tr('Pudła', 'Misses'), hit != null && notes != null ? num(notes - hit) : '–', hit != null && notes != null && notes - hit > 0 ? 'bad' : '') +
+    (a ? tile('Overstrum', num(a.overstrum), a.overstrum ? 'bad' : '') : '');
+  const secHtml = secs
+    ? `<section class="dt-card dt-secs"><h4>${tr('Sekcje', 'Sections')}<span class="dt-over">${secs.length}</span></h4>${secDetail(secs)}</section>`
+    : `<section class="dt-card dt-secs"><h4>${tr('Sekcje', 'Sections')}</h4><p class="faint">${tr('Brak danych o sekcjach (wyniki sprzed wersji 0.3.7).', 'No section data (scores from before version 0.3.7).')}</p></section>`;
   const dlg = document.createElement('dialog');
   dlg.className = 'score-detail';
   dlg.innerHTML =
-    `<h3>${esc(d.title)} <span class="muted">· ${esc(d.artist)}</span></h3>` +
-    `<div class="dt-tiles">${tiles}</div><dl>${dl}</dl>` +
-    (d.analysis ? analysisWeb(d.analysis) : `<h4>${tr('Analiza', 'Analysis')}</h4><p class="faint">${tr('Brak analizy (wyniki sprzed wersji 0.4.24).', 'No analysis (scores from before version 0.4.24).')}</p>`) +
-    `<h4>${tr('Sekcje', 'Sections')}</h4>` +
-    (secs ? secDetail(secs) : `<p class="faint">${tr('Brak danych o sekcjach (wyniki sprzed wersji 0.3.7).', 'No section data (scores from before version 0.3.7).')}</p>`) +
+    `<header class="dt-head"><div class="dt-title"><h3>${esc(d.title)}</h3><div class="dt-artist">${esc(d.artist)}</div></div>` +
+    `<div class="dt-score"><span class="dt-rank rank-${esc(d.rank)}">${esc(d.rank)}</span><div><b>${num(d.score)}</b>${stars(Math.min(5, d.stars), 5)}</div></div>` +
+    `<button class="dt-x" value="close" title="${tr('Zamknij', 'Close')}">✕</button></header>` +
+    `<div class="dt-chips">${chips}</div><div class="dt-tiles">${tiles}</div>` +
+    (a
+      ? calibCard(a) + `<div class="dt-grid">${timingCard(a)}${notesCard(a)}</div>`
+      : `<div class="dt-calib info"><b>${tr('Analiza', 'Analysis')}</b><span>${tr('Brak analizy (wyniki sprzed wersji 0.4.24).', 'No analysis (scores from before version 0.4.24).')}</span></div>`) +
+    secHtml +
     `<div class="actions"><button class="btn primary" value="close">${tr('Zamknij', 'Close')}</button></div>`;
   document.body.appendChild(dlg);
   const shut = () => {

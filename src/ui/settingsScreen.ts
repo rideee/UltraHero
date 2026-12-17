@@ -185,7 +185,7 @@ export class SettingsScreen extends Screen {
         desc: 'set.desc.calibration',
         player: true,
         calibrator: true,
-        value: () => `${calib()} ms ${btn(t('set.calibrator'))}`,
+        value: () => `<span class="set-calv">${calib()} ms</span>${btn(t('set.calibrator'))}`,
         adjust: (st) => prefs.setCalibration(this.owner, Math.max(-300, Math.min(300, calib() + st))),
         open: () => actions.calibrate(this.owner),
         reset: () => prefs.setCalibration(this.owner, d.calibrationMs),
@@ -195,7 +195,7 @@ export class SettingsScreen extends Screen {
         desc: 'set.desc.video',
         player: true,
         calibrator: true,
-        value: () => `${prefs.videoOffset(this.owner)} ms ${btn(t('set.calibrator'))}`,
+        value: () => `<span class="set-calv">${prefs.videoOffset(this.owner)} ms</span>${btn(t('set.calibrator'))}`,
         adjust: (st) => prefs.setVideoOffset(this.owner, prefs.videoOffset(this.owner) + st),
         open: () => actions.calibrateVideo(this.owner),
         reset: () => prefs.setVideoOffset(this.owner, d.videoOffset),
@@ -444,7 +444,13 @@ export class SettingsScreen extends Screen {
   private get rows(): Row[] {
     const shown = this.allRows.filter((r) => !r.visible || r.visible());
     const owner = shown.filter((r) => r.label === 'set.owner');
-    return [...owner, ...shown.filter((r) => r.player && r.label !== 'set.owner'), ...shown.filter((r) => !r.player && r.label !== 'set.owner')];
+    // WSPÓLNA KALIBRACJA (przy komputerze) stoi pod ZESTAWEM SPRZĘTU, nad kalibracjami (autor 2026-12-17, 0.4.26).
+    const shared = shown.filter((r) => r.label === 'set.sharedCalib');
+    const player = shown.filter((r) => r.player && r.label !== 'set.owner');
+    const at = player.findIndex((r) => r.label === 'set.calibSet');
+    if (at >= 0) player.splice(at + 1, 0, ...shared);
+    else player.unshift(...shared);
+    return [...owner, ...player, ...shown.filter((r) => !r.player && r.label !== 'set.owner' && r.label !== 'set.sharedCalib')];
   }
 
   private ownerName(): string {

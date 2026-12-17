@@ -5491,3 +5491,12 @@ body.calib-video .banner-title {
   line-height: 11px;
   color: #ffd98a;
 }
+/* Kalibracje w ustawieniach (autor 2026-12-17, 0.4.26): wartość na środku, KALIBRATOR przy prawej krawędzi okienka. */
+.set-value:has(.set-calv) {
+  justify-content: space-between;
+  padding-right: 2px;
+}
+.set-calv {
+  flex: 1;
+  text-align: center;
+}
