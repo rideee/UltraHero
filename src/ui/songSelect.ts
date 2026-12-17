@@ -40,6 +40,10 @@ export interface SongSelectActions {
   practice(entry: LibraryEntry, part: Part): void;
   /** Czy pokazać przycisk ĆWICZ (nie w grze wieloosobowej). */
   canPractice(): boolean;
+  /** Setlista (0.4.30, tylko solo): przycisk SETLISTA otwiera ją z zaznaczonym utworem do dodania. */
+  setlist(entry: LibraryEntry, part: Part): void;
+  /** Liczba utworów w setliście (napis na przycisku). */
+  setlistCount(): number;
 }
 
 function mb(bytes: number): string {
@@ -384,7 +388,8 @@ export class SongSelect extends Screen {
     switch (n) {
       case 'up':
       case 'down': {
-        const next = Math.max(0, Math.min(this.maxRow(), this.row + (n === 'up' ? -1 : 1)));
+        // Wiersz przycisków (GRAJ, ĆWICZ, SETLISTA) to jeden wiersz: ↑ z niego wraca do poziomu.
+        const next = this.row >= 2 ? (n === 'up' ? 1 : this.row) : Math.max(0, Math.min(2, this.row + (n === 'up' ? -1 : 1)));
         if (next === this.row) return;
         this.row = next;
         this.actions.sfx('move');
@@ -395,8 +400,8 @@ export class SongSelect extends Screen {
         const step = n === 'left' ? -1 : 1;
         if (this.row === 0) return this.changeInstrument(step);
         if (this.row === 1) return this.changeDifficulty(step);
-        // GRAJ i ĆWICZ stoją obok siebie: ← → przechodzi między nimi.
-        const next = this.row === 2 && step > 0 && this.maxRow() === 3 ? 3 : this.row === 3 && step < 0 ? 2 : this.row;
+        // GRAJ, ĆWICZ i SETLISTA stoją obok siebie: ← → przechodzi między nimi.
+        const next = this.row >= 2 ? Math.max(2, Math.min(this.maxRow(), this.row + step)) : this.row;
         if (next !== this.row) {
           this.row = next;
           this.actions.sfx('move');
@@ -410,7 +415,7 @@ export class SongSelect extends Screen {
       case 'del':
         return this.changeDifficulty(1, true);
       case 'confirm':
-        return this.row === 3 ? this.practice() : this.play();
+        return this.row === 4 ? this.setlist() : this.row === 3 ? this.practice() : this.play();
       case 'back':
         this.focus = 'list';
         this.actions.sfx('back');
@@ -419,9 +424,16 @@ export class SongSelect extends Screen {
     }
   }
 
-  /** Ostatni wiersz panelu: 3 = ĆWICZ, gdy jest, inaczej 2 = GRAJ. */
+  /** Ostatni przycisk panelu: 4 = SETLISTA (z ĆWICZ, tylko solo), inaczej 2 = GRAJ. */
   private maxRow(): number {
-    return this.actions.canPractice() ? 3 : 2;
+    return this.actions.canPractice() ? 4 : 2;
+  }
+
+  private setlist(): void {
+    const e = this.current;
+    if (!e || !this.actions.canPractice()) return this.actions.sfx('error');
+    this.actions.sfx('confirm');
+    this.actions.setlist(e, this.partFor(e));
   }
 
   private practice(): void {
@@ -630,6 +642,8 @@ export class SongSelect extends Screen {
           return this.play();
         case 'practice':
           return this.practice();
+        case 'setlist':
+          return this.setlist();
         case 'sort':
           return this.openSortMenu();
         case 'inst':
@@ -802,6 +816,9 @@ export class SongSelect extends Screen {
       `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${difficultyBar(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
       `<div class="ss-playrow"><button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
+      (this.actions.canPractice()
+        ? `<button class="ss-play ss-practice ss-setlist${on(4)}" data-act="setlist" title="${esc(t('sl.title'))}">${esc(t('ss.setlist', { n: this.actions.setlistCount() }))}</button>`
+        : '') +
       `</div>` +
       `</div></div>` +
       // Statystyki i informacje przewijają się, gdy się nie mieszczą (autor 2026-12-11): tytuł i wyjaśnienia stoją.

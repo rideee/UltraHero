@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.30 (2026-12-17)
+
+- Setlists (0.5 plan step 5, part A, solo): a SETLIST button next to PRACTICE in the song panel opens the setlist screen: add the selected song (with its part), add random songs (3/5/8/10, from favourites or from the whole library), reorder or remove songs (Enter on a song), break between songs (5/10/20/30 s or none) and PLAY SETLIST.
+- The set plays song after song: the results screen shows the next song with a countdown (Enter = now), a failed song can be skipped (SKIP SONG), and the end of the set opens a summary with every song, rank, stars, accuracy and the total score (PLAY AGAIN / SONG SELECT).
+- Saved setlists with their own total score table and multiplayer setlists come next (part B).
+
 ## 0.4.29 (2026-12-17)
 
 - **Fix: failing right after the start.** After a finished song the old song kept running; while the next song was loading, the game restarted the old one, counted its notes as misses and the crowd booed you off before the new song began. The old song now stops at once.
@@ -649,6 +655,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.30 (2026-12-17)
+
+- Setlisty (krok 5 planu 0.5, część A, solo): przycisk SETLISTA obok ĆWICZ w panelu utworu otwiera ekran setlisty: dodanie zaznaczonego utworu (z jego partią), losowe utwory (3/5/8/10, z ulubionych albo z całej biblioteki), zmiana kolejności i usuwanie (Enter na utworze), przerwa między utworami (5/10/20/30 s albo bez) i GRAJ SETLISTĘ.
+- Zestaw gra utwór po utworze: na wynikach napis z następnym utworem i odliczaniem (Enter = od razu), przegrany utwór można pominąć (POMIŃ UTWÓR), a koniec zestawu otwiera podsumowanie z każdym utworem, rangą, gwiazdkami, celnością i sumą punktów (ZAGRAJ JESZCZE RAZ / WYBÓR UTWORU).
+- Zapisane setlisty z tabelą wyników łącznych i setlisty w grze wieloosobowej to następna część (B).
 
 ## 0.4.29 (2026-12-17)
 

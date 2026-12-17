@@ -43,6 +43,8 @@ import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
+import { moveItem, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, type SetlistResult } from './game/setlist';
+import { SetlistSummaryScreen } from './ui/setlistSummary';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
@@ -699,8 +701,14 @@ function showResults(): void {
     ghost: ghost ? { nick: ghostName(ghost), score: ghost.score } : null,
     calib: calibNext == null ? null : { current: calibNow, suggested: calibNext, set: prefs.calibSet(soloOwner()).name },
   };
+  // Setlista (0.4.30): wynik utworu do podsumowania, napis i odliczanie do następnego.
+  if (setRun && setRun.items[setRun.index]?.entry === currentEntry) {
+    setRun.results[setRun.index] = { title: currentEntry.title, artist: currentEntry.artist, part: partLabel(part), score: st.score, stars, rank, accuracy: acc, maxCombo: st.maxCombo };
+    results.data.setlist = setNoteText();
+  }
   mode = 'results';
   setStack([results]);
+  if (setRun) startSetCountdown();
   energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
   if (rank === 'S' || rank === 'A') {
     stage.celebrate(rank === 'S' ? 6 : 3);
@@ -981,6 +989,7 @@ function enterPause(): void {
 }
 
 function toMainMenu(): void {
+  cancelSetRun();
   disposeMp();
   multiMode = false;
   player.pause();
@@ -1020,6 +1029,8 @@ function playDetail(entry: LibraryEntry, p: Part | null): { part?: string; diffi
 
 /** Gra utwór od początku (zapamiętuje go jako ostatnio grany). */
 function playSong(entry: LibraryEntry, wanted: Part): void {
+  // Utwór spoza setlisty kończy setlistę (0.4.30).
+  if (!setlistStarting) cancelSetRun();
   settings.lastSong = entry.id;
   settings.lastInstrument = wanted.instrument;
   settings.lastDifficulty = wanted.difficulty;
@@ -1106,6 +1117,8 @@ const songSelect = new SongSelect(ui.root, library, {
   favoriteKeys: () => settings.favoriteKeys,
   practice: (entry, p) => void openPractice(entry, p, false),
   canPractice: () => !multiMode,
+  setlist: (entry, p) => openSetlist(entry, p),
+  setlistCount: () => setlist.length,
 });
 songSelect.scores = scores;
 songSelect.table = () => currentTable();
@@ -1418,6 +1431,256 @@ function openMods(owner: string | null, padMode: () => boolean): void {
   };
   modsMenu.selected = 0;
   pushScreen(modsMenu);
+}
+
+// --- Setlisty i maraton (autor 2026-12-17, 0.4.30, plan 0.5 krok 5 część A) ------------------------
+
+interface SetItem {
+  entry: LibraryEntry;
+  part: Part;
+}
+/** Bieżąca setlista (do zapisania w profilu w części B). */
+let setlist: SetItem[] = [];
+/** Utwór zaznaczony w wyborze utworu, gdy otwarto SETLISTĘ (wiersz + DODAJ). */
+let setPending: SetItem | null = null;
+let setBreakIdx = 1;
+let setRandomIdx = 1;
+/** Granie setlisty: utwory, bieżący indeks i wyniki. */
+let setRun: { items: SetItem[]; index: number; results: SetlistResult[] } | null = null;
+let setlistStarting = false;
+let setTimer = 0;
+let setLeft = 0;
+
+const setBreak = () => SETLIST_BREAKS[setBreakIdx]!;
+
+const setlistMenu = new ListMenu(ui.root, 'playerpick setlistmenu', () => t('sl.title'), [], () => (sfx('back'), popScreen(), songSelect.render()), () => sfx('move'));
+setlistMenu.hintKey = 'sl.hint';
+setlistMenu.subtitle = () => {
+  if (!setlist.length) return t('sl.empty');
+  const sec = setlist.reduce((s, x) => s + (x.entry.lengthMs ?? 0) / 1000, 0) + setBreak() * (setlist.length - 1);
+  return t('sl.length', { n: setlist.length, time: formatClock(sec) });
+};
+
+/** Część utworu do setlisty: jak w zaznaczonym utworze (instrument i poziom), inaczej ten sam instrument, inaczej pierwsza. */
+function setPartFor(entry: LibraryEntry, like: Part | null): Part {
+  const parts = entry.parts;
+  return (
+    (like && parts.find((p) => p.instrument === like.instrument && p.difficulty === like.difficulty)) ||
+    (like && parts.find((p) => p.instrument === like.instrument)) ||
+    parts[0]!
+  );
+}
+
+function addToSetlist(items: SetItem[]): void {
+  let added = 0;
+  for (const it of items) {
+    if (setlist.length >= SETLIST_MAX) break;
+    if (setlist.some((x) => x.entry === it.entry)) continue;
+    setlist.push(it);
+    added++;
+  }
+  if (!added) {
+    sfx('error');
+    hud.toast(t(setlist.length >= SETLIST_MAX ? 'sl.full' : 'sl.already', { n: SETLIST_MAX }), 2500);
+  } else {
+    sfx('confirm');
+    hud.toast(t('sl.added', { n: setlist.length }), 2000);
+  }
+  buildSetlistMenu();
+}
+
+function addRandom(favOnly: boolean): void {
+  const favs = new Set(prefs.favorites(favoritesOwner()));
+  const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e) && e.parts.length && (!favOnly || favs.has(e.id)));
+  if (!pool.length) {
+    sfx('error');
+    hud.toast(t(favOnly ? 'sl.noFav' : 'sl.empty'), 2500);
+    return;
+  }
+  const like = setPending?.part ?? null;
+  const picked = pickRandom(pool, RANDOM_COUNTS[setRandomIdx]!, (e) => setlist.some((x) => x.entry === e));
+  addToSetlist(picked.map((e) => ({ entry: e, part: setPartFor(e, like) })));
+}
+
+function openSetlist(entry: LibraryEntry, p: Part): void {
+  setPending = { entry, part: p };
+  buildSetlistMenu();
+  setlistMenu.selected = 0;
+  pushScreen(setlistMenu);
+}
+
+function buildSetlistMenu(): void {
+  const items: MenuItem[] = [];
+  const adjust: ((step: number) => void)[] = [];
+  const noAdjust = () => undefined;
+  if (setPending) {
+    const pend = setPending;
+    items.push({ label: () => t('sl.add'), value: () => pend.entry.title, run: () => addToSetlist([pend]) });
+    adjust.push(noAdjust);
+  }
+  setlist.forEach((it, i) => {
+    items.push({
+      label: () => `${i + 1}. ${it.entry.title}`,
+      value: () => partLabel(it.part),
+      cls: () => 'sl-item',
+      run: () => undefined,
+      // Enter: lista W GÓRĘ / W DÓŁ / USUŃ.
+      list: () => ({
+        labels: [t('sl.up'), t('sl.down'), t('sl.remove')],
+        cur: -1,
+        pick: (k) => {
+          const base = setPending ? 1 : 0;
+          if (k === 2) setlist.splice(i, 1);
+          const at = k === 2 ? Math.min(i, setlist.length - 1) : moveItem(setlist, i, k === 0 ? -1 : 1);
+          buildSetlistMenu();
+          setlistMenu.selected = setlist.length ? base + Math.max(0, at) : base;
+        },
+      }),
+    });
+    adjust.push(noAdjust);
+  });
+  const stepRandom = (st: number) => (setRandomIdx = (setRandomIdx + st + RANDOM_COUNTS.length) % RANDOM_COUNTS.length);
+  items.push({ label: () => t('sl.randomFav'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(true) });
+  adjust.push(stepRandom);
+  items.push({ label: () => t('sl.random'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(false) });
+  adjust.push(stepRandom);
+  items.push({
+    label: () => t('sl.break'),
+    value: () => (setBreak() ? `${setBreak()} s` : t('sl.breakNone')),
+    run: () => undefined,
+    list: () => ({ labels: SETLIST_BREAKS.map((b) => (b ? `${b} s` : t('sl.breakNone'))), cur: setBreakIdx, pick: (k) => (setBreakIdx = k) }),
+  });
+  adjust.push((st) => (setBreakIdx = (setBreakIdx + st + SETLIST_BREAKS.length) % SETLIST_BREAKS.length));
+  items.push({
+    label: () => t('sl.clear'),
+    run: () => {
+      if (!setlist.length) return sfx('error');
+      sfx('back');
+      setlist = [];
+      buildSetlistMenu();
+    },
+  });
+  adjust.push(noAdjust);
+  items.push({ label: () => t('sl.play'), cls: () => 'sl-play', run: () => startSetlist() });
+  adjust.push(noAdjust);
+  setlistMenu.items = items;
+  setlistMenu.onAdjust = (st) => {
+    const f = adjust[setlistMenu.selected];
+    if (!f || f === noAdjust) return;
+    f(st);
+    sfx('move');
+    setlistMenu.render();
+  };
+  setlistMenu.selected = Math.min(setlistMenu.selected, items.length - 1);
+  if (setlistMenu.isOpen) setlistMenu.render();
+}
+
+function startSetlist(): void {
+  if (!setlist.length) {
+    sfx('error');
+    hud.toast(t('sl.empty'), 2500);
+    return;
+  }
+  const first = setlist[0]!;
+  // „Kto gra?” bez wiersza RYWAL (jak w ćwiczeniach); GRAJ zaczyna zestaw.
+  choosePlayerAndPlay(first.entry, first.part, () => {
+    setRun = { items: [...setlist], index: 0, results: [] };
+    playSetItem(0);
+  }, true);
+}
+
+function playSetItem(i: number): void {
+  if (!setRun) return;
+  const it = setRun.items[i]!;
+  setRun.index = i;
+  activeGhost = null;
+  setlistStarting = true;
+  try {
+    playSong(it.entry, it.part);
+  } finally {
+    setlistStarting = false;
+  }
+}
+
+function setNoteText(): string | null {
+  if (!setRun) return null;
+  const pos = setRun.index + 1;
+  const total = setRun.items.length;
+  if (setRun.index >= total - 1) return t('sl.last', { pos, total });
+  const title = setRun.items[setRun.index + 1]!.entry.title;
+  return setBreak() && setLeft > 0 ? t('sl.next', { pos, total, title, sec: setLeft }) : t('sl.nextWait', { pos, total, title });
+}
+
+function stopSetCountdown(): void {
+  if (setTimer) window.clearInterval(setTimer);
+  setTimer = 0;
+}
+
+function startSetCountdown(): void {
+  stopSetCountdown();
+  if (!setRun || setRun.index >= setRun.items.length - 1 || !setBreak()) {
+    setLeft = 0;
+    results.setNote(setNoteText());
+    return;
+  }
+  setLeft = setBreak();
+  results.setNote(setNoteText());
+  setTimer = window.setInterval(() => {
+    // Gracz zszedł z ekranu wyników (menu, ćwiczenie sekcji): odliczanie staje.
+    if (!setRun || top() !== results) return stopSetCountdown();
+    setLeft--;
+    if (setLeft <= 0) return nextSetSong();
+    results.setNote(setNoteText());
+  }, 1000);
+}
+
+function nextSetSong(): void {
+  stopSetCountdown();
+  if (!setRun) return;
+  if (setRun.index >= setRun.items.length - 1) return openSetlistSummary();
+  playSetItem(setRun.index + 1);
+}
+
+function skipSetSong(): void {
+  if (!setRun) return;
+  const it = setRun.items[setRun.index]!;
+  setRun.results[setRun.index] = { title: it.entry.title, artist: it.entry.artist, part: partLabel(it.part), score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true };
+  nextSetSong();
+}
+
+function cancelSetRun(): void {
+  stopSetCountdown();
+  setRun = null;
+}
+
+const setlistSummary = new SetlistSummaryScreen(
+  ui.root,
+  () => {
+    sfx('confirm');
+    const items = setRun?.items ?? setlist;
+    if (!items.length) return;
+    setRun = { items: [...items], index: 0, results: [] };
+    playSetItem(0);
+  },
+  () => {
+    sfx('back');
+    cancelSetRun();
+    openSongSelectFromMenu();
+  },
+  () => sfx('move'),
+);
+
+function openSetlistSummary(): void {
+  stopSetCountdown();
+  if (!setRun) return openSongSelectFromMenu();
+  // Brakujące (np. wyjście z gry w środku) jako przegrane.
+  setlistSummary.results = setRun.items.map(
+    (it, i) => setRun!.results[i] ?? { title: it.entry.title, artist: it.entry.artist, part: partLabel(it.part), score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true },
+  );
+  player.pause();
+  mode = 'menu';
+  setStack([mainMenu, setlistSummary]);
+  sfx('confirm');
 }
 
 // --- Tryb ćwiczeń (0.3.3, autor 2026-12-11) ---------------------------------------
@@ -1752,6 +2015,7 @@ failMenu.subtitle = () =>
 
 function quitFailed(): void {
   sfx('back');
+  cancelSetRun();
   openSongSelectFromMenu();
 }
 
@@ -1775,6 +2039,8 @@ function failSong(): void {
       });
     }
   }
+  // Setlista (0.4.30): przegrany utwór można pominąć i grać dalej.
+  if (!mp && setRun) items.push({ label: () => t('sl.skip'), run: () => (sfx('confirm'), skipSetSong()) });
   items.push({ label: () => t('fail.quit'), run: () => quitFailed() });
   failMenu.items = items;
   failMenu.selected = 0;
@@ -1904,10 +2170,13 @@ const results = new ResultsScreen(
   ui.root,
   () => {
     sfx('confirm');
+    // Setlista: DALEJ = następny utwór od razu albo podsumowanie po ostatnim.
+    if (setRun) return setRun.index >= setRun.items.length - 1 ? openSetlistSummary() : nextSetSong();
     openSongSelectFromMenu();
   },
   () => {
     sfx('confirm');
+    stopSetCountdown();
     restartSong();
     announceRetry();
     enterPlay();

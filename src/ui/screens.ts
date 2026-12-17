@@ -372,6 +372,8 @@ export class MainMenu extends ListMenu {
 export interface ResultData {
   /** Pojedynek z duchem (0.4.27): rywal i jego wynik końcowy. */
   ghost?: { nick: string; score: number } | null;
+  /** Setlista (0.4.30): napis o następnym utworze i odliczaniu (zmienia go `ResultsScreen.setNote`). */
+  setlist?: string | null;
   title: string;
   partText: string;
   score: number;
@@ -536,6 +538,15 @@ export class ResultsScreen extends Screen {
     return `<span class="rs-ghost ${cls}">${esc(t(key, { nick: d.ghost.nick, diff: formatScore(Math.abs(diff)) }))}</span>`;
   }
 
+  /** Napis setlisty bez przerysowania ekranu (odliczanie co sekundę). */
+  setNote(text: string | null): void {
+    if (this.data) this.data.setlist = text;
+    const el = this.el.querySelector<HTMLElement>('.rs-setlist');
+    if (!el) return;
+    el.hidden = !text;
+    el.innerHTML = esc(text ?? '');
+  }
+
   private statsHtml(d: ResultData): string {
     const c = d.counts;
     const all = Math.max(1, c.perfect + c.good + c.ok + c.miss);
@@ -624,6 +635,7 @@ export class ResultsScreen extends Screen {
       `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
       `<div class="rs-panels"><section class="rs-panel rs-left${this.view !== 'stats' ? ' secs' : ''}">${tabs}${body}</section>` +
       `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div></div>` +
+      `<div class="rs-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div>` +
       (this.view === 'sections'
         ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
         : this.view === 'analysis' && d.calib && !this.calibApplied
