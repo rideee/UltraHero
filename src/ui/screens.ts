@@ -2,7 +2,7 @@ import { iconize } from './buttonIcons';
 import type { NavAction } from '../input/input';
 import { btn, language, t, type Key } from '../i18n';
 import logoUrl from '../../assets/ui/logo.webp';
-import type { ScoreRecord, ScoreTable, SongTeams } from '../game/highScores';
+import type { ScoreRecord, ScoreTable, SongTeams, TeamPlayer } from '../game/highScores';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
@@ -470,6 +470,9 @@ export interface RecentScore {
   stars: number;
   rank: string;
   date: number;
+  accuracy?: number;
+  maxCombo?: number;
+  sections?: { name: string | null; hit: number; total: number }[];
   device?: PlayDevice;
   strum?: boolean;
   nick: string | null;
@@ -486,6 +489,26 @@ export interface RecentPage {
 }
 
 type HsTab = 'recent' | 'mine' | 'all' | 'coop';
+
+/** Wszystko, co wiadomo o wyniku (okno szczegółów pod Enterem, autor 2026-12-17). */
+interface ScoreDetail {
+  title: string;
+  artist: string;
+  date: number;
+  score: number;
+  stars: number;
+  rank?: string;
+  instrument?: string;
+  difficulty?: string;
+  nick?: string | null;
+  accuracy?: number;
+  maxCombo?: number;
+  device?: PlayDevice;
+  strum?: boolean;
+  /** undefined = nie wiadomo jeszcze (można dociągnąć z serwera), null = brak. */
+  sections?: { name: string | null; hit: number; total: number }[] | null;
+  team?: TeamPlayer[];
+}
 
 /** Odmiana „wynik / wyniki / wyników”. */
 function countKey(n: number): Key {
@@ -525,6 +548,10 @@ export class HighScoresScreen extends Screen {
   private search!: HTMLInputElement;
   private sel = 0;
   private rowCount = 0;
+  /** Dane wierszy (indeks = `data-i`) i otwarte okno szczegółów. */
+  private details: ScoreDetail[] = [];
+  private detail: ScoreDetail | null = null;
+  private detailToken = 0;
 
   /** Zakładki: OSTATNIO GRANE (autor 2026-12-17, pierwsza), MOJE, WSZYSCY GRACZE (z serwerem), KOOPERACJA. */
   private tabs(): HsTab[] {
@@ -538,10 +565,18 @@ export class HighScoresScreen extends Screen {
     super(parent, 'highscores');
     this.el.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
+      if (this.detail) {
+        if (!el.closest('.hx-detail-box')) this.closeDetail();
+        return;
+      }
       const tab = el.closest<HTMLElement>('[data-tab]')?.dataset.tab as HsTab | undefined;
       if (tab && tab !== this.tab) return this.setTab(tab);
       const row = el.closest<HTMLElement>('[data-i]');
-      if (row) this.select(Number(row.dataset.i));
+      if (!row) return;
+      // Kliknięcie zaznacza, drugie kliknięcie w zaznaczony wiersz otwiera szczegóły.
+      const i = Number(row.dataset.i);
+      if (i === this.sel) this.openDetail();
+      else this.select(i);
     });
   }
 
@@ -552,7 +587,7 @@ export class HighScoresScreen extends Screen {
       `<div class="hx-frame"><div class="hx-title">${esc(t('hs.title'))}</div>` +
       `<div class="hx-bar"><div class="hx-tabs"></div><label class="hx-searchbox"><span class="hx-lupa">⌕</span>` +
       `<input class="hx-search" type="search" spellcheck="false" autocomplete="off"></label></div>` +
-      `<div class="hx-list"></div></div><div class="screen-hint"><span></span></div>`;
+      `<div class="hx-list"></div></div><div class="hx-detail" hidden></div><div class="screen-hint"><span></span></div>`;
     this.search = this.el.querySelector('.hx-search')!;
     this.search.placeholder = t('hs.search');
     this.search.value = this.query;
@@ -575,6 +610,7 @@ export class HighScoresScreen extends Screen {
 
   /** Nowe otwarcie ekranu: lista ostatnio granych od nowa. */
   reset(): void {
+    this.detail = null;
     this.recent = [];
     this.recentPage = -1;
     this.recentPages = 1;
@@ -583,6 +619,7 @@ export class HighScoresScreen extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
+    if (this.detail) return false;
     // Pisanie trafia do szukania; Backspace przy pustym polu cofa (jak w wyborze utworu).
     if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
@@ -656,7 +693,11 @@ export class HighScoresScreen extends Screen {
     const list = this.el.querySelector<HTMLElement>('.hx-list')!;
     list.className = `hx-list t-${this.tab}`;
     let i = 0;
-    const row = (cls: string, body: string) => `<div class="hx-row${cls}" data-i="${i++}">${body}</div>`;
+    this.details = [];
+    const row = (cls: string, body: string, d: ScoreDetail) => {
+      this.details[i] = d;
+      return `<div class="hx-row${cls}" data-i="${i++}">${body}</div>`;
+    };
     const empty = (key: Key) => `<div class="hx-empty">${esc(t(key))}</div>`;
     const searching = !!this.query.trim();
     let html = '';
@@ -675,6 +716,7 @@ export class HighScoresScreen extends Screen {
               this.part(r.instrument, r.difficulty) +
               this.nick(r.nick) +
               this.tail(r.score, r.rank, r.stars, r.device, r.strum),
+            { ...r, sections: r.sections ?? (local ? null : undefined) },
           ),
         )
         .join('');
@@ -698,7 +740,15 @@ export class HighScoresScreen extends Screen {
                     `<small>${esc(instrumentLabel(p.instrument))} · ${esc(difficultyLabel(p.difficulty))}</small>${playIconsHtml(p.device, p.strum)}</span>`,
                 )
                 .join('');
-              return row('', this.place(n + 1) + `<span class="hx-team">${team}</span><span class="hx-score">${formatScore(r.score)}</span><span class="hx-stars">${starsHtml(Math.min(5, r.stars))}</span>`);
+              return row('', this.place(n + 1) + `<span class="hx-team">${team}</span><span class="hx-score">${formatScore(r.score)}</span><span class="hx-stars">${starsHtml(Math.min(5, r.stars))}</span>`, {
+                title: song.title,
+                artist: song.artist,
+                date: r.date,
+                score: r.score,
+                stars: r.stars,
+                team: r.players,
+                sections: null,
+              });
             })
             .join('');
           return this.song(song.title, song.artist, rows.length, body);
@@ -733,7 +783,12 @@ export class HighScoresScreen extends Screen {
               const k = `${r.instrument}|${r.difficulty}`;
               n = k === partKey ? n + 1 : 1;
               partKey = k;
-              return row(r.nick === this.me ? ' me' : '', this.place(n) + this.part(r.instrument, r.difficulty) + this.nick(r.nick) + this.tail(r.score, r.rank, r.stars, r.device, r.strum));
+              return row(r.nick === this.me ? ' me' : '', this.place(n) + this.part(r.instrument, r.difficulty) + this.nick(r.nick) + this.tail(r.score, r.rank, r.stars, r.device, r.strum), {
+                ...r,
+                title: song.title,
+                artist: song.artist,
+                sections: this.loadRecent ? undefined : null,
+              });
             })
             .join('');
           return this.song(song.title, song.artist, song.rows.length, body);
@@ -756,7 +811,21 @@ export class HighScoresScreen extends Screen {
         .map((song) => {
           const parts = song.parts.sort((a, b) => a.instrument.localeCompare(b.instrument) || DIFFICULTIES.indexOf(a.difficulty as never) - DIFFICULTIES.indexOf(b.difficulty as never));
           const body = parts
-            .map((s) => s.scores.map((b, n) => row('', this.place(n + 1) + this.part(s.instrument, s.difficulty) + this.when(b.date) + this.tail(b.score, b.rank, b.stars, b.device, b.strum))).join(''))
+            .map((s) =>
+              s.scores
+                .map((b, n) =>
+                  row('', this.place(n + 1) + this.part(s.instrument, s.difficulty) + this.when(b.date) + this.tail(b.score, b.rank, b.stars, b.device, b.strum), {
+                    ...b,
+                    title: s.title,
+                    artist: s.artist,
+                    instrument: s.instrument,
+                    difficulty: s.difficulty,
+                    nick: this.me,
+                    sections: b.sections ?? (this.loadRecent && this.me ? undefined : null),
+                  }),
+                )
+                .join(''),
+            )
             .join('');
           return this.song(song.title, song.artist, parts.reduce((a, s) => a + s.scores.length, 0), body);
         })
@@ -842,6 +911,14 @@ export class HighScoresScreen extends Screen {
   }
 
   nav(n: Nav): void {
+    if (this.detail) {
+      const box = this.el.querySelector<HTMLElement>('.hx-dsec');
+      if (n === 'up' || n === 'down') box?.scrollBy(0, n === 'up' ? -20 : 20);
+      else if (n === 'pageUp' || n === 'pageDown') box?.scrollBy(0, n === 'pageUp' ? -80 : 80);
+      else if (n === 'back' || n === 'confirm') this.closeDetail();
+      return;
+    }
+    if (n === 'confirm') return this.openDetail();
     if (n === 'left' || n === 'right') {
       const tabs = this.tabs();
       const i = tabs.indexOf(this.tab);
@@ -849,7 +926,106 @@ export class HighScoresScreen extends Screen {
     }
     if (n === 'up' || n === 'down') return this.select(this.sel + (n === 'up' ? -1 : 1));
     if (n === 'pageUp' || n === 'pageDown') return this.select(this.sel + (n === 'pageUp' ? -8 : 8));
-    if (n === 'back' || n === 'confirm') this.onBack();
+    if (n === 'back') this.onBack();
+  }
+
+  // --- Szczegóły wyniku (Enter, autor 2026-12-17: jak sekcje w /stats, plus wszystko, co zbieramy) ---
+
+  private openDetail(): void {
+    const d = this.details[this.sel];
+    if (!d) return;
+    this.detail = d;
+    this.renderDetail();
+    if (d.sections === undefined) void this.findSections(d);
+  }
+
+  private closeDetail(): void {
+    this.detail = null;
+    this.detailToken++;
+    this.renderDetail();
+  }
+
+  /** Sekcje są tylko w bazie serwera: szukamy tej gry w liście wyników (po tytule, potem data, gracz i partia). */
+  private async findSections(d: ScoreDetail): Promise<void> {
+    const token = ++this.detailToken;
+    let found: RecentScore | undefined;
+    try {
+      for (let page = 0, pages = 1; page < Math.min(pages, 5) && !found; page++) {
+        const res = await this.loadRecent!(page, d.title);
+        pages = res.pages;
+        found = res.entries.find(
+          (e) => Math.abs(e.date - d.date) < 2000 && e.nick === d.nick && e.instrument === d.instrument && e.difficulty === d.difficulty && e.score === d.score,
+        );
+      }
+    } catch {
+      // brak serwera: zostaje „brak danych”
+    }
+    if (token !== this.detailToken || this.detail !== d) return;
+    d.sections = found?.sections?.length ? found.sections : null;
+    if (found) {
+      d.accuracy ??= found.accuracy;
+      d.maxCombo ??= found.maxCombo;
+    }
+    this.renderDetail();
+  }
+
+  private renderDetail(): void {
+    const box = this.el.querySelector<HTMLElement>('.hx-detail');
+    if (!box) return;
+    const d = this.detail;
+    box.hidden = !d;
+    if (!d) return;
+    const lang = language() === 'pl' ? 'pl-PL' : 'en-GB';
+    const date = new Date(d.date).toLocaleString(lang, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const cell = (label: string, value: string) => `<div class="hx-dcell"><span>${esc(label)}</span><b>${value}</b></div>`;
+    const secs = d.sections;
+    const misses = secs ? secs.reduce((a, s) => a + Math.max(0, s.total - s.hit), 0) : null;
+    const notes = secs ? secs.reduce((a, s) => a + s.total, 0) : null;
+    const cells = [
+      cell(t('hs.d.score'), formatScore(d.score)),
+      d.rank ? cell(t('hs.d.rank'), `<span class="hx-rank rank-${esc(d.rank)}">${esc(d.rank)}</span>`) : '',
+      cell(t('hs.d.stars'), `<span class="hx-stars">${starsHtml(Math.min(5, d.stars))}</span>`),
+      d.accuracy != null ? cell(t('hs.d.accuracy'), `${(d.accuracy * 100).toFixed(1)}%`) : '',
+      d.maxCombo != null ? cell(t('hs.d.combo'), formatScore(d.maxCombo)) : '',
+      misses != null ? cell(t('hs.d.misses'), `${formatScore(misses)}${notes ? ` <small>/ ${formatScore(notes)}</small>` : ''}`) : '',
+    ].join('');
+    const who = d.team
+      ? d.team
+          .map(
+            (p) =>
+              `<div class="hx-dmember"><b>${esc(p.nick)}</b>${p.guest ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
+              `<span class="hx-part">${esc(instrumentLabel(p.instrument))} · ${esc(difficultyLabel(p.difficulty))}</span>${playIconsHtml(p.device, p.strum)}</div>`,
+          )
+          .join('')
+      : `<div class="hx-dmember">${d.nick ? `<b>${esc(d.nick)}</b>` : ''}` +
+        (d.instrument ? `<span class="hx-part">${esc(instrumentLabel(d.instrument))} · ${esc(difficultyLabel(d.difficulty ?? ''))}</span>` : '') +
+        `${playIconsHtml(d.device, d.strum)}<span class="hx-dplay">${esc(t(d.strum ? 'cp.mode.strum' : 'cp.mode.pad'))}</span></div>`;
+    let secHtml: string;
+    if (secs) {
+      let weak = -1;
+      secs.forEach((s, i) => {
+        if (s.total && s.hit < s.total && (weak < 0 || s.hit / s.total < secs[weak].hit / secs[weak].total)) weak = i;
+      });
+      secHtml = secs
+        .map((s, i) => {
+          const pct = s.total ? Math.floor((s.hit / s.total) * 100) : 100;
+          const miss = s.total - s.hit;
+          const name = s.name ? s.name.charAt(0).toUpperCase() + s.name.slice(1) : t('hs.d.part', { n: i + 1 });
+          return (
+            `<div class="hx-dsrow${i === weak ? ' weak' : ''}"><span class="hx-dsname">${esc(name)}${i === weak ? ` <em>${esc(t('res.weakest'))}</em>` : ''}</span>` +
+            `<span class="hx-dsbar"><i style="width:${pct}%"></i></span><span class="hx-dspct">${pct}%</span>` +
+            `<span class="hx-dsn">${s.hit}/${s.total}</span><span class="hx-dsmiss">${miss ? esc(t('res.secMiss', { n: miss })) : ''}</span></div>`
+          );
+        })
+        .join('');
+    } else {
+      secHtml = `<div class="hx-dnone">${esc(t(secs === undefined ? 'hs.d.loading' : d.team ? 'hs.d.noSecTeam' : 'hs.d.noSec'))}</div>`;
+    }
+    box.innerHTML =
+      `<div class="hx-detail-box"><div class="hx-dtitle"><span class="hx-st">${esc(d.title)}</span><span class="hx-sa">· ${esc(d.artist)}</span></div>` +
+      `<div class="hx-dwhen">${esc(t('hs.d.when', { date }))}</div>${who}<div class="hx-dcells">${cells}</div>` +
+      `<div class="hx-dsech">${esc(t('hs.d.sections'))}</div><div class="hx-dsec">${secHtml}</div>` +
+      `<div class="hx-dhint">${esc(t('hs.d.hint'))}</div></div>`;
   }
 }
 

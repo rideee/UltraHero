@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.10 (2026-12-17)
+
+- **Score details on HIGH SCORES**: Enter (or a second click on the selected row) opens a window with everything saved about the score instead of going back to the menu: when it was set, player, part, device and mode, score, rank, stars, accuracy, longest combo, misses out of all notes, and the sections like in /stats (bar, percent, hits, misses, the weakest one marked). Sections are kept on the server only, so without a server the window says so. Enter, Backspace or the right mouse button close it.
+
 ## 0.4.9 (2026-12-17)
 
 - **New look of the HIGH SCORES screen** (after the approved mockup, in the style of WHO IS PLAYING? and the lobby): one frame over the whole height (taller screens show more rows), a golden title with glowing lines instead of the picture, the tabs in one box, search with a magnifier, every song a panel and every score a row panel with the place (1 gold, 2 silver, 3 bronze), part, player (yours with ★), icons, the score in a pixel-font box, a glowing rank and stars. ↑ ↓ select a row, ← → tabs.
@@ -537,6 +541,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.10 (2026-12-17)
+
+- **Szczegóły wyniku w NAJLEPSZYCH WYNIKACH**: Enter (albo drugie kliknięcie w zaznaczony wiersz) otwiera okno ze wszystkim, co zapisano o wyniku, zamiast wracać do menu: kiedy wynik ustalono, gracz, partia, urządzenie i tryb, wynik, ranga, gwiazdki, celność, najdłuższe combo, pudła na tle wszystkich nut oraz sekcje jak w /stats (pasek, procent, trafienia, pudła, najsłabsza wyróżniona). Sekcje są tylko na serwerze, więc bez serwera okno o tym mówi. Enter, Backspace albo prawy przycisk myszy zamykają okno.
 
 ## 0.4.9 (2026-12-17)
 
