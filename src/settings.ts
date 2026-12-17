@@ -60,6 +60,11 @@ export interface Settings {
   highwayScale: number;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
+  /**
+   * Wspólna kalibracja w grze wieloosobowej (autor 2026-12-17, 0.4.25): wszystkie tory biorą kalibrację dźwięku
+   * i obrazu z aktywnego zestawu profilu głównego (bez zalogowanych z przeglądarki). Przy komputerze, domyślnie włączona.
+   */
+  sharedCalib: boolean;
   /** Karaoke u góry w grze solo (autor 2026-12-11), domyślnie włączone. */
   karaoke: boolean;
   /** Teledysk utworu w tle zamiast sceny, gdy utwór go ma (video.* w folderze lub .sng). */
@@ -138,6 +143,7 @@ function defaults(): Settings {
     highwayScale: 0.8,
     videoOffset: 0,
     liveNotices: true,
+    sharedCalib: true,
     karaoke: true,
     videoBg: true,
     defaultsV: 3,

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.25 (2026-12-17)
+
+- **SHARED CALIBRATION** (new setting, kept with the computer, on by default): in multiplayer every player uses the audio and video calibration of the main profile (★) from its current equipment set, because the speakers and the screen are the same for everyone; without logged-in players the browser's calibration. Off = every player uses their own, as before. Solo play is unchanged. The multiplayer lobby shows whose calibration applies.
+
 ## 0.4.24 (2026-12-17)
 
 - **ANALYSIS tab on the results screen** (plan 0.5, step 3): timing (too early / on time / too late, median and mean in ms, a chart of hits from −150 to +150 ms), misses per fret (plus overstrums) and note types (single, chords, open, strum, HOPO, taps, sustains held to the end) with their hit rates. ← → switch between SCORE, SECTIONS and ANALYSIS.
@@ -619,6 +623,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.25 (2026-12-17)
+
+- **WSPÓLNA KALIBRACJA** (nowe ustawienie przy komputerze, domyślnie włączone): w grze wieloosobowej wszyscy gracze mają kalibrację dźwięku i obrazu profilu głównego (★) z jego bieżącego zestawu sprzętu, bo głośniki i ekran są dla wszystkich te same; bez zalogowanych kalibrację przeglądarki. Wyłączone = każdy gracz ma swoją, jak dotąd. Gra solo bez zmian. Lobby gry wieloosobowej pokazuje, czyja kalibracja obowiązuje.
 
 ## 0.4.24 (2026-12-17)
 

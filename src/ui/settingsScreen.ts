@@ -386,6 +386,13 @@ export class SettingsScreen extends Screen {
         reset: () => (g().colorblind = d.colorblind),
       },
       {
+        label: 'set.sharedCalib',
+        desc: 'set.desc.sharedCalib',
+        value: () => onOff(s.sharedCalib),
+        adjust: () => (s.sharedCalib = !s.sharedCalib),
+        reset: () => (s.sharedCalib = d.sharedCalib),
+      },
+      {
         label: 'set.live',
         desc: 'set.desc.live',
         value: () => onOff(s.liveNotices),

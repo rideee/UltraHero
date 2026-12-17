@@ -376,8 +376,16 @@ function applyPlayerPrefs(): void {
 }
 
 /** Kalibracja toru (ms): gracz na tym urządzeniu. */
+/**
+ * Czyja kalibracja obowiązuje na torze: solo gracza, w grze wieloosobowej gracza toru albo, przy WSPÓLNEJ
+ * KALIBRACJI (autor 2026-12-17, 0.4.25), profilu głównego (bez zalogowanych przeglądarki).
+ */
+function calibOwnerOf(L?: Lane): string | null {
+  if (!L) return soloOwner();
+  return settings.sharedCalib ? prefs.owner(profiles.sessions[0]?.profile.id ?? null) : L.owner;
+}
 function calibrationOf(L?: Lane): number {
-  return prefs.calibration(L ? L.owner : soloOwner());
+  return prefs.calibration(calibOwnerOf(L));
 }
 
 /** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
@@ -1443,6 +1451,13 @@ const mpResults = new MpResultsScreen(
     enterPlay();
   },
 );
+// Wspólna kalibracja (autor 2026-12-17, 0.4.25): notka w lobby, czyja kalibracja obowiązuje.
+lobby.calibNote = () => {
+  if (!settings.sharedCalib) return '';
+  const main = profiles.sessions[0];
+  const owner = prefs.owner(main?.profile.id ?? null);
+  return t('mp.sharedCalib', { name: main ? `${main.profile.nick} (${prefs.calibSet(owner).name})` : t('mp.sharedCalibBrowser'), audio: prefs.calibration(owner), video: prefs.videoOffset(owner) });
+};
 
 /** Wyniki gry wieloosobowej; każdy wynik zapisuje się graczowi z profilem (bez serwera lokalnie). */
 function showMpResults(): void {
@@ -1731,7 +1746,7 @@ let calibOwner: string | null = null;
 /** Kalibracja dźwięku (klik, bez patrzenia) albo obrazu (nuty bez dźwięku; autor 2026-12-16). */
 let calibKind: 'audio' | 'video' = 'audio';
 /** Przesunięcie rysowania toru: kalibracja obrazu z aktywnego zestawu sprzętu gracza toru (s). */
-const videoShift = (L?: Lane) => prefs.videoOffset(L ? L.owner : soloOwner()) / 1000;
+const videoShift = (L?: Lane) => prefs.videoOffset(calibOwnerOf(L)) / 1000;
 function enterCalibration(owner: string | null = calibOwner, kind: 'audio' | 'video' = calibKind): void {
   calibOwner = prefs.owner(owner);
   calibKind = kind;

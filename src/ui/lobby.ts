@@ -74,6 +74,8 @@ export class LobbyScreen extends Screen {
   mode: MpMode = 'versus';
   fail = true;
   tempo = 1;
+  /** Notka o wspólnej kalibracji (0.4.25); pusta = każdy gracz ma swoją. */
+  calibNote: () => string = () => '';
   players: LobbyPlayer[] = [];
   private selected = 0;
   private info = '';
@@ -353,6 +355,7 @@ export class LobbyScreen extends Screen {
       `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>` +
       `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}${cell(tempoIdx, t('mp.tempo'), `${Math.round(this.tempo * 100)}%`)}</div>` +
       `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
+      (this.calibNote() ? `<div class="lb-calib">${esc(this.calibNote())}</div>` : '') +
       `<div class="lb-cards">${cards.join('')}</div>` +
       `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
       `<div class="lb-info">${this.info ? esc(this.info) : ''}</div>` +

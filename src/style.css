@@ -5482,3 +5482,12 @@ body.calib-video .banner-title {
 .hx-dan .an {
   overflow-y: auto;
 }
+/* Notka o wspólnej kalibracji w lobby (0.4.25). */
+.lobby .lb-calib {
+  margin-top: 1px;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  line-height: 11px;
+  color: #ffd98a;
+}
