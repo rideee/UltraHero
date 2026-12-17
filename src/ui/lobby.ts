@@ -69,6 +69,8 @@ export class LobbyScreen extends Screen {
   players: LobbyPlayer[] = [];
   private selected = 0;
   private info = '';
+  /** Otwarta lista wyboru wartości wiersza (Enter na wierszu, autor 2026-12-17): zaznaczona pozycja. */
+  private pick: number | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -79,6 +81,12 @@ export class LobbyScreen extends Screen {
     new ResizeObserver(() => this.fit()).observe(parent);
     this.el.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
+      if (this.pick !== null) {
+        const item = el.closest<HTMLElement>('[data-pick]');
+        if (item) this.applyPick(Number(item.dataset.pick));
+        else this.closePick();
+        return;
+      }
       const arrow = el.closest<HTMLElement>('[data-step]');
       const row = el.closest<HTMLElement>('[data-r]');
       if (row) this.selected = Number(row.dataset.r);
@@ -110,6 +118,7 @@ export class LobbyScreen extends Screen {
     }
     this.selected = this.players.length ? this.rows.findIndex((r) => r.kind === 'play') : 0;
     this.info = '';
+    this.pick = null;
   }
 
   show(): void {
@@ -127,7 +136,7 @@ export class LobbyScreen extends Screen {
     // Shift+Tab: poprzedni gracz (sam Tab idzie przez nawigację jako 'alt').
     if (e.code === 'Tab' && e.shiftKey) {
       e.preventDefault();
-      if (!e.repeat) this.focusPlayer(-1);
+      if (!e.repeat && this.pick === null) this.tab(-1);
       return true;
     }
     if (e.repeat) return false;
@@ -172,7 +181,8 @@ export class LobbyScreen extends Screen {
   // --- Dołączanie ---------------------------------------------------------------
 
   private onRaw(device: 'keyboard' | 'gamepad', code: string | number, padIndex: number): boolean {
-    if (!this.isOpen || !this.entry) return false;
+    // Przy otwartej liście wyboru nikt nie dołącza (progi gitary to wtedy nawigacja).
+    if (!this.isOpen || !this.entry || this.pick !== null) return false;
     if (device === 'keyboard') {
       if (NAV_CODES.has(code as string)) return false;
       // Klawisze z profilu sterowania gracza: dołącza ten gracz (jeśli jeszcze nie gra), inaczej gość.
@@ -321,6 +331,8 @@ export class LobbyScreen extends Screen {
     }
     const playIdx = rows.findIndex((r) => r.kind === 'play');
     const failIcon = this.fail ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>';
+    const onTop = sel.kind === 'mode' || sel.kind === 'fail';
+    const hint = t('mp.hint', { altDo: t(onTop ? 'mp.altTop' : 'mp.altPlayer'), okDo: t(sel.kind === 'play' ? 'mp.okPlay' : 'mp.okList') });
     this.el.innerHTML =
       `<div class="lb-frame">` +
       `<div class="lb-title">${esc(t('mp.title'))}</div>` +
@@ -331,7 +343,8 @@ export class LobbyScreen extends Screen {
       `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
       `<div class="lb-info">${this.info ? esc(this.info) : ''}</div>` +
       `</div>` +
-      `<div class="screen-hint"><span>${esc(t('mp.hint') + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</span></div>`;
+      this.pickHtml() +
+      `<div class="screen-hint"><span>${esc(hint + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</span></div>`;
     this.fit();
   }
 
@@ -359,6 +372,7 @@ export class LobbyScreen extends Screen {
   }
 
   nav(n: Nav): void {
+    if (this.pick !== null) return this.navPick(n);
     const rows = this.rows;
     switch (n) {
       case 'up':
@@ -369,9 +383,10 @@ export class LobbyScreen extends Screen {
       case 'left':
       case 'right':
         return this.adjust(n === 'left' ? -1 : 1);
-      // Tab / Ⓧ: fokus na następnego gracza; PageUp: wybór trybu gry; PageDown: przycisk GRAJ (autor 2026-12-10).
+      // Tab / Ⓧ: na górze GRA ↔ PRZEGRANA, przy graczach następny gracz (autor 2026-12-17);
+      // PageUp: wybór trybu gry; PageDown: przycisk GRAJ (autor 2026-12-10).
       case 'alt':
-        return this.focusPlayer(1);
+        return this.tab(1);
       case 'pageUp':
       case 'pageDown': {
         const to = rows.findIndex((r) => r.kind === (n === 'pageUp' ? 'mode' : 'play'));
@@ -380,6 +395,8 @@ export class LobbyScreen extends Screen {
         return this.render();
       }
       case 'confirm':
+        // Enter gra tylko na przycisku GRAJ; na wierszu otwiera listę wartości (autor 2026-12-17).
+        if (rows[this.selected]?.kind !== 'play') return this.openPick();
         if (this.players.length < MIN_PLAYERS) {
           this.info = t('mp.needPlayers', { n: MIN_PLAYERS });
           this.d.sfx('error');
@@ -413,45 +430,159 @@ export class LobbyScreen extends Screen {
     this.render();
   }
 
-  private adjust(step: number): void {
-    const r = this.rows[this.selected];
-    if (!r) return;
-    const cyc = <T>(list: T[], cur: T): T => list[(Math.max(0, list.indexOf(cur)) + step + list.length) % list.length];
-    if (r.kind === 'mode') this.mode = this.mode === 'versus' ? 'coop' : 'versus';
-    else if (r.kind === 'fail') this.fail = !this.fail;
-    else if (r.kind === 'play') return;
-    else {
-      const p = this.players[r.p];
-      if (r.kind === 'player') {
+  /** Tab: w wierszu GRA / PRZEGRANA przełącza między nimi, inaczej fokus na następnego gracza. */
+  private tab(dir: number): void {
+    const kind = this.rows[this.selected]?.kind;
+    if (kind === 'mode' || kind === 'fail') {
+      this.selected = this.rows.findIndex((r) => r.kind === (kind === 'mode' ? 'fail' : 'mode'));
+      this.d.sfx('move');
+      return this.render();
+    }
+    this.focusPlayer(dir);
+  }
+
+  /** Możliwe wartości wiersza: kolejność, bieżąca, nazwy i zapis. `null` = wiersz bez wartości (GRAJ). */
+  private options(r: Row): { values: unknown[]; cur: unknown; label: (v: unknown) => string; apply: (v: unknown) => void } | null {
+    if (r.kind === 'mode')
+      return { values: ['versus', 'coop'], cur: this.mode, label: (v) => t(v === 'versus' ? 'mp.versus' : 'mp.coop'), apply: (v) => (this.mode = v as MpMode) };
+    if (r.kind === 'fail') return { values: [true, false], cur: this.fail, label: (v) => t(v ? 'fail.on' : 'fail.off'), apply: (v) => (this.fail = v as boolean) };
+    if (r.kind === 'play') return null;
+    const p = this.players[r.p];
+    if (!p) return null;
+    switch (r.kind) {
+      case 'player': {
         const used = new Set(this.players.filter((q) => q !== p).map((q) => q.playerId));
-        const options = [null, ...this.d.sessions().map((s) => s.id).filter((id) => !used.has(id))];
-        p.playerId = cyc(options, p.playerId);
-        // Inny gracz = jego profile sterowania (ostatnio używany).
-        p.controls = choiceKey(this.d.prefs.lastChoice(p.playerId));
-        this.fixControls(p);
-      } else if (r.kind === 'controls') {
+        const values = [null, ...this.d.sessions().map((s) => s.id).filter((id) => !used.has(id))];
+        return {
+          values,
+          cur: p.playerId,
+          label: (v) => (v ? this.d.sessions().find((s) => s.id === v)?.nick ?? '?' : t('mp.guestLabel')),
+          apply: (v) => {
+            if (p.playerId === v) return;
+            p.playerId = v as string | null;
+            // Inny gracz = jego profile sterowania (ostatnio używany).
+            p.controls = choiceKey(this.d.prefs.lastChoice(p.playerId));
+            this.fixControls(p);
+          },
+        };
+      }
+      case 'controls': {
         // Klawiatura: profile z klawiszami progów, bez profili innych graczy klawiatury; pad: profile z przyciskami pada.
         const taken = new Set(this.players.filter((q) => q !== p && q.device === 'keyboard').map((q) => q.controls));
-        const options = this.d.prefs
+        const choices = this.d.prefs
           .choicesFor(p.playerId)
-          .filter((c) =>
-            p.device === 'keyboard' ? !taken.has(choiceKey(c)) && c.cp.bindings.keyboard.fret0.length > 0 : c.cp.bindings.gamepad.fret0.length > 0,
-          )
-          .map(choiceKey);
-        if (options.length) p.controls = cyc(options, p.controls);
-      } else if (r.kind === 'gmode') {
-        const ch = this.choice(p);
-        ch.cp.gamepadMode = !ch.cp.gamepadMode;
-        this.d.prefs.save(ch.owner);
-      } else if (r.kind === 'instrument') {
-        p.instrument = cyc(this.instruments(), p.instrument);
-        this.fixPart(p);
-      } else if (r.kind === 'difficulty') {
-        p.difficulty = cyc(this.difficulties(p.instrument), p.difficulty);
+          .filter((c) => (p.device === 'keyboard' ? !taken.has(choiceKey(c)) && c.cp.bindings.keyboard.fret0.length > 0 : c.cp.bindings.gamepad.fret0.length > 0));
+        return {
+          values: choices.map(choiceKey),
+          cur: p.controls,
+          label: (v) => this.d.prefs.label(choices.find((c) => choiceKey(c) === v)!, p.playerId),
+          apply: (v) => (p.controls = v as string),
+        };
       }
+      case 'gmode': {
+        const ch = this.choice(p);
+        return {
+          values: [false, true],
+          cur: ch.cp.gamepadMode,
+          label: (v) => t(v ? 'cp.mode.pad' : 'cp.mode.strum'),
+          apply: (v) => {
+            if (ch.cp.gamepadMode === v) return;
+            ch.cp.gamepadMode = v as boolean;
+            this.d.prefs.save(ch.owner);
+          },
+        };
+      }
+      case 'instrument':
+        return {
+          values: this.instruments(),
+          cur: p.instrument,
+          label: (v) => instrumentLabel(v as string),
+          apply: (v) => {
+            p.instrument = v as string;
+            this.fixPart(p);
+          },
+        };
+      default:
+        return { values: this.difficulties(p.instrument), cur: p.difficulty, label: (v) => difficultyLabel(v as string), apply: (v) => (p.difficulty = v as string) };
     }
+  }
+
+  private adjust(step: number): void {
+    const r = this.rows[this.selected];
+    const o = r && this.options(r);
+    if (!o || !o.values.length) return;
+    const i = Math.max(0, o.values.indexOf(o.cur));
+    o.apply(o.values[(i + step + o.values.length) % o.values.length]);
     this.d.sfx('move');
     this.render();
+  }
+
+  // --- Lista wyboru (wygląd jak menu sortowania w wyborze utworu) ---------------
+
+  private openPick(): void {
+    const r = this.rows[this.selected];
+    const o = r && this.options(r);
+    if (!o || !o.values.length) return this.d.sfx('error');
+    this.pick = Math.max(0, o.values.indexOf(o.cur));
+    this.d.sfx('confirm');
+    this.render();
+  }
+
+  private closePick(): void {
+    this.pick = null;
+    this.d.sfx('back');
+    this.render();
+  }
+
+  private applyPick(i: number): void {
+    const r = this.rows[this.selected];
+    const o = r && this.options(r);
+    this.pick = null;
+    if (o && o.values[i] !== undefined) o.apply(o.values[i]);
+    this.d.sfx('confirm');
+    this.render();
+  }
+
+  private navPick(n: Nav): void {
+    const o = this.options(this.rows[this.selected]);
+    if (!o) return this.closePick();
+    switch (n) {
+      case 'up':
+      case 'down':
+      case 'pageUp':
+      case 'pageDown': {
+        const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -99 : 99;
+        const next = Math.max(0, Math.min(o.values.length - 1, this.pick! + step));
+        if (next === this.pick) return;
+        this.pick = next;
+        this.d.sfx('move');
+        return this.render();
+      }
+      case 'confirm':
+      case 'right':
+        return this.applyPick(this.pick!);
+      case 'back':
+      case 'alt':
+      case 'left':
+        return this.closePick();
+    }
+  }
+
+  private pickHtml(): string {
+    if (this.pick === null) return '';
+    const r = this.rows[this.selected];
+    const o = r && this.options(r);
+    if (!o) return '';
+    const items = o.values
+      .map((v, i) => `<div class="ss-sortitem${i === this.pick ? ' on' : ''}${v === o.cur ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${esc(o.label(v))}</div>`)
+      .join('');
+    return `<div class="ss-sortbox lb-pick"><div class="ss-sorttitle">${esc(this.rowLabel(r))}</div>${items}<div class="ss-sorthint">${esc(t('mp.pickHint'))}</div></div>`;
+  }
+
+  private rowLabel(r: Row): string {
+    const name = r.p >= 0 ? `${this.nameOf(this.players[r.p], r.p)}: ` : '';
+    const key = { mode: 'mp.mode', fail: 'fail.row', player: 'mp.player', controls: 'mp.controls', gmode: 'mp.gmode', instrument: 'mp.instrument', difficulty: 'mp.difficulty', play: 'mp.play' } as const;
+    return name + t(key[r.kind]);
   }
 }
 

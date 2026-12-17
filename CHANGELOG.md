@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.8 (2026-12-17)
+
+- **Tab in the multiplayer lobby depends on where the selection is**: on the GAME / FAIL row it switches between the two (Shift+Tab too), at the players it goes to the next player as before. The same for the pad and guitar button; the hint at the bottom says what it does right now.
+- **Enter on a row opens a list of its values** (players, controls, mode, part, level, game, fail) that looks like the sort menu in song select: ↑ ↓ select, Enter or a click chooses, Backspace closes. Enter alone no longer starts the game: only on the PLAY button (or PgDn and then Enter).
+
 ## 0.4.7 (2026-12-17)
 
 - **The multiplayer lobby shrinks itself when it does not fit**: with logged-in profiles every card has one more row (PLAYER) and the frame went over the PLAY button and the hints. Now the frame is scaled down to the space above the hints (also live when the window changes size); when there is room it keeps the full size.
@@ -527,6 +532,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.8 (2026-12-17)
+
+- **Tab w lobby WIELU GRACZY zależy od zaznaczenia**: w wierszu GRA / PRZEGRANA przełącza między nimi (Shift+Tab też), przy graczach przechodzi do następnego gracza jak dawniej. Tak samo przycisk pada i gitary; podpowiedź na dole mówi, co robi w tej chwili.
+- **Enter na wierszu otwiera listę jego wartości** (gracz, sterowanie, tryb, partia, poziom, gra, przegrana), wyglądającą jak menu sortowania w wyborze utworu: ↑ ↓ wybór, Enter albo kliknięcie wybiera, Backspace zamyka. Sam Enter już nie uruchamia gry: tylko na przycisku GRAJ (albo PgDn i Enter).
 
 ## 0.4.7 (2026-12-17)
 
