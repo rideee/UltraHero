@@ -1119,7 +1119,6 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
   let b = sections.length - 1;
   if (practiceMemory?.key === key && practiceMemory.b < sections.length) ({ a, b } = practiceMemory);
   let r = Math.max(0, PRACTICE_RATES.findIndex((x) => Math.abs(x - practiceRate) < 1e-6));
-  const arrows = (v: string) => `◀ ${v} ▶`;
   const go = () => {
     sfx('confirm');
     practiceRate = PRACTICE_RATES[r];
@@ -1130,10 +1129,11 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
     if (fromPause) begin();
     else choosePlayerAndPlay(entry, p, begin);
   };
+  // Od 0.4.19 (autor 2026-12-17) w stylu „Kto gra?”: wiersze z okienkiem wartości, ĆWICZ złote jak GRAJ.
   practiceMenu.items = [
-    { label: () => `${t('pr.from')}: ${arrows(sectionLabel(sections, a))}`, run: go },
-    { label: () => `${t('pr.to')}: ${arrows(sectionLabel(sections, b))}`, run: go },
-    { label: () => `${t('pr.tempo')}: ${arrows(`${Math.round(PRACTICE_RATES[r] * 100)}%`)}`, run: go },
+    { label: () => t('pr.from'), value: () => sectionLabel(sections, a), run: go },
+    { label: () => t('pr.to'), value: () => sectionLabel(sections, b), run: go },
+    { label: () => t('pr.tempo'), value: () => `${Math.round(PRACTICE_RATES[r] * 100)}%`, run: go },
     { label: () => t('pr.start'), run: go },
   ];
   practiceMenu.onAdjust = (st) => {

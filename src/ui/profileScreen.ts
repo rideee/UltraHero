@@ -437,10 +437,11 @@ export class ProfileScreen extends Screen {
             )
             .join('')
         : `<div class="pf-info">${esc(t('pf.profilesEmpty'))}</div>`;
+      // Od 0.4.19 (autor 2026-12-17) w stylu ustawień: ramka .hx-frame, wiersze-panele.
       this.el.innerHTML =
-        `<div class="screen-title">${esc(t('pf.profilesTitle'))}</div>` +
+        `<div class="hx-frame pf-xframe"><div class="hx-title">${esc(t('pf.profilesTitle'))}</div>` +
         `<div class="pf-lpage">${esc(t('pf.profilesCount', { n: this.adminProfiles.length }))}</div>` +
-        `<div class="screen-panel pf-admin pf-log">${rows}</div>${note}${err}` +
+        `<div class="pf-log">${rows}</div>${note}${err}</div>` +
         `<div class="screen-hint">${esc(t('pf.profilesHint'))}</div>`;
       this.el.querySelector('.pf-lrow.sel')?.scrollIntoView({ block: 'nearest' });
       return;
@@ -457,9 +458,9 @@ export class ProfileScreen extends Screen {
             .join('')
         : `<div class="pf-info">${esc(t('pf.logEmpty'))}</div>`;
       this.el.innerHTML =
-        `<div class="screen-title">${esc(t('pf.logTitle'))}</div>` +
+        `<div class="hx-frame pf-xframe"><div class="hx-title">${esc(t('pf.logTitle'))}</div>` +
         `<div class="pf-lpage">${esc(t('pf.logPage', { page: this.logPage + 1, pages: this.logPages, total: this.logTotal }))}</div>` +
-        `<div class="screen-panel pf-admin pf-log">${rows}</div>${err}` +
+        `<div class="pf-log">${rows}</div>${err}</div>` +
         `<div class="screen-hint">${esc(t('pf.logHint'))}</div>`;
       this.el.querySelector('.pf-lrow.sel')?.scrollIntoView({ block: 'nearest' });
       return;

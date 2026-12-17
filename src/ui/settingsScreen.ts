@@ -884,18 +884,21 @@ export class ControlsScreen extends Screen {
     const name = this.naming
       ? `<input class="cp-name-input ss-search" maxlength="24" spellcheck="false" autocomplete="off" value="${esc(p.name ?? controlName(p, this.list))}">`
       : esc(controlName(p, this.list));
+    // Od 0.4.19 (autor 2026-12-17) w stylu ustawień: wiersze-panele, wartości w okienkach (.ctl-v).
     const head =
-      `<div class="ctl-row cp-row${sel(0)}" data-i="0"><span>${esc(t('cp.name'))}</span><span class="cp-wide">${name}</span></div>`;
+      `<div class="ctl-row cp-row${sel(0)}" data-i="0"><span>${esc(t('cp.name'))}</span><span class="ctl-v cp-wide">${name}</span></div>`;
     const rows = GAME_ACTIONS.map((a, i) => {
-      const keys = b.keyboard[a].map(keyLabel).join(', ') || t('ctl.none');
-      const pad = b.gamepad[a].map(padLabel).join(', ') || t('ctl.none');
-      return `<div class="ctl-row${sel(i + 1)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 1}"><span>${esc(t(`act.${a}` as TKey))}</span><span>${esc(keys)}</span><span>${esc(pad)}</span></div>`;
+      const keys = b.keyboard[a].map(keyLabel).join(', ');
+      const pad = b.gamepad[a].map(padLabel).join(', ');
+      const v = (s: string) => `<span class="ctl-v${s ? '' : ' none'}">${esc(s || t('ctl.none'))}</span>`;
+      return `<div class="ctl-row${sel(i + 1)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 1}"><span>${esc(t(`act.${a}` as TKey))}</span>${v(keys)}${v(pad)}</div>`;
     }).join('');
     const last = this.resetRow;
+    const on = p.rumble !== false;
     const reset =
       `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>` +
       `<div class="ctl-row ctl-reset ctl-wizrow${sel(this.wizardRow)}" data-i="${this.wizardRow}"><span>${esc(t('wiz.row'))}</span></div>` +
-      `<div class="ctl-row ctl-reset${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}: [ ${esc(t(p.rumble === false ? 'set.off' : 'set.on'))} ]</span></div>`;
+      `<div class="ctl-row ctl-opt${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}</span><span class="ctl-v"><span class="set-tick${on ? ' on' : ''}">${on ? '✔' : '✖'}</span> ${esc(t(on ? 'set.on' : 'set.off'))}</span></div>`;
     const wait = this.wizard
       ? this.wizardHtml()
       : this.waiting
@@ -904,8 +907,8 @@ export class ControlsScreen extends Screen {
         ? `<div class="ctl-wait">${esc(t('cp.nameHint'))}</div>`
         : '';
     this.el.innerHTML =
-      `<div class="screen-title">${esc(controlName(p, this.list))}</div>` +
-      `<div class="screen-panel ctl-list">${head}<div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div>` +
+      `<div class="hx-frame ctl-frame"><div class="hx-title">${esc(controlName(p, this.list))}</div>` +
+      `<div class="ctl-list">${head}<div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div></div>` +
       wait +
       `<div class="screen-hint"><span>${esc(t('cp.editHint'))}</span></div>`;
     this.el.querySelector<HTMLElement>('.ctl-row.sel')?.scrollIntoView({ block: 'nearest' });
@@ -923,12 +926,12 @@ export class ControlsScreen extends Screen {
       .map(
         (x, i) =>
           `<div class="ctl-row cp-item${i === this.peopleSel ? ' sel' : ''}" data-i="${i}"><span>${esc(x.name)}</span>` +
-          `<span>${esc(t('cp.people.count', { n: this.prefs.controlsOf(x.owner).length }))}</span><span></span></div>`,
+          `<span class="ctl-v">${esc(t('cp.people.count', { n: this.prefs.controlsOf(x.owner).length }))}</span></div>`,
       )
       .join('');
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('cp.people.title'))}</div>` +
-      `<div class="screen-panel ctl-list cp-list cp-people">${rows}<div class="cp-people-info">${esc(t('cp.people.info'))}</div></div>` +
+      `<div class="hx-frame ctl-frame"><div class="hx-title">${esc(t('cp.people.title'))}</div>` +
+      `<div class="ctl-list cp-list cp-people">${rows}<div class="cp-people-info">${esc(t('cp.people.info'))}</div></div></div>` +
       `<div class="screen-hint"><span>${esc(t('cp.people.hint'))}</span></div>`;
   }
 
@@ -957,7 +960,7 @@ export class ControlsScreen extends Screen {
       .map(
         (p, i) =>
           `<div class="ctl-row cp-item${i === this.selected ? ' sel' : ''}" data-i="${i}"><span>${esc(controlName(p, this.list))}</span>` +
-          `<span>${esc(fretSummary(p))}</span></div>`,
+          `<span class="ctl-v">${esc(fretSummary(p))}</span></div>`,
       )
       .join('');
     const add =
@@ -966,8 +969,8 @@ export class ControlsScreen extends Screen {
         : '';
     const whose = this.prefs.perPlayer ? ` · ${this.ownerName()}` : '';
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('cp.title') + whose)}</div>` +
-      `<div class="screen-panel ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span></div>${rows}${add}</div>` +
+      `<div class="hx-frame ctl-frame"><div class="hx-title">${esc(t('cp.title') + whose)}</div>` +
+      `<div class="ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span></div>${rows}${add}</div></div>` +
       (this.info ? `<div class="ctl-wait">${esc(this.info)}</div>` : '') +
       `<div class="screen-hint"><span>${esc(t('cp.listHint'))}</span></div>`;
   }

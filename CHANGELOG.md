@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.19 (2026-12-17)
+
+- **The remaining screens get the new look**, like SETTINGS and "Who's playing?":
+  - CONTROLS: the list of control profiles, the people list and editing a profile sit in one frame with a golden title; every row is a panel and the keys and pad buttons are in boxes (an empty slot is dimmed). The "press a key" window and the USB guitar wizard are dark windows with a cyan border in the middle of the screen.
+  - In-game admin panel: the profiles list and the event log in the same frame with panel rows; the login, new profile and password forms have fields like value boxes and golden OK / grey BACK buttons; deleting a profile has a red button.
+  - PRACTICE: FROM, TO and SPEED as rows with a value box, PRACTICE in gold without arrows.
+  - PAUSE and FAILED: options as panels; the volume slider moved a bit lower so it stays under the pause frame (also with six options in practice).
+
 ## 0.4.18 (2026-12-17)
 
 - **PROFILES and LOG OUT without the logo**: the frame sits in the middle of the screen and can use its whole height, so six logged-in players and both options fit before the list has to scroll.
@@ -580,6 +588,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.19 (2026-12-17)
+
+- **Nowy wygląd pozostałych ekranów**, jak w USTAWIENIACH i „Kto gra?”:
+  - STEROWANIE: lista profili sterowania, lista osób i edycja profilu w jednej ramce ze złotym tytułem; każdy wiersz to panel, klawisze i przyciski pada w okienkach (puste miejsce przygaszone). Okienko „naciśnij klawisz” i kreator gitary USB to ciemne okna z błękitną ramką na środku ekranu.
+  - Panel administratora w grze: lista profili i dziennik zdarzeń w tej samej ramce z wierszami-panelami; formularze logowania, nowego profilu i hasła mają pola jak okienka wartości oraz złoty przycisk OK i szary WRÓĆ; usuwanie profilu ma czerwony przycisk.
+  - ĆWICZENIA: OD, DO i TEMPO jako wiersze z okienkiem wartości, ĆWICZ złote bez strzałek.
+  - PAUZA i PRZEGRANA: pozycje jako panele; suwak głośności trochę niżej, żeby był pod ramką pauzy (także przy sześciu pozycjach w ćwiczeniach).
 
 ## 0.4.18 (2026-12-17)
 
