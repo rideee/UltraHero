@@ -39,6 +39,7 @@ export class Hud {
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div><div class="hud-combo"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
+      <div class="hud-crowd"><i></i></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
       <label class="hud-volume"><b></b> <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
@@ -54,6 +55,7 @@ export class Hud {
     this.stars = root.querySelector('.hud-stars')!;
     this.progress = root.querySelector('.hud-progress')!;
     this.ultra = root.querySelector('.hud-ultra')!;
+    this.crowd = root.querySelector('.hud-crowd')!;
     this.ultraFill = root.querySelector('.hud-ultra-fill')!;
     this.volumeInput = root.querySelector('.hud-volume input')!;
     this.volumeValue = root.querySelector('.hud-volume span')!;
@@ -73,8 +75,23 @@ export class Hud {
   private mult: HTMLDivElement;
   private stars: HTMLDivElement;
   private ultra: HTMLDivElement;
+  private crowd: HTMLDivElement;
+  private crowdShown = '';
   private ultraFill: HTMLDivElement;
   private shown = { score: -1, mult: -1, ultraOn: false, stars: -1, meter: -1, ready: false };
+
+  /**
+   * Pasek publiczności (autor 2026-12-17, 0.4.1): `value` 0–1, `warn` = czerwony i miga; null chowa pasek
+   * (ćwiczenia, kalibracja). Woła się co klatkę, DOM zmienia się tylko przy zmianie.
+   */
+  setCrowd(value: number | null, warn = false): void {
+    const key = value === null ? 'off' : `${Math.round(value * 100)}|${warn}`;
+    if (key === this.crowdShown) return;
+    this.crowdShown = key;
+    this.crowd.classList.toggle('off', value === null);
+    this.crowd.classList.toggle('warn', warn);
+    if (value !== null) this.crowd.style.setProperty('--v', `${Math.round(value * 100)}%`);
+  }
 
   /** Wynik i mnożnik (woła się co klatkę; DOM zmienia się tylko przy zmianie wartości). */
   setScore(score: number, multiplier: number, ultraActive: boolean): void {

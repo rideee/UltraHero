@@ -31,6 +31,7 @@ import { LEAD_IN, SongPlayer, type Stem } from './audio/songPlayer';
 import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type InputSlot, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
+import { CrowdMeter } from './game/crowdMeter';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, type PlayDevice } from './game/playStyle';
@@ -146,6 +147,18 @@ let resultAt: number | null = null;
 let autoplayUsed = false;
 /** Tryb ćwiczeń (autor 2026-12-11): fragment, tempo, pętla; null = zwykła gra. Wyniki się nie zapisują. */
 let practice: (PracticeRange & { label: string }) | null = null;
+/**
+ * Pasek publiczności solo (autor 2026-12-17, 0.4.1) i czy gracz może przegrać (wiersz PRZEGRANA w „Kto gra?”,
+ * zapisany w profilu gracza; w grze wieloosobowej wybór w lobby dla całej gry). W ćwiczeniach nie ma przegranej.
+ */
+const meter = new CrowdMeter();
+let failOn = true;
+/** Czas utworu, w którym gracz (albo cały zespół) przegrał; null = gra trwa. */
+let failedAt: number | null = null;
+function canFail(): boolean {
+  if (practice || autoplay || autoplayUsed) return false;
+  return mp ? mp.memory.fail !== false : failOn;
+}
 
 function newJudge(c: Chart): Judge {
   return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos });
@@ -166,6 +179,8 @@ interface Lane {
   name: string;
   color: string;
   baseScore: number;
+  /** Pasek publiczności gracza (autor 2026-12-17, 0.4.1). */
+  meter: CrowdMeter;
 }
 /** Gra wieloosobowa (autor 2026-12-10: 2–4 tory, rywalizacja albo kooperacja); null = solo. */
 let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: LaneLayout } | null = null;
@@ -585,6 +600,9 @@ function restartSong(): void {
   sectionIdx = -1;
   beatClock = new BeatClock(chart.beats);
   energy = 0.5;
+  meter.reset();
+  failOn = prefs.failOn(soloOwner());
+  failedAt = null;
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
@@ -608,6 +626,7 @@ function restartSong(): void {
         L.highway.setChart(L.chart, L.judge.noteState, L.judge.tailState);
       }
       L.baseScore = L.judge.baseScore();
+      L.meter.reset();
       L.hud.setStats(L.judge.stats);
       L.hud.setScore(0, 1, false);
     }
@@ -620,8 +639,12 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
   const hw = lane?.highway ?? highway;
   const h = lane?.hud ?? hud;
   const j = lane?.judge ?? judge;
+  const m = lane?.meter ?? meter;
   for (const e of events) {
+    // Gracz, który odpadł (gra wieloosobowa), nie ma już sygnałów pudła ani wpływu na publiczność.
+    if (m.failed && e.kind !== 'solo') continue;
     if (e.kind === 'hit') {
+      m.hit(e.grade);
       if (mutedStems.size) muteStem(stemOfPart(lane?.part ?? part), false);
       hw.flashHit(e.group.mask, songTime, e.grade === 'perfect');
       if (lane) lane.hud.showGrade(e.grade);
@@ -638,6 +661,14 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       h.flashUltra();
       stage.ultraBurst();
       club.ultraBurst();
+      // Kooperacja: Ultra gracza w grze wskrzesza tych, którzy odpadli (autor 2026-12-17).
+      if (mp?.mode === 'coop') {
+        for (const L of mp.lanes) {
+          if (!L.meter.failed) continue;
+          L.meter.revive();
+          hud.toast(t('fail.revived', { name: L.name }), 2500);
+        }
+      }
     } else if (e.kind === 'miss' || e.kind === 'overstrum') {
       if (!autoplay && prefs.missMute(lane ? lane.owner : soloOwner())) muteStem(stemOfPart(lane?.part ?? part), true);
       h.showGrade(e.kind === 'miss' ? 'miss' : 'overstrum');
@@ -649,6 +680,10 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
         if (prof?.rumble !== false) input.rumble(lane?.slot ?? 0);
       }
       energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05) / (mp ? mp.lanes.length : 1));
+      if (!autoplay && m.miss(e.kind)) {
+        if (canFail()) playerFailed(lane);
+        else m.failed = false;
+      }
       if (!mp && e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
         const pad = currentDevice() === 'gamepad';
         const label = (a: GameAction) =>
@@ -1017,6 +1052,9 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     choice.cp.gamepadMode = !choice.cp.gamepadMode;
     prefs.save(choice.owner);
   });
+  // PRZEGRANA na wierzchu (autor 2026-12-17), zapamiętana w profilu gracza; w ćwiczeniach i tak jej nie ma.
+  items.push({ label: () => `${t('fail.row')}: ${arrows(t(prefs.failOn(who()) ? 'fail.on' : 'fail.off'))}`, run: () => play() });
+  rows.push(() => prefs.setFailOn(who(), !prefs.failOn(who())));
   items.push({ label: () => t('ps.play'), run: () => play() });
   playerPick.items = items;
   playerPick.onAdjust = (st) => {
@@ -1216,7 +1254,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
     laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
-    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0 };
+    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter() };
   });
   mp = { mode: memory.mode, lanes, memory };
   applyPlayerPrefs();
@@ -1243,7 +1281,10 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
 /** Koniec gry wieloosobowej: tor solo wraca na środek, wejście na bieżący profil sterowania. */
 function disposeMp(): void {
   if (!mp) return;
-  for (const L of mp.lanes) L.hud.dispose();
+  for (const L of mp.lanes) {
+    L.hud.dispose();
+    L.highway.out = false;
+  }
   mp = null;
   document.body.classList.remove('mp');
   laneLayer.visible = false;
@@ -1273,12 +1314,13 @@ function showMpResults(): void {
   const rows = m.lanes.map((L) => {
     const st = L.judge.stats;
     const acc = L.judge.accuracy();
-    return { name: L.name, color: L.color, part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo };
+    return { name: L.name, color: L.color, part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
   });
   if (!autoplayUsed && currentEntry.origin !== 'metronome') {
     m.lanes.forEach((L, i) => {
       const r = rows[i];
-      if (r.score <= 0) return;
+      // Gracz, który odpadł, nie ma wyniku do tabel (autor 2026-12-17).
+      if (r.score <= 0 || r.failed) return;
       const key = scoreKey(currentEntry.id, L.part.instrument, L.part.difficulty);
       const meta = { title: currentEntry.title, artist: currentEntry.artist, instrument: L.part.instrument, difficulty: L.part.difficulty };
       const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls) };
@@ -1312,6 +1354,53 @@ function showMpResults(): void {
     club.celebrate(best === 'S' ? 6 : 3);
   }
   sfx('confirm');
+}
+
+// --- Przegrana (autor 2026-12-17, 0.4.1) ------------------------------------------------
+
+/** Pasek gracza doszedł do zera: solo koniec utworu, w grze wieloosobowej gracz odpada (koniec, gdy odpadną wszyscy). */
+function playerFailed(lane?: Lane): void {
+  if (lane && mp && mp.lanes.some((L) => !L.meter.failed)) {
+    hud.toast(t('fail.outToast', { name: lane.name }), 2500);
+    return;
+  }
+  failSong();
+}
+
+const failMenu = new ListMenu(ui.root, 'failmenu', () => t(mp ? (mp.mode === 'coop' ? 'fail.teamTitle' : 'fail.title') : 'fail.title'), [], () => quitFailed(), () => sfx('move'));
+failMenu.subtitle = () =>
+  failedAt === null ? '' : t('fail.at', { time: formatClock(failedAt), pct: player.duration > 0 ? Math.min(100, Math.round((failedAt / player.duration) * 100)) : 0 });
+
+function quitFailed(): void {
+  sfx('back');
+  openSongSelectFromMenu();
+}
+
+/** Ekran PRZEGRANA: JESZCZE RAZ, ĆWICZ TEN FRAGMENT (solo, sekcja z chwili przegranej), WYJDŹ. Wynik się nie zapisuje. */
+function failSong(): void {
+  failedAt = songTime;
+  resultShown = true;
+  player.pause();
+  mode = 'results';
+  energy = 0.05;
+  const items: MenuItem[] = [{ label: () => t('fail.retry'), run: () => (sfx('confirm'), restartSong(), announceRetry(), enterPlay()) }];
+  if (!mp) {
+    const sections = practiceSections(chart, (currentEntry.lengthMs ?? 0) / 1000);
+    let idx = -1;
+    for (let i = 0; i < sections.length; i++) if (sections[i].time <= songTime) idx = i;
+    if (idx >= 0) {
+      const s = sections[idx];
+      items.push({
+        label: () => t('fail.practice'),
+        run: () => (sfx('confirm'), startPractice(currentEntry, part, { from: s.time, to: s.end, rate: practiceRate }, sectionLabel(sections, idx))),
+      });
+    }
+  }
+  items.push({ label: () => t('fail.quit'), run: () => quitFailed() });
+  failMenu.items = items;
+  failMenu.selected = 0;
+  setStack([failMenu]);
+  menuAudio.playMiss();
 }
 
 /**
@@ -1697,6 +1786,7 @@ function onAction(e: InputEvent): void {
       if (mp && !L) return;
       const j = L?.judge ?? judge;
       if (e.pressed && e.action === 'pause') return enterPause();
+      if (L?.meter.failed) return;
       if (e.pressed && e.action === 'ultra') return handleJudgeEvents(j.activateUltra(), L);
       if (autoplay) return;
       const t = songTimeOf(e) - calibrationOf(L) / 1000;
@@ -2057,12 +2147,15 @@ function frame(now: number): void {
   hud.setStars(starsFor(judge.stats.score, baseScore));
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
+  hud.setCrowd(practice || mp || mode === 'calibrate' ? null : meter.value, meter.warning);
   freeBeat += dt * 2;
   if (settings.background === 'stage' || isClub(settings.background)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
-    const sceneEnergy = playing ? energy : mode === 'paused' ? 0.15 : 0.55;
+    // Pasek publiczności nisko (czerwony): sala stoi (autor 2026-12-17); po przegranej też.
+    const low = failedAt !== null || (!practice && (mp ? mp.lanes.every((L) => L.meter.warning || L.meter.failed) : meter.warning));
+    const sceneEnergy = failedAt !== null ? 0.02 : playing ? (low ? Math.min(energy, 0.08) : energy) : mode === 'paused' ? 0.15 : 0.55;
     const st = {
       beat: playing ? beatClock.pos(songTime) : freeBeat,
       energy: sceneEnergy,
@@ -2096,6 +2189,8 @@ function frame(now: number): void {
       L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive, L.judge.ultraActive && L.judge.ultraFactor > ULTRA_FACTOR);
       L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
+      L.hud.setCrowd(practice ? null : L.meter.value, L.meter.warning, L.meter.failed);
+      L.highway.out = L.meter.failed;
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
       if (mode === 'play' && prefs.autoUltra(L.owner) && full) handleJudgeEvents(L.judge.activateUltra(), L);
       L.hud.setUltraReady(mode === 'play' && full);
@@ -2181,6 +2276,7 @@ requestAnimationFrame(frame);
     return judge;
   },
   lobby,
+  openLobby,
   profiles,
   prefs,
   get mp() {

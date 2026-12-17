@@ -197,6 +197,7 @@ export function cleanPrefs(body) {
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
   if (body.missMuteV === 2) out.missMuteV = 2;
+  if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
   if (body.highwayScaleV === 1) out.highwayScaleV = 1;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
   if (typeof body.songSort === 'string' && /^[a-z]{1,20}$/i.test(body.songSort)) out.songSort = body.songSort;

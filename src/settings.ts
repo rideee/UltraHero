@@ -41,6 +41,8 @@ export interface Settings {
   missMute: boolean;
   /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (autor 2026-12-10, 0.2.21). */
   missMuteV: number;
+  /** Przegrana przy pustym pasku publiczności bez zalogowanego gracza (autor 2026-12-17, domyślnie tak). */
+  failOn: boolean;
   /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); przy komputerze. */
   videoOffset: number;
   /** Dźwięk pudła (autor 2026-12-16), domyślnie włączony. */
@@ -122,6 +124,7 @@ function defaults(): Settings {
     autoUltra: true,
     missMute: true,
     missMuteV: 2,
+    failOn: true,
     missSound: true,
     highwayScale: 0.8,
     videoOffset: 0,

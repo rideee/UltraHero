@@ -15,6 +15,8 @@ export interface MpResultRow {
   rank: string;
   accuracy: number;
   maxCombo: number;
+  /** Gracz odpadł (pasek publiczności): w rywalizacji na końcu tabeli, bez miejsca. */
+  failed?: boolean;
 }
 
 export interface MpResultData {
@@ -42,22 +44,23 @@ export class MpResultsScreen extends Screen {
   render(): void {
     const d = this.data;
     if (!d) return;
-    const rows = d.mode === 'versus' ? [...d.rows].sort((a, b) => b.score - a.score) : d.rows;
-    const best = rows[0]?.score ?? 0;
-    const winners = rows.filter((r) => r.score === best);
+    const rows = d.mode === 'versus' ? [...d.rows].sort((a, b) => Number(!!a.failed) - Number(!!b.failed) || b.score - a.score) : d.rows;
+    const alive = rows.filter((r) => !r.failed);
+    const best = alive[0]?.score ?? 0;
+    const winners = alive.filter((r) => r.score === best);
     const headline =
       d.mode === 'coop'
         ? `<div class="mr-team"><span>${esc(t('mpres.team'))}</span><b>${Math.floor(d.team?.score ?? 0).toLocaleString()}</b>${starsHtml(d.team?.stars ?? 0)}</div>`
-        : rows.length > 1
+        : rows.length > 1 && winners.length
           ? `<div class="mr-winner">${esc(winners.length > 1 ? t('mpres.draw') : t('mpres.winner', { name: winners[0].name }))}</div>`
           : '';
     const body = rows
       .map((r, i) => {
-        const place = d.mode === 'versus' ? `${rows.findIndex((q) => q.score === r.score) + 1}.` : '';
+        const place = d.mode !== 'versus' ? '' : r.failed ? '—' : `${alive.findIndex((q) => q.score === r.score) + 1}.`;
         return (
           `<div class="mr-row"><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${esc(r.name)}</span>` +
           `<span class="mr-part">${esc(r.part)}</span><span class="mr-score">${Math.floor(r.score).toLocaleString()}</span>` +
-          `<span class="mr-stars">${starsHtml(r.stars)}</span><span class="mr-rank">${esc(r.rank)}</span>` +
+          `<span class="mr-stars">${starsHtml(r.stars)}</span><span class="mr-rank${r.failed ? ' mr-out' : ''}">${esc(r.failed ? t('fail.out') : r.rank)}</span>` +
           `<span class="mr-acc">${Math.round(r.accuracy * 100)}%</span><span class="mr-combo">${r.maxCombo}</span></div>` +
           (i === 0 && d.mode === 'versus' && rows.length > 1 ? '' : '')
         );

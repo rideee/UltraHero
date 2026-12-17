@@ -161,6 +161,9 @@ export class Highway {
   private edges: THREE.Mesh[] = [];
   /** Tryb Ultra włączony (tor zmienia kolor). */
   ultraActive = false;
+  private shade!: THREE.Mesh;
+  /** Gracz odpadł (gra wieloosobowa): tor szary i przyciemniony. */
+  out = false;
   /** Wychylenie whammy 0–1 (drganie trzymanego ogona). */
   whammy = 0;
   /** Maska wciśniętych progów. */
@@ -456,8 +459,9 @@ export class Highway {
     for (let i = usedTailSprites; i < TAIL_POOL; i++) this.tailSprites[i].visible = false;
 
     // Tryb Ultra: tor i krawędzie w kolorze Ultra.
-    (this.board.material as THREE.MeshBasicMaterial).color.setHex(this.ultraActive ? BOARD_ULTRA_COLOR : BOARD_COLOR);
-    for (const e of this.edges) (e.material as THREE.MeshBasicMaterial).color.setHex(this.ultraActive ? ULTRA_COLOR : EDGE_COLOR);
+    (this.board.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x1c1c22 : this.ultraActive ? BOARD_ULTRA_COLOR : BOARD_COLOR);
+    for (const e of this.edges) (e.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x55555c : this.ultraActive ? ULTRA_COLOR : EDGE_COLOR);
+    this.shade.visible = this.out;
 
     // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.
     this.strikers.forEach((s, lane) => {
@@ -509,6 +513,17 @@ export class Highway {
     board.rotation.x = -Math.PI / 2;
     board.position.z = (NEAR_Z + FAR_Z) / 2;
     this.scene.add(board);
+    // Gracz odpadł (pasek publiczności, 0.4.1): ciemna zasłona nad całym torem, nutami i krążkami.
+    const shade = new THREE.Mesh(
+      board.geometry,
+      new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, alphaMap: alpha, opacity: 0.82, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    shade.rotation.x = -Math.PI / 2;
+    shade.position.set(0, 0.01, board.position.z);
+    shade.renderOrder = 1000;
+    shade.visible = false;
+    this.shade = shade;
+    this.scene.add(shade);
 
     const strip = (x: number, width: number, color: number, opacity: number) => {
       const m = new THREE.Mesh(

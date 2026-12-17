@@ -48,6 +48,7 @@ export class LaneHud {
     this.el.className = 'lane-hud';
     this.el.innerHTML =
       `<div class="lh-ultra"><div class="lh-ultra-fill"></div><div class="lh-ultra-half"></div></div>` +
+      `<div class="lh-crowd"><i></i></div><div class="lh-out"></div>` +
       `<div class="lh-ready"></div><div class="lh-combo"></div><div class="lh-grade"></div>`;
     this.info = document.createElement('div');
     this.info.className = 'lane-info';
@@ -66,6 +67,22 @@ export class LaneHud {
     this.readyEl = this.el.querySelector('.lh-ready')!;
     this.gradeEl = this.el.querySelector('.lh-grade')!;
     this.comboEl = this.el.querySelector('.lh-combo')!;
+    this.crowdEl = this.el.querySelector('.lh-crowd')!;
+  }
+
+  private crowdEl: HTMLDivElement;
+  private crowdShown = '';
+  /** Pasek publiczności toru (0–1; null chowa), `out` = gracz odpadł: tor szary i napis ODPADŁ. */
+  setCrowd(value: number | null, warn: boolean, out: boolean): void {
+    const key = value === null ? 'off' : `${Math.round(value * 100)}|${warn}|${out}`;
+    if (key === this.crowdShown) return;
+    this.crowdShown = key;
+    this.crowdEl.classList.toggle('off', value === null);
+    this.crowdEl.classList.toggle('warn', warn);
+    if (value !== null) this.crowdEl.style.setProperty('--v', `${Math.round(value * 100)}%`);
+    this.el.classList.toggle('out', out);
+    this.info.classList.toggle('out', out);
+    this.el.querySelector('.lh-out')!.textContent = out ? t('fail.out') : '';
   }
 
   dispose(): void {

@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.1 (2026-12-17)
+
+- **Crowd meter and failing.** A vertical meter next to the highway rises when you hit notes and drops on misses; when it turns red the crowd stands still, and at zero the song is failed: the SONG FAILED screen says when it happened and offers TRY AGAIN, PRACTICE THIS PART (the section where you failed) and QUIT. Failing is on by default but forgiving: from the start it takes about 20 misses in a row, and hitting two notes out of three keeps the meter steady. Failed songs are not saved.
+- **The FAIL switch is always at hand**: a FAIL row in the WHO IS PLAYING? box, remembered in the player's profile; in multiplayer a FAIL setting for the whole game in the lobby, next to versus / co-op.
+- **Co-op:** a player whose meter runs out drops out (dark lane, OUT) and comes back when another player activates Ultra; the band fails only when everyone is out. **Versus:** a player who drops out stays out, the rest play on, and the results list them last without a place.
+- Practice never fails. New How to play section about the crowd meter.
+
 ## 0.4.0 (2026-12-16)
 
 The club release. Everything since 0.3.41 (0.3.42–0.3.60) in one place:
@@ -489,6 +496,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.1 (2026-12-17)
+
+- **Pasek publiczności i przegrana.** Pionowy pasek przy torze rośnie przy trafieniach i spada przy pudłach; gdy zrobi się czerwony, publiczność stoi, a przy zerze utwór jest przegrany: ekran PRZEGRANA mówi, kiedy to się stało, i daje JESZCZE RAZ, ĆWICZ TEN FRAGMENT (sekcja, w której przegrałeś) i WYJDŹ. Przegrana jest domyślnie włączona, ale wyrozumiała: od startu trzeba ok. 20 pudeł z rzędu, a trafianie dwóch nut z trzech utrzymuje pasek. Przegrany utwór się nie zapisuje.
+- **Przełącznik PRZEGRANA zawsze pod ręką**: wiersz w okienku KTO GRA?, pamiętany w profilu gracza; w grze wieloosobowej ustawienie dla całej gry w lobby, obok rywalizacji / kooperacji.
+- **Kooperacja:** gracz z pustym paskiem odpada (ciemny tor, ODPADŁ) i wraca, gdy inny gracz włączy Ultra; zespół przegrywa dopiero, gdy odpadną wszyscy. **Rywalizacja:** gracz, który odpadł, nie wraca, reszta gra dalej, a na wynikach jest na końcu bez miejsca.
+- W ćwiczeniach nie da się przegrać. Nowa sekcja o pasku publiczności w JAK GRAĆ.
 
 ## 0.4.0 (2026-12-16)
 

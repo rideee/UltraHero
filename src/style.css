@@ -2178,8 +2178,14 @@ body.mp .hud-countdown {
 .lobby .lb-mode {
   position: absolute;
   top: 64px;
-  left: 200px;
-  width: 240px;
+  left: 90px;
+  width: 460px;
+  /* GRA i PRZEGRANA obok siebie (autor 2026-12-17, 0.4.1). */
+  display: flex;
+  gap: 8px;
+}
+.lobby .lb-mode .lb-row {
+  flex: 1;
 }
 .lobby .lb-desc {
   position: absolute;
@@ -3952,4 +3958,101 @@ body.calib-video .banner-title {
 .ss-row.ultra.sel {
   border-color: #8ff0ff;
   box-shadow: 0 0 7px rgba(143, 240, 255, 0.8);
+}
+
+/* Pasek publiczności (autor 2026-12-17, 0.4.1): pionowy przy prawej krawędzi toru; czerwony i miga, gdy
+   publiczność się nudzi. Wysokość wypełnienia przez --v. */
+.hud-crowd,
+.lh-crowd {
+  position: absolute;
+  width: 5px;
+  height: 64px;
+  background: rgba(10, 6, 24, 0.85);
+  border: 1px solid #5a4a7a;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.hud-crowd {
+  left: 472px;
+  bottom: 14px;
+  height: 72px;
+}
+.lh-crowd {
+  left: calc(50% + 56px);
+  bottom: 30px;
+  height: 52px;
+  width: 4px;
+}
+.hud-crowd i,
+.lh-crowd i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--v, 60%);
+  background: linear-gradient(to top, #ffb84a, #7dff8a);
+  transition: height 0.15s ease-out;
+}
+.hud-crowd.warn,
+.lh-crowd.warn {
+  border-color: #ff4a5a;
+  animation: crowd-warn 0.5s ease-in-out infinite alternate;
+}
+.hud-crowd.warn i,
+.lh-crowd.warn i {
+  background: #ff4a5a;
+}
+.hud-crowd.off,
+.lh-crowd.off {
+  display: none;
+}
+@keyframes crowd-warn {
+  from { box-shadow: 0 0 0 rgba(255, 74, 90, 0); }
+  to { box-shadow: 0 0 6px rgba(255, 74, 90, 0.9); }
+}
+/* Gracz, który odpadł (gra wieloosobowa): tor przyciemnia `Highway.out`, tu napis ODPADŁ. */
+.lane-info.out {
+  opacity: 0.5;
+}
+.lh-out {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 45%;
+  text-align: center;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 26px;
+  color: #ff4a5a;
+  text-shadow: 2px 2px 0 #000;
+}
+.ht-crowd {
+  width: 9px;
+  height: 56px;
+  border: 1px solid #ff4a5a;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+  margin: 0 auto;
+}
+.ht-crowd span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 20%;
+  background: #ff4a5a;
+}
+.menu-sub {
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #c9c2ef;
+  margin: -2px 0 4px;
+}
+/* Ekran przegranej: tytuł czerwony. */
+.failmenu .menu-title {
+  color: #ff4a5a;
+}
+.mpresults .mr-rank.mr-out {
+  color: #ff4a5a;
+  font-size: 9px;
 }

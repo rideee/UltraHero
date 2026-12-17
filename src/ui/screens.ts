@@ -168,6 +168,8 @@ export class ListMenu extends Screen {
 
   /** Grafika nad ramką zamiast tytułu (np. „PAUZA” w menu pauzy); `null` = zwykły tytuł tekstem. */
   titleImage: (() => string | null) | null = null;
+  /** Drobny tekst pod tytułem w ramce (np. kiedy publiczność wygwizdała gracza). */
+  subtitle: (() => string) | null = null;
 
   private playersHtml(): string {
     const list = this.players?.() ?? [];
@@ -181,6 +183,7 @@ export class ListMenu extends Screen {
     this.el.innerHTML = this.frame(
       (img ? `<img class="menu-art" src="${img}" alt="${esc(this.title())}" draggable="false">` : '') +
       `<div class="menu-box">${title ? `<div class="menu-title">${esc(title)}</div>` : ''}` +
+        (this.subtitle ? `<div class="menu-sub">${esc(this.subtitle())}</div>` : '') +
         this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
         `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>`,
     );

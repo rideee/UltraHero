@@ -32,6 +32,8 @@ export interface LobbyPlayer {
 
 export interface LobbyMemory {
   mode: MpMode;
+  /** Przegrana przy pustym pasku publiczności (autor 2026-12-17: wybór dla całej gry, domyślnie tak). */
+  fail?: boolean;
   players: LobbyPlayer[];
 }
 
@@ -48,7 +50,7 @@ export interface LobbyDeps {
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
 }
 
-type RowKind = 'mode' | 'player' | 'controls' | 'gmode' | 'instrument' | 'difficulty' | 'play';
+type RowKind = 'mode' | 'fail' | 'player' | 'controls' | 'gmode' | 'instrument' | 'difficulty' | 'play';
 interface Row {
   kind: RowKind;
   p: number;
@@ -62,6 +64,7 @@ export class LobbyScreen extends Screen {
   private entry: LibraryEntry | null = null;
   private firstPart: Part | null = null;
   mode: MpMode = 'versus';
+  fail = true;
   players: LobbyPlayer[] = [];
   private selected = 0;
   private info = '';
@@ -90,6 +93,7 @@ export class LobbyScreen extends Screen {
     const mem = this.d.settings.lobby;
     const pads = new Set(this.d.input.pads().map((p) => p.index));
     this.mode = mem?.mode === 'coop' ? 'coop' : 'versus';
+    this.fail = mem?.fail !== false;
     this.players = (mem?.players ?? [])
       .filter((p) => p.device === 'keyboard' || (p.padIndex !== null && pads.has(p.padIndex)))
       .slice(0, MAX_PLAYERS)
@@ -153,7 +157,7 @@ export class LobbyScreen extends Screen {
   }
 
   private get rows(): Row[] {
-    const rows: Row[] = [{ kind: 'mode', p: -1 }];
+    const rows: Row[] = [{ kind: 'mode', p: -1 }, { kind: 'fail', p: -1 }];
     const withPlayer = this.d.sessions().length > 0;
     this.players.forEach((_, p) => {
       if (withPlayer) rows.push({ kind: 'player', p });
@@ -272,6 +276,7 @@ export class LobbyScreen extends Screen {
       );
     };
     const modeIdx = rows.findIndex((r) => r.kind === 'mode');
+    const failIdx = rows.findIndex((r) => r.kind === 'fail');
     const cards: string[] = [];
     for (let i = 0; i < MAX_PLAYERS; i++) {
       const p = this.players[i];
@@ -308,7 +313,7 @@ export class LobbyScreen extends Screen {
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('mp.title'))}</div>` +
       `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>` +
-      `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}</div>` +
+      `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'))}</div>` +
       `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       `<div class="lb-cards">${cards.join('')}</div>` +
       `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
@@ -343,9 +348,9 @@ export class LobbyScreen extends Screen {
           this.d.sfx('error');
           return this.render();
         }
-        this.d.settings.lobby = { mode: this.mode, players: this.players.map((p) => ({ ...p })) };
+        this.d.settings.lobby = { mode: this.mode, fail: this.fail, players: this.players.map((p) => ({ ...p })) };
         this.d.changed();
-        return this.d.start({ mode: this.mode, players: this.players.map((p) => ({ ...p })) });
+        return this.d.start({ mode: this.mode, fail: this.fail, players: this.players.map((p) => ({ ...p })) });
       case 'del': {
         const r = rows[this.selected];
         if (!r || r.p < 0) return;
@@ -376,6 +381,7 @@ export class LobbyScreen extends Screen {
     if (!r) return;
     const cyc = <T>(list: T[], cur: T): T => list[(Math.max(0, list.indexOf(cur)) + step + list.length) % list.length];
     if (r.kind === 'mode') this.mode = this.mode === 'versus' ? 'coop' : 'versus';
+    else if (r.kind === 'fail') this.fail = !this.fail;
     else if (r.kind === 'play') return;
     else {
       const p = this.players[r.p];

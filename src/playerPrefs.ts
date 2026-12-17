@@ -26,6 +26,8 @@ export interface PlayerPrefs {
   missMute: boolean;
   /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (0.2.21). */
   missMuteV: number;
+  /** Przegrana przy pustym pasku publiczności (autor 2026-12-17, 0.4.1: domyślnie włączona). */
+  failOn?: boolean;
   /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
   highwayScaleV?: number;
   /** Kalibracja na urządzenie: id urządzenia → ms. */
@@ -78,6 +80,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     // Domyślnie włączone (autor 2026-12-10, 0.2.21); zapisy sprzed tej zmiany też dostają je włączone.
     missMute: s.missMuteV === 2 ? s.missMute !== false : true,
     missMuteV: 2,
+    failOn: s.failOn !== false,
     calibration,
     lastControls: typeof s.lastControls === 'string' ? s.lastControls : null,
     favorites: Array.isArray(s.favorites) ? s.favorites.filter((f): f is string => typeof f === 'string') : [],
@@ -213,6 +216,17 @@ export class PrefsManager {
 
   missMute(owner: string | null): boolean {
     return this.prefs(owner)?.missMute ?? this.settings.missMute;
+  }
+
+  /** Czy gracz może przegrać (pasek publiczności); wiersz PRZEGRANA w „Kto gra?”. */
+  failOn(owner: string | null): boolean {
+    return this.prefs(owner)?.failOn ?? this.settings.failOn;
+  }
+  setFailOn(owner: string | null, on: boolean): void {
+    const p = this.prefs(owner);
+    if (p) p.failOn = on;
+    else this.settings.failOn = on;
+    this.save(owner);
   }
 
   /** Kalibracja gracza na tym urządzeniu; bez własnej ta z przeglądarki. */
