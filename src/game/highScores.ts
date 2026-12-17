@@ -1,3 +1,4 @@
+import type { ScoreFeats } from '../../server/progress.mjs';
 import type { Analysis } from './analysis';
 import type { PlayDevice } from './playStyle';
 /**
@@ -23,6 +24,8 @@ export interface ScoreRecord {
   sections?: { name: string | null; hit: number; total: number }[];
   /** Analiza gry (0.4.24): tylko na serwer, lokalna tabela jej nie trzyma. */
   analysis?: Analysis;
+  /** Wyczyny do osiągnięć (0.4.43): pełne combo, frazy Ultra, solówka, duch, długość gry. */
+  feats?: ScoreFeats;
 }
 
 export interface SongScores {

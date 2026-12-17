@@ -58,7 +58,7 @@ export function publicStats(store, now = Date.now()) {
     )
     .all();
   const players = new Map(
-    active.map((p) => [p.id, { nick: p.nick, joined: p.created, plays: 0, lastPlay: null, records: 0, finished: 0, total: 0, accSum: 0, ranks: { S: 0, A: 0, B: 0, C: 0, D: 0 }, stars: 0 }]),
+    active.map((p) => [p.id, { _id: p.id, nick: p.nick, joined: p.created, plays: 0, lastPlay: null, records: 0, finished: 0, total: 0, accSum: 0, ranks: { S: 0, A: 0, B: 0, C: 0, D: 0 }, stars: 0 }]),
   );
   const byNick = new Map([...players.values()].map((p) => [p.nick.toLowerCase(), p]));
   for (const e of plays) {
@@ -110,7 +110,11 @@ export function publicStats(store, now = Date.now()) {
   for (const e of plays) if (e.mode in modes) modes[e.mode]++;
 
   const list = [...players.values()]
-    .map(({ accSum, ...p }) => ({ ...p, accuracy: p.records ? accSum / p.records : null }))
+    .map(({ accSum, _id, ...p }) => {
+      // Poziom i osiągnięcia (0.4.43, plan 0.5 krok 6).
+      const pr = store.progress(_id);
+      return { ...p, accuracy: p.records ? accSum / p.records : null, level: pr.level, xp: pr.xp, achievements: Object.keys(pr.achievements).length };
+    })
     .sort((a, b) => b.total - a.total || a.nick.localeCompare(b.nick, 'pl'));
 
   return {
@@ -257,6 +261,43 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false } 
       ...(sections && r.analysis ? { analysis: parseAnalysis(r.analysis) } : {}),
     }));
   return { entries, page: pg, pages, total, size };
+}
+
+/**
+ * Publiczna strona gracza na /stats (0.4.43, plan 0.5 krok 6): poziom, osiągnięcia, ostatnio grane, rekordy
+ * (najlepszy wynik na partię, tryb i modyfikatory). Bez id, sesji i ustawień.
+ */
+export function playerPage(store, nick) {
+  const db = store.db;
+  const p = db.prepare('SELECT id, nick, created FROM profiles WHERE lower(nick) = lower(?) AND deleted = 0').get(String(nick));
+  if (!p) return null;
+  const row = (r) => ({
+    score: r.score,
+    stars: r.stars,
+    rank: r.rank,
+    accuracy: r.accuracy,
+    maxCombo: r.max_combo,
+    date: r.date,
+    device: r.device ?? 'keyboard',
+    strum: !!r.strum,
+    ...(r.mods ? { mods: r.mods } : {}),
+    title: r.title,
+    artist: r.artist,
+    instrument: r.instrument,
+    difficulty: r.difficulty,
+  });
+  const cols = 's.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, pt.title, pt.artist, pt.instrument, pt.difficulty';
+  const join = 'JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key';
+  const recent = db.prepare(`SELECT ${cols} FROM scores s ${join} WHERE s.profile_id = ? ORDER BY s.date DESC, s.id DESC LIMIT 20`).all(p.id).map(row);
+  const records = db
+    .prepare(
+      `SELECT ${cols} FROM (SELECT s.*, ROW_NUMBER() OVER (PARTITION BY s.key, s.strum, s.mods ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n FROM scores s WHERE s.profile_id = ?) s
+       ${join} WHERE s.n = 1 ORDER BY s.score DESC LIMIT 30`,
+    )
+    .all(p.id)
+    .map(row);
+  const finished = Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE profile_id = ?').get(p.id).n);
+  return { nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), recent, records };
 }
 
 /** Szczegóły profilu dla administratora: ustawienia, sesje, liczba wyników. */

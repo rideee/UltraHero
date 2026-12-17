@@ -41,6 +41,35 @@ export interface Player {
   accuracy: number | null;
   ranks: Record<string, number>;
   stars: number;
+  /** Poziom, doświadczenie i liczba osiągnięć (0.4.43); brak = serwer sprzed tej wersji. */
+  level?: number;
+  xp?: number;
+  achievements?: number;
+}
+
+/** Strona gracza (0.4.43): `GET /api/stats/player?nick=`. */
+export interface PlayerScore {
+  score: number;
+  stars: number;
+  rank: string;
+  accuracy: number;
+  maxCombo: number;
+  date: number;
+  device: 'keyboard' | 'gamepad' | 'guitar';
+  strum: boolean;
+  mods?: string;
+  title: string;
+  artist: string;
+  instrument: string;
+  difficulty: string;
+}
+export interface PlayerPage {
+  nick: string;
+  joined: number;
+  finished: number;
+  progress: import('../../server/progress.mjs').Progress;
+  recent: PlayerScore[];
+  records: PlayerScore[];
 }
 export interface Stats {
   generated: number;

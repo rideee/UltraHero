@@ -2,9 +2,11 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
+import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
+import { ACHIEVEMENTS } from '../../server/progress.mjs';
+import { setLanguage, t as tGame, type TKey } from '../i18n';
 import { SERIES, bindTips, columns, hbars } from './charts';
-import { dayBars, type Player, type Score, type Stats } from './stats-shared';
+import { dayBars, type Player, type PlayerPage, type PlayerScore, type Score, type Stats } from './stats-shared';
 
 const root = document.getElementById('root')!;
 let data: Stats | null = null;
@@ -226,6 +228,8 @@ const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? 
 function playersTable(players: Player[]): string {
   const cols: { k: keyof Player; label: string; n?: boolean }[] = [
     { k: 'nick', label: tr('Gracz', 'Player') },
+    { k: 'level', label: tr('Poziom', 'Level'), n: true },
+    { k: 'achievements', label: tr('Osiągnięcia', 'Achievements'), n: true },
     { k: 'total', label: tr('Suma rekordów', 'Record total'), n: true },
     { k: 'records', label: tr('Rekordy', 'Records'), n: true },
     { k: 'plays', label: tr('Rozpoczęte', 'Started'), n: true },
@@ -245,7 +249,8 @@ function playersTable(players: Player[]): string {
     .map((c) => `<th class="sortable ${c.n ? 'n' : ''} ${sortKey === c.k ? `sorted ${sortAsc ? 'asc' : ''}` : ''}" data-sort="${c.k}">${esc(c.label)}</th>`)
     .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
     .map(
-      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${esc(p.nick)}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
+      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick"><a class="nick-link" href="#player=${encodeURIComponent(p.nick)}">${esc(p.nick)}</a></td>
+      <td class="n">${p.level ?? '–'}</td><td class="n">${p.achievements != null ? `${p.achievements}/${ACHIEVEMENTS.length}` : '–'}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
       <td class="n">${num(p.plays)}</td><td class="n">${num(p.finished)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
       <td class="muted">${p.lastPlay ? ago(p.lastPlay) : '–'}</td><td class="muted">${date(p.joined)}</td>
       <td>${['S', 'A', 'B', 'C', 'D']
@@ -545,6 +550,70 @@ function resultsHtml(): string {
 }
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'overview';
 
+// --- Strona gracza (0.4.43, plan 0.5 krok 6): #player=<nick> ------------------------------------------
+const playerOfHash = (): string | null => (location.hash.startsWith('#player=') ? decodeURIComponent(location.hash.slice(8)) : null);
+let playerNick = playerOfHash();
+let playerData: PlayerPage | null = null;
+let playerMissing = false;
+if (playerNick) tab = 'players';
+
+async function loadPlayer(nick: string): Promise<void> {
+  playerData = null;
+  playerMissing = false;
+  try {
+    playerData = await api<PlayerPage>(`/api/stats/player?nick=${encodeURIComponent(nick)}`);
+  } catch {
+    playerMissing = true;
+  }
+}
+
+const hours = (sec: number): string => (sec >= 3600 ? `${(sec / 3600).toFixed(1)} h` : `${Math.round(sec / 60)} min`);
+
+function playerScoresTable(list: PlayerScore[], when: boolean): string {
+  if (!list.length) return `<p class="empty">${tr('Brak wyników.', 'No scores.')}</p>`;
+  return `<div class="table-wrap"><table class="compact"><thead><tr>${when ? `<th>${tr('Kiedy', 'When')}</th>` : ''}<th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
+    <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${list
+    .map(
+      (r) => `<tr>${when ? `<td class="muted" title="${esc(dateTime(r.date))}">${ago(r.date)}</td>` : ''}<td><b>${esc(r.title)}</b> <span class="faint">${esc(r.artist)}</span></td>
+      <td>${esc(INSTR(r.instrument))} · ${esc(DIFF(r.difficulty))} ${playIconsWeb(r.device, r.strum, r.mods)}</td><td class="n">${num(r.score)}</td>
+      <td><span class="rank rank-${esc(r.rank)}">${esc(r.rank)}</span> ${stars(r.stars)}</td><td class="n">${pct(r.accuracy)}</td></tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+}
+
+function playerHtml(): string {
+  if (playerMissing) return `<section class="card"><p class="empty">${tr('Nie ma takiego gracza.', 'No such player.')}</p></section>`;
+  const d = playerData;
+  if (!d) return `<section class="card"><p class="sub">${tr('Wczytywanie…', 'Loading…')}</p></section>`;
+  setLanguage(lang);
+  const pr = d.progress;
+  const got = pr.achievements;
+  const share = pr.need ? Math.min(100, Math.round((pr.into / pr.need) * 100)) : 100;
+  const ach = ACHIEVEMENTS.map((a) => {
+    const at = got[a.id];
+    return `<div class="ach${at != null ? ' got' : ''}"><div class="ach-n">${esc(tGame(`ach.${a.id}` as TKey))}</div><div class="ach-d">${esc(tGame(`ach.${a.id}.d` as TKey))}</div>
+      <div class="ach-t">${at != null ? esc(date(at)) : tr('jeszcze nie', 'not yet')}</div></div>`;
+  }).join('');
+  return `<p class="back"><a href="#players" data-tab="players">← ${tr('Gracze', 'Players')}</a></p>
+  <section class="card pl-head">
+    <div class="pl-lv"><b>${pr.level}</b><span>${tr('poziom', 'level')}</span></div>
+    <div class="pl-main"><h2>${esc(d.nick)}</h2>
+      <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
+      <p class="hint">${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('łącznie', 'total')} ${num(pr.xp)} XP</p></div>
+    <div class="pl-facts">
+      <div><b>${num(d.finished)}</b><span>${tr('ukończonych gier', 'finished games')}</span></div>
+      <div><b>${hours(pr.seconds)}</b><span>${tr('czasu gry', 'played')}</span></div>
+      <div><b>${Object.keys(got).length}/${ACHIEVEMENTS.length}</b><span>${tr('osiągnięć', 'achievements')}</span></div>
+      <div><b>${esc(date(d.joined))}</b><span>${tr('dołączył(a)', 'joined')}</span></div>
+    </div>
+  </section>
+  <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
+  <div class="grid g2">
+    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
+    <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>
+  </div>`;
+}
+
 function render(): void {
   details.clear();
   const d = data;
@@ -571,6 +640,10 @@ function render(): void {
     .map((x) => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${x.id}">${esc(x.label)}${x.count != null ? `<span class="count">${num(x.count)}</span>` : ''}</button>`)
     .join('')}${sub}</div>`;
   const foot = `<p class="foot">Ultra Hero v${esc(VERSION)} · Open Source (GPL-3.0) · github.com/rideee/UltraHero</p>`;
+  if (playerNick) {
+    root.innerHTML = `${head}${tabsLine}${playerHtml()}${foot}`;
+    return;
+  }
   if (tab === 'players') {
     root.innerHTML = `${head}${tabsLine}
   <section class="card"><h2>${tr('Teraz gra', 'Playing now')}</h2><p class="hint">${tr('Na żywo: od startu utworu do ekranu wyników albo wyjścia', 'Live: from the song start to the results screen or quitting')}</p>
@@ -689,6 +762,7 @@ root.addEventListener('click', (e) => {
   const tb = el.closest<HTMLElement>('[data-tab]');
   if (tb) {
     e.preventDefault();
+    playerNick = null;
     tab = tb.dataset.tab as Tab;
     history.replaceState(null, '', tab === 'overview' ? location.pathname : `#${tab}`);
     render();
@@ -793,10 +867,18 @@ render();
 void load();
 
 window.addEventListener('hashchange', () => {
+  playerNick = playerOfHash();
+  if (playerNick) {
+    tab = 'players';
+    render();
+    void loadPlayer(playerNick).then(render);
+    return;
+  }
   const h = location.hash.slice(1) as Tab;
   tab = TABS.includes(h) ? h : 'overview';
   render();
 });
+if (playerNick) void loadPlayer(playerNick).then(render);
 
 // Szukanie w zakładce Setlisty.
 root.addEventListener('submit', (e) => {

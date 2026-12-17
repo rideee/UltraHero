@@ -8,7 +8,7 @@ import { basename, extname, join, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { Store, UserError, checkPassword, hashPassword, MIN_PASSWORD } from './store.mjs';
 import { ActivityLog } from './activity.mjs';
-import { adminStats, filteredLog, profileDetail, publicStats, scoreList } from './stats.mjs';
+import { adminStats, filteredLog, playerPage, profileDetail, publicStats, scoreList } from './stats.mjs';
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { rm } from 'node:fs/promises';
@@ -174,6 +174,15 @@ function cleanTimeline(v) {
 }
 
 const SETLIST_KEY = /^sl-[0-9a-f]{16}$/;
+
+/** Wyczyny wyniku do osiągnięć (0.4.43): tylko znane flagi i długość gry (do 2 h). */
+export function cleanFeats(v) {
+  if (!v || typeof v !== 'object') return undefined;
+  const out = {};
+  for (const k of ['fc', 'ultra', 'solo', 'ghost']) if (v[k] === true) out[k] = true;
+  if (Number.isFinite(v.sec) && v.sec > 0 && v.sec <= 7200) out.sec = Math.round(v.sec);
+  return Object.keys(out).length ? out : undefined;
+}
 const DEV = ['keyboard', 'gamepad', 'guitar'];
 
 /** Przebieg setlisty z gry (0.4.32). Zwraca dane do zapisu albo null. */
@@ -239,7 +248,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats) },
   };
 }
 
@@ -630,7 +639,7 @@ export function startServer(opts) {
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
       return p
-        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id) })
+        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id) })
         : sendJson(res, 401, { error: 'session' });
     }
     if (path === '/api/prefs' && method === 'PUT') {
@@ -647,7 +656,8 @@ export function startServer(opts) {
       if (!p) return sendJson(res, 401, { error: 'session' });
       const s = cleanScore(await readJson(req));
       if (!s) return sendJson(res, 400, { error: 'score' });
-      return sendJson(res, 200, { place: await store.addScore(p.id, s.key, s.info, s.rec) });
+      const place = await store.addScore(p.id, s.key, s.info, s.rec);
+      return sendJson(res, 200, { place, progress: store.progress(p.id) });
     }
     if (path === '/api/scores/board' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
@@ -661,7 +671,7 @@ export function startServer(opts) {
       if (!r) return sendJson(res, 400, { error: 'setlist' });
       const place = store.addSetlistRun(p.id, r);
       log.add({ type: 'setlist', nick: p.nick, name: r.name, score: r.score, done: r.done, total: r.total });
-      return sendJson(res, 200, { place });
+      return sendJson(res, 200, { place, progress: store.progress(p.id) });
     }
     // Zapisane setlisty (0.4.33): moje (token), publiczne wszystkich, zapis i usuwanie swoich.
     if (path === '/api/setlists/saved' && method === 'GET') {
@@ -718,6 +728,10 @@ export function startServer(opts) {
     // Publiczne statystyki (strona /stats, autor 2026-12-10): tylko to, co i tak widać w grze.
     if (path === '/api/stats' && method === 'GET') return sendJson(res, 200, { ...publicStats(store), nowPlaying: live.nowPlaying() });
     // Wszystkie wyniki na /stats (autor 2026-12-16): jak w panelu administratora, ale bez id i bez usuwania.
+    if (path === '/api/stats/player' && method === 'GET') {
+      const page = playerPage(store, (new URL(req.url, 'http://x').searchParams.get('nick') ?? '').slice(0, 40));
+      return page ? sendJson(res, 200, page) : sendJson(res, 404, { error: 'missing' });
+    }
     if (path === '/api/stats/scores' && method === 'GET') {
       const qs = new URL(req.url, 'http://x').searchParams;
       const size = Math.min(100, Math.max(10, Math.floor(Number(qs.get('size') ?? 25)) || 25));

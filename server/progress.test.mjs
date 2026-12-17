@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { levelOf, progressDiff, progressOf, xpForScore, xpToNext } from './progress.mjs';
+
+const sc = (o) => ({ key: 's|guitar|expert', score: 1000, stars: 4, accuracy: 0.9, date: 1, ...o });
+
+describe('postęp gracza', () => {
+  it('liczy doświadczenie z gwiazdek, trudności i celności', () => {
+    expect(xpForScore(sc({}))).toBe(Math.round(120 * 1.25 * 0.95));
+    expect(xpForScore(sc({ key: 's|guitar|easy' }))).toBeLessThan(xpForScore(sc({})));
+    expect(xpForScore(sc({ score: 0 }))).toBe(0);
+  });
+
+  it('poziomy mają rosnące progi', () => {
+    expect(levelOf(0)).toEqual({ level: 1, into: 0, need: xpToNext(1) });
+    expect(levelOf(xpToNext(1)).level).toBe(2);
+    expect(xpToNext(10)).toBeGreaterThan(xpToNext(2) * 5);
+  });
+
+  it('osiągnięcia z datą pierwszego wyniku, wstecz także bez wyczynów', () => {
+    const p = progressOf(
+      [sc({ date: 5, accuracy: 1 }), sc({ date: 2 }), sc({ date: 9, mods: 'precision+sudden', feats: { solo: true, ghost: true, ultra: true } }), sc({ date: 12, mods: 't150' })],
+      [{ done: 3, total: 3, date: 20 }, { done: 1, total: 3, date: 15 }],
+    );
+    expect(p.plays).toBe(4);
+    expect(p.achievements).toMatchObject({ plays1: 2, acc100: 5, fc: 5, sudden: 9, soloClean: 9, ghost: 9, ultraAll: 9, tempo125: 12, setlist: 20 });
+    expect(p.achievements).not.toHaveProperty('plays10');
+    expect(p.seconds).toBe(4 * 210);
+  });
+
+  it('godziny gry z zapisanej długości albo przebiegu', () => {
+    const many = Array.from({ length: 20 }, (_, i) => sc({ date: i, feats: { sec: 200 } }));
+    expect(progressOf(many).achievements).toHaveProperty('hours1', 17);
+    expect(progressOf([sc({ timeline: { length: 3700 } })]).achievements).toHaveProperty('hours1');
+  });
+
+  it('różnica: nowe osiągnięcia i awans', () => {
+    const a = progressOf([sc({})]);
+    const b = progressOf([sc({}), sc({ date: 3, accuracy: 1 })]);
+    expect(progressDiff(a, b).achievements).toEqual(['acc100', 'fc']);
+    expect(progressDiff(a, b).level).toBe(b.level > a.level ? b.level : null);
+  });
+});

@@ -9,7 +9,10 @@ export const LIVE_CLIENT = Array.from({ length: 16 }, () => Math.floor(Math.rand
 
 export type LiveEvent =
   | { type: 'login'; nick: string; created?: boolean }
-  | { type: 'play'; nicks: string[]; title: string; artist: string; mode: 'solo' | 'versus' | 'coop' };
+  | { type: 'play'; nicks: string[]; title: string; artist: string; mode: 'solo' | 'versus' | 'coop' }
+  /** Własne (0.4.43): zdobyte osiągnięcie i awans na poziom; pokazywane zawsze, także przy wyłączonych powiadomieniach. */
+  | { type: 'achievement'; nick: string; id: string }
+  | { type: 'level'; nick: string; level: number };
 
 const SHOW_MS = 5500;
 const MAX_BUBBLES = 4;
@@ -20,6 +23,8 @@ const px = (rows: string[], color: string) =>
     .flatMap((r, y) => [...r].map((c, x) => (c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>` : '')))
     .join('')}</svg>`;
 const personIcon = px(['..###...', '..###...', '..###...', '...#....', '.#####..', '#.###.#.', '..#.#...', '.##.##..'], '#7CF27A');
+const cupIcon = px(['.######.', '#.####.#', '#.####.#', '.######.', '..####..', '...##...', '..####..', '.######.'], '#FFD23F');
+const upIcon = px(['...##...', '..####..', '.######.', '########', '..####..', '..####..', '..####..', '..####..'], '#7FE0FF');
 const noteIcon = px(['...####.', '...#..#.', '...#..#.', '...#..#.', '...#..#.', '.###.##.', '####.##.', '.##.....'], '#FFB13B');
 
 export class LiveFeed {
@@ -83,10 +88,16 @@ export class LiveFeed {
   }
 
   show(ev: LiveEvent): void {
-    if (!this.enabled()) return;
+    const own = ev.type === 'achievement' || ev.type === 'level';
+    if (!own && !this.enabled()) return;
     const b = document.createElement('div');
-    b.className = 'live-bubble';
-    if (ev.type === 'login') {
+    b.className = own ? 'live-bubble lv-own' : 'live-bubble';
+    if (ev.type === 'achievement') {
+      const who = ev.nick ? `${ev.nick}: ` : '';
+      b.innerHTML = `${cupIcon}<div class="lv-text">${esc(who + t('ach.got'))}<div class="lv-song">${esc(t(`ach.${ev.id}` as never))}</div></div>`;
+    } else if (ev.type === 'level') {
+      b.innerHTML = `${upIcon}<div class="lv-text">${esc(t(ev.nick ? 'ach.levelUp' : 'ach.levelUpMe', { nick: ev.nick, level: ev.level }))}</div>`;
+    } else if (ev.type === 'login') {
       b.innerHTML = `${personIcon}<div class="lv-text">${esc(t(ev.created ? 'live.created' : 'live.login', { nick: ev.nick }))}</div>`;
     } else if (ev.type === 'play') {
       const nicks = ev.nicks.join(', ');

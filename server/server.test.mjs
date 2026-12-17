@@ -109,6 +109,12 @@ describe('profile, wyniki i administrator', () => {
     expect((await (await get('/api/me', a)).json()).scores['song|guitar|expert'].scores[0].score).toBe(1000);
     const all = (await (await get('/api/scores/all')).json()).parts;
     expect(all[0].best[0].nick).toBe('Ola');
+    // Poziom i osiągnięcia (0.4.43): w odpowiedzi po zapisie i w /api/me, wyczyny przy wyniku.
+    const r = await (await post('/api/scores', { ...score(2000), rec: { ...score(2000).rec, feats: { fc: true, sec: 180, bad: 1 } } }, a)).json();
+    expect(r.progress.plays).toBe(2);
+    expect(r.progress.achievements).toHaveProperty('plays1');
+    expect(r.progress.achievements).toHaveProperty('fc');
+    expect((await (await get('/api/me', a)).json()).progress.xp).toBe(r.progress.xp);
   });
 
   it('zapisuje wynik drużyny z kooperacji razem z gośćmi', async () => {
@@ -387,6 +393,16 @@ describe('statystyki i panel /admin', () => {
       expect(pub.totals).toMatchObject({ players: 2, plays: 1, songs: 1, records: 2 });
       expect(pub.players.map((p) => [p.nick, p.plays, p.records, p.total])).toEqual([['Kasia', 1, 1, 2000], ['Bartek', 1, 1, 1500]]);
       expect(pub.topSongs[0]).toMatchObject({ title: 'Free Bird', plays: 1 });
+      expect(pub.players[0]).toMatchObject({ level: expect.any(Number), achievements: 1 });
+      expect(pub.players[0]).not.toHaveProperty('_id');
+      // Strona gracza (0.4.43): poziom, osiągnięcia, ostatnie i rekordy, bez id.
+      const page = await (await send('GET', '/api/stats/player?nick=kasia')).json();
+      expect(page).toMatchObject({ nick: 'Kasia', finished: 2 });
+      expect(page.progress.achievements).toHaveProperty('plays1');
+      expect(page.recent.map((r) => r.score)).toEqual([2000, 1000]);
+      expect(page.records.map((r) => r.score)).toEqual([2000]);
+      expect(JSON.stringify(page)).not.toContain('profile');
+      expect((await send('GET', '/api/stats/player?nick=nikt')).status).toBe(404);
       expect(pub.recent[0].nicks).toEqual(['Kasia', 'Bartek', null]);
       expect(pub.playsPerDay).toHaveLength(30);
       const text = JSON.stringify(pub);

@@ -9,6 +9,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'no
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { progressOf } from './progress.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -159,6 +160,10 @@ export class Store {
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'setlist')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN setlist TEXT');
     }
+    // 0.4.43: wyczyny wyniku do osiągnięć (pełne combo, frazy Ultra, solówka, duch, długość gry), JSON; dawne bez.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'feats')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN feats TEXT');
+    }
     this.importOld();
   }
 
@@ -263,8 +268,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist, feats) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null, r.feats ? JSON.stringify(r.feats) : null).lastInsertRowid,
     );
   }
 
@@ -393,6 +398,25 @@ export class Store {
     for (const r of this.db.prepare(`SELECT * FROM scores WHERE profile_id = ? ORDER BY ${ORDER}`).all(profileId)) out[r.key]?.scores.push(scoreRec(r));
     for (const k of Object.keys(out)) if (!out[k].scores.length) delete out[k];
     return out;
+  }
+
+  /**
+   * Poziom i osiągnięcia gracza (0.4.43, plan 0.5 krok 6), liczone od nowa ze wszystkich jego wyników i przebiegów
+   * setlist. Z przebiegu wyniku potrzebna jest tylko długość (próbka co sekundę).
+   */
+  progress(profileId) {
+    const scores = this.db
+      .prepare('SELECT key, score, stars, accuracy, date, mods, feats, CASE WHEN timeline IS NULL THEN 0 ELSE json_array_length(timeline) END AS tl FROM scores WHERE profile_id = ?')
+      .all(profileId)
+      .map((r) => {
+        let feats = null;
+        try {
+          feats = r.feats ? JSON.parse(r.feats) : null;
+        } catch {}
+        return { key: r.key, score: r.score, stars: r.stars, accuracy: r.accuracy, date: r.date, mods: r.mods, feats, timeline: r.tl > 1 ? { length: r.tl } : null };
+      });
+    const runs = this.db.prepare('SELECT done, total, date FROM setlist_runs WHERE profile_id = ?').all(profileId);
+    return progressOf(scores, runs);
   }
 
   /** Dopisuje wynik (nic nie usuwa). Zwraca miejsce wśród wyników gracza na tej partii (od 0). */

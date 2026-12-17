@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.43 (2026-12-17)
+
+- Player level and achievements (plan 0.5 step 6). Every finished song gives experience (stars × difficulty × accuracy); levels need more experience each time, like in Diablo (level 99 at most). 20 general achievements: songs finished (1, 10, 100, 500, 1000), hours played (1, 10, 50), 100% accuracy, full combo, every Ultra phrase, flawless solo (10+ notes), beaten ghost, whole setlist, Sudden death, 125% tempo or faster, levels 5 / 10 / 25 / 50. Everything is computed from saved scores, so existing profiles get their level and achievements backwards (older scores without play length count as 3.5 min; full combo for old scores = 100% accuracy).
+- In the game: a gold bubble when you unlock an achievement or reach a new level (also with live notices off), level next to logged-in nicks at the bottom of the main menu. Works without the server too (local scores).
+- /stats: Level and Achievements columns in Players, a click on a nick opens the player page: level with an experience bar, games, time played, every achievement with the date it was unlocked, recently played and records.
+- Server: column `scores.feats`, `progress` in `/api/me` and in the answer after saving a score or a setlist run, `GET /api/stats/player?nick=`.
+
 ## 0.4.42 (2026-12-17)
 
 - Song select in MULTIPLAYER: the SETLIST button next to PLAY is back (it was hidden together with PRACTICE, which stays solo only); quick add (Insert / RB / orange + green) works there too.
@@ -717,6 +724,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.43 (2026-12-17)
+
+- Poziom gracza i osiągnięcia (plan 0.5 krok 6). Każdy ukończony utwór daje doświadczenie (gwiazdki × trudność × celność); kolejne poziomy wymagają coraz więcej, jak w Diablo (najwyżej 99). 20 ogólnych osiągnięć: ukończone utwory (1, 10, 100, 500, 1000), godziny gry (1, 10, 50), 100% celności, pełne combo, wszystkie frazy Ultra, bezbłędna solówka (od 10 nut), pokonany duch, cała setlista, Nagła śmierć, tempo 125% lub szybsze, poziomy 5 / 10 / 25 / 50. Wszystko liczy się z zapisanych wyników, więc istniejące profile dostają poziom i osiągnięcia wstecz (starsze wyniki bez długości gry liczą się po 3,5 min; pełne combo dla starych wyników = 100% celności).
+- W grze: złoty dymek przy zdobyciu osiągnięcia i awansie (także przy wyłączonych powiadomieniach na żywo), poziom przy nickach zalogowanych na dole menu głównego. Działa też bez serwera (lokalne wyniki).
+- /stats: kolumny Poziom i Osiągnięcia w zakładce Gracze, klik w nick otwiera stronę gracza: poziom z paskiem doświadczenia, gry, czas gry, wszystkie osiągnięcia z datą zdobycia, ostatnio grane i rekordy.
+- Serwer: kolumna `scores.feats`, `progress` w `/api/me` i w odpowiedzi po zapisie wyniku i przebiegu setlisty, `GET /api/stats/player?nick=`.
 
 ## 0.4.42 (2026-12-17)
 

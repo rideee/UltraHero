@@ -46,6 +46,7 @@ import { practiceStems } from './audio/practiceAudio';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { SetlistSummaryScreen, type SetlistMpPlayer } from './ui/setlistSummary';
+import { progressDiff, progressOf, type Progress, type ScoreFeats } from '../server/progress.mjs';
 import { DIFFICULTIES } from './formats/model';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
@@ -304,7 +305,13 @@ interface Lane {
   mods: Mods;
   /** Analiza gry gracza (zakładka ANALIZA, zapis na serwerze). */
   analysis: AnalysisRecorder;
+  /** Bezbłędna solówka w tym podejściu (osiągnięcie, 0.4.43). */
+  soloClean?: boolean;
 }
+/** Bezbłędna solówka gracza solo w tym podejściu (osiągnięcie, 0.4.43). */
+let soloClean = false;
+/** Postęp bez serwera przed ostatnim zapisem (dymki osiągnięć, 0.4.43). */
+let localProg: Progress | null = null;
 /** Gra wieloosobowa (autor 2026-12-10: 2–4 tory, rywalizacja albo kooperacja); null = solo. */
 let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: LaneLayout } | null = null;
 /** Tory graczy 2–4 (tworzone raz, potem używane ponownie). */
@@ -666,7 +673,7 @@ function showResults(): void {
       table,
       key,
       { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty },
-      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()), mods: modsOf() },
+      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()), mods: modsOf(), feats: featsOf(judge, soloClean, !!ghost && st.score > ghost.score) },
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
@@ -675,7 +682,10 @@ function showResults(): void {
         .submit(player.profile.id, key, { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty }, rec)
         .catch(() => hud.toast(t('pf.err.network'), 5000))
         .finally(() => loadBoard(key));
-    } else saveScores(scores);
+    } else {
+      saveScores(scores);
+      checkLocalProgress();
+    }
   }
   if (profiles.available && place < 0) loadBoard(key);
   songSelect.clearRecords();
@@ -780,6 +790,9 @@ function restartSong(): void {
   meter.reset();
   analysis.reset();
   timeline.reset();
+  soloClean = false;
+  // Stan postępu bez serwera przed zapisem wyniku (dymki osiągnięć po wyniku).
+  if (!profiles.available && !localProg) localProg = localProgress();
   failOn = prefs.failOn(soloOwner());
   failedAt = null;
   suddenFail = false;
@@ -810,12 +823,27 @@ function restartSong(): void {
       L.baseScore = L.judge.baseScore();
       L.meter.reset();
       L.analysis.reset();
+      L.soloClean = false;
       L.hud.setStats(L.judge.stats);
       L.hud.setScore(0, 1, false);
     }
   }
   player.restart();
   hud.setStats(judge.stats);
+}
+
+/** Najkrótsza solówka, która liczy się do osiągnięcia „Bezbłędna solówka”. */
+const SOLO_CLEAN_MIN = 10;
+
+/** Wyczyny wyniku do osiągnięć (0.4.43): pełne combo, wszystkie frazy Ultra, solówka, duch, długość gry. */
+function featsOf(j: Judge, solo: boolean, ghostWin: boolean): ScoreFeats {
+  const st = j.stats;
+  const f: ScoreFeats = { sec: Math.max(1, Math.round(player.duration / (player.rate || 1))) };
+  if (st.miss === 0 && st.overstrum === 0 && st.maxCombo > 0) f.fc = true;
+  if (j.phraseCount > 0 && st.phrasesHit >= j.phraseCount) f.ultra = true;
+  if (solo) f.solo = true;
+  if (ghostWin) f.ghost = true;
+  return f;
 }
 
 function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
@@ -827,6 +855,10 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
     // Gracz, który odpadł (gra wieloosobowa), nie ma już sygnałów pudła ani wpływu na publiczność.
     if (m.failed && e.kind !== 'solo') continue;
     (lane?.analysis ?? analysis).record(e);
+    if (e.kind === 'solo' && e.total >= SOLO_CLEAN_MIN && e.hit === e.total) {
+      if (lane) lane.soloClean = true;
+      else soloClean = true;
+    }
     if (e.kind === 'hit') {
       m.hit(e.grade);
       if (mutedStems.size) muteStem(stemOfPart(lane?.part ?? part), false);
@@ -1493,6 +1525,7 @@ function localSetRuns(): SetlistRun[] {
   }
 }
 function saveLocalSetRun(r: SetlistRun): void {
+  queueMicrotask(() => checkLocalProgress());
   const all = [r, ...localSetRuns()].slice(0, LOCAL_SETRUNS_MAX);
   try {
     localStorage.setItem(LOCAL_SETRUNS, JSON.stringify(all));
@@ -2459,7 +2492,7 @@ function showMpResults(): void {
       if (r.score <= 0 || r.failed) return;
       const key = scoreKey(currentEntry.id, L.part.instrument, L.part.difficulty);
       const meta = { title: currentEntry.title, artist: currentEntry.artist, instrument: L.part.instrument, difficulty: L.part.difficulty };
-      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls), mods: modsOf(L) };
+      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls), mods: modsOf(L), feats: featsOf(L.judge, !!L.soloClean, false) };
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
@@ -2473,6 +2506,7 @@ function showMpResults(): void {
         saveScores(scores);
       }
     });
+    if (!profiles.available) checkLocalProgress();
     songSelect.clearRecords();
   }
   const teamScore = rows.reduce((sum, r) => sum + r.score, 0);
@@ -2614,7 +2648,33 @@ mainMenu.shortcuts = () => {
   }
   return items.join('');
 };
-mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id) }));
+mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id), level: s.progress?.level }));
+
+// --- Poziom gracza i osiągnięcia (0.4.43, plan 0.5 krok 6) -------------------------------------
+
+/** Dymki o nowych osiągnięciach i awansie (nick pusty = gra bez serwera albo jedyny gracz). */
+function announceProgress(nick: string, before: Progress | null | undefined, after: Progress): void {
+  if (!before) return;
+  const d = progressDiff(before, after);
+  if (d.level) live.show({ type: 'level', nick, level: d.level });
+  // Osiągnięcia za poziom pokazuje już dymek awansu.
+  for (const id of d.achievements.filter((a) => !a.startsWith('level'))) live.show({ type: 'achievement', nick, id });
+  if ((d.level || d.achievements.length) && mainMenu.isOpen) mainMenu.render();
+}
+profiles.onProgress = (s, before, after) => announceProgress(profiles.sessions.length > 1 ? s.profile.nick : '', before, after);
+
+/** Postęp bez serwera: z lokalnej tabeli wyników i lokalnych przebiegów setlist. */
+function localProgress(): Progress {
+  const list = Object.entries(scores).flatMap(([key, e]) => e.scores.map((r) => ({ ...r, key })));
+  return progressOf(list, localSetRuns());
+}
+/** Po zapisie lokalnym: nowe osiągnięcia i awans (stan sprzed zapisu liczony leniwie przy pierwszym użyciu). */
+function checkLocalProgress(): void {
+  if (profiles.available) return;
+  const after = localProgress();
+  announceProgress('', localProg, after);
+  localProg = after;
+}
 
 // Kolory graczy: najpierw kolory nut (zielony, czerwony, żółty, niebieski, pomarańczowy), dalej losowe odcienie
 // w tej samej jasności i nasyceniu, odległe od już użytych. Kolor zostaje przy profilu do przeładowania strony.

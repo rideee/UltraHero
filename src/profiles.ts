@@ -1,3 +1,4 @@
+import type { Progress } from '../server/progress.mjs';
 import type { Ghost } from './game/ghost';
 import type { PlayedSetlist, SavedSetlistInfo, SetlistItemInfo, SetlistRun } from './game/setlist';
 import type { RecentPage } from './ui/screens';
@@ -107,6 +108,8 @@ export interface Session {
   scores: ScoreTable;
   /** Ustawienia gracza z bazy (0.2.14); brak = czyste domyślne przy pierwszym użyciu. */
   prefs?: PlayerPrefs;
+  /** Poziom i osiągnięcia (0.4.43); brak = serwer sprzed tej wersji. */
+  progress?: Progress;
 }
 
 function readStorage(key: string): string | null {
@@ -172,8 +175,8 @@ export class ProfileClient {
     const results = await Promise.all(
       tokens.map(async (token) => {
         try {
-          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown }>('GET', '/api/me', undefined, token);
-          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs) } as Session;
+          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress }>('GET', '/api/me', undefined, token);
+          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress } as Session;
         } catch (e) {
           // Sesja wygasła albo profil usunięto (np. administrator zmienił hasło): wypada z listy.
           // Przy braku sieci zostawiamy token na później.
@@ -214,13 +217,13 @@ export class ProfileClient {
 
   /** Dokłada sesję (ten sam profil zalogowany ponownie zastępuje starą). Pierwszy zalogowany zostaje główny. */
   private async add(token: string, profile: Profile): Promise<Profile> {
-    const me = await this.call<{ scores: ScoreTable; prefs?: unknown }>('GET', '/api/me', undefined, token).catch(() => ({ scores: {}, prefs: null }));
+    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress }>('GET', '/api/me', undefined, token).catch(() => ({ scores: {}, prefs: null, progress: undefined }));
     const prefs = normalizePrefs(me.prefs);
     const old = this.session(profile.id);
     if (old) {
       await this.call('POST', '/api/logout', {}, old.token).catch(() => undefined);
-      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs });
-    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs });
+      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress });
+    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress });
     this.persist();
     this.flushIssues();
     return profile;
@@ -265,7 +268,17 @@ export class ProfileClient {
   async submit(profileId: string, key: string, info: Omit<SongScores, 'scores'>, rec: ScoreRecord): Promise<void> {
     const s = this.session(profileId);
     if (!s) return;
-    await this.call('POST', '/api/scores', { key, info, rec }, s.token);
+    const r = await this.call<{ progress?: Progress }>('POST', '/api/scores', { key, info, rec }, s.token);
+    this.takeProgress(s, r.progress);
+  }
+
+  /** Nowy postęp z odpowiedzi serwera (0.4.43): zapis w sesji i zgłoszenie zmian (dymki osiągnięć i awansu). */
+  onProgress: (s: Session, before: Progress | undefined, after: Progress) => void = () => {};
+  private takeProgress(s: Session, p: Progress | undefined): void {
+    if (!p) return;
+    const before = s.progress;
+    s.progress = p;
+    this.onProgress(s, before, p);
   }
 
   /** Zapisuje ustawienia gracza w bazie serwera. */
@@ -296,7 +309,9 @@ export class ProfileClient {
   async submitSetlistRun(profileId: string, run: Omit<SetlistRun, 'nick' | 'score' | 'stars' | 'accuracy' | 'done' | 'total' | 'date'> & { private?: boolean }): Promise<number | null> {
     const s = this.session(profileId);
     if (!s) return null;
-    return (await this.call<{ place: number }>('POST', '/api/setlists/runs', run, s.token)).place;
+    const r = await this.call<{ place: number; progress?: Progress }>('POST', '/api/setlists/runs', run, s.token);
+    this.takeProgress(s, r.progress);
+    return r.place;
   }
   async setlistBoard(key: string): Promise<SetlistRun[]> {
     return (await this.call<{ runs: SetlistRun[] }>('GET', `/api/setlists/board?key=${encodeURIComponent(key)}`)).runs;

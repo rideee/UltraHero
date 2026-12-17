@@ -1483,3 +1483,118 @@ dialog.score-detail {
 .sl-songs {
   margin: 4px 0;
 }
+
+/* Strona gracza (0.4.43, plan 0.5 krok 6): poziom, pasek doświadczenia, osiągnięcia. */
+.nick-link {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dashed var(--faint);
+}
+.nick-link:hover {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+.back {
+  margin: 0 0 12px;
+}
+.back a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.pl-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 30px;
+}
+.pl-lv {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  background: radial-gradient(circle, #3a2a10, var(--surface));
+}
+.pl-lv b {
+  font-size: 54px;
+  line-height: 1;
+  color: var(--gold);
+}
+.pl-lv span {
+  margin-top: -18px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.pl-main h2 {
+  margin: 0 0 12px;
+  font-size: 36px;
+}
+.xpbar {
+  height: 18px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.xpbar i {
+  display: block;
+  height: 100%;
+  background: var(--violet);
+  border-radius: 9px;
+}
+.pl-facts {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 12px 30px;
+}
+.pl-facts div {
+  display: grid;
+}
+.pl-facts b {
+  font-size: 24px;
+}
+.pl-facts span {
+  font-size: 15px;
+  color: var(--muted);
+}
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.ach {
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  opacity: 0.5;
+}
+.ach.got {
+  opacity: 1;
+  border-color: var(--gold);
+}
+.ach-n {
+  font-weight: 700;
+}
+.ach.got .ach-n {
+  color: var(--gold);
+}
+.ach-d {
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.ach-t {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--faint);
+}
+@media (max-width: 900px) {
+  .pl-head {
+    grid-template-columns: auto 1fr;
+  }
+  .pl-facts {
+    grid-column: 1 / -1;
+  }
+}
