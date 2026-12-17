@@ -100,6 +100,47 @@ describe('sustain', () => {
     j.frame(2.96, 0);
     expect(Math.round(j.stats.score)).toBe(150);
   });
+
+  // Autor 2026-12-17: akord czerwony (bez ogona) + niebieski (z ogonem); puszczenie czerwonego zrywało niebieski.
+  it('akord: puszczenie nuty bez ogona nie zrywa ogona drugiej', () => {
+    const B = 8;
+    const chord: ChartNote[] = [
+      { time: 1, lane: 1 },
+      { time: 1, lane: 3, length: 2 },
+    ];
+    const j = new Judge(chord, { beats });
+    expect(j.strum(1, R | B).some((e) => e.kind === 'hit')).toBe(true);
+    j.frame(1.2, R | B);
+    const ev = [...j.frame(1.3, B), ...j.frame(2, B), ...j.frame(3.1, B)];
+    expect(ev.some((e) => e.kind === 'sustainDrop')).toBe(false);
+    expect(j.tailState[1]).toBe(TailState.None);
+  });
+
+  it('akord: puszczenie nuty z ogonem dalej zrywa', () => {
+    const B = 8;
+    const chord: ChartNote[] = [
+      { time: 1, lane: 1 },
+      { time: 1, lane: 3, length: 2 },
+    ];
+    const j = new Judge(chord, { beats });
+    j.strum(1, R | B);
+    expect(j.frame(1.5, R).some((e) => e.kind === 'sustainDrop')).toBe(true);
+  });
+
+  it('ogony różnej długości: po końcu krótszego jego próg można puścić', () => {
+    const chord: ChartNote[] = [
+      { time: 1, lane: 0, length: 0.5 },
+      { time: 1, lane: 2, length: 2 },
+    ];
+    const j = new Judge(chord, { beats });
+    j.strum(1, G | Y);
+    expect(j.frame(1.2, G | Y).some((e) => e.kind === 'sustainDrop')).toBe(false);
+    expect(j.frame(1.3, Y).some((e) => e.kind === 'sustainDrop')).toBe(true);
+    const k = new Judge(chord, { beats });
+    k.strum(1, G | Y);
+    k.frame(1.5, G | Y);
+    expect([...k.frame(1.6, Y), ...k.frame(3.1, Y)].some((e) => e.kind === 'sustainDrop')).toBe(false);
+  });
 });
 
 describe('mnożnik i Ultra', () => {

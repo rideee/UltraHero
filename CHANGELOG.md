@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.4 (2026-12-17)
+
+- **Fix: chords with one sustained note.** In a chord where only some notes have a tail (e.g. red without a tail + blue with a long tail), letting go of the red fret also dropped the blue tail. Now only the frets of notes whose tail is still running have to be held; in chords with tails of different lengths, the fret of a tail that has ended can be released.
+
 ## 0.4.3 (2026-12-17)
 
 - **New look of the WHO IS PLAYING? box** (after the author's mockup, the frame stays): every row is a small panel, the name on the left, the value in a box of fixed width on the right, centred, in the Jersey 10 pixel font with an icon (keyboard or pad, strum or no strum, a tick or a cross); no arrows (← → change the value). The title and PLAY are golden with a glow, the title has glowing lines at its sides.
@@ -509,6 +513,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.4 (2026-12-17)
+
+- **Poprawka: akordy z jedną trzymaną nutą.** W akordzie, w którym tylko część nut ma ogon (np. czerwona bez ogona + niebieska z długim ogonem), puszczenie czerwonego progu zrywało też ogon niebieskiej. Teraz trzeba trzymać tylko progi nut, których ogon jeszcze trwa; w akordach z ogonami różnej długości próg skończonego ogona można puścić.
 
 ## 0.4.3 (2026-12-17)
 

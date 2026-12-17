@@ -109,10 +109,16 @@ export function fretsMatch(groupMask: number, held: number): boolean {
   return held === groupMask;
 }
 
-/** Czy progi wystarczają do trzymania sustaina (wszystkie progi grupy, wyżej nic). Open trzyma się sam. */
-export function sustainHeld(groupMask: number, held: number): boolean {
-  if (groupMask & OPEN_BIT) return true;
-  return (held & groupMask) === groupMask && highestBit(held) === highestBit(groupMask);
+/**
+ * Czy progi wystarczają do trzymania sustaina. `tailMask` = progi nut akordu, których ogon jeszcze trwa:
+ * te muszą być wciśnięte; puszczenie nuty akordu bez ogona (albo z krótszym, już skończonym) niczego nie zrywa
+ * (autor 2026-12-17: puszczenie czerwonego zrywało ogon niebieskiego). Wyżej od ogonów wolno trzymać tylko progi
+ * z tego samego akordu (`groupMask`). Open trzyma się sam.
+ */
+export function sustainHeld(tailMask: number, held: number, groupMask = tailMask): boolean {
+  if (tailMask & OPEN_BIT) return true;
+  if ((held & tailMask) !== tailMask) return false;
+  return highestBit(held & ~groupMask) < highestBit(tailMask);
 }
 
 export function buildGroups(notes: ChartNote[], ultra: TimeSpan[] = []): NoteGroup[] {
@@ -343,7 +349,14 @@ export class Judge {
     for (let i = this.sustains.length - 1; i >= 0; i--) {
       const s = this.sustains[i];
       const g = s.group;
-      const holding = auto || sustainHeld(g.mask, held);
+      // Progi nut, których ogon jeszcze trwa (nuty akordu mogą mieć różne długości albo nie mieć ogona).
+      let tails = 0;
+      for (const n of g.notes) {
+        const note = this.notes[n];
+        if (note.time + (note.length ?? 0) > t + SUSTAIN_RELEASE_LENIENCY) tails |= 1 << note.lane;
+      }
+      // Bez trwających ogonów (ostatnie chwile) puszczenie liczy się jak dotrzymanie do końca.
+      const holding = auto || (tails !== 0 && sustainHeld(tails, held, g.mask));
       if (!holding && t < s.end - SUSTAIN_RELEASE_LENIENCY) {
         this.setTail(g, TailState.Dropped);
         this.sustains.splice(i, 1);
