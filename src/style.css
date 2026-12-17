@@ -5537,3 +5537,48 @@ body.calib-video .banner-title {
 .mi-ghost {
   font-size: 9px;
 }
+/* 0.4.28 (autor 2026-12-17): pasek przewagi nad duchem pod napisem; menu pauzy węższe, jak suwak głośności. */
+.hud-ghost-t {
+  display: block;
+}
+.hud-ghost-t span {
+  color: #c9bcff;
+}
+.hud-ghost-bar {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 5px;
+  margin-top: 2px;
+  border-radius: 3px;
+  background: rgba(20, 16, 44, 0.85);
+  border: 1px solid rgba(160, 150, 230, 0.45);
+  overflow: hidden;
+}
+.hud-ghost-bar::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: #fff;
+}
+.hud-ghost-bar em {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(to right, #ff4a4a, #ff8a6a);
+  transition: width 0.15s linear, left 0.15s linear;
+}
+.hud-ghost.ahead .hud-ghost-bar em {
+  background: linear-gradient(to right, #5bd07a, #8dffa8);
+}
+.pausemenu .menu-box {
+  min-width: 0;
+  width: 190px;
+  box-sizing: border-box;
+}
+.playerpick .lm-pick .ss-sortitem {
+  white-space: nowrap;
+}

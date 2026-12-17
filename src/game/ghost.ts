@@ -51,44 +51,70 @@ export interface Ghost {
   timeline: number[];
 }
 
-/** Wybór rywala: brak, mój rekord, rekord tabeli albo wybrany gracz (`nick:…`). */
+/**
+ * Wybór rywala: brak, mój rekord, rekord albo konkretny duch `nick:<nick>\t<tabela>` (starsze `nick:<nick>` bez tabeli).
+ * Od 0.4.28 (autor 2026-12-17) duch może grać w innym trybie strumu niż gracz; modyfikatory muszą się zgadzać.
+ */
 export type GhostChoice = 'none' | 'mine' | 'top' | `nick:${string}`;
 
 export function cleanGhostChoice(v: unknown): GhostChoice {
   if (v === 'mine' || v === 'top' || v === 'none') return v;
-  if (typeof v === 'string' && v.startsWith('nick:') && v.length > 5 && v.length <= 60) return v as GhostChoice;
+  if (typeof v === 'string' && v.startsWith('nick:') && v.length > 5 && v.length <= 160) return v as GhostChoice;
   return 'none';
 }
 
-/** Najlepszy wynik każdego gracza w tabeli, od najlepszego. */
+/** Modyfikatory tabeli (bez trybu strumu): `strum|precision` → `precision`. */
+export function tableMods(table: string): string {
+  const i = table.indexOf('|');
+  return i < 0 ? '' : table.slice(i + 1);
+}
+
+/** Tryb strumu tabeli. */
+export const tableStrum = (table: string): boolean => table.startsWith('strum');
+
+/** Duchy dla tabeli gracza: te same modyfikatory, oba tryby strumu; najlepszy wynik gracza w każdym trybie, od najlepszego. */
 export function ghostsIn(list: readonly Ghost[], table: string): Ghost[] {
+  const mods = tableMods(table);
   const best = new Map<string, Ghost>();
   for (const g of list) {
-    if (g.table !== table || !g.timeline.length) continue;
-    const cur = best.get(g.nick);
-    if (!cur || g.score > cur.score || (g.score === cur.score && g.date < cur.date)) best.set(g.nick, g);
+    if (tableMods(g.table) !== mods || !g.timeline.length) continue;
+    const id = `${g.nick}\t${g.table}`;
+    const cur = best.get(id);
+    if (!cur || g.score > cur.score || (g.score === cur.score && g.date < cur.date)) best.set(id, g);
   }
   return [...best.values()].sort((a, b) => b.score - a.score || a.date - b.date);
 }
 
-/** Opcje wiersza RYWAL: zawsze „brak”, mój rekord (jeśli jest), rekord tabeli (jeśli jest), potem pozostali gracze. */
+export const ghostChoiceOf = (g: Ghost): GhostChoice => `nick:${g.nick}\t${g.table}`;
+
+/** Opcje wiersza RYWAL: brak, mój rekord (jeśli jest), rekord (jeśli jest), potem każdy duch po kolei. */
 export function ghostOptions(list: readonly Ghost[], me: string | null, table: string): GhostChoice[] {
   const g = ghostsIn(list, table);
   const out: GhostChoice[] = ['none'];
   if (me && g.some((x) => x.nick === me)) out.push('mine');
   if (g.length) out.push('top');
-  for (const x of g.slice(1)) if (x.nick !== me) out.push(`nick:${x.nick}`);
+  for (const x of g) out.push(ghostChoiceOf(x));
   return out;
 }
 
-/** Duch dla wyboru albo null (brak albo nie ma takiego rekordu w tej tabeli). */
+/** Duch dla wyboru albo null. Mój rekord i rekord: najpierw w trybie gracza, potem w drugim. */
 export function pickGhost(list: readonly Ghost[], choice: GhostChoice, me: string | null, table: string): Ghost | null {
   const g = ghostsIn(list, table);
+  const same = g.filter((x) => x.table === table);
   if (choice === 'none') return null;
-  if (choice === 'top') return g[0] ?? null;
-  if (choice === 'mine') return (me && g.find((x) => x.nick === me)) || null;
-  const nick = choice.slice(5);
-  return g.find((x) => x.nick === nick) ?? null;
+  if (choice === 'top') return same[0] ?? g[0] ?? null;
+  if (choice === 'mine') return (me && (same.find((x) => x.nick === me) ?? g.find((x) => x.nick === me))) || null;
+  const rest = choice.slice(5);
+  const tab = rest.indexOf('\t');
+  const nick = tab < 0 ? rest : rest.slice(0, tab);
+  const tbl = tab < 0 ? null : rest.slice(tab + 1);
+  return g.find((x) => x.nick === nick && (!tbl || x.table === tbl)) ?? null;
+}
+
+/** Wychylenie paska przewagi nad duchem: −1…1 (pełne przy ~8% wyniku ducha, najmniej 1500 pkt). */
+export function ghostLean(diff: number, ghostNow: number): number {
+  const span = Math.max(1500, ghostNow * 0.08);
+  return Math.max(-1, Math.min(1, diff / span));
 }
 
 /** Przebieg z bazy albo z sieci: tablica liczb całkowitych 0–1e9, najwyżej `TIMELINE_MAX`; zły = null. */

@@ -235,7 +235,7 @@ export function cleanPrefs(body) {
   if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
   if (typeof body.mirror === 'boolean') out.mirror = body.mirror;
-  if (typeof body.ghost === 'string' && body.ghost.length <= 60 && /^(none|mine|top|nick:.+)$/.test(body.ghost)) out.ghost = body.ghost;
+  if (typeof body.ghost === 'string' && body.ghost.length <= 160 && /^(none|mine|top|nick:.+)$/s.test(body.ghost)) out.ghost = body.ghost;
   if (body.mods && typeof body.mods === 'object') {
     const m = {};
     for (const f of ['precision', 'sudden', 'allStrum']) if (body.mods[f] === true) m[f] = true;

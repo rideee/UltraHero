@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.28 (2026-12-17)
+
+- **"Who's playing?"**: Enter on a row no longer starts the song. It opens the list of values (like the lobby and the settings), and only PLAY starts. ← → still change the value directly.
+- **Rival list**: the RIVAL row lists every ghost with its score. Ghosts that played in the other strum mode can be picked too (marked on the list); modifiers still have to match. "My best" and "Best" prefer your strum mode.
+- **Ghost bar**: under the difference to the ghost, a bar from the middle leans right in green when you are ahead and left in red when you are behind.
+- **Pause menu** is narrower, about as wide as the volume slider under it.
+
 ## 0.4.27 (2026-12-17)
 
 - **Ghost duel** (plan 0.5 step 4): every score now stores how the score grew during the song. A new RIVAL row in "Who's playing?" picks the ghost: none, my best, the record or any other player, always from the same table (strum mode and modifiers). During the song the difference to the ghost sits under your score (green ahead, red behind), and the results screen says who won. Without a server the ghost is your own best in this browser. Scores from before this version have no ghost yet. Solo only, not in practice.
@@ -633,6 +640,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.28 (2026-12-17)
+
+- **„Kto gra?”**: Enter na wierszu nie zaczyna już gry. Otwiera listę wartości (jak w lobby i ustawieniach), a grę zaczyna tylko GRAJ. ← → dalej zmieniają wartość od razu.
+- **Lista rywali**: wiersz RYWAL pokazuje na liście każdego ducha z wynikiem. Można wybrać także ducha, który grał w drugim trybie strumu (oznaczony na liście); modyfikatory nadal muszą się zgadzać. „Mój rekord” i „Rekord” najpierw szukają w twoim trybie.
+- **Pasek ducha**: pod różnicą do ducha pasek od środka wychyla się w prawo na zielono, gdy prowadzisz, i w lewo na czerwono, gdy przegrywasz.
+- **Menu pauzy** jest węższe, mniej więcej jak suwak głośności pod nim.
 
 ## 0.4.27 (2026-12-17)
 

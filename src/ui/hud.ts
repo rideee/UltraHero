@@ -73,8 +73,8 @@ export class Hud {
   private ghostShown = '';
 
   /** Pojedynek z duchem (0.4.27): różnica do rywala pod wynikiem; null chowa. */
-  setGhost(diff: number | null, nick: string): void {
-    const key = diff == null ? '' : `${nick}|${Math.floor(diff)}`;
+  setGhost(diff: number | null, nick: string, lean = 0): void {
+    const key = diff == null ? '' : `${nick}|${Math.floor(diff)}|${lean.toFixed(3)}`;
     if (key === this.ghostShown) return;
     this.ghostShown = key;
     if (diff == null) {
@@ -88,7 +88,18 @@ export class Hud {
     name.textContent = nick;
     const val = document.createElement('b');
     val.textContent = `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toLocaleString('pl-PL')}`;
-    this.ghost.replaceChildren('👻 ', name, ' ', val);
+    // Pasek przewagi (autor 2026-12-17, 0.4.28): od środka w prawo na zielono, w lewo na czerwono.
+    const bar = document.createElement('i');
+    bar.className = 'hud-ghost-bar';
+    const fill = document.createElement('em');
+    const w = Math.abs(lean) * 50;
+    fill.style.width = `${w.toFixed(2)}%`;
+    fill.style.left = lean >= 0 ? '50%' : `${(50 - w).toFixed(2)}%`;
+    bar.appendChild(fill);
+    const text = document.createElement('span');
+    text.className = 'hud-ghost-t';
+    text.append('👻 ', name, ' ', val);
+    this.ghost.replaceChildren(text, bar);
   }
 
   private countdown: HTMLDivElement;

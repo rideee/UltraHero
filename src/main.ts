@@ -43,7 +43,7 @@ import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
-import { ghostOptions, ghostScoreAt, pickGhost, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
+import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
@@ -1178,7 +1178,17 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     if (c === 'top') return t('gh.top', { nick: ghostName(g) });
     return `${ghostName(g)} ${formatScore(g.score)}`;
   };
-  // Enter w każdym wierszu gra (← → zmienia wartość).
+  /** Opis opcji na liście RYWAL; inny tryb strumu niż gracza dopisany (od 0.4.28 można grać z takim duchem). */
+  const gOptionLabel = (c: GhostChoice): string => {
+    if (c === 'none') return t('gh.none');
+    const g = pickGhost(ghosts, c, myNick(), gTable());
+    if (!g) return t('gh.none');
+    const mode = tableStrum(g.table) !== tableStrum(gTable()) ? ` (${t(tableStrum(g.table) ? 'cp.mode.strum' : 'cp.mode.pad')})` : '';
+    if (c === 'mine') return `${t('gh.mine')} · ${formatScore(g.score)}${mode}`;
+    if (c === 'top') return `${t('gh.topList')} · ${ghostName(g)} · ${formatScore(g.score)}${mode}`;
+    return `${ghostName(g)} · ${formatScore(g.score)}${mode}`;
+  };
+  // Enter na GRAJ gra; na pozostałych wierszach otwiera listę wartości (autor 2026-12-17, 0.4.28), ← → zmienia.
   const play = () => {
     sfx('confirm');
     disposeMp();
@@ -1192,33 +1202,83 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   const items: MenuItem[] = [];
   const rows: ((step: number) => void)[] = [];
   if (many) {
-    items.push({ label: () => t('ps.player'), value: () => profiles.sessions[pickPlayer].profile.nick, valueIcon: () => (pickPlayer === 0 ? '<span class="mi-star">★</span>' : ''), run: () => play() });
+    items.push({
+      label: () => t('ps.player'),
+      value: () => profiles.sessions[pickPlayer].profile.nick,
+      valueIcon: () => (pickPlayer === 0 ? '<span class="mi-star">★</span>' : ''),
+      run: () => play(),
+      list: () => ({
+        labels: profiles.sessions.map((x, i) => (i === 0 ? `★ ${x.profile.nick}` : x.profile.nick)),
+        cur: pickPlayer,
+        pick: (i) => {
+          pickPlayer = i;
+          choice = lastFor(who());
+        },
+      }),
+    });
     rows.push((st) => {
       const n = profiles.sessions.length;
       pickPlayer = (pickPlayer + st + n) % n;
       choice = lastFor(who());
     });
   }
-  items.push({ label: () => t('ps.controls'), value: () => prefs.label(choice, who()), valueIcon: () => deviceIcon(choice.cp.bindings.keyboard.fret0.length ? 'keyboard' : 'gamepad'), run: () => play() });
+  items.push({
+    label: () => t('ps.controls'),
+    value: () => prefs.label(choice, who()),
+    valueIcon: () => deviceIcon(choice.cp.bindings.keyboard.fret0.length ? 'keyboard' : 'gamepad'),
+    run: () => play(),
+    list: () => {
+      const list = prefs.choicesFor(who());
+      return { labels: list.map((c) => prefs.label(c, who())), cur: list.findIndex((c) => choiceKey(c) === choiceKey(choice)), pick: (i) => (choice = list[i]!) };
+    },
+  });
   rows.push((st) => {
     const list = prefs.choicesFor(who());
     const i = list.findIndex((c) => choiceKey(c) === choiceKey(choice));
     choice = list[(Math.max(0, i) + st + list.length) % list.length];
   });
-  items.push({ label: () => t('ps.mode'), value: () => t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'), valueIcon: () => strumIcon(!choice.cp.gamepadMode), run: () => play() });
+  items.push({
+    label: () => t('ps.mode'),
+    value: () => t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'),
+    valueIcon: () => strumIcon(!choice.cp.gamepadMode),
+    run: () => play(),
+    list: () => ({
+      labels: [t('cp.mode.strum'), t('cp.mode.pad')],
+      cur: choice.cp.gamepadMode ? 1 : 0,
+      pick: (i) => {
+        choice.cp.gamepadMode = i === 1;
+        prefs.save(choice.owner);
+      },
+    }),
+  });
   rows.push(() => {
     choice.cp.gamepadMode = !choice.cp.gamepadMode;
     prefs.save(choice.owner);
   });
   // PRZEGRANA na wierzchu (autor 2026-12-17), zapamiętana w profilu gracza; w ćwiczeniach i tak jej nie ma.
-  items.push({ label: () => t('fail.row'), value: () => t(prefs.failOn(who()) ? 'fail.on' : 'fail.off'), valueIcon: () => (prefs.failOn(who()) ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>'), run: () => play() });
+  items.push({
+    label: () => t('fail.row'),
+    value: () => t(prefs.failOn(who()) ? 'fail.on' : 'fail.off'),
+    valueIcon: () => (prefs.failOn(who()) ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>'),
+    run: () => play(),
+    list: () => ({ labels: [t('fail.on'), t('fail.off')], cur: prefs.failOn(who()) ? 0 : 1, pick: (i) => prefs.setFailOn(who(), i === 0) }),
+  });
   rows.push(() => prefs.setFailOn(who(), !prefs.failOn(who())));
   // MODYFIKATORY (autor 2026-12-17, plan 0.5 krok 2): Enter otwiera listę do zaznaczania, w wierszu skrót.
   items.push({ label: () => t('mods.row'), value: () => modsSummary(prefs.mods(who()), !choice.cp.gamepadMode, tAny), run: () => openMods(who(), () => choice.cp.gamepadMode) });
   rows.push(() => openMods(who(), () => choice.cp.gamepadMode));
   // RYWAL (0.4.27): duch z tej samej tabeli; w ćwiczeniach go nie ma.
   if (!practiceStart) {
-    items.push({ label: () => t('gh.row'), value: () => gLabel(), valueIcon: () => (gPicked() ? '<span class="mi-ghost">👻</span>' : ''), run: () => play() });
+    items.push({
+      label: () => t('gh.row'),
+      value: () => gLabel(),
+      valueIcon: () => (gPicked() ? '<span class="mi-ghost">👻</span>' : ''),
+      run: () => play(),
+      list: () => {
+        const opts = gOptions();
+        return { labels: opts.map(gOptionLabel), cur: opts.indexOf(prefs.ghost(who())), pick: (i) => prefs.setGhost(who(), opts[i]!) };
+      },
+    });
     rows.push((st) => {
       const opts = gOptions();
       const cur = opts.indexOf(prefs.ghost(who()));
@@ -2399,7 +2459,10 @@ function frame(now: number): void {
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
   if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
   const ghost = mode === 'play' || mode === 'paused' ? ghostNow() : null;
-  hud.setGhost(ghost ? judge.stats.score - ghostScoreAt(ghost.timeline, songTime) : null, ghost ? ghostName(ghost) : '');
+  if (ghost) {
+    const gs = ghostScoreAt(ghost.timeline, songTime);
+    hud.setGhost(judge.stats.score - gs, ghostName(ghost), ghostLean(judge.stats.score - gs, gs));
+  } else hud.setGhost(null, '', 0);
   hud.setStars(starsFor(judge.stats.score, baseScore));
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);

@@ -140,6 +140,11 @@ export interface MenuItem {
   value?: () => string;
   /** Ikonka przy wartości (gotowy HTML z kodu gry, nie z danych gracza). */
   valueIcon?: () => string;
+  /**
+   * Lista wartości (autor 2026-12-17, 0.4.28): Enter na tym wierszu otwiera listę jak w lobby i ustawieniach
+   * zamiast `run`; `labels` = wartości, `cur` = bieżąca, `pick(i)` ustawia.
+   */
+  list?: () => { labels: string[]; cur: number; pick: (i: number) => void };
 }
 
 /** Prosta lista pozycji (menu główne, pauza). */
@@ -149,6 +154,13 @@ export class ListMenu extends Screen {
   hintKey: Key = 'menu.hint';
   /** ← → w tym menu (np. głośność w menu pauzy). */
   onAdjust: ((step: number) => void) | null = null;
+  /** Otwarta lista wartości wiersza `selected` (indeks zaznaczonej wartości) albo null. */
+  pick: number | null = null;
+
+  show(): void {
+    this.pick = null;
+    super.show();
+  }
 
   constructor(
     parent: HTMLElement,
@@ -160,12 +172,19 @@ export class ListMenu extends Screen {
   ) {
     super(parent, className);
     this.el.addEventListener('click', (e) => {
+      if (this.pick !== null) {
+        const item = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]');
+        if (item) this.applyPick(Number(item.dataset.pick));
+        else this.closePick();
+        return;
+      }
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (!row) return;
       this.selected = Number(row.dataset.i);
-      this.items[this.selected].run();
+      this.activate();
     });
     this.el.addEventListener('mousemove', (e) => {
+      if (this.pick !== null) return;
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (row && Number(row.dataset.i) !== this.selected) {
         this.selected = Number(row.dataset.i);
@@ -204,8 +223,45 @@ export class ListMenu extends Screen {
             return `<div class="menu-item${it.value ? ' two' : ''}${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${body}</div>`;
           })
           .join('') +
-        `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>`,
+        `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>` +
+        this.pickHtml(),
     );
+  }
+
+  /** Enter na wierszu: lista wartości albo akcja. */
+  private activate(): void {
+    const it = this.items[this.selected];
+    if (!it) return;
+    const o = it.list?.();
+    if (!o) return it.run();
+    this.pick = Math.max(0, o.cur);
+    this.onMove();
+    this.render();
+  }
+
+  private applyPick(i: number): void {
+    const o = this.items[this.selected]?.list?.();
+    this.pick = null;
+    if (o && i >= 0 && i < o.labels.length) o.pick(i);
+    this.onMove();
+    this.render();
+  }
+
+  private closePick(): void {
+    this.pick = null;
+    this.onMove();
+    this.render();
+  }
+
+  private pickHtml(): string {
+    if (this.pick === null) return '';
+    const it = this.items[this.selected];
+    const o = it?.list?.();
+    if (!o) return '';
+    const items = o.labels
+      .map((v, i) => `<div class="ss-sortitem${i === this.pick ? ' on' : ''}${i === o.cur ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${esc(v)}</div>`)
+      .join('');
+    return `<div class="ss-sortbox lm-pick"><div class="ss-sorttitle">${esc(it!.label())}</div>${items}<div class="ss-sorthint">${esc(t('mp.pickHint'))}</div></div>`;
   }
 
   /** Otoczka (do nadpisania: menu główne dokłada logo i stopkę). */
@@ -214,12 +270,26 @@ export class ListMenu extends Screen {
   }
 
   nav(n: Nav): void {
+    if (this.pick !== null) {
+      const len = this.items[this.selected]?.list?.().labels.length ?? 0;
+      if (n === 'up' || n === 'down' || n === 'pageUp' || n === 'pageDown') {
+        const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -99 : 99;
+        const next = Math.max(0, Math.min(len - 1, this.pick + step));
+        if (next !== this.pick) {
+          this.pick = next;
+          this.onMove();
+          this.render();
+        }
+      } else if (n === 'confirm' || n === 'right') this.applyPick(this.pick);
+      else if (n === 'back' || n === 'left') this.closePick();
+      return;
+    }
     if (n === 'up' || n === 'down') {
       this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.items.length) % this.items.length;
       this.onMove();
       this.render();
     } else if ((n === 'left' || n === 'right') && this.onAdjust) this.onAdjust(n === 'left' ? -1 : 1);
-    else if (n === 'confirm') this.items[this.selected].run();
+    else if (n === 'confirm') this.activate();
     else if (n === 'back' && this.onBack) this.onBack();
   }
 }
