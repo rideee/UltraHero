@@ -1,4 +1,5 @@
 import type { Ghost } from './game/ghost';
+import type { PlayedSetlist, SetlistRun } from './game/setlist';
 import type { RecentPage } from './ui/screens';
 import { LIVE_CLIENT } from './live';
 import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
@@ -43,6 +44,7 @@ export interface LogEntry {
     | 'created'
     | 'logout'
     | 'play'
+    | 'setlist'
     | 'admin'
     | 'adminFail'
     | 'adminCreate'
@@ -67,8 +69,12 @@ export interface LogEntry {
   /** `library`: plik w folderze utworów i opis problemu. */
   path?: string;
   message?: string;
-  /** `adminScore`: usunięty wynik. */
+  /** `adminScore`: usunięty wynik; `setlist`: suma punktów. */
   score?: number;
+  /** `setlist` (0.4.32): nazwa, ukończone i wszystkie utwory. */
+  name?: string;
+  done?: number;
+  total?: number;
 }
 
 /** Strona dziennika: wpisy, numer strony (od 0), liczba stron i wszystkich wpisów. */
@@ -286,6 +292,19 @@ export class ProfileClient {
   }
 
   /** Rywale do pojedynku z duchem (0.4.27): najlepszy wynik z przebiegiem każdego gracza w każdej tabeli partii. */
+  /** Setlisty (0.4.32): zapis przebiegu, tabela setlisty, rozegrane setlisty. */
+  async submitSetlistRun(profileId: string, run: Omit<SetlistRun, 'nick' | 'score' | 'stars' | 'accuracy' | 'done' | 'total' | 'date'>): Promise<number | null> {
+    const s = this.session(profileId);
+    if (!s) return null;
+    return (await this.call<{ place: number }>('POST', '/api/setlists/runs', run, s.token)).place;
+  }
+  async setlistBoard(key: string): Promise<SetlistRun[]> {
+    return (await this.call<{ runs: SetlistRun[] }>('GET', `/api/setlists/board?key=${encodeURIComponent(key)}`)).runs;
+  }
+  async setlistsPlayed(q = ''): Promise<PlayedSetlist[]> {
+    return (await this.call<{ setlists: PlayedSetlist[] }>('GET', `/api/setlists?q=${encodeURIComponent(q)}`)).setlists;
+  }
+
   async ghosts(key: string): Promise<Ghost[]> {
     return (await this.call<{ ghosts: Ghost[] }>('GET', `/api/ghosts?key=${encodeURIComponent(key)}`)).ghosts;
   }

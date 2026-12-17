@@ -29,6 +29,9 @@ interface LogEntry {
   message?: string;
   score?: number;
   difficulty?: string;
+  name?: string;
+  done?: number;
+  total?: number;
 }
 interface Page<T> {
   entries: T[];
@@ -236,7 +239,7 @@ let upload: { name: string; done: number; total: number; files: number; current:
 const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
   { id: 'login', label: () => tr('Logowania', 'Logins'), types: ['login', 'created', 'logout'] },
   { id: 'fail', label: () => tr('Nieudane logowania', 'Failed logins'), types: ['loginFail', 'adminFail'] },
-  { id: 'play', label: () => tr('Gry', 'Games'), types: ['play'] },
+  { id: 'play', label: () => tr('Gry', 'Games'), types: ['play', 'setlist'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
   { id: 'admin', label: () => tr('Administrator', 'Administrator'), types: ['admin', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup'] },
   { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'] },
@@ -258,6 +261,8 @@ function logLine(e: LogEntry): { cls: string; html: string } {
       const mode = e.mode && e.mode !== 'solo' ? ` <span class="pill">${esc(MODE(e.mode))}</span>` : '';
       return { cls: 'play', html: `${who} ${(e.nicks?.length ?? 0) > 1 ? tr('grają', 'play') : tr('gra', 'plays')}: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}${mode}` };
     }
+    case 'setlist':
+      return { cls: 'play', html: `${n} ${tr('zagrał(a) setlistę', 'played the setlist')} <b>${esc(e.name)}</b>: ${num(e.score ?? 0)} (${e.done ?? 0}/${e.total ?? 0})` };
     case 'library':
       return { cls: 'lib', html: `${tr('Problem w bibliotece', 'Library problem')}: <b>${esc(e.path)}</b>: ${esc(e.message)}` };
     case 'admin':

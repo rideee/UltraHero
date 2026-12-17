@@ -353,8 +353,117 @@ setInterval(() => {
 }, 10e3);
 
 // Zakładki (autor 2026-12-10): przegląd mieści się na jednym ekranie, reszta osobno; adres #players / #scores.
-type Tab = 'overview' | 'players' | 'scores' | 'results';
-const TABS: Tab[] = ['overview', 'players', 'scores', 'results'];
+type Tab = 'overview' | 'players' | 'scores' | 'results' | 'setlists';
+const TABS: Tab[] = ['overview', 'players', 'scores', 'results', 'setlists'];
+
+// --- Setlisty (autor 2026-12-17, 0.4.32): rozegrane setlisty, ich tabele i każdy przebieg ze szczegółami. ---
+interface SetItem {
+  id: string;
+  title: string;
+  artist: string;
+  instrument: string;
+  difficulty: string;
+}
+interface PlayedSet {
+  key: string;
+  name: string;
+  items: SetItem[];
+  author: string;
+  plays: number;
+  players: number;
+  best: number;
+  bestNick: string;
+  first: number;
+  last: number;
+}
+type SetRes = { score: number; stars: number; rank: string; accuracy: number; maxCombo: number; failed?: undefined } | { failed: true };
+interface SetRun {
+  nick: string;
+  name: string;
+  results: SetRes[];
+  items: SetItem[];
+  score: number;
+  stars: number;
+  accuracy: number;
+  done: number;
+  total: number;
+  table: string;
+  breakS: number;
+  duration: number;
+  device: 'keyboard' | 'gamepad' | 'guitar';
+  date: number;
+}
+let setlistsData: PlayedSet[] | null = null;
+let setQ = '';
+let openSet: string | null = null;
+let openRun: string | null = null;
+const setBoards = new Map<string, SetRun[]>();
+async function loadSetlists(): Promise<void> {
+  setlistsData = (await api<{ setlists: PlayedSet[] }>(`/api/setlists?q=${encodeURIComponent(setQ)}`)).setlists;
+}
+const tblStrum = (table: string) => table.startsWith('strum');
+const tblMods = (table: string) => table.split('|')[1] ?? '';
+const clock = (ms: number) => {
+  const s = Math.round(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function setRunHtml(r: SetRun, id: string): string {
+  const open = openRun === id;
+  const strip = r.results
+    .map((x, i) => `<span class="sl-dot ${x.failed ? 'fail' : `rank-${esc(x.rank)}`}" title="${esc(r.items[i]?.title ?? '')}: ${x.failed ? tr('przegrana', 'failed') : `${num(x.score)} (${esc(x.rank)})`}"></span>`)
+    .join('');
+  const detail = open
+    ? `<tr class="sec-tr"><td colspan="9"><table class="compact sl-songs"><thead><tr><th>#</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">Combo</th></tr></thead><tbody>${r.items
+        .map((it, i) => {
+          const x = r.results[i];
+          const cells = !x || x.failed
+            ? `<td colspan="4" class="miss">${tr('Przegrana / pominięty', 'Failed / skipped')}</td>`
+            : `<td class="n">${num(x.score)}</td><td><span class="rank rank-${esc(x.rank)}">${esc(x.rank)}</span> ${stars(Math.min(5, x.stars))}</td><td class="n">${pct(x.accuracy)}</td><td class="n">${num(x.maxCombo)}</td>`;
+          return `<tr><td class="muted">${i + 1}</td><td><b>${esc(it.title)}</b> <span class="muted">${esc(it.artist)}</span></td><td class="muted">${esc(INSTR(it.instrument))} · ${esc(DIFF(it.difficulty))}</td>${cells}</tr>`;
+        })
+        .join('')}</tbody></table></td></tr>`
+    : '';
+  return `<tr class="row-link${open ? ' sec-open' : ''}" data-setrun="${esc(id)}"><td class="muted two">${esc(new Date(r.date).toLocaleDateString())}<br>${esc(new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td>
+    <td class="nick">${esc(r.nick)}</td><td class="n gold">${num(r.score)}</td><td class="n">${r.done}/${r.total}</td><td>${stars(Math.min(5, Math.round(r.stars / Math.max(1, r.total))))} <span class="muted">${num(r.stars)}</span></td>
+    <td class="n">${pct(r.accuracy)}</td><td class="n">${clock(r.duration)}<br><span class="muted">${r.breakS ? `${r.breakS} s` : tr('bez przerw', 'no breaks')}</span></td><td>${playIconsWeb(r.device, tblStrum(r.table), tblMods(r.table))}</td><td class="sl-strip">${strip}</td></tr>${detail}`;
+}
+
+function setlistsHtml(): string {
+  const list = setlistsData;
+  const rows = list?.length
+    ? list
+        .map((s) => {
+          const open = openSet === s.key;
+          const board = setBoards.get(s.key);
+          let detail = '';
+          if (open) {
+            const songs = `<ol class="sl-items">${s.items.map((i) => `<li><b>${esc(i.title)}</b> <span class="muted">${esc(i.artist)} · ${esc(INSTR(i.instrument))} · ${esc(DIFF(i.difficulty))}</span></li>`).join('')}</ol>`;
+            let boards = `<p class="muted">${tr('Wczytywanie…', 'Loading…')}</p>`;
+            if (board) {
+              const tables = new Map<string, SetRun[]>();
+              for (const r of board) tables.set(r.table, [...(tables.get(r.table) ?? []), r]);
+              boards = [...tables.entries()]
+                .map(
+                  ([tb, runs]) =>
+                    `<h4 class="board-table">${esc(tableWeb(tblStrum(tb), tblMods(tb)))}</h4><div class="table-wrap"><table class="compact"><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th class="n">${tr('Suma', 'Total')}</th><th class="n">${tr('Ukończone', 'Finished')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Czas', 'Time')}</th><th>${tr('Czym', 'Played with')}</th><th>${tr('Utwory', 'Songs')}</th></tr></thead><tbody>${runs
+                      .map((r, i) => setRunHtml(r, `${s.key}|${tb}|${i}`))
+                      .join('')}</tbody></table></div>`,
+                )
+                .join('');
+            }
+            detail = `<tr class="sec-tr"><td colspan="7"><div class="sl-detail"><div><h4>${tr('Utwory', 'Songs')}</h4>${songs}</div><div>${boards}</div></div></td></tr>`;
+          }
+          return `<tr class="row-link${open ? ' sec-open' : ''}" data-setlist="${esc(s.key)}"><td><b>${esc(s.name)}</b><br><span class="muted">${s.items.length} ${tr('utw.', 'songs')}</span></td><td class="nick">${esc(s.author)}</td>
+            <td class="n">${num(s.plays)}</td><td class="n">${num(s.players)}</td><td class="n gold">${num(s.best)}<br><span class="muted">${esc(s.bestNick)}</span></td>
+            <td class="muted two">${esc(ago(s.last))}</td><td class="muted">${esc(date(s.first))}</td></tr>${detail}`;
+        })
+        .join('')
+    : `<tr><td colspan="7" class="empty">${list ? tr('Nikt jeszcze nie zagrał setlisty.', 'Nobody has played a setlist yet.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
+  return `<form class="toolbar" id="setlist-f"><input type="search" name="q" value="${esc(setQ)}" placeholder="${tr('Szukaj: nazwa, autor, utwór…', 'Search: name, author, song…')}" style="min-width:420px">
+      <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
+    <div class="table-wrap"><table class="compact"><thead><tr><th>${tr('Setlista', 'Setlist')}</th><th>${tr('Autor', 'Author')}</th><th class="n">${tr('Przebiegi', 'Runs')}</th><th class="n">${tr('Graczy', 'Players')}</th><th class="n">${tr('Rekord', 'Record')}</th><th>${tr('Ostatnio', 'Last played')}</th><th>${tr('Pierwszy raz', 'First played')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 
 /** Zakładka Wyniki (autor 2026-12-16): wszystkie zapisane wyniki, najnowsze na górze, strony po 25. */
 interface ResultRow {
@@ -455,6 +564,7 @@ function render(): void {
     { id: 'players', label: tr('Gracze', 'Players'), count: t.players },
     { id: 'scores', label: tr('Najlepsze wyniki', 'High scores'), count: t.scores },
     { id: 'results', label: tr('Wyniki', 'Scores'), count: t.scores },
+    { id: 'setlists', label: tr('Setlisty', 'Setlists'), count: t.setlists ?? 0 },
   ];
   const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
   const tabsLine = `<div class="tabs">${tabs
@@ -490,6 +600,13 @@ function render(): void {
     if (!results) void loadResults().then(render, () => undefined);
     return;
   }
+  if (tab === 'setlists') {
+    root.innerHTML = `${head}${tabsLine}
+  <section class="card"><h2>${tr('Setlisty', 'Setlists')}</h2><p class="hint">${tr('Rozegrane setlisty: kliknij, żeby zobaczyć utwory i tabele (osobne dla trybu i modyfikatorów); kliknij przebieg, żeby zobaczyć każdy utwór', 'Played setlists: click one for its songs and tables (separate per mode and modifiers); click a run to see every song')}</p>
+    ${setlistsHtml()}</section>${foot}`;
+    if (!setlistsData) void loadSetlists().then(render, () => undefined);
+    return;
+  }
   if (tab === 'scores') {
     root.innerHTML = `${head}${tabsLine}
   <section class="card" id="boards"><h2>${tr('Najlepsze wyniki', 'High scores')}</h2><p class="hint">${tr('Wszystkie wyniki w danej partii, od najlepszego', 'Every score in a part, best first')}</p>
@@ -502,6 +619,7 @@ function render(): void {
     ${nowTile(d)}
     <a class="tile-link" href="#results" data-tab="results">${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}</a>
     ${tile(tr('Różnych utworów', 'Different songs'), num(t.songs))}
+    <a class="tile-link" href="#setlists" data-tab="setlists">${tile(tr('Setlisty', 'Setlists'), num(t.setlistRuns ?? 0), `${num(t.setlists ?? 0)} ${tr('różnych · utworów w setlistach', 'different · songs in setlists')}: ${num(t.setlistScores ?? 0)}`)}</a>
     ${tile(tr('Wyników', 'Scores'), num(t.scores), `${num(t.records)} ${tr('rekordów (najlepszy gracza na partię i tabelę)', "records (a player's best per part and table)")}`)}
   </div>
   <div class="grid g3">
@@ -574,6 +692,7 @@ root.addEventListener('click', (e) => {
     render();
     // Wyniki zawsze świeże przy wejściu na zakładkę (mogły dojść nowe gry).
     if (tab === 'results' && results) void loadResults().then(render, () => undefined);
+    if (tab === 'setlists' && setlistsData) void loadSetlists().then(render, () => undefined);
     scrollTo(0, 0);
     return;
   }
@@ -586,6 +705,31 @@ root.addEventListener('click', (e) => {
       sortAsc = k === 'nick';
     }
     render();
+    return;
+  }
+  const sr = el.closest<HTMLElement>('[data-setrun]');
+  if (sr) {
+    openRun = openRun === sr.dataset.setrun ? null : sr.dataset.setrun!;
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+    return;
+  }
+  const sl = el.closest<HTMLElement>('[data-setlist]');
+  if (sl) {
+    const key = sl.dataset.setlist!;
+    openSet = openSet === key ? null : key;
+    openRun = null;
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+    if (openSet && !setBoards.has(key))
+      void api<{ runs: SetRun[] }>(`/api/setlists/board?key=${encodeURIComponent(key)}`).then((d) => {
+        setBoards.set(key, d.runs);
+        const yy = scrollY;
+        render();
+        scrollTo(0, yy);
+      });
     return;
   }
   const sb = el.closest<HTMLElement>('[data-secs]');
@@ -650,6 +794,15 @@ window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1) as Tab;
   tab = TABS.includes(h) ? h : 'overview';
   render();
+});
+
+// Szukanie w zakładce Setlisty.
+root.addEventListener('submit', (e) => {
+  const f = e.target as HTMLFormElement;
+  if (f.id !== 'setlist-f') return;
+  e.preventDefault();
+  setQ = (f.elements.namedItem('q') as HTMLInputElement).value.trim();
+  void loadSetlists().then(render, () => undefined);
 });
 
 // Szukanie w zakładce Wyniki.

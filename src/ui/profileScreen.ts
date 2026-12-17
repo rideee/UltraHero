@@ -263,6 +263,8 @@ export class ProfileScreen extends Screen {
         return t(`log.${e.type}` as TKey, { nick: e.nick ?? '' });
       case 'adminScore':
         return t('log.adminScore', { nick: e.nick ?? '', song: e.title ?? '', score: String(e.score ?? 0) });
+      case 'setlist':
+        return t('log.setlist', { nick: e.nick ?? '', name: e.name ?? '', score: String(e.score ?? 0), done: String(e.done ?? 0), total: String(e.total ?? 0) });
       case 'library':
         return t('log.library', { path: e.path ?? '', message: e.message ?? '' });
       case 'adminSongHide':

@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.32 (2026-12-17)
+
+- Setlists, part B: SAVE keeps the setlist in the player's profile (without a profile in the browser), LOAD lists your saved setlists and every setlist anyone has played on the server (name, author, songs, times played, record), so you can play someone else's setlist; DELETE SAVED removes one.
+- Every setlist has its own table, separate per strum mode and modifiers: the same songs in the same order = the same table, whatever the name. The summary shows the table with your run highlighted. Runs with autoplay are not saved.
+- Collected for /stats: every run (songs, per-song results, total, stars, accuracy, break, time, device, mode) and which scores were played inside a setlist; the event log has a setlist entry.
+- /stats: a new Setlists tab (played setlists, search, tables per mode, every run with all songs) and a Setlists tile in the overview.
+- Song select: Enter on the part or the difficulty no longer starts the game, it moves to PLAY.
+
 ## 0.4.31 (2026-12-17)
 
 - Setlist screen: the songs sit in their own vertically scrolling box (the selected one always in view), rows are much shorter and the buttons smaller, so a long setlist no longer spills off the screen.
@@ -659,6 +667,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.32 (2026-12-17)
+
+- Setlisty, część B: ZAPISZ trzyma setlistę w profilu gracza (bez profilu w przeglądarce), WCZYTAJ pokazuje zapisane setlisty i każdą setlistę rozegraną przez kogokolwiek na serwerze (nazwa, autor, utwory, ile razy grana, rekord), więc można zagrać czyjąś setlistę; USUŃ Z ZAPISANYCH usuwa zapisaną.
+- Każda setlista ma własną tabelę, osobną dla trybu strumu i modyfikatorów: te same utwory w tej samej kolejności = ta sama tabela, niezależnie od nazwy. Podsumowanie pokazuje tabelę z wyróżnionym przebiegiem. Przebiegi z autoplayem się nie zapisują.
+- Zbierane do /stats: każdy przebieg (utwory, wynik każdego utworu, suma, gwiazdki, celność, przerwa, czas, urządzenie, tryb) i to, które wyniki zagrano w setliście; dziennik zdarzeń ma wpis o setliście.
+- /stats: nowa zakładka Setlisty (rozegrane setlisty, szukanie, tabele na tryb, każdy przebieg ze wszystkimi utworami) i kafelek Setlisty w przeglądzie.
+- Wybór utworu: Enter na partii albo poziomie nie zaczyna już gry, tylko przenosi na GRAJ.
 
 ## 0.4.31 (2026-12-17)
 

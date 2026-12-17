@@ -173,6 +173,49 @@ function cleanTimeline(v) {
   return v.every((x) => Number.isInteger(x) && x >= 0 && x <= 1e9) ? v : undefined;
 }
 
+const SETLIST_KEY = /^sl-[0-9a-f]{16}$/;
+const DEV = ['keyboard', 'gamepad', 'guitar'];
+
+/** Przebieg setlisty z gry (0.4.32). Zwraca dane do zapisu albo null. */
+export function cleanSetlistRun(body) {
+  const b = body ?? {};
+  if (typeof b.key !== 'string' || !SETLIST_KEY.test(b.key) || !str(b.name, 60) || !b.name.trim()) return null;
+  if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30 || !Array.isArray(b.results) || b.results.length !== b.items.length) return null;
+  const items = [];
+  for (const i of b.items) {
+    if (!i || !str(i.id, 80) || !str(i.title, 300) || !str(i.artist ?? '', 300) || !str(i.instrument, 20) || !str(i.difficulty, 20)) return null;
+    items.push({ id: i.id, title: i.title, artist: i.artist ?? '', instrument: i.instrument, difficulty: i.difficulty });
+  }
+  const results = [];
+  for (const r of b.results) {
+    if (!r || typeof r !== 'object') return null;
+    if (r.failed === true) {
+      results.push({ failed: true });
+      continue;
+    }
+    if (!num(r.score, 0, 1e9) || !num(r.stars, 0, 7) || !RANKS.includes(r.rank) || !num(r.accuracy, 0, 1) || !num(r.maxCombo, 0, 1e6)) return null;
+    results.push({ score: Math.floor(r.score), stars: Math.floor(r.stars), rank: r.rank, accuracy: r.accuracy, maxCombo: Math.floor(r.maxCombo) });
+  }
+  const done = results.filter((r) => !r.failed);
+  if (typeof b.table !== 'string' || !/^(pad|strum)(\|[a-z0-9+]{1,60})?$/.test(b.table)) return null;
+  return {
+    key: b.key,
+    name: b.name.trim(),
+    items,
+    results,
+    score: done.reduce((s, r) => s + r.score, 0),
+    stars: done.reduce((s, r) => s + r.stars, 0),
+    accuracy: done.length ? done.reduce((s, r) => s + r.accuracy, 0) / done.length : 0,
+    done: done.length,
+    total: results.length,
+    table: b.table,
+    breakS: num(b.breakS, 0, 60) ? Math.floor(b.breakS) : 0,
+    duration: num(b.duration, 0, 864e5) ? Math.floor(b.duration) : 0,
+    device: DEV.includes(b.device) ? b.device : 'keyboard',
+    date: Date.now(),
+  };
+}
+
 function cleanScore(body) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec) return null;
@@ -181,7 +224,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline) },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined },
   };
 }
 
@@ -236,6 +279,17 @@ export function cleanPrefs(body) {
   if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
   if (typeof body.mirror === 'boolean') out.mirror = body.mirror;
   if (typeof body.ghost === 'string' && body.ghost.length <= 160 && /^(none|mine|top|nick:.+)$/s.test(body.ghost)) out.ghost = body.ghost;
+  // Zapisane setlisty gracza (0.4.32): nazwa i utwory (id, instrument, poziom).
+  if (Array.isArray(body.setlists)) {
+    out.setlists = body.setlists.slice(0, 50).flatMap((s) => {
+      if (!s || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 60 || !Array.isArray(s.items)) return [];
+      const items = s.items
+        .slice(0, 30)
+        .filter((i) => i && typeof i.id === 'string' && i.id.length <= 80 && typeof i.instrument === 'string' && i.instrument.length <= 20 && typeof i.difficulty === 'string' && i.difficulty.length <= 20)
+        .map((i) => ({ id: i.id, instrument: i.instrument, difficulty: i.difficulty }));
+      return items.length ? [{ name: s.name.trim(), items }] : [];
+    });
+  }
   if (body.mods && typeof body.mods === 'object') {
     const m = {};
     for (const f of ['precision', 'sudden', 'allStrum']) if (body.mods[f] === true) m[f] = true;
@@ -594,6 +648,24 @@ export function startServer(opts) {
     if (path === '/api/scores/board' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
       return sendJson(res, 200, { board: store.board(key).map(({ profileId, ...r }) => r) });
+    }
+    // Setlisty (0.4.32): zapis przebiegu (token), tabela setlisty i rozegrane setlisty (publiczne jak tabele wyników).
+    if (path === '/api/setlists/runs' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const r = cleanSetlistRun(await readJson(req));
+      if (!r) return sendJson(res, 400, { error: 'setlist' });
+      const place = store.addSetlistRun(p.id, r);
+      log.add({ type: 'setlist', nick: p.nick, name: r.name, score: r.score, done: r.done, total: r.total });
+      return sendJson(res, 200, { place });
+    }
+    if (path === '/api/setlists/board' && method === 'GET') {
+      const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
+      return sendJson(res, 200, { runs: SETLIST_KEY.test(key) ? store.setlistBoard(key) : [] });
+    }
+    if (path === '/api/setlists' && method === 'GET') {
+      const q = new URL(req.url, 'http://x').searchParams.get('q') ?? '';
+      return sendJson(res, 200, { setlists: store.setlistsPlayed(q.slice(0, 100)) });
     }
     // Rywale do pojedynku z duchem (0.4.27): publiczne jak tabele wyników.
     if (path === '/api/ghosts' && method === 'GET') {

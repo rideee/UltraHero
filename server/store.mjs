@@ -57,6 +57,13 @@ CREATE TABLE IF NOT EXISTS scores (
   FOREIGN KEY (profile_id, key) REFERENCES parts(profile_id, key) ON DELETE CASCADE);
 CREATE INDEX IF NOT EXISTS scores_part ON scores(profile_id, key);
 CREATE INDEX IF NOT EXISTS scores_key ON scores(key);
+CREATE TABLE IF NOT EXISTS setlist_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  profile_id TEXT NOT NULL REFERENCES profiles(id), key TEXT NOT NULL, name TEXT NOT NULL,
+  items TEXT NOT NULL, results TEXT NOT NULL, score INTEGER NOT NULL, stars INTEGER NOT NULL, accuracy REAL NOT NULL,
+  done INTEGER NOT NULL, total INTEGER NOT NULL, tbl TEXT NOT NULL, break_s INTEGER NOT NULL, duration INTEGER NOT NULL,
+  device TEXT NOT NULL, date INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS setlist_runs_key ON setlist_runs(key);
 CREATE TABLE IF NOT EXISTS coop_songs (key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS coop_scores (
   id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL REFERENCES coop_songs(key) ON DELETE CASCADE,
@@ -94,6 +101,18 @@ export const parseSections = (s) => {
 };
 const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum, ...(r.mods ? { mods: r.mods } : {}) });
 export const DEVICES = ['keyboard', 'gamepad', 'guitar'];
+
+/** Wiersz `setlist_runs` → przebieg setlisty dla klienta (bez id profilu). */
+function setlistRun(r) {
+  const parse = (v) => {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return [];
+    }
+  };
+  return { nick: r.nick, key: r.key, name: r.name, items: parse(r.items), results: parse(r.results), score: r.score, stars: r.stars, accuracy: r.accuracy, done: r.done, total: r.total, table: r.tbl, breakS: r.break_s, duration: r.duration, device: r.device, date: r.date };
+}
 const profileRec = (r) => (r ? { id: r.id, nick: r.nick, salt: r.salt, hash: r.hash, created: r.created } : null);
 
 export class Store {
@@ -127,6 +146,10 @@ export class Store {
     // 0.4.27: przebieg wyniku w czasie (pojedynek z duchem, autor 2026-12-17), JSON: wynik co sekundę utworu.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'timeline')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN timeline TEXT');
+    }
+    // 0.4.32: wynik zagrany w setliście (autor 2026-12-17: zbierać wszystko do /stats), klucz setlisty; dawne bez.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'setlist')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN setlist TEXT');
     }
     this.importOld();
   }
@@ -232,8 +255,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null).lastInsertRowid,
     );
   }
 
@@ -375,6 +398,58 @@ export class Store {
       const place = ids.indexOf(id);
       return place < KEEP_PER_PART ? place : -1;
     });
+  }
+
+  /** Przebieg setlisty (0.4.32): zapis i miejsce w tabeli tej setlisty i tego trybu (1 = najlepszy). */
+  addSetlistRun(pid, r) {
+    const id = Number(
+      this.db
+        .prepare('INSERT INTO setlist_runs (profile_id, key, name, items, results, score, stars, accuracy, done, total, tbl, break_s, duration, device, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, r.key, r.name, JSON.stringify(r.items), JSON.stringify(r.results), r.score, r.stars, r.accuracy, r.done, r.total, r.table, r.breakS, r.duration, r.device, r.date).lastInsertRowid,
+    );
+    const better = this.db.prepare('SELECT COUNT(*) AS n FROM setlist_runs WHERE key = ? AND tbl = ? AND (score > ? OR (score = ? AND id < ?))').get(r.key, r.table, r.score, r.score, id);
+    return Number(better.n) + 1;
+  }
+
+  /** Tabela setlisty: każdy przebieg ze szczegółami, od najlepszego. */
+  setlistBoard(key) {
+    return this.db
+      .prepare('SELECT r.*, p.nick FROM setlist_runs r JOIN profiles p ON p.id = r.profile_id WHERE r.key = ? ORDER BY r.score DESC, r.date ASC, r.id ASC LIMIT 500')
+      .all(key)
+      .map(setlistRun);
+  }
+
+  /**
+   * Rozegrane setlisty (do grania cudzej setlisty i do /stats): jedna pozycja na klucz z ostatnią nazwą, utworami,
+   * autorem (kto zagrał ją pierwszy), liczbą przebiegów i graczy, najlepszym wynikiem i datą ostatniej gry.
+   */
+  setlistsPlayed(q = '', limit = 200) {
+    const rows = this.db
+      .prepare(
+        `SELECT r.key, COUNT(*) AS plays, COUNT(DISTINCT r.profile_id) AS players, MAX(r.date) AS last, MIN(r.date) AS first,
+           (SELECT name FROM setlist_runs x WHERE x.key = r.key ORDER BY x.date DESC LIMIT 1) AS name,
+           (SELECT items FROM setlist_runs x WHERE x.key = r.key ORDER BY x.date DESC LIMIT 1) AS items,
+           (SELECT p.nick FROM setlist_runs x JOIN profiles p ON p.id = x.profile_id WHERE x.key = r.key ORDER BY x.date ASC LIMIT 1) AS author,
+           (SELECT p.nick FROM setlist_runs x JOIN profiles p ON p.id = x.profile_id WHERE x.key = r.key ORDER BY x.score DESC, x.date ASC LIMIT 1) AS bestNick,
+           MAX(r.score) AS best
+         FROM setlist_runs r GROUP BY r.key ORDER BY last DESC LIMIT ?`,
+      )
+      .all(limit * 3);
+    const needle = q.trim().toLowerCase();
+    const out = [];
+    for (const r of rows) {
+      let items = [];
+      try {
+        items = JSON.parse(r.items);
+      } catch {
+        /* uszkodzony wpis */
+      }
+      const s = { key: r.key, name: r.name, items, author: r.author, plays: Number(r.plays), players: Number(r.players), best: Number(r.best), bestNick: r.bestNick, first: r.first, last: r.last };
+      if (needle && !`${s.name} ${s.author} ${items.map((i) => `${i.title} ${i.artist}`).join(' ')}`.toLowerCase().includes(needle)) continue;
+      out.push(s);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   /** Wszystkie wyniki partii (każde podejście każdego gracza), od najlepszego. */

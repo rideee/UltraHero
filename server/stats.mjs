@@ -122,6 +122,10 @@ export function publicStats(store, now = Date.now()) {
       records: best.length,
       scores: all.length,
       coop: Number(db.prepare('SELECT COUNT(*) AS n FROM coop_scores').get().n),
+      // Setlisty (0.4.32): przebiegi, różne setlisty, wyniki zagrane w setliście.
+      setlistRuns: Number(db.prepare('SELECT COUNT(*) AS n FROM setlist_runs').get().n),
+      setlists: Number(db.prepare('SELECT COUNT(DISTINCT key) AS n FROM setlist_runs').get().n),
+      setlistScores: Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE setlist IS NOT NULL').get().n),
       playsWeek: plays.filter((e) => e.t >= now - 7 * DAY).length,
     },
     playsPerDay: perDay(
@@ -173,7 +177,7 @@ export function adminStats(store, extra, now = Date.now()) {
 }
 
 /** Typy zdarzeń dziennika (filtr w panelu). */
-export const LOG_TYPES = ['login', 'loginFail', 'created', 'logout', 'play', 'library', 'admin', 'adminFail', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup', 'adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'];
+export const LOG_TYPES = ['login', 'loginFail', 'created', 'logout', 'play', 'setlist', 'library', 'admin', 'adminFail', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup', 'adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'];
 
 /**
  * Dziennik z filtrami: `types` (lista), `nick` (dokładny, bez wielkości liter; także w składzie gry),

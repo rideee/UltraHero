@@ -51,6 +51,8 @@ export interface Settings {
   mirror?: boolean;
   /** Rywal bez zalogowanego gracza (pojedynek z duchem, 0.4.27). */
   ghost?: string;
+  /** Zapisane setlisty bez gracza (0.4.32). */
+  setlists?: unknown;
   /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); od 0.4.13 tylko do przeniesienia w zestaw. */
   videoOffset: number;
   /** Zestawy sprzętu przeglądarki (bez zalogowanego gracza, 0.4.13) i aktywny zestaw. */

@@ -415,6 +415,12 @@ export class SongSelect extends Screen {
       case 'del':
         return this.changeDifficulty(1, true);
       case 'confirm':
+        // Enter na partii albo poziomie nie zaczyna gry (autor 2026-12-17, 0.4.32): przenosi na GRAJ.
+        if (this.row < 2) {
+          this.row = 2;
+          this.actions.sfx('move');
+          return this.renderDetails();
+        }
         return this.row === 4 ? this.setlist() : this.row === 3 ? this.practice() : this.play();
       case 'back':
         this.focus = 'list';

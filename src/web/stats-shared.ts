@@ -44,7 +44,7 @@ export interface Player {
 }
 export interface Stats {
   generated: number;
-  totals: { players: number; plays: number; songs: number; records: number; scores: number; coop: number; playsWeek: number };
+  totals: { players: number; plays: number; songs: number; records: number; scores: number; coop: number; playsWeek: number; setlistRuns?: number; setlists?: number; setlistScores?: number };
   playsPerDay: { day: string; n: number }[];
   modes: Record<string, number>;
   ranks: Record<string, number>;

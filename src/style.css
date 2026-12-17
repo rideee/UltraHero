@@ -5774,12 +5774,113 @@ body.calib-video .banner-title {
   text-shadow: 1px 1px 0 #000;
   translate: 0 var(--ui-extra, 0px);
 }
-.setlistsum .sls-list {
+.setlistsum .sls-main {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  gap: 8px;
   margin-top: 4px;
+}
+.setlistsum .sls-list {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
   scrollbar-width: thin;
+}
+.sls-name {
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  color: #d8d2ff;
+}
+/* Tabela setlisty (0.4.32): przebiegi w tym samym trybie, bieżący wyróżniony. */
+.sls-board {
+  flex: 0 0 190px;
+  overflow-y: auto;
+  padding: 3px 6px;
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 5px;
+  background: rgba(20, 16, 50, 0.55);
+  scrollbar-width: thin;
+}
+.sls-bhead {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 3px;
+  font-family: 'New Rocker', serif;
+  font-size: 11px;
+  color: #ffc04a;
+}
+.sls-bhead em {
+  font-style: normal;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #a6ecff;
+}
+.sls-brow {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 26px 58px;
+  gap: 3px;
+  align-items: center;
+  padding: 1px 3px;
+  border-radius: 3px;
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #d8d2ff;
+}
+.sls-brow b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 400;
+  color: #fff;
+}
+.sls-brow.cur {
+  background: rgba(255, 200, 80, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 80, 0.6);
+}
+.sls-bdone {
+  text-align: right;
+  color: #a99de0;
+}
+.sls-bscore {
+  text-align: right;
+  font-family: 'Jersey 10', monospace;
+  font-size: 12px;
+  color: #ffd76a;
+}
+.sls-bnote {
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #a99de0;
+}
+/* Lista WCZYTAJ (0.4.32): tabela setlist jak wybór ducha. */
+.lm-pick.sl-pick .lm-head,
+.lm-pick.sl-pick .lm-row {
+  grid-template-columns: 12px minmax(0, 1fr) 90px 34px 40px 120px;
+}
+.lm-pick.sl-pick .sp-n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-pick.sl-pick .sp-a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lm-pick.sl-pick .sp-c,
+.lm-pick.sl-pick .sp-p,
+.lm-pick.sl-pick .sp-b {
+  text-align: right;
+}
+.lm-pick.sl-pick .sp-b em {
+  font-style: normal;
+  color: #a99de0;
+}
+.setlistmenu .menu-box .menu-item.sl-danger {
+  color: #ff8a8a;
 }
 .sls-row {
   display: grid;

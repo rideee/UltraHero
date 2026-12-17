@@ -528,6 +528,51 @@ describe('pojedynek z duchem', () => {
   });
 });
 
+describe('setlisty', () => {
+  it('zapisuje przebiegi, liczy miejsce w tabeli i podaje rozegrane setlisty', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-set-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const ela = (await (await send('POST', '/api/profiles', { nick: 'Ela', password: 'haslo1' })).json()).token;
+      const ola = (await (await send('POST', '/api/profiles', { nick: 'Ola', password: 'haslo1' })).json()).token;
+      const items = [
+        { id: 'a', title: 'Song A', artist: 'X', instrument: 'guitar', difficulty: 'expert' },
+        { id: 'b', title: 'Song B', artist: 'Y', instrument: 'guitar', difficulty: 'hard' },
+      ];
+      const ok = (n) => ({ score: n, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 10 });
+      const run = (name, a, b, table = 'strum') => ({ key: 'sl-0123456789abcdef', name, items, results: [a, b], table, breakS: 10, duration: 300000, device: 'guitar' });
+      expect((await send('POST', '/api/setlists/runs', run('Wieczór', ok(1000), ok(2000)))).status).toBe(401);
+      expect((await send('POST', '/api/setlists/runs', { ...run('Zła', ok(1), ok(2)), key: 'x' }, ela)).status).toBe(400);
+      expect((await (await send('POST', '/api/setlists/runs', run('Wieczór', ok(1000), ok(2000)), ela)).json()).place).toBe(1);
+      expect((await (await send('POST', '/api/setlists/runs', run('Wieczór', ok(5000), { failed: true }), ola)).json()).place).toBe(1);
+      expect((await (await send('POST', '/api/setlists/runs', run('Wieczór', ok(100), ok(100), 'pad'), ola)).json()).place).toBe(1);
+      const { runs } = await (await send('GET', '/api/setlists/board?key=sl-0123456789abcdef')).json();
+      expect(runs.map((r) => [r.nick, r.score, r.done, r.total, r.table])).toEqual([
+        ['Ola', 5000, 1, 2, 'strum'],
+        ['Ela', 3000, 2, 2, 'strum'],
+        ['Ola', 200, 2, 2, 'pad'],
+      ]);
+      expect(runs[1]).toMatchObject({ name: 'Wieczór', breakS: 10, duration: 300000, device: 'guitar', stars: 8 });
+      const { setlists } = await (await send('GET', '/api/setlists?q=song b')).json();
+      expect(setlists).toHaveLength(1);
+      expect(setlists[0]).toMatchObject({ name: 'Wieczór', author: 'Ela', plays: 3, players: 2, best: 5000, bestNick: 'Ola' });
+      expect((await (await send('GET', '/api/setlists?q=nic')).json()).setlists).toEqual([]);
+      const sc = { key: 'a|guitar|expert', info: { title: 'Song A', artist: 'X', instrument: 'guitar', difficulty: 'expert' }, rec: { score: 10, stars: 1, rank: 'D', accuracy: 0.1, maxCombo: 1, setlist: 'sl-0123456789abcdef' } };
+      await send('POST', '/api/scores', sc, ela);
+      const st = await (await send('GET', '/api/stats')).json();
+      expect(st.totals).toMatchObject({ setlistRuns: 3, setlists: 1, setlistScores: 1 });
+      await send('PUT', '/api/prefs', { setlists: [{ name: 'Moja', items: [{ id: 'a', instrument: 'guitar', difficulty: 'expert' }] }, { name: '', items: [] }] }, ela);
+      expect((await (await send('GET', '/api/me', undefined, ela)).json()).prefs.setlists).toEqual([{ name: 'Moja', items: [{ id: 'a', instrument: 'guitar', difficulty: 'expert' }] }]);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('biblioteka utworów w panelu /admin', () => {
   it('pokazuje utwory, ukrywa je przed grą, wgrywa w kawałkach i usuwa do kosza z przywracaniem', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-lib-'));
