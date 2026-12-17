@@ -1523,6 +1523,7 @@ function buildSetlistMenu(): void {
       label: () => `${i + 1}. ${it.entry.title}`,
       value: () => partLabel(it.part),
       cls: () => 'sl-item',
+      group: 'songs',
       run: () => undefined,
       // Enter: lista W GÓRĘ / W DÓŁ / USUŃ.
       list: () => ({
@@ -2936,6 +2937,11 @@ requestAnimationFrame(frame);
   library,
   songSelect,
   results,
+  /** Setlista do testów (0.4.31): bieżąca lista utworów. */
+  get setlist() {
+    return setlist;
+  },
+  openSetlist,
   /** Podgląd ekranu wyników z danymi z testu. */
   openResults(d: ResultData) {
     results.data = d;

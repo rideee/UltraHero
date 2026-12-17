@@ -5693,21 +5693,74 @@ body.calib-video .banner-title {
   box-shadow: 0 0 6px rgba(190, 150, 255, 0.6);
 }
 .setlistmenu .menu-box {
-  width: 420px;
+  width: 400px;
   box-sizing: border-box;
 }
-.setlistmenu .menu-item.sl-item {
-  margin-top: 2px;
-  margin-bottom: 2px;
+/* Utwory setlisty w przewijanym pudełku (0.4.31, autor: lista się rozjeżdżała), pozycje ściśnięte w pionie. */
+.setlistmenu .menu-group {
+  position: relative;
+  max-height: 128px;
+  overflow-y: auto;
+  margin: 3px 0;
+  padding: 1px 3px 1px 0;
+  border-top: 1px solid rgba(130, 140, 230, 0.25);
+  border-bottom: 1px solid rgba(130, 140, 230, 0.25);
+  scrollbar-width: thin;
+  scrollbar-color: #7a8cff transparent;
+}
+.setlistmenu .menu-item.two {
+  margin: 2px 0;
+  padding: 1px 3px 1px 8px;
+}
+.setlistmenu .menu-item.two .mi-v {
+  width: 116px;
+  padding: 1px 5px 0;
+  font-size: 12px;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item {
+  margin: 1px 0;
+  padding: 0 2px 0 7px;
+  line-height: 1;
+  border-radius: 4px;
 }
 .setlistmenu .menu-item.sl-item .mi-l {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-transform: none;
+  font-size: 8.5px;
+  letter-spacing: 0.3px;
 }
-.setlistmenu .menu-item.sl-play {
-  margin-top: 7px;
+.setlistmenu .menu-item.sl-item .mi-v {
+  width: 104px;
+  margin: 1px 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1.05;
+  border-radius: 3px;
+}
+.setlistmenu .menu-box {
+  padding: 6px 14px 7px;
+}
+.setlistmenu .menu-box .menu-title {
+  margin-bottom: 2px;
+  font-size: 15px;
+}
+.setlistmenu .menu-box .menu-sub {
+  margin-bottom: 2px;
+}
+.setlistmenu .menu-box .menu-item.two {
+  margin: 2px 0;
+  padding: 0 3px 0 8px;
+  line-height: 1.1;
+}
+.setlistmenu .menu-box .menu-item:not(.two) {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.setlistmenu .menu-box .menu-item.sl-play {
+  margin-top: 3px;
 }
 .results .rs-setlist {
   position: absolute;

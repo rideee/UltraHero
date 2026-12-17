@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.31 (2026-12-17)
+
+- Setlist screen: the songs sit in their own vertically scrolling box (the selected one always in view), rows are much shorter and the buttons smaller, so a long setlist no longer spills off the screen.
+
 ## 0.4.30 (2026-12-17)
 
 - Setlists (0.5 plan step 5, part A, solo): a SETLIST button next to PRACTICE in the song panel opens the setlist screen: add the selected song (with its part), add random songs (3/5/8/10, from favourites or from the whole library), reorder or remove songs (Enter on a song), break between songs (5/10/20/30 s or none) and PLAY SETLIST.
@@ -655,6 +659,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.31 (2026-12-17)
+
+- Ekran setlisty: utwory są w osobnym pudełku przewijanym w pionie (zaznaczony zawsze widoczny), wiersze dużo niższe, przyciski mniejsze, więc długa setlista nie wychodzi już poza ekran.
 
 ## 0.4.30 (2026-12-17)
 

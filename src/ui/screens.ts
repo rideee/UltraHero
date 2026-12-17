@@ -133,6 +133,8 @@ export interface MenuItem {
   run: () => void;
   /** Dodatkowa klasa pozycji (np. `off` = wyszarzona, jeszcze niedostępna). */
   cls?: () => string;
+  /** Kolejne pozycje z tą samą grupą trafiają do jednego przewijanego pudełka `.menu-group` (setlista, 0.4.31). */
+  group?: string;
   /**
    * Wartość po prawej (autor 2026-12-17: „Kto gra?” w dwóch kolumnach): etykieta zwykłą czcionką do lewej,
    * wartość pikselową czcionką do prawej, innym kolorem.
@@ -236,13 +238,28 @@ export class ListMenu extends Screen {
         this.items
           .map((it, i) => {
             const body = it.value ? `<span class="mi-l">${esc(it.label())}</span><span class="mi-v"><span class="mi-vt">${esc(it.value())}</span>${it.valueIcon?.() ?? ''}</span>` : esc(it.label());
-            return `<div class="menu-item${it.value ? ' two' : ''}${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${body}</div>`;
+            const row = `<div class="menu-item${it.value ? ' two' : ''}${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${body}</div>`;
+            const g = it.group;
+            const open = g && this.items[i - 1]?.group !== g ? `<div class="menu-group" data-group="${esc(g)}">` : '';
+            const close = g && this.items[i + 1]?.group !== g ? '</div>' : '';
+            return open + row + close;
           })
           .join('') +
         `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>` +
         this.pickHtml(),
     );
     if (this.pick !== null) this.scrollPick();
+    this.scrollGroup();
+  }
+
+  /** Zaznaczona pozycja w przewijanej grupie zawsze widoczna. */
+  private scrollGroup(): void {
+    const on = this.el.querySelector<HTMLElement>('.menu-group .menu-item.sel');
+    const box = on?.parentElement;
+    if (!on || !box) return;
+    // Grupa ma position: relative, więc offsetTop pozycji liczy się od jej góry.
+    if (on.offsetTop < box.scrollTop) box.scrollTop = on.offsetTop;
+    else if (on.offsetTop + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = on.offsetTop + on.offsetHeight - box.clientHeight;
   }
 
   /** Enter na wierszu: lista wartości albo akcja. */
