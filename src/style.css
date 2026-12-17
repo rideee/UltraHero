@@ -4894,3 +4894,15 @@ body.calib-video .banner-title {
 .profiles .pf-box {
   box-sizing: border-box;
 }
+
+/* PROFILE i WYLOGUJ (autor 2026-12-17, 0.4.18): bez logo, ramka na środku całej wysokości (bez --ui-extra),
+   najwyżej od górnej krawędzi do podpowiedzi; dłuższa lista przewija się dopiero wtedy. */
+.profiles.pf-center .pf-logo {
+  display: none;
+}
+.profiles.pf-center .pf-box {
+  top: calc(50% - 8px);
+  transform: translate(-50%, -50%);
+  translate: none;
+  max-height: calc(100% - 12px - 30px);
+}

@@ -418,11 +418,14 @@ export class ProfileScreen extends Screen {
           .join('') +
         `${note}${err}</div><div class="screen-hint">${esc(t(hint as TKey))}</div>`;
       // Przy wielu zalogowanych mniejsze logo i ramka wyżej; ramka przewija się, gdyby i tak nie starczyło miejsca.
-      this.el.classList.toggle('pf-many', this.items().length > 4);
+      // PROFILE i WYLOGUJ (autor 2026-12-17, 0.4.18): bez logo, ramka wyśrodkowana w pionie i wysoka na cały ekran.
+      const center = v.kind === 'manage' || v.kind === 'logout';
+      this.el.classList.toggle('pf-center', center);
+      this.el.classList.toggle('pf-many', !center && this.items().length > 4);
       this.el.querySelector('.pf-box .menu-item.sel')?.scrollIntoView({ block: 'nearest' });
       return;
     }
-    this.el.classList.remove('pf-many');
+    this.el.classList.remove('pf-many', 'pf-center');
     if (v.kind === 'adminProfiles') {
       const date = (ms: number | null) => (ms ? new Date(ms).toLocaleDateString(language() === 'pl' ? 'pl-PL' : 'en-GB') : '—');
       const rows = this.adminProfiles.length

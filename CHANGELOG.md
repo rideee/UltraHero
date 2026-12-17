@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.18 (2026-12-17)
+
+- **PROFILES and LOG OUT without the logo**: the frame sits in the middle of the screen and can use its whole height, so six logged-in players and both options fit before the list has to scroll.
+
 ## 0.4.17 (2026-12-17)
 
 - **New look of the PROFILES and LOG OUT screens** (and the login start screen), in the style of "Who's playing?": golden title with lines, each logged-in player a row panel with the nick on the left and a box on the right (★ MAIN in gold, MAKE MAIN dimmed; LOG OUT in red), the other options as panels with golden text (LOG OUT EVERYONE in red). With more than four entries the logo gets smaller, so everything fits.
@@ -576,6 +580,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.18 (2026-12-17)
+
+- **PROFILE i WYLOGUJ bez logo**: ramka stoi na środku ekranu i może zająć całą wysokość, więc sześciu zalogowanych graczy i obie opcje mieszczą się bez przewijania.
 
 ## 0.4.17 (2026-12-17)
 
