@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.37 (2026-12-17)
+
+- The setlist menu has a fixed height: the song list area keeps its full size even when empty, so the layout does not jump when songs are added.
+
 ## 0.4.36 (2026-12-17)
 
 - Setlist SAVE / LOAD / CLEAR buttons look like the value boxes (Jersey 10, light blue on a dark box).
@@ -688,6 +692,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.37 (2026-12-17)
+
+- Menu setlisty ma stałą wysokość: miejsce na listę utworów ma pełny rozmiar także bez utworów, więc układ nie skacze po dodaniu utworów.
 
 ## 0.4.36 (2026-12-17)
 

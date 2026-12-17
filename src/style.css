@@ -6305,3 +6305,9 @@ body.calib-video .banner-title {
   color: #ff8a8a;
   text-shadow: 0 0 4px rgba(255, 100, 110, 0.4);
 }
+
+/* Lista utworów setlisty zawsze tej samej wysokości, także pusta (autor 0.4.37). */
+.setlistmenu .menu-box .menu-group[data-group='songs'] {
+  height: 148px;
+  box-sizing: border-box;
+}

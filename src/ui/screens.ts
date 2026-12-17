@@ -174,6 +174,8 @@ export class ListMenu extends Screen {
   onAdjust: ((step: number) => void) | null = null;
   /** PgUp / PgDn / Del (i Shift + ↑ ↓ jako PgUp / PgDn) dla zaznaczonej pozycji; `true` = obsłużone (setlista, 0.4.33). */
   onOther: ((n: Nav) => boolean) | null = null;
+  /** Pusta grupa rysowana przed pozycją `at`, gdy żadna pozycja jej nie ma (setlista bez utworów trzyma wysokość, 0.4.37). */
+  emptyGroup: { group: string; at: () => number } | null = null;
   /** Otwarta lista wartości wiersza `selected` (indeks zaznaczonej wartości) albo null. */
   pick: number | null = null;
 
@@ -244,7 +246,9 @@ export class ListMenu extends Screen {
             const g = it.group;
             const open = g && this.items[i - 1]?.group !== g ? `<div class="menu-group" data-group="${esc(g)}">` : '';
             const close = g && this.items[i + 1]?.group !== g ? '</div>' : '';
-            return open + row + close;
+            const eg = this.emptyGroup;
+            const empty = eg && i === eg.at() && !this.items.some((x) => x.group === eg.group) ? `<div class="menu-group empty" data-group="${esc(eg.group)}"></div>` : '';
+            return empty + open + row + close;
           })
           .join('') +
         `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>` +

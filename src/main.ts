@@ -1519,6 +1519,8 @@ const setBreak = () => SETLIST_BREAKS[setBreakIdx]!;
 
 const setlistMenu = new ListMenu(ui.root, 'playerpick setlistmenu', () => t('sl.title'), [], () => (sfx('back'), popScreen(), songSelect.render()), () => sfx('move'));
 setlistMenu.hintKey = 'sl.hint';
+// Bez utworów miejsce na listę zostaje puste (autor 0.4.37: ramka ma stałą wysokość).
+setlistMenu.emptyGroup = { group: 'songs', at: () => (setPending ? 1 : 0) };
 setlistMenu.subtitle = () => {
   const name = setName || t('sl.unsaved');
   if (!setlist.length) return `${name} · ${t('sl.empty')}`;
