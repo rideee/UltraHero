@@ -45,7 +45,8 @@ import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, pr
 import { practiceStems } from './audio/practiceAudio';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
-import { SetlistSummaryScreen } from './ui/setlistSummary';
+import { SetlistSummaryScreen, type SetlistMpPlayer } from './ui/setlistSummary';
+import { DIFFICULTIES } from './formats/model';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
@@ -68,7 +69,7 @@ import { choiceKey, PrefsManager, type ControlChoice } from './playerPrefs';
 import { laneLayout, type LaneLayout } from './render/laneLayout';
 import { LaneHud, LaneLayer } from './ui/laneHud';
 import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
-import { MpResultsScreen } from './ui/mpResults';
+import { MpResultsScreen, type MpResultRow } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
 import { currentDevice, fullscreenKey, language, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device, type Key } from './i18n';
@@ -1539,7 +1540,24 @@ let setPending: SetItem | null = null;
 let setBreakIdx = 0;
 let setRandomIdx = 1;
 /** Granie setlisty: utwory, bieżący indeks, wyniki, klucz i nazwa, tabela (tryb i modyfikatory), start, prywatna. */
-let setRun: { items: SetItem[]; index: number; results: SetlistResult[]; key: string; name: string; table: string; started: number; auto?: boolean; private: boolean } | null = null;
+let setRun: {
+  items: SetItem[];
+  index: number;
+  results: SetlistResult[];
+  key: string;
+  name: string;
+  table: string;
+  started: number;
+  auto?: boolean;
+  private: boolean;
+  /** Gra wieloosobowa (0.4.41): ustawienia z lobby, klucze setlisty graczy (ich partie), wyniki torów i gracze. */
+  mp?: LobbyMemory;
+  mpKeys?: string[];
+  mpRows?: MpResultRow[][];
+  mpPlayers?: { name: string; color: string; playerId: string | null; table: string; device: string }[];
+} | null = null;
+/** Setlista czekająca w lobby na start gry wieloosobowej (GRAJ SETLISTĘ w trybie WIELU GRACZY). */
+let lobbySetlist: SetItem[] | null = null;
 let setlistStarting = false;
 let setTimer = 0;
 let setLeft = 0;
@@ -1877,15 +1895,36 @@ function startSetlist(): void {
     return;
   }
   const first = setlist[0]!;
+  // Wielu graczy (0.4.41): lobby jak przy zwykłym utworze, GRAJ zaczyna zestaw.
+  if (multiMode) return openLobby(first.entry, first.part, [...setlist]);
   // „Kto gra?” bez wiersza RYWAL (jak w ćwiczeniach); GRAJ zaczyna zestaw.
   choosePlayerAndPlay(first.entry, first.part, () => {
     beginSetRun([...setlist]);
   }, true);
 }
 
-function beginSetRun(items: SetItem[]): void {
+function beginSetRun(items: SetItem[], mpMem?: LobbyMemory): void {
   setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now(), private: !setPublic };
+  if (mpMem) {
+    // Każdy gracz gra swoim instrumentem i poziomem (najbliższa partia utworu), więc ma własny klucz setlisty.
+    setRun.mp = mpMem;
+    setRun.mpRows = [];
+    setRun.mpKeys = mpMem.players.map((p) => setlistKey(items.map((it) => {
+      const q = partNear(it.entry, p.instrument, p.difficulty, it.part);
+      return { id: it.entry.id, instrument: q.instrument, difficulty: q.difficulty };
+    })));
+  }
   playSetItem(0);
+}
+
+/** Partia utworu dla gracza: ten instrument i poziom, inaczej ten instrument na najbliższym poziomie, inaczej zapasowa. */
+function partNear(entry: LibraryEntry, instrument: string, difficulty: string, fallback?: Part): Part {
+  const ps = entry.parts;
+  const exact = ps.find((q) => q.instrument === instrument && q.difficulty === difficulty);
+  if (exact) return exact;
+  const want = DIFFICULTIES.indexOf(difficulty as never);
+  const same = ps.filter((q) => q.instrument === instrument).sort((a, b) => Math.abs(DIFFICULTIES.indexOf(a.difficulty) - want) - Math.abs(DIFFICULTIES.indexOf(b.difficulty) - want));
+  return same[0] ?? fallback ?? ps[0]!;
 }
 
 function playSetItem(i: number): void {
@@ -1895,7 +1934,8 @@ function playSetItem(i: number): void {
   activeGhost = null;
   setlistStarting = true;
   try {
-    playSong(it.entry, it.part);
+    if (setRun.mp) startMp(it.entry, setRun.mp, it.part);
+    else playSong(it.entry, it.part);
   } finally {
     setlistStarting = false;
   }
@@ -1910,6 +1950,12 @@ function setNoteText(): string | null {
   return setBreak() && setLeft > 0 ? t('sl.next', { pos, total, title, sec: setLeft }) : t('sl.nextWait', { pos, total, title });
 }
 
+/** Ekran wyników bieżącego utworu setlisty (solo albo gra wieloosobowa). */
+const setResultsScreen = () => (setRun?.mp ? mpResults : results);
+function setResultsNote(text: string | null): void {
+  setResultsScreen().setNote(text);
+}
+
 function stopSetCountdown(): void {
   if (setTimer) window.clearInterval(setTimer);
   setTimer = 0;
@@ -1919,17 +1965,17 @@ function startSetCountdown(): void {
   stopSetCountdown();
   if (!setRun || setRun.index >= setRun.items.length - 1 || !setBreak()) {
     setLeft = 0;
-    results.setNote(setNoteText());
+    setResultsNote(setNoteText());
     return;
   }
   setLeft = setBreak();
-  results.setNote(setNoteText());
+  setResultsNote(setNoteText());
   setTimer = window.setInterval(() => {
     // Gracz zszedł z ekranu wyników (menu, ćwiczenie sekcji): odliczanie staje.
-    if (!setRun || top() !== results) return stopSetCountdown();
+    if (!setRun || top() !== setResultsScreen()) return stopSetCountdown();
     setLeft--;
     if (setLeft <= 0) return nextSetSong();
-    results.setNote(setNoteText());
+    setResultsNote(setNoteText());
   }, 1000);
 }
 
@@ -1944,6 +1990,11 @@ function skipSetSong(): void {
   if (!setRun) return;
   const it = setRun.items[setRun.index]!;
   setRun.results[setRun.index] = { title: it.entry.title, artist: it.entry.artist, part: partLabel(it.part), score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true };
+  if (setRun.mp && mp) {
+    // Wszyscy odpadli: każdy tor bez wyniku.
+    setRun.mpRows![setRun.index] = mp.lanes.map((L) => ({ name: L.name, color: L.color, part: partLabel(L.part), score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true }));
+    rememberMpPlayers();
+  }
   nextSetSong();
 }
 
@@ -1958,6 +2009,8 @@ const setlistSummary = new SetlistSummaryScreen(
     sfx('confirm');
     const items = setRun?.items ?? setlist;
     if (!items.length) return;
+    // Gra wieloosobowa: jeszcze raz przez lobby (ktoś może dołączyć albo zmienić partię).
+    if (setRun?.mp) return openLobby(items[0]!.entry, items[0]!.part, [...items]);
     // Jeszcze raz przez „Kto gra?” (inny gracz albo tryb = inna tabela).
     choosePlayerAndPlay(items[0]!.entry, items[0]!.part, () => beginSetRun([...items]), true);
   },
@@ -1973,6 +2026,8 @@ function openSetlistSummary(): void {
   stopSetCountdown();
   if (!setRun) return openSongSelectFromMenu();
   const run = setRun;
+  setlistSummary.mp = null;
+  if (run.mp) return openMpSetlistSummary(run);
   // Brakujące (np. wyjście z gry w środku) jako przegrane.
   setlistSummary.results = run.items.map(
     (it, i) => run.results[i] ?? { title: it.entry.title, artist: it.entry.artist, part: partLabel(it.part), score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true },
@@ -2027,6 +2082,91 @@ function openSetlistSummary(): void {
     show(localSetRuns().filter((r) => r.key === rec.key).sort((a, b) => b.score - a.score || a.date - b.date));
   }
   player.pause();
+  mode = 'menu';
+  setStack([mainMenu, setlistSummary]);
+  sfx('confirm');
+}
+
+/** Gracze bieżącej gry wieloosobowej w setliście (do podsumowania i zapisu przebiegów). */
+function rememberMpPlayers(): void {
+  if (!setRun || !mp) return;
+  setRun.mpPlayers = mp.lanes.map((L) => ({
+    name: L.name,
+    color: L.color,
+    playerId: L.playerId,
+    table: tableOf({ strum: !L.controls.gamepadMode, mods: modsOf(L) }),
+    device: playStyleOf(L.slot, L.controls).device,
+  }));
+}
+
+/**
+ * Podsumowanie setlisty gry wieloosobowej (0.4.41): wiersz utworu = zwycięzca (rywalizacja) albo zespół (kooperacja),
+ * z prawej sumy graczy. Każdy gracz z profilem zapisuje własny przebieg (swój klucz setlisty i tabela), bez serwera
+ * przebiegi zapisują się w przeglądarce.
+ */
+function openMpSetlistSummary(run: NonNullable<typeof setRun>): void {
+  const mem = run.mp!;
+  const players = run.mpPlayers ?? mem.players.map((p, i) => ({ name: lobby.nameOf(p, i), color: laneColor(i, p.playerId), playerId: p.playerId, table: 'pad', device: p.device }));
+  const rowsOf = (i: number): MpResultRow[] =>
+    run.mpRows?.[i] ?? players.map((p) => ({ name: p.name, color: p.color, part: '', score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true }));
+  const coop = mem.mode === 'coop';
+  setlistSummary.results = run.items.map((it, i) => {
+    const rows = rowsOf(i);
+    const alive = rows.filter((r) => !r.failed);
+    const base = { title: it.entry.title, artist: it.entry.artist };
+    if (!alive.length) return { ...base, part: partLabel(it.part), score: 0, stars: 0, rank: '-', accuracy: 0, maxCombo: 0, failed: true };
+    const acc = alive.reduce((a, r) => a + r.accuracy, 0) / alive.length;
+    if (coop) {
+      const score = rows.reduce((a, r) => a + r.score, 0);
+      return { ...base, part: t('mpres.team'), score, stars: Math.round(alive.reduce((a, r) => a + r.stars, 0) / alive.length), rank: rankFor(acc), accuracy: acc, maxCombo: Math.max(...alive.map((r) => r.maxCombo)) };
+    }
+    const win = [...alive].sort((a, b) => b.score - a.score)[0]!;
+    const draw = alive.filter((r) => r.score === win.score).length > 1;
+    return { ...base, part: draw ? t('mpres.draw') : t('mpres.winner', { name: win.name }), score: win.score, stars: win.stars, rank: win.rank, accuracy: win.accuracy, maxCombo: win.maxCombo };
+  });
+  const sums: SetlistMpPlayer[] = players.map((p, pi) => {
+    const mine = run.items.map((_, i) => rowsOf(i)[pi]).filter((r): r is MpResultRow => !!r && !r.failed);
+    return {
+      name: p.name,
+      color: p.color,
+      score: mine.reduce((a, r) => a + Math.floor(r.score), 0),
+      stars: mine.reduce((a, r) => a + r.stars, 0),
+      done: mine.length,
+      total: run.items.length,
+      accuracy: mine.length ? mine.reduce((a, r) => a + r.accuracy, 0) / mine.length : 0,
+    };
+  });
+  setlistSummary.mp = { mode: mem.mode, players: sums };
+  setlistSummary.current = null;
+  setlistSummary.board = null;
+  setlistSummary.notSaved = !!run.auto;
+  if (!run.auto) {
+    players.forEach((p, pi) => {
+      const res = run.items.map((_, i) => rowsOf(i)[pi]);
+      const items = run.items.map((it) => {
+        const q = partNear(it.entry, mem.players[pi]?.instrument ?? it.part.instrument, mem.players[pi]?.difficulty ?? it.part.difficulty, it.part);
+        return { id: it.entry.id, title: it.entry.title, artist: it.entry.artist, instrument: q.instrument, difficulty: q.difficulty };
+      });
+      const body = {
+        key: run.mpKeys?.[pi] ?? run.key,
+        name: run.name,
+        items,
+        results: res.map((r) => (!r || r.failed ? { failed: true as const } : { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo })),
+        table: p.table,
+        breakS: setBreak(),
+        duration: Date.now() - run.started,
+        device: p.device,
+      };
+      const who = p.playerId ? profiles.session(p.playerId) : null;
+      if (who) void profiles.submitSetlistRun(who.profile.id, { ...body, private: run.private }).catch(() => hud.toast(t('pf.err.network'), 5000));
+      else if (!profiles.available) {
+        const s = sums[pi]!;
+        saveLocalSetRun({ ...body, nick: p.name, score: s.score, stars: s.stars, accuracy: s.accuracy, done: s.done, total: s.total, date: Date.now() });
+      }
+    });
+  }
+  player.pause();
+  disposeMp();
   mode = 'menu';
   setStack([mainMenu, setlistSummary]);
   sfx('confirm');
@@ -2171,15 +2311,16 @@ const lobby = new LobbyScreen(ui.root, {
   prefs,
   sessions: () => profiles.sessions.map((x) => ({ id: x.profile.id, nick: x.profile.nick })),
   color: laneColor,
-  start: (m) => lobbyEntry && startMp(lobbyEntry, m),
+  start: (m) => (lobbySetlist ? beginSetRun(lobbySetlist, m) : lobbyEntry && startMp(lobbyEntry, m)),
   back: () => popScreen(),
   changed: () => saveSettings(settings),
   sfx,
 });
 
-function openLobby(entry: LibraryEntry, p: Part): void {
+function openLobby(entry: LibraryEntry, p: Part, items: SetItem[] | null = null): void {
   sfx('confirm');
   lobbyEntry = entry;
+  lobbySetlist = items;
   lobby.open(entry, p);
   pushScreen(lobby);
 }
@@ -2213,7 +2354,9 @@ function laneKeysHtml(choice: ControlChoice, device: 'keyboard' | 'gamepad', pla
 }
 
 /** Start gry wieloosobowej z lobby. */
-function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
+function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void {
+  // Utwór spoza setlisty kończy setlistę (jak w `playSong`).
+  if (!setlistStarting) cancelSetRun();
   disposeMp();
   sfx('confirm');
   const lanes: Lane[] = memory.players.map((p, i) => {
@@ -2228,7 +2371,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
     laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
-    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), analysis: new AnalysisRecorder(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
+    return { slot: i, part: partNear(entry, p.instrument, p.difficulty, setPart), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), analysis: new AnalysisRecorder(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
   });
   mp = { mode: memory.mode, lanes, memory };
   applyPlayerPrefs();
@@ -2278,16 +2421,21 @@ const mpResults = new MpResultsScreen(
   ui.root,
   () => {
     sfx('confirm');
+    // Setlista (0.4.41): DALEJ = następny utwór albo podsumowanie po ostatnim.
+    if (setRun?.mp) return setRun.index >= setRun.items.length - 1 ? openSetlistSummary() : nextSetSong();
     openSongSelectFromMenu();
   },
   () => {
     sfx('confirm');
+    stopSetCountdown();
     restartSong();
     announceRetry();
     enterPlay();
   },
 );
 // Wspólna kalibracja (autor 2026-12-17, 0.4.25): notka w lobby, czyja kalibracja obowiązuje.
+// Setlista w lobby (0.4.41): nagłówek z nazwą i liczbą utworów; każdy gracz gra swoją partią (najbliższą w utworze).
+lobby.setlistLabel = () => (lobbySetlist ? t('sl.lobby', { name: runName(lobbySetlist), n: lobbySetlist.length }) : null);
 lobby.calibNote = () => {
   if (!settings.sharedCalib) return '';
   const main = profiles.sessions[0];
@@ -2315,7 +2463,11 @@ function showMpResults(): void {
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
-        if (place >= 0) void profiles.submit(session.profile.id, key, meta, { ...session.scores[key]!.scores[place]!, analysis: L.analysis.result() ?? undefined }).catch(() => hud.toast(t('pf.err.network'), 5000));
+        const setKey = setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry ? setRun.mpKeys?.[i] : undefined;
+        if (place >= 0) {
+          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, analysis: L.analysis.result() ?? undefined };
+          void profiles.submit(session.profile.id, key, meta, sent).catch(() => hud.toast(t('pf.err.network'), 5000));
+        }
       } else if (!profiles.available) {
         addScore(scores, key, meta, rec);
         saveScores(scores);
@@ -2333,8 +2485,16 @@ function showMpResults(): void {
     team: m.mode === 'coop' ? { score: teamScore, stars: starsFor(teamScore, teamBase) } : null,
     autoplay: autoplayUsed,
   };
+  const inSet = !!setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry;
+  if (inSet) {
+    if (autoplayUsed) setRun!.auto = true;
+    setRun!.mpRows![setRun!.index] = rows;
+    rememberMpPlayers();
+    mpResults.data.setlist = setNoteText();
+  }
   mode = 'results';
   setStack([mpResults]);
+  if (inSet) startSetCountdown();
   const best = rows.some((r) => r.rank === 'S') ? 'S' : rows.some((r) => r.rank === 'A') ? 'A' : 'B';
   energy = best === 'S' ? 1 : best === 'A' ? 0.85 : 0.6;
   if (best !== 'B') {
@@ -2389,7 +2549,7 @@ function failSong(): void {
     }
   }
   // Setlista (0.4.30): przegrany utwór można pominąć i grać dalej.
-  if (!mp && setRun) items.push({ label: () => t('sl.skip'), run: () => (sfx('confirm'), skipSetSong()) });
+  if (setRun) items.push({ label: () => t('sl.skip'), run: () => (sfx('confirm'), skipSetSong()) });
   items.push({ label: () => t('fail.quit'), run: () => quitFailed() });
   failMenu.items = items;
   failMenu.selected = 0;
@@ -3302,6 +3462,13 @@ requestAnimationFrame(frame);
     return setlist;
   },
   openSetlist,
+  /** Setlista w grze wieloosobowej do testów (0.4.41): start z ustawieniami lobby, stan, koniec utworu. */
+  beginSetRun,
+  get setRun() {
+    return setRun;
+  },
+  showMpResults,
+  failSong,
   /** Podgląd ekranu wyników z danymi z testu. */
   openResults(d: ResultData) {
     results.data = d;

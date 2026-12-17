@@ -25,6 +25,8 @@ export interface MpResultData {
   rows: MpResultRow[];
   team: { score: number; stars: number } | null;
   autoplay: boolean;
+  /** Setlista (0.4.41): napis o następnym utworze i odliczaniu (zmienia go `setNote`). */
+  setlist?: string | null;
 }
 
 export class MpResultsScreen extends Screen {
@@ -70,7 +72,16 @@ export class MpResultsScreen extends Screen {
       `<span>${esc(t('mpres.player'))}</span><span>${esc(t('mpres.part'))}</span><span>${esc(t('mpres.score'))}</span><span></span><span></span>` +
       `<span>${esc(t('mpres.acc'))}</span><span>${esc(t('mpres.combo'))}</span></div>${body}</div>` +
       (d.autoplay ? `<div class="mr-note">AUTOPLAY</div>` : '') +
+      `<div class="mr-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div>` +
       `<div class="screen-hint"><span>${esc(t('mpres.hint'))}</span></div>`;
+  }
+
+  setNote(text: string | null): void {
+    if (this.data) this.data.setlist = text;
+    const el = this.el.querySelector<HTMLElement>('.mr-setlist');
+    if (!el) return;
+    el.hidden = !text;
+    el.innerHTML = esc(text ?? '');
   }
 
   nav(n: Nav): void {

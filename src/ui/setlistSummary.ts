@@ -5,6 +5,18 @@ import { t } from '../i18n';
 import { setlistTotals, type SetlistResult, type SetlistRun } from '../game/setlist';
 import { tableLabel } from '../game/modifiers';
 import { esc, formatScore, Screen, starsHtml, type Nav } from './screens';
+import type { MpMode } from './lobby';
+
+/** Gracz w podsumowaniu setlisty gry wieloosobowej (0.4.41): sumy z utworów zestawu. */
+export interface SetlistMpPlayer {
+  name: string;
+  color: string;
+  score: number;
+  stars: number;
+  done: number;
+  total: number;
+  accuracy: number;
+}
 
 export class SetlistSummaryScreen extends Screen {
   results: SetlistResult[] = [];
@@ -13,6 +25,8 @@ export class SetlistSummaryScreen extends Screen {
   board: SetlistRun[] | null = null;
   /** Przebieg z autoplayem: bez zapisu. */
   notSaved = false;
+  /** Gra wieloosobowa (0.4.41): wiersze utworów to zwycięzca albo zespół, z prawej gracze zamiast tabeli setlisty. */
+  mp: { mode: MpMode; players: SetlistMpPlayer[] } | null = null;
   private sel = 0;
 
   constructor(
@@ -55,13 +69,44 @@ export class SetlistSummaryScreen extends Screen {
     this.el.innerHTML =
       `<div class="hx-frame sls-frame"><div class="hx-title">${esc(t('sl.sumTitle'))}</div>` +
       (this.current ? `<div class="sls-name">${esc(this.current.name)}</div>` : '') +
-      `<div class="sls-main"><div class="sls-list">${rows}</div>${this.boardHtml()}</div>` +
+      `<div class="sls-main"><div class="sls-list">${rows}</div>${this.mp ? this.playersHtml(this.mp) : this.boardHtml()}</div>` +
+      (this.mp ? this.mpTotalHtml(this.mp, tot.done, tot.total) : this.totalHtml(tot)) +
+      `<div class="sls-btns">${btns}</div></div>` +
+      `<div class="screen-hint">${esc(t('sl.sumHint'))}</div>`;
+  }
+
+  private totalHtml(tot: ReturnType<typeof setlistTotals>): string {
+    return (
       `<div class="sls-total"><span>${esc(t('sl.sumDone', { done: tot.done, total: tot.total }))}</span>` +
       `<span>${esc(t('sl.sumAcc'))}: <b>${(tot.accuracy * 100).toFixed(1)}%</b></span>` +
       `<span>${esc(t('sl.sumStars'))}: <b>${tot.stars}</b></span>` +
-      `<span class="sls-sum">${esc(t('sl.sumTotal'))}: <b>${formatScore(tot.score)}</b></span></div>` +
-      `<div class="sls-btns">${btns}</div></div>` +
-      `<div class="screen-hint">${esc(t('sl.sumHint'))}</div>`;
+      `<span class="sls-sum">${esc(t('sl.sumTotal'))}: <b>${formatScore(tot.score)}</b></span></div>`
+    );
+  }
+
+  /** Rywalizacja: zwycięzca zestawu (suma wyników); kooperacja: wynik zespołu. */
+  private mpTotalHtml(mp: { mode: MpMode; players: SetlistMpPlayer[] }, done: number, total: number): string {
+    const sum = mp.players.reduce((a, p) => a + p.score, 0);
+    const best = Math.max(0, ...mp.players.map((p) => p.score));
+    const top = mp.players.filter((p) => p.score === best);
+    const head =
+      mp.mode === 'coop'
+        ? `<span class="sls-sum">${esc(t('mpres.team'))}: <b>${formatScore(sum)}</b></span>`
+        : `<span class="sls-sum"><b>${esc(top.length > 1 || !best ? t('mpres.draw') : t('mpres.winner', { name: top[0]!.name }))}</b></span>`;
+    return `<div class="sls-total"><span>${esc(t('sl.sumDone', { done, total }))}</span>${head}</div>`;
+  }
+
+  /** Gracze zestawu: suma wyników, gwiazdki, zaliczone utwory, średnia celność. */
+  private playersHtml(mp: { mode: MpMode; players: SetlistMpPlayer[] }): string {
+    const list = mp.mode === 'versus' ? [...mp.players].sort((a, b) => b.score - a.score) : mp.players;
+    const rows = list
+      .map(
+        (p, i) =>
+          `<div class="sls-brow"><span>${mp.mode === 'versus' ? `${i + 1}.` : ''}</span><b style="color:${esc(p.color)}">${esc(p.name)}</b>` +
+          `<span class="sls-bdone" title="${(p.accuracy * 100).toFixed(1)}%">${p.done}/${p.total}</span><span class="sls-bscore">${formatScore(p.score)}</span></div>`,
+      )
+      .join('');
+    return `<div class="sls-board"><div class="sls-bhead">${esc(t('sl.players'))}<em>${esc(t(mp.mode === 'coop' ? 'mp.coop' : 'mp.versus'))}</em></div>${rows}${this.notSaved ? `<div class="sls-bnote">${esc(t('sl.notSaved'))}</div>` : ''}</div>`;
   }
 
   /** Tabela setlisty (ten sam tryb i modyfikatory), bieżący przebieg wyróżniony. */

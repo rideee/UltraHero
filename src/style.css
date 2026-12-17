@@ -6341,3 +6341,17 @@ body.calib-video .banner-title {
   bottom: auto;
   translate: none;
 }
+
+/* Setlista w grze wieloosobowej (0.4.41): napis o następnym utworze na wynikach. */
+.mpresults .mr-setlist {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 324px;
+  text-align: center;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  color: #ffd76a;
+  text-shadow: 1px 1px 0 #000;
+  translate: 0 var(--ui-extra, 0px);
+}

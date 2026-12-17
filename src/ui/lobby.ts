@@ -78,6 +78,8 @@ export class LobbyScreen extends Screen {
   tempo = 1;
   /** Notka o wspólnej kalibracji (0.4.25); pusta = każdy gracz ma swoją. */
   calibNote: () => string = () => '';
+  /** Setlista zamiast utworu w nagłówku (0.4.41); null = zwykły utwór. */
+  setlistLabel: () => string | null = () => null;
   players: LobbyPlayer[] = [];
   private selected = 0;
   private info = '';
@@ -354,7 +356,9 @@ export class LobbyScreen extends Screen {
     this.el.innerHTML =
       `<div class="lb-frame">` +
       `<div class="lb-title">${esc(t('mp.title'))}</div>` +
-      `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>` +
+      (this.setlistLabel()
+        ? `<div class="lb-song"><span class="lb-stitle">${esc(this.setlistLabel()!)}</span></div>`
+        : `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>`) +
       `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}${cell(tempoIdx, t('mp.tempo'), `${Math.round(this.tempo * 100)}%`)}</div>` +
       `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       (this.calibNote() ? `<div class="lb-calib">${esc(this.calibNote())}</div>` : '') +
