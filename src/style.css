@@ -6169,3 +6169,66 @@ body.calib-video .banner-title {
   font-size: 12px;
   color: #a99de0;
 }
+
+/* Setlista 0.4.34 (autor: po dodaniu utworów widok się rozjeżdżał): niższe wiersze, utwory po 13 px,
+   ZAPISZ / WCZYTAJ / WYCZYŚĆ w jednym rzędzie, GRAJ SETLISTĘ pod nimi na środku. */
+.setlistmenu .menu-box .menu-group[data-group='songs'] {
+  max-height: 106px;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item {
+  height: 13px;
+  margin: 0;
+  align-items: center;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item .mi-l {
+  font-size: 9px;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item .mi-v {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 10px;
+}
+.setlistmenu .menu-box .menu-item.two:not(.sl-item) {
+  margin: 2px 0;
+}
+.setlistmenu .menu-box .menu-item.two:not(.sl-item) .mi-v {
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+.setlistmenu .menu-box .menu-item.two:not(.sl-item) .mi-l {
+  font-size: 10px;
+}
+.setlistmenu .menu-box .menu-group[data-group='actions'] {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: none;
+  overflow: visible;
+  margin: 5px 0 0;
+  padding: 0;
+  border: none;
+}
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item {
+  margin: 0;
+  padding: 2px 8px 1px;
+  font-size: 11px;
+  line-height: 1.15;
+  border: 1px solid rgba(130, 140, 230, 0.45);
+  border-radius: 5px;
+  background: rgba(20, 16, 48, 0.6);
+}
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item.sel {
+  border-color: #8fe3ff;
+  background: linear-gradient(to bottom, rgba(70, 64, 140, 0.75), rgba(42, 36, 92, 0.75));
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.45);
+}
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item::before,
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item::after {
+  display: none;
+}
+.setlistmenu .menu-box .menu-item.sl-play {
+  margin-top: 5px;
+  font-size: 13px;
+}

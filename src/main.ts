@@ -1767,20 +1767,25 @@ function buildSetlistMenu(): void {
   // Zapis: edytowana zapisana = ZAPISZ (nadpisz) + ZAPISZ JAKO NOWĄ; niezapisana = ZAPISZ (z nazwą).
   const saveNamed = (asNew: boolean) =>
     askName(t(asNew ? 'sl.saveAsNew' : 'sl.save'), asNew ? `${setName || t('sl.base')} 2` : setName || nextSetlistName(t('sl.base'), []), (v) => void saveSetlist(asNew, v));
+  // Przyciski zapisu, wczytania i czyszczenia w jednym rzędzie (autor 0.4.34): ↑ ↓ (strum) dalej idzie po kolei,
+  // ← → przechodzi w rzędzie.
+  const rowStart = items.length;
+  const inRow = (st: number) => {
+    const end = items.length - 1; // GRAJ SETLISTĘ nie należy do rzędu
+    const next = setlistMenu.selected + st;
+    if (next < rowStart || next >= end) return;
+    setlistMenu.selected = next;
+  };
   if (setSavedId) {
-    items.push({ label: () => t('sl.saveOver'), value: () => setName, run: () => void saveSetlist(false, setName) });
-    adjust.push(noAdjust);
-    items.push({ label: () => t('sl.saveAsNew'), run: () => saveNamed(true) });
-    adjust.push(noAdjust);
-    items.push({ label: () => t('sl.deleteSaved'), cls: () => 'sl-danger', run: () => void deleteSavedSetlist() });
-    adjust.push(noAdjust);
+    items.push({ label: () => t('sl.saveOver'), group: 'actions', run: () => void saveSetlist(false, setName) });
+    items.push({ label: () => t('sl.asNew'), group: 'actions', run: () => saveNamed(true) });
+    items.push({ label: () => t('sl.deleteSaved'), group: 'actions', cls: () => 'sl-danger', run: () => void deleteSavedSetlist() });
   } else {
-    items.push({ label: () => t('sl.save'), run: () => saveNamed(false) });
-    adjust.push(noAdjust);
+    items.push({ label: () => t('sl.save'), group: 'actions', run: () => saveNamed(false) });
   }
-  items.push({ label: () => t('sl.load'), run: () => (sfx('confirm'), pushScreen(setlistBrowser)) });
-  adjust.push(noAdjust);
+  items.push({ label: () => t('sl.load'), group: 'actions', run: () => (sfx('confirm'), pushScreen(setlistBrowser)) });
   items.push({
+    group: 'actions',
     label: () => t('sl.clear'),
     run: () => {
       if (!setlist.length && !setName) return sfx('error');
@@ -1792,7 +1797,7 @@ function buildSetlistMenu(): void {
       buildSetlistMenu();
     },
   });
-  adjust.push(noAdjust);
+  while (adjust.length < items.length) adjust.push(inRow);
   items.push({ label: () => t('sl.play'), cls: () => 'sl-play', run: () => startSetlist() });
   adjust.push(noAdjust);
   setlistMenu.items = items;

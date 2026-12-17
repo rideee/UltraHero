@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.34 (2026-12-17)
+
+- Setlist menu squeezed: lower rows, 13 px song rows, SAVE / LOAD / CLEAR (and OVERWRITE / AS NEW / DELETE) side by side with PLAY SETLIST centred below; ↑ ↓ (strum) still goes one by one, ← → moves along the row. The menu no longer runs off the screen with many songs.
+
 ## 0.4.33 (2026-12-17)
 
 - Setlist songs: ← → changes the level, Enter picks any part (instrument and level), PgUp/PgDn (orange fret + strum, Shift + ↑ ↓) moves the song, Del removes it.
@@ -676,6 +680,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.34 (2026-12-17)
+
+- Menu setlisty ściśnięte: niższe wiersze, utwory po 13 px, ZAPISZ / WCZYTAJ / WYCZYŚĆ (i NADPISZ / JAKO NOWĄ / USUŃ) obok siebie, GRAJ SETLISTĘ pod nimi na środku; ↑ ↓ (strum) dalej idzie po kolei, ← → po rzędzie. Przy wielu utworach menu nie wychodzi już poza ekran.
 
 ## 0.4.33 (2026-12-17)
 

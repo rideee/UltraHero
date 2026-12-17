@@ -257,6 +257,7 @@ export class ListMenu extends Screen {
   /** Zaznaczona pozycja w przewijanej grupie zawsze widoczna. */
   private scrollGroup(): void {
     const on = this.el.querySelector<HTMLElement>('.menu-group .menu-item.sel');
+    if (on && on.parentElement!.scrollHeight <= on.parentElement!.clientHeight) return;
     const box = on?.parentElement;
     if (!on || !box) return;
     // Grupa ma position: relative, więc offsetTop pozycji liczy się od jej góry.
