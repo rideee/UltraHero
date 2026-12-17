@@ -22,12 +22,13 @@ describe('duch', () => {
 
   it('wybiera rywala z tymi samymi modyfikatorami, w obu trybach strumu', () => {
     const list = [g('Ala', 500), g('Ola', 900), g('Ola', 700), g('Ela', 800), g('Ula', 2000, 'strum'), g('Iza', 5000, 'pad|precision')];
-    expect(ghostOptions(list, 'Ala', 'pad')).toEqual(['none', 'mine', 'top', 'nick:Ula\tstrum', 'nick:Ola\tpad', 'nick:Ela\tpad', 'nick:Ala\tpad']);
+    expect(ghostOptions(list, 'Ala', 'pad')).toEqual(['none', 'mine', 'top', 'nick:Ula\tstrum\t1', 'nick:Ola\tpad\t1', 'nick:Ela\tpad\t1', 'nick:Ola\tpad\t1', 'nick:Ala\tpad\t1']);
     expect(pickGhost(list, 'top', 'Ala', 'pad')?.score).toBe(900);
     expect(pickGhost(list, 'top', 'Ala', 'strum')?.score).toBe(2000);
     expect(pickGhost(list, 'mine', 'Ala', 'pad')?.score).toBe(500);
     expect(pickGhost(list, 'mine', 'Ala', 'strum')?.score).toBe(500);
     expect(pickGhost(list, 'nick:Ula\tstrum', 'Ala', 'pad')?.score).toBe(2000);
+    expect(pickGhost([g('Ola', 900, 'pad', 5), g('Ola', 700, 'pad', 9)], 'nick:Ola\tpad\t9', null, 'pad')?.score).toBe(700);
     expect(pickGhost(list, 'nick:Ela', 'Ala', 'pad')?.score).toBe(800);
     expect(pickGhost(list, 'mine', 'Zed', 'pad')).toBeNull();
     expect(pickGhost(list, 'top', null, 'strum|precision')?.nick).toBe('Iza');

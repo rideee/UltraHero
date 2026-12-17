@@ -144,7 +144,23 @@ export interface MenuItem {
    * Lista wartości (autor 2026-12-17, 0.4.28): Enter na tym wierszu otwiera listę jak w lobby i ustawieniach
    * zamiast `run`; `labels` = wartości, `cur` = bieżąca, `pick(i)` ustawia.
    */
-  list?: () => { labels: string[]; cur: number; pick: (i: number) => void };
+  list?: () => PickList;
+}
+
+/** Lista wartości wiersza `ListMenu` (Enter na wierszu). */
+export interface PickList {
+  labels: string[];
+  cur: number;
+  pick: (i: number) => void;
+  /**
+   * Tabela zamiast samych nazw (0.4.29, wybór ducha): HTML wiersza `i` (gotowy, z kodu gry, dane gracza już
+   * przez `esc`), nagłówek kolumn i klasa okna (stała szerokość, przewijanie).
+   */
+  row?: (i: number) => string;
+  head?: string;
+  cls?: string;
+  /** PgUp / PgDn (pad: pomarańczowy próg + strum): następny indeks w kierunku `dir` (np. następny gracz). */
+  jump?: (i: number, dir: 1 | -1) => number;
 }
 
 /** Prosta lista pozycji (menu główne, pauza). */
@@ -226,6 +242,7 @@ export class ListMenu extends Screen {
         `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>` +
         this.pickHtml(),
     );
+    if (this.pick !== null) this.scrollPick();
   }
 
   /** Enter na wierszu: lista wartości albo akcja. */
@@ -259,9 +276,19 @@ export class ListMenu extends Screen {
     const o = it?.list?.();
     if (!o) return '';
     const items = o.labels
-      .map((v, i) => `<div class="ss-sortitem${i === this.pick ? ' on' : ''}${i === o.cur ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${esc(v)}</div>`)
+      .map((v, i) => `<div class="ss-sortitem${o.row ? ' lm-row' : ''}${i === this.pick ? ' on' : ''}${i === o.cur ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${o.row ? o.row(i) : esc(v)}</div>`)
       .join('');
-    return `<div class="ss-sortbox lm-pick"><div class="ss-sorttitle">${esc(it!.label())}</div>${items}<div class="ss-sorthint">${esc(t('mp.pickHint'))}</div></div>`;
+    const head = o.head ? `<div class="lm-head">${o.head}</div>` : '';
+    return `<div class="ss-sortbox lm-pick${o.cls ? ' ' + o.cls : ''}"><div class="ss-sorttitle">${esc(it!.label())}</div>${head}<div class="lm-list">${items}</div><div class="ss-sorthint">${esc(t(o.jump ? 'gh.pickHint' : 'mp.pickHint'))}</div></div>`;
+  }
+
+  /** Zaznaczona wartość listy zawsze widoczna (długa lista duchów się przewija). */
+  private scrollPick(): void {
+    const list = this.el.querySelector<HTMLElement>('.lm-list');
+    const on = list?.querySelector<HTMLElement>('.ss-sortitem.on');
+    if (!list || !on) return;
+    if (on.offsetTop < list.scrollTop) list.scrollTop = on.offsetTop;
+    else if (on.offsetTop + on.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = on.offsetTop + on.offsetHeight - list.clientHeight;
   }
 
   /** Otoczka (do nadpisania: menu główne dokłada logo i stopkę). */
@@ -273,8 +300,11 @@ export class ListMenu extends Screen {
     if (this.pick !== null) {
       const len = this.items[this.selected]?.list?.().labels.length ?? 0;
       if (n === 'up' || n === 'down' || n === 'pageUp' || n === 'pageDown') {
+        const o = this.items[this.selected]?.list?.();
+        const dir = n === 'up' || n === 'pageUp' ? -1 : 1;
         const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -99 : 99;
-        const next = Math.max(0, Math.min(len - 1, this.pick + step));
+        const page = n === 'pageUp' || n === 'pageDown';
+        const next = Math.max(0, Math.min(len - 1, page && o?.jump ? o.jump(this.pick, dir) : this.pick + step));
         if (next !== this.pick) {
           this.pick = next;
           this.onMove();

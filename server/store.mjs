@@ -379,18 +379,15 @@ export class Store {
 
   /** Wszystkie wyniki partii (każde podejście każdego gracza), od najlepszego. */
   /**
-   * Rywale do pojedynku z duchem (0.4.27): najlepszy wynik z przebiegiem każdego gracza w każdej tabeli
-   * (tryb strumu + modyfikatory) dla partii, od najlepszego.
+   * Rywale do pojedynku z duchem (0.4.27): wyniki partii z przebiegiem, od najlepszego. Od 0.4.29 (autor 2026-12-17)
+   * każdy wynik, nie tylko najlepszy gracza, ze szczegółami do tabeli wyboru (do 500).
    */
   ghosts(key) {
     const rows = this.db
-      .prepare(`SELECT s.score, s.date, s.strum, s.mods, s.timeline, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ? AND s.timeline IS NOT NULL ORDER BY s.score DESC, s.date ASC, s.id ASC`)
+      .prepare(`SELECT s.score, s.date, s.strum, s.mods, s.timeline, s.accuracy, s.stars, s.rank, s.max_combo, s.device, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ? AND s.timeline IS NOT NULL ORDER BY s.score DESC, s.date ASC, s.id ASC LIMIT 500`)
       .all(key);
-    const seen = new Set();
     const out = [];
     for (const r of rows) {
-      const table = (r.strum ? 'strum' : 'pad') + (r.mods ? `|${r.mods}` : '');
-      if (seen.has(`${r.nick}\n${table}`)) continue;
       let timeline;
       try {
         timeline = JSON.parse(r.timeline);
@@ -398,8 +395,8 @@ export class Store {
         continue;
       }
       if (!Array.isArray(timeline)) continue;
-      seen.add(`${r.nick}\n${table}`);
-      out.push({ nick: r.nick, score: r.score, date: r.date, table, timeline });
+      const table = (r.strum ? 'strum' : 'pad') + (r.mods ? `|${r.mods}` : '');
+      out.push({ nick: r.nick, score: r.score, date: r.date, table, timeline, accuracy: r.accuracy, stars: r.stars, rank: r.rank, maxCombo: r.max_combo, device: r.device ?? 'keyboard' });
     }
     return out;
   }

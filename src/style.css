@@ -5582,3 +5582,105 @@ body.calib-video .banner-title {
 .playerpick .lm-pick .ss-sortitem {
   white-space: nowrap;
 }
+/* 0.4.29 (autor 2026-12-17): mnożnik, combo i duch w stałych miejscach (puste wiersze trzymają wysokość). */
+.hud .hud-score .hud-mult {
+  height: 15px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+.hud .hud-score .hud-combo {
+  height: 14px;
+  line-height: 14px;
+  white-space: nowrap;
+}
+/* Wybór ducha (autor 2026-12-17, 0.4.29): szeroka tabela o stałym rozmiarze, przewijana. */
+.lm-pick.gh-pick {
+  width: 600px;
+  box-sizing: border-box;
+  padding: 7px 10px 8px;
+}
+.lm-pick.gh-pick .lm-list {
+  height: 214px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8f6bff #1a1030;
+}
+.lm-pick.gh-pick .lm-head,
+.lm-pick.gh-pick .lm-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 72px 30px 62px 52px 40px 46px 92px;
+  align-items: center;
+  gap: 0 6px;
+}
+.lm-pick.gh-pick .lm-head {
+  padding: 2px 8px 3px 4px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid rgba(143, 107, 255, 0.5);
+  font-size: 13px;
+  color: #a99de0;
+  text-transform: uppercase;
+}
+.lm-pick.gh-pick .lm-row {
+  padding: 2px 8px 2px 4px;
+  font-size: 15px;
+  line-height: 17px;
+}
+.lm-pick.gh-pick .gh-n {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lm-pick.gh-pick .gh-special {
+  color: #ffd76a;
+}
+.lm-pick.gh-pick .gh-s,
+.lm-pick.gh-pick .gh-a,
+.lm-pick.gh-pick .gh-c {
+  text-align: right;
+}
+.lm-pick.gh-pick .gh-s {
+  color: #fff;
+}
+.lm-pick.gh-pick .gh-r {
+  text-align: center;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 16px;
+}
+.lm-pick.gh-pick .gh-st {
+  font-size: 9px;
+}
+.lm-pick.gh-pick .gh-d {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+}
+.lm-pick.gh-pick .gh-d.gh-other {
+  border-radius: 3px;
+  background: rgba(255, 179, 71, 0.18);
+}
+.lm-pick.gh-pick .gh-t {
+  text-align: right;
+  font-size: 13px;
+  color: #b3a8e8;
+}
+.lm-pick.gh-pick .lm-head span:nth-child(n + 3) {
+  text-align: right;
+}
+.lm-pick.gh-pick .lm-head .gh-r,
+.lm-pick.gh-pick .lm-head .gh-st,
+.lm-pick.gh-pick .lm-head .gh-d {
+  text-align: center;
+}
+.lm-pick.gh-pick .lm-row {
+  position: relative;
+}
+.lm-pick.gh-pick .lm-row.on::after {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0;
+}
+.lm-pick.gh-pick .lm-head span {
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}

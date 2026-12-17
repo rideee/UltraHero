@@ -113,6 +113,15 @@ const pl = {
   'gh.tie': '👻 Remis z {nick}',
   'gh.local': 'TY',
   'gh.topList': 'REKORD',
+  'gh.col.who': 'Rywal',
+  'gh.col.score': 'Wynik',
+  'gh.col.rank': 'Ranga',
+  'gh.col.stars': 'Gwiazdki',
+  'gh.col.acc': 'Celność',
+  'gh.col.combo': 'Combo',
+  'gh.col.play': 'Czym',
+  'gh.col.date': 'Kiedy',
+  'gh.pickHint': '{nav} wybór (przytrzymaj) · {page} następny gracz · {confirm} wybierz · {back} zamknij',
   'fail.row': 'PRZEGRANA',
   'fail.on': 'WŁĄCZONA',
   'fail.off': 'WYŁĄCZONA',
@@ -229,7 +238,7 @@ const pl = {
   'hs.search': 'szukaj: gracz, tytuł, wykonawca, poziom',
   'hs.noMatch': 'Nic nie pasuje do szukania.',
   'hs.all': 'WSZYSCY GRACZE',
-  'hs.tabsHint': '{adjust} zakładki',
+  'hs.tabsHint': '{tabs} zakładki',
   'hs.coop': 'KOOPERACJA',
   'hs.coopEmpty': 'Nie ma jeszcze wyników drużyn. Zapisują się po ukończonym utworze w kooperacji (na serwerze, gdy gra choć jeden profil).',
   'btn.mouseBack': 'PPM',
@@ -599,7 +608,7 @@ const pl = {
   'res.practice': 'ĆWICZ TĘ SEKCJĘ',
   'res.weakest': 'najsłabsza',
   'res.secMiss': '{n} pudeł',
-  'res.tabsHint': '{adjust} zakładki',
+  'res.tabsHint': '{tabs} zakładki',
   'res.hint': '{confirm} dalej · {alt} jeszcze raz',
 
   'pause.title': 'PAUZA',
@@ -611,7 +620,7 @@ const pl = {
 
   'hs.title': 'NAJLEPSZE WYNIKI',
   'hs.empty': 'Nie ma jeszcze wyników. Zapisują się po każdym ukończonym utworze.',
-  'hs.hint': '{nav} wybór · {adjust} zakładki · {alt} tabela · {confirm} szczegóły · {back} wróć',
+  'hs.hint': '{nav} wybór · {tabs} zakładki · {alt} tabela · {confirm} szczegóły · {back} wróć',
   'cr.hint': '{nav} przewijanie · {back} wróć',
 
   'cr.title': 'INFORMACJE O PROJEKCIE',
@@ -779,6 +788,15 @@ const en: Partial<Record<Key, string>> = {
   'gh.tie': '👻 Tied with {nick}',
   'gh.local': 'YOU',
   'gh.topList': 'BEST',
+  'gh.col.who': 'Rival',
+  'gh.col.score': 'Score',
+  'gh.col.rank': 'Rank',
+  'gh.col.stars': 'Stars',
+  'gh.col.acc': 'Accuracy',
+  'gh.col.combo': 'Combo',
+  'gh.col.play': 'Played on',
+  'gh.col.date': 'When',
+  'gh.pickHint': '{nav} select (hold) · {page} next player · {confirm} choose · {back} close',
   'fail.row': 'FAIL',
   'fail.on': 'ON',
   'fail.off': 'OFF',
@@ -895,7 +913,7 @@ const en: Partial<Record<Key, string>> = {
   'hs.search': 'search: player, title, artist, level',
   'hs.noMatch': 'Nothing matches the search.',
   'hs.all': 'ALL PLAYERS',
-  'hs.tabsHint': '{adjust} tabs',
+  'hs.tabsHint': '{tabs} tabs',
   'hs.coop': 'CO-OP',
   'hs.coopEmpty': 'No team scores yet. They are saved after a finished co-op song (on a server, when at least one profile plays).',
   'btn.mouseBack': 'RMB',
@@ -1257,7 +1275,7 @@ const en: Partial<Record<Key, string>> = {
   'res.practice': 'PRACTISE THIS SECTION',
   'res.weakest': 'weakest',
   'res.secMiss': '{n} misses',
-  'res.tabsHint': '{adjust} tabs',
+  'res.tabsHint': '{tabs} tabs',
   'res.hint': '{confirm} continue · {alt} replay',
 
   'pause.title': 'PAUSED',
@@ -1269,7 +1287,7 @@ const en: Partial<Record<Key, string>> = {
 
   'hs.title': 'HIGH SCORES',
   'hs.empty': 'Nothing played yet. Scores are saved after every finished song.',
-  'hs.hint': '{nav} select · {adjust} tabs · {alt} table · {confirm} details · {back} back',
+  'hs.hint': '{nav} select · {tabs} tabs · {alt} table · {confirm} details · {back} back',
   'cr.hint': '{nav} scroll · {back} back',
 
   'cr.title': 'ABOUT THE PROJECT',
@@ -1369,10 +1387,11 @@ export function iconToken(name: string): string {
 
 /** Nazwy przycisków menu podstawiane w tekstach jako {nav}, {adjust}, {confirm}, {back}, {alt}, {del}. */
 const BUTTONS: Record<Device, Record<string, string>> = {
-  keyboard: { nav: '↑ ↓', adjust: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn' },
+  keyboard: { nav: '↑ ↓', adjust: '← →', tabs: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn' },
   gamepad: {
     nav: `${iconToken('dpad')} ↑ ↓`,
     adjust: `${iconToken('dpad')} ← →`,
+    tabs: `${iconToken('dpad')} ← →`,
     confirm: iconToken('A'),
     back: iconToken('B'),
     alt: iconToken('X'),
@@ -1384,6 +1403,8 @@ const BUTTONS: Record<Device, Record<string, string>> = {
 const GUITAR_BUTTONS: Record<string, string> = {
   nav: `${iconToken('strum')} ↑ ↓`,
   adjust: `${iconToken('dpad')} ← →`,
+  // Zakładki na gitarze (autor 2026-12-17, 0.4.29): żółty próg + strum (w dół = w prawo); krzyżak też działa.
+  tabs: `${iconToken('g3')} + ${iconToken('strum')}`,
   confirm: iconToken('g0'),
   back: iconToken('g1'),
   alt: iconToken('g2'),

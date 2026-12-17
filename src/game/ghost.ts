@@ -49,6 +49,12 @@ export interface Ghost {
   /** Tabela wyniku (`tableOf`). */
   table: string;
   timeline: number[];
+  /** Szczegóły do tabeli wyboru (od 0.4.29; starsze lokalne duchy ich nie mają). */
+  accuracy?: number;
+  stars?: number;
+  rank?: string;
+  maxCombo?: number;
+  device?: 'keyboard' | 'gamepad' | 'guitar';
 }
 
 /**
@@ -72,22 +78,16 @@ export function tableMods(table: string): string {
 /** Tryb strumu tabeli. */
 export const tableStrum = (table: string): boolean => table.startsWith('strum');
 
-/** Duchy dla tabeli gracza: te same modyfikatory, oba tryby strumu; najlepszy wynik gracza w każdym trybie, od najlepszego. */
+/** Duchy dla tabeli gracza: te same modyfikatory, oba tryby strumu; każdy wynik (od 0.4.29), od najlepszego. */
 export function ghostsIn(list: readonly Ghost[], table: string): Ghost[] {
   const mods = tableMods(table);
-  const best = new Map<string, Ghost>();
-  for (const g of list) {
-    if (tableMods(g.table) !== mods || !g.timeline.length) continue;
-    const id = `${g.nick}\t${g.table}`;
-    const cur = best.get(id);
-    if (!cur || g.score > cur.score || (g.score === cur.score && g.date < cur.date)) best.set(id, g);
-  }
-  return [...best.values()].sort((a, b) => b.score - a.score || a.date - b.date);
+  return list.filter((g) => tableMods(g.table) === mods && g.timeline.length).sort((a, b) => b.score - a.score || a.date - b.date);
 }
 
-export const ghostChoiceOf = (g: Ghost): GhostChoice => `nick:${g.nick}\t${g.table}`;
+/** Wybór konkretnego ducha: nick, tabela i data wyniku. */
+export const ghostChoiceOf = (g: Ghost): GhostChoice => `nick:${g.nick}\t${g.table}\t${g.date}`;
 
-/** Opcje wiersza RYWAL: brak, mój rekord (jeśli jest), rekord (jeśli jest), potem każdy duch po kolei. */
+/** Opcje wiersza RYWAL: brak, mój rekord (jeśli jest), rekord (jeśli jest), potem każdy duch od najlepszego. */
 export function ghostOptions(list: readonly Ghost[], me: string | null, table: string): GhostChoice[] {
   const g = ghostsIn(list, table);
   const out: GhostChoice[] = ['none'];
@@ -104,11 +104,9 @@ export function pickGhost(list: readonly Ghost[], choice: GhostChoice, me: strin
   if (choice === 'none') return null;
   if (choice === 'top') return same[0] ?? g[0] ?? null;
   if (choice === 'mine') return (me && (same.find((x) => x.nick === me) ?? g.find((x) => x.nick === me))) || null;
-  const rest = choice.slice(5);
-  const tab = rest.indexOf('\t');
-  const nick = tab < 0 ? rest : rest.slice(0, tab);
-  const tbl = tab < 0 ? null : rest.slice(tab + 1);
-  return g.find((x) => x.nick === nick && (!tbl || x.table === tbl)) ?? null;
+  // `nick:<nick>[\t<tabela>[\t<data>]]` (0.4.27 bez tabeli, 0.4.28 bez daty).
+  const [nick, tbl, date] = choice.slice(5).split('\t');
+  return g.find((x) => x.nick === nick && (!tbl || x.table === tbl) && (!date || x.date === Number(date))) ?? null;
 }
 
 /** Wychylenie paska przewagi nad duchem: −1…1 (pełne przy ~8% wyniku ducha, najmniej 1500 pkt). */

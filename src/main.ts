@@ -1,6 +1,6 @@
 // Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
 import { desktopBridge } from './library/server';
-import { desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
+import { allGamepads, desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import pauseArtUrl from '../assets/ui/pause.webp';
 import { deviceIcon, strumIcon } from './ui/playIcons';
 import failIconUrl from '../assets/ui/fail.webp';
@@ -36,7 +36,7 @@ import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { CrowdMeter } from './game/crowdMeter';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
-import { deviceOf, emptyUse, GUITAR_ID, type PlayDevice } from './game/playStyle';
+import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, isClub, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
@@ -57,7 +57,7 @@ import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { iconize } from './ui/buttonIcons';
-import { CreditsScreen, esc, formatScore, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
+import { CreditsScreen, esc, formatScore, HighScoresScreen, playIconsHtml, starsHtml, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
 import { type ControlProfile } from './input/controlProfiles';
@@ -68,7 +68,7 @@ import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
 import { MpResultsScreen } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
-import { currentDevice, fullscreenKey, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device } from './i18n';
+import { currentDevice, fullscreenKey, language, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device, type Key } from './i18n';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -170,6 +170,11 @@ function canFail(): boolean {
 /** Modyfikatory gry solo (z profilu gracza, ustawiane w `restartSong`; Wszystko strumem tylko ze strumem). */
 let soloMods: Mods = {};
 // --- Pojedynek z duchem (autor 2026-12-17, 0.4.27, plan 0.5 krok 4) ---
+/** Id podłączonej gitary, gdy wszystkie podłączone pady to gitary (ikonka przy profilu sterowania); inaczej ''. */
+function onlyGuitarPad(): string {
+  const pads = allGamepads().filter((g): g is Gamepad => !!g && g.connected);
+  return pads.length && pads.every((g) => GUITAR_ID.test(g.id)) ? pads[0]!.id : '';
+}
 /** Przebieg wyniku tej gry (solo), zapisywany przy wyniku. */
 const timeline = new TimelineRecorder();
 /** Rywal wybrany w „Kto gra?” dla partii `key` (tylko solo, bez ćwiczeń). */
@@ -193,9 +198,8 @@ function localGhostList(key: string): Ghost[] {
 }
 function saveLocalGhost(key: string, g: Ghost): void {
   const all = localGhosts();
-  const id = `${key}\n${g.table}`;
-  if (all[id] && all[id]!.score >= g.score) return;
-  all[id] = g;
+  // Od 0.4.29 każdy wynik (jak na serwerze), najnowsze `LOCAL_GHOSTS_MAX`.
+  all[`${key}\n${g.table}\n${g.date}`] = g;
   const ids = Object.keys(all).sort((a, b) => all[b]!.date - all[a]!.date);
   for (const old of ids.slice(LOCAL_GHOSTS_MAX)) delete all[old];
   try {
@@ -210,6 +214,42 @@ function ghostNow(): Ghost | null {
   return activeGhost.key === scoreKey(currentEntry.id, part.instrument, part.difficulty) ? activeGhost.ghost : null;
 }
 const ghostName = (g: Ghost) => g.nick || t('gh.local');
+
+/** Nagłówek kolumn tabeli wyboru ducha. */
+function ghostHead(): string {
+  const c = (k: Key, cls: string) => `<span class="${cls}">${esc(t(k))}</span>`;
+  return (
+    '<span class="ss-sortmark"></span>' +
+    c('gh.col.who', 'gh-n') +
+    c('gh.col.score', 'gh-s') +
+    c('gh.col.rank', 'gh-r') +
+    c('gh.col.stars', 'gh-st') +
+    c('gh.col.acc', 'gh-a') +
+    c('gh.col.combo', 'gh-c') +
+    c('gh.col.play', 'gh-d') +
+    c('gh.col.date', 'gh-t')
+  );
+}
+
+/** Wiersz tabeli wyboru ducha: opcja (brak / mój rekord / rekord / konkretny wynik) i jej duch. */
+function ghostRow(c: GhostChoice, g: Ghost | null, table: string): string {
+  const special = c === 'none' ? t('gh.none') : c === 'mine' ? t('gh.mine') : c === 'top' ? t('gh.topList') : null;
+  if (!g) return `<span class="gh-n gh-special">${esc(special ?? t('gh.none'))}</span>`;
+  const name = special ? `<b class="gh-special">${esc(special)}</b> ${esc(ghostName(g))}` : esc(ghostName(g));
+  const other = tableStrum(g.table) !== tableStrum(table) ? ' gh-other' : '';
+  const date = new Date(g.date);
+  const when = `${date.toLocaleDateString(language() === 'pl' ? 'pl-PL' : 'en-GB')} ${date.toLocaleTimeString(language() === 'pl' ? 'pl-PL' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+  return (
+    `<span class="gh-n">${name}</span>` +
+    `<span class="gh-s">${formatScore(g.score)}</span>` +
+    `<span class="gh-r${g.rank ? ` rank-${esc(g.rank)}` : ''}">${esc(g.rank ?? '–')}</span>` +
+    `<span class="gh-st">${g.stars != null ? starsHtml(g.stars) : '–'}</span>` +
+    `<span class="gh-a">${g.accuracy != null ? `${(g.accuracy * 100).toFixed(1)}%` : '–'}</span>` +
+    `<span class="gh-c">${g.maxCombo ?? '–'}</span>` +
+    `<span class="gh-d${other}">${playIconsHtml(g.device, tableStrum(g.table))}</span>` +
+    `<span class="gh-t">${esc(g.date > 1e12 ? when : '–')}</span>`
+  );
+}
 /** Przegrana przez Nagłą śmierć (napis na ekranie PRZEGRANA). */
 let suddenFail = false;
 
@@ -605,7 +645,18 @@ function showResults(): void {
   const tl = timeline.finish(st.score);
   const ghost = ghostNow();
   if (!autoplayUsed && currentEntry.origin !== 'metronome' && st.score > 0) {
-    saveLocalGhost(key, { nick: player?.profile.nick ?? '', score: Math.floor(st.score), date: Date.now(), table: tableId, timeline: tl });
+    saveLocalGhost(key, {
+      nick: player?.profile.nick ?? '',
+      score: Math.floor(st.score),
+      date: Date.now(),
+      table: tableId,
+      timeline: tl,
+      accuracy: acc,
+      stars,
+      rank,
+      maxCombo: st.maxCombo,
+      device: playStyleOf(0, controls()).device,
+    });
     place = addScore(
       table,
       key,
@@ -982,7 +1033,12 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   if (!practice && entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty && player.rate === wantedTempo()) {
     restartSong();
     player.play();
-  } else void loadEntry(entry, wanted);
+  } else {
+    // Poprzedni utwór po wynikach dalej biegnie: bez zatrzymania pętla klatek zaczynała go od nowa w trybie gry
+    // na czas wczytywania nowego, jego nuty szły jako pudła i publiczność wygwizdywała gracza (autor 2026-12-17, 0.4.29).
+    player.pause();
+    void loadEntry(entry, wanted);
+  }
 }
 
 const mainMenu = new MainMenu(
@@ -1225,7 +1281,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   items.push({
     label: () => t('ps.controls'),
     value: () => prefs.label(choice, who()),
-    valueIcon: () => deviceIcon(choice.cp.bindings.keyboard.fret0.length ? 'keyboard' : 'gamepad'),
+    valueIcon: () => deviceIcon(profileDevice(choice.cp, onlyGuitarPad())),
     run: () => play(),
     list: () => {
       const list = prefs.choicesFor(who());
@@ -1276,7 +1332,31 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
       run: () => play(),
       list: () => {
         const opts = gOptions();
-        return { labels: opts.map(gOptionLabel), cur: opts.indexOf(prefs.ghost(who())), pick: (i) => prefs.setGhost(who(), opts[i]!) };
+        const picked = opts.map((c) => (c === 'none' ? null : pickGhost(ghosts, c, myNick(), gTable())));
+        return {
+          labels: opts.map(gOptionLabel),
+          cur: opts.indexOf(prefs.ghost(who())),
+          pick: (i) => prefs.setGhost(who(), opts[i]!),
+          // Tabela ze szczegółami (autor 2026-12-17, 0.4.29): kto, wynik, ranga, gwiazdki, celność, combo, sprzęt i tryb, data.
+          cls: 'gh-pick',
+          head: ghostHead(),
+          row: (i) => ghostRow(opts[i]!, picked[i]!, gTable()),
+          // PgUp / PgDn, pomarańczowy próg + strum: następny / poprzedni gracz (pierwszy jego wynik na liście).
+          jump: (i, dir) => {
+            // Gracze w kolejności rankingu (po najlepszym wyniku); skok na najlepszy wynik następnego / poprzedniego.
+            const first = new Map<string, number>();
+            opts.forEach((c, k) => {
+              const g = picked[k];
+              if (c.startsWith('nick:') && g && !first.has(g.nick)) first.set(g.nick, k);
+            });
+            const order = [...first.values()];
+            const cur = opts[i]!.startsWith('nick:') ? first.get(picked[i]!.nick)! : -1;
+            const at = order.indexOf(cur);
+            if (at < 0) return dir > 0 ? (order[0] ?? i) : 0;
+            const next = at + dir;
+            return next < 0 ? 0 : (order[next] ?? i);
+          },
+        };
       },
     });
     rows.push((st) => {
@@ -1560,8 +1640,8 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     restartSong();
     player.play();
   } else {
-    // Ćwiczenia grają dalej w pętli, dopóki nie wczyta się pełny utwór: zatrzymać je od razu.
-    if (practice) player.pause();
+    // Ćwiczenia i poprzedni utwór po wynikach grają dalej, dopóki nie wczyta się nowy: zatrzymać je od razu (0.4.29).
+    player.pause();
     void loadEntry(entry, lanes[0].part);
   }
 }
@@ -1922,7 +2002,9 @@ function enterCalibration(owner: string | null = calibOwner, kind: 'audio' | 'vi
 function strumKeys(): string {
   if (currentDevice() === 'gamepad') {
     const g = controls().bindings.gamepad;
-    return [...g.strumUp, ...g.strumDown].map(padLabel).join(' / ');
+    // Bez przypisań pada w profilu strum to krzyżak (strum gitary), który kalibrator też liczy (0.4.29).
+    const codes = [...g.strumUp, ...g.strumDown];
+    return (codes.length ? codes : [12, 13]).map(padLabel).join(' / ');
   }
   const b = controls().bindings.keyboard;
   return [...b.strumUp, ...b.strumDown].map(keyLabel).join(' / ');
@@ -2066,6 +2148,13 @@ function onAction(e: InputEvent): void {
     let nav: Nav = e.action as NavAction;
     // LB / pomarańczowy próg + góra / dół (strum) = skok o grupę (autor 2026-12-16).
     if ((nav === 'up' || nav === 'down') && input.padButtonHeld(4)) nav = nav === 'up' ? 'pageUp' : 'pageDown';
+    // Żółty próg (Y) + strum = zakładki na wynikach i w najlepszych wynikach (autor 2026-12-17, 0.4.29): w dół w prawo.
+    else if ((nav === 'up' || nav === 'down') && input.padButtonHeld(3) && (sc === results || sc === highScores)) {
+      sc.nav(nav === 'up' ? 'left' : 'right');
+      return;
+    }
+    // Sam żółty na tych ekranach czeka na strum (nie usuwa ani nie przełącza niczego).
+    if (nav === 'del' && (sc === results || sc === highScores)) return;
     sc.nav(nav);
     if (nav === 'up' || nav === 'down' || nav === 'pageUp' || nav === 'pageDown') startNavRepeat(nav, e.action);
     else if ((nav === 'left' || nav === 'right') && sc.repeatAdjust) startNavRepeat(nav, e.action);
@@ -2077,6 +2166,9 @@ function onAction(e: InputEvent): void {
     if (e.action === 'back') return leaveCalibration(false);
     if (calibrationResult !== null && e.action === 'confirm') return leaveCalibration(true);
     if (calibrationResult !== null && e.action === 'alt') return enterCalibration();
+    // Strum gitary / krzyżak (autor 2026-12-17, 0.4.29: na gitarze kalibrator nie reagował): kalibrator otwarty
+    // z ustawień ma bieżący profil klawiatury bez przypisań pada, a strum gitary to w menu krzyżak góra / dół.
+    if (calibrationResult === null && (e.action === 'up' || e.action === 'down')) return calibrationTap(e);
   }
   if (e.source === 'gamepad' && e.pressed && !NAV_ACTIONS.has(e.action)) padPressUsed = e.time;
   if (NAV_ACTIONS.has(e.action)) return;
@@ -2121,23 +2213,28 @@ function onAction(e: InputEvent): void {
     case 'calibrate':
       if (e.pressed && e.action === 'pause') return leaveCalibration(false);
       if (calibrationResult !== null) return;
-      if (strum) {
-        const t = songTimeOf(e);
-        if (t < 0) return;
-        calibrationTaps.push(t);
-        if (calibrationTaps.length >= CALIBRATION_TAPS) {
-          calibrationResult = calibrationMs(calibrationTaps, 60 / METRONOME_BPM);
-          // Obraz: uderzenia względem nut rysowanych z obecnym przesunięciem; wynik = przesunięcie, przy którym
-          // nuta dotyka linii wtedy, gdy gra oczekuje uderzenia (kalibracja dźwięku osoby).
-          if (calibrationResult !== null && calibKind === 'video')
-            calibrationResult = Math.max(-300, Math.min(300, calibrationResult + prefs.videoOffset(calibOwner) - prefs.calibration(calibOwner)));
-          if (calibrationResult === null) calibrationTaps = [];
-          else player.pause();
-        }
-        drawCalibration();
-      }
+      if (strum) calibrationTap(e);
       return;
   }
+}
+
+/** Uderzenie w kalibratorze; to samo wciśnięcie jako strum z profilu i jako krzyżak liczy się raz. */
+let lastCalibTap = -1;
+function calibrationTap(e: InputEvent): void {
+  const t = songTimeOf(e);
+  if (t < 0 || Math.abs(t - lastCalibTap) < 0.04) return;
+  lastCalibTap = t;
+  calibrationTaps.push(t);
+  if (calibrationTaps.length >= CALIBRATION_TAPS) {
+    calibrationResult = calibrationMs(calibrationTaps, 60 / METRONOME_BPM);
+    // Obraz: uderzenia względem nut rysowanych z obecnym przesunięciem; wynik = przesunięcie, przy którym
+    // nuta dotyka linii wtedy, gdy gra oczekuje uderzenia (kalibracja dźwięku osoby).
+    if (calibrationResult !== null && calibKind === 'video')
+      calibrationResult = Math.max(-300, Math.min(300, calibrationResult + prefs.videoOffset(calibOwner) - prefs.calibration(calibOwner)));
+    if (calibrationResult === null) calibrationTaps = [];
+    else player.pause();
+  }
+  drawCalibration();
 }
 
 /** Klawisze w menu: stałe (strzałki, Enter, Esc, Tab, Del), niezależne od przypisań gry. */

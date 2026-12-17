@@ -500,7 +500,7 @@ describe('analiza gry przy wyniku', () => {
 });
 
 describe('pojedynek z duchem', () => {
-  it('zapisuje przebieg i podaje najlepszego ducha gracza w każdej tabeli', async () => {
+  it('zapisuje przebieg i podaje wszystkie wyniki z przebiegiem jako duchy', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-ghost-'));
     const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1' });
     const base = `http://127.0.0.1:${srv.port}`;
@@ -514,10 +514,12 @@ describe('pojedynek z duchem', () => {
       await send('POST', '/api/scores', sc(3000, { timeline: [0, -5] }), tok);
       await send('POST', '/api/scores', sc(1500, { timeline: [0, 1500], strum: true, mods: 'precision' }), tok);
       const { ghosts } = await (await send('GET', '/api/ghosts?key=' + encodeURIComponent('fb|guitar|hard'))).json();
-      expect(ghosts).toEqual([
-        { nick: 'Ela', score: 2000, date: expect.any(Number), table: 'pad', timeline: [0, 900, 2000] },
-        { nick: 'Ela', score: 1500, date: expect.any(Number), table: 'strum|precision', timeline: [0, 1500] },
+      expect(ghosts.map((g) => [g.score, g.table, g.timeline])).toEqual([
+        [2000, 'pad', [0, 900, 2000]],
+        [1500, 'strum|precision', [0, 1500]],
+        [1000, 'pad', [0, 500, 1000]],
       ]);
+      expect(ghosts[0]).toMatchObject({ nick: 'Ela', accuracy: 0.9, stars: 4, rank: 'A', maxCombo: 50, device: 'keyboard' });
       expect(JSON.stringify(await (await send('GET', '/api/me', undefined, tok)).json())).not.toMatch(/timeline/);
     } finally {
       await srv.close();

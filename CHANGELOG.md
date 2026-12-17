@@ -4,6 +4,15 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.29 (2026-12-17)
+
+- **Fix: failing right after the start.** After a finished song the old song kept running; while the next song was loading, the game restarted the old one, counted its notes as misses and the crowd booed you off before the new song began. The old song now stops at once.
+- **Calibrator on the guitar**: the strum bar now counts (the calibrator opened from the settings used the keyboard profile, which has no pad buttons). The hint shows the strum when the profile has no pad strum.
+- **Guitar icon** next to a guitar control profile in "Who's playing?" and the lobby (it showed a pad).
+- **Rival list as a table**: wide, fixed size and scrollable, with who, score, rank, stars, accuracy, combo, device and strum mode, and date. Every score with a recorded run is a ghost now, not only each player's best; MY BEST and BEST stay on top, then the rest from the best score down. Hold ↑ ↓ to scroll; PgUp / PgDn (orange fret + strum) jumps to the next player's best.
+- **HUD**: multiplier, combo and ghost keep fixed places (the ghost no longer jumps when the combo appears).
+- **Tabs with the guitar**: on the results screen and in High scores the yellow fret + strum switches tabs (strum down = right); the d-pad still works.
+
 ## 0.4.28 (2026-12-17)
 
 - **"Who's playing?"**: Enter on a row no longer starts the song. It opens the list of values (like the lobby and the settings), and only PLAY starts. ← → still change the value directly.
@@ -640,6 +649,15 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.29 (2026-12-17)
+
+- **Poprawka: przegrana zaraz po starcie.** Po skończonym utworze stary utwór dalej biegł. Gdy wczytywał się następny, gra zaczynała stary od nowa, liczyła jego nuty jako pudła i publiczność wygwizdywała gracza, zanim nowy utwór w ogóle ruszył. Teraz stary utwór zatrzymuje się od razu.
+- **Kalibrator na gitarze**: liczy teraz strum (kalibrator otwarty z ustawień brał profil klawiatury bez przycisków pada). Podpowiedź pokazuje strum, gdy profil nie ma strumu na padzie.
+- **Ikona gitary** przy profilu sterowania gitary w „Kto gra?” i w lobby (był pad).
+- **Lista rywali jako tabela**: szeroka, o stałym rozmiarze, przewijana; kto, wynik, ranga, gwiazdki, celność, combo, sprzęt i tryb strumu, data. Duchem jest teraz każdy wynik z zapisanym przebiegiem, nie tylko najlepszy gracza. MÓJ REKORD i REKORD na górze, dalej reszta od najlepszego wyniku. Przytrzymane ↑ ↓ przewijają, PgUp / PgDn (pomarańczowy próg + strum) skacze na najlepszy wynik następnego gracza.
+- **HUD**: mnożnik, combo i duch mają stałe miejsca (duch nie skacze, gdy pojawia się combo).
+- **Zakładki na gitarze**: na ekranie wyników i w najlepszych wynikach żółty próg + strum zmienia zakładkę (strum w dół = w prawo); krzyżak działa dalej.
 
 ## 0.4.28 (2026-12-17)
 

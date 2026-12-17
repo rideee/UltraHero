@@ -14,6 +14,8 @@ import type { Settings } from '../settings';
 import { esc, Screen, type Nav } from './screens';
 import { deviceIcon, strumIcon } from './playIcons';
 import { cleanMods, MOD_FLAGS, modsSummary as summary, TEMPOS, type ModFlag, type Mods } from '../game/modifiers';
+import { profileDevice } from '../game/playStyle';
+import { allGamepads } from '../input/desktopPads';
 
 const modsSummary = (m: Mods, strum: boolean) => summary(m, strum, t as (key: string, vars?: Record<string, string | number>) => string);
 
@@ -328,7 +330,7 @@ export class LobbyScreen extends Screen {
                 p.playerId && p.playerId === mainId ? '<span class="mi-star">★</span>' : '',
               );
             case 'controls':
-              return cell(ri, t('mp.controls'), this.d.prefs.label(ch, p.playerId), deviceIcon(p.device === 'keyboard' ? 'keyboard' : 'gamepad'));
+              return cell(ri, t('mp.controls'), this.d.prefs.label(ch, p.playerId), deviceIcon(p.device === 'keyboard' ? 'keyboard' : ch ? profileDevice(ch.cp, (p.padIndex != null ? allGamepads()[p.padIndex]?.id : '') ?? '') : 'gamepad'));
             case 'gmode':
               return cell(ri, t('mp.gmode'), t(c.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'), strumIcon(!c.gamepadMode));
             case 'mods':

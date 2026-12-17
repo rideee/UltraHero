@@ -32,3 +32,16 @@ export function deviceOf(use: DeviceUse, profile?: ControlProfile | null): PlayD
   if (use.gamepad <= use.keyboard) return 'keyboard';
   return GUITAR_ID.test(use.padId) || hasGuitarCodes(profile) ? 'guitar' : 'gamepad';
 }
+
+/** Nazwy profili sterowania, które wskazują gitarę (np. „RB4JaguarXbox”). */
+const GUITAR_NAME = /guitar|gitar|jaguar|stratocaster|les ?paul|\brb\d|rock ?band|xplorer|riffmaster/i;
+
+/**
+ * Urządzenie profilu sterowania do ikonki w „Kto gra?” i w lobby (autor 2026-12-17, 0.4.29: przy gitarze
+ * pokazywał się pad): klawiatura, gdy profil ma klawisze progów; gitara po kodach kreatora, nazwie profilu albo
+ * podłączonym padzie-gitarze (`padId`); inaczej pad.
+ */
+export function profileDevice(p: ControlProfile, padId = ''): PlayDevice {
+  if (p.bindings.keyboard.fret0.length) return 'keyboard';
+  return hasGuitarCodes(p) || GUITAR_NAME.test(p.name ?? '') || GUITAR_ID.test(padId) ? 'guitar' : 'gamepad';
+}
