@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.14 (2026-12-17)
+
+- **SETTINGS order**: PLAYER first, then all of the player's own settings (marked with a dot), and below them the settings that stay with the computer (volumes, keys, language, full screen, background and so on).
+- **Miss sound is a player setting now** (like muting the part on a miss).
+- **Manual calibration in 1 ms steps** instead of 5 ms. Holding ← → on a gamepad or a guitar now repeats and speeds up, like holding a key on the keyboard.
+- **Setting descriptions show the buttons of the device in use** (gamepad, guitar or keyboard) instead of always "Enter", "← →" and "Del".
+
 ## 0.4.13 (2026-12-17)
 
 - **Equipment sets for calibration**: a new EQUIPMENT SET row in SETTINGS (under CONTROLS). A set keeps both calibrations, audio and video, for one place you play (e.g. "Living room – speakers", "Desk – headphones"), so switching equipment no longer means calibrating again. Enter opens the list: pick the active set, + NEW SET (named by you, starts from the current values), rename the active one, Del deletes a set. ← → switch sets directly. Sets belong to the player's profile on the server; every device remembers its own active set. Without a logged-in player the sets belong to the browser. The calibrator shows which set it is saving to.
@@ -557,6 +564,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.14 (2026-12-17)
+
+- **Kolejność w USTAWIENIACH**: najpierw GRACZ, potem wszystkie ustawienia gracza (z kropką), a pod nimi ustawienia przy komputerze (głośności, klawisze, język, pełny ekran, tło itd.).
+- **Dźwięk pudła jest teraz ustawieniem gracza** (jak wyciszanie partii przy pudle).
+- **Ręczna kalibracja co 1 ms** zamiast co 5 ms. Przytrzymanie ← → na padzie albo gitarze powtarza zmianę i przyspiesza, jak przytrzymanie klawisza na klawiaturze.
+- **Opisy ustawień pokazują przyciski używanego urządzenia** (pad, gitara albo klawiatura) zamiast zawsze „Enter”, „← →” i „Del”.
 
 ## 0.4.13 (2026-12-17)
 

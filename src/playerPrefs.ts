@@ -26,6 +26,8 @@ export interface PlayerPrefs {
   missMute: boolean;
   /** 2 = zapis po zmianie domyślnego wyciszania przy pudle na włączone (0.2.21). */
   missMuteV: number;
+  /** Dźwięk pudła (autor 2026-12-17, 0.4.14: ustawienie gracza; domyślnie włączony). */
+  missSound?: boolean;
   /** Przegrana przy pustym pasku publiczności (autor 2026-12-17, 0.4.1: domyślnie włączona). */
   failOn?: boolean;
   /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
@@ -116,6 +118,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     // Domyślnie włączone (autor 2026-12-10, 0.2.21); zapisy sprzed tej zmiany też dostają je włączone.
     missMute: s.missMuteV === 2 ? s.missMute !== false : true,
     missMuteV: 2,
+    missSound: s.missSound !== false,
     failOn: s.failOn !== false,
     calibration,
     calibSets: normalizeCalibSets(s.calibSets),
@@ -251,6 +254,11 @@ export class PrefsManager {
 
   autoUltra(owner: string | null): boolean {
     return this.prefs(owner)?.autoUltra ?? this.settings.autoUltra;
+  }
+
+  /** Dźwięk pudła gracza; bez gracza z przeglądarki. */
+  missSound(owner: string | null): boolean {
+    return this.prefs(owner)?.missSound ?? this.settings.missSound;
   }
 
   missMute(owner: string | null): boolean {

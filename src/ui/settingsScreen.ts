@@ -108,6 +108,7 @@ export class SettingsScreen extends Screen {
     private prefs: PrefsManager,
   ) {
     super(parent, 'settings');
+    this.repeatAdjust = true;
     const s = settings;
     const d = defaultSettings();
     // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
@@ -185,7 +186,7 @@ export class SettingsScreen extends Screen {
         player: true,
         calibrator: true,
         value: () => `${calib()} ms ${btn(t('set.calibrator'))}`,
-        adjust: (st) => prefs.setCalibration(this.owner, Math.max(-300, Math.min(300, calib() + st * 5))),
+        adjust: (st) => prefs.setCalibration(this.owner, Math.max(-300, Math.min(300, calib() + st))),
         open: () => actions.calibrate(this.owner),
         reset: () => prefs.setCalibration(this.owner, d.calibrationMs),
       },
@@ -195,7 +196,7 @@ export class SettingsScreen extends Screen {
         player: true,
         calibrator: true,
         value: () => `${prefs.videoOffset(this.owner)} ms ${btn(t('set.calibrator'))}`,
-        adjust: (st) => prefs.setVideoOffset(this.owner, prefs.videoOffset(this.owner) + st * 5),
+        adjust: (st) => prefs.setVideoOffset(this.owner, prefs.videoOffset(this.owner) + st),
         open: () => actions.calibrateVideo(this.owner),
         reset: () => prefs.setVideoOffset(this.owner, d.videoOffset),
       },
@@ -300,9 +301,18 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.missSound',
         desc: 'set.desc.missSound',
-        value: () => onOff(s.missSound),
-        adjust: () => (s.missSound = !s.missSound),
-        reset: () => (s.missSound = d.missSound),
+        player: true,
+        value: () => onOff(prefs.missSound(this.owner)),
+        adjust: () => {
+          const p = prefs.prefs(this.owner);
+          if (p) p.missSound = !prefs.missSound(this.owner);
+          else s.missSound = !s.missSound;
+        },
+        reset: () => {
+          const p = prefs.prefs(this.owner);
+          if (p) p.missSound = d.missSound;
+          else s.missSound = d.missSound;
+        },
       },
       {
         label: 'set.language',
@@ -405,9 +415,12 @@ export class SettingsScreen extends Screen {
     onFullscreenChange(() => this.el.isConnected && this.render());
   }
 
-  /** Wiersze widoczne teraz (GRACZ tylko przy zalogowanych). */
+  /** Wiersze widoczne teraz (GRACZ tylko przy zalogowanych). Kolejność (autor 2026-12-17): GRACZ, potem ustawienia
+   * gracza (z kropką), niżej ustawienia przy komputerze; w każdej grupie kolejność z `allRows`. */
   private get rows(): Row[] {
-    return this.allRows.filter((r) => !r.visible || r.visible());
+    const shown = this.allRows.filter((r) => !r.visible || r.visible());
+    const owner = shown.filter((r) => r.label === 'set.owner');
+    return [...owner, ...shown.filter((r) => r.player && r.label !== 'set.owner'), ...shown.filter((r) => !r.player && r.label !== 'set.owner')];
   }
 
   private ownerName(): string {

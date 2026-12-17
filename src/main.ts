@@ -677,7 +677,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       // Sygnał pudła (autor 2026-12-16): czerwony błysk linii trafień, dźwięk, wibracja pada gracza.
       hw.flashMiss(songTime);
       if (!autoplay) {
-        if (settings.missSound) menuAudio.playMiss();
+        if (prefs.missSound(lane ? lane.owner : soloOwner())) menuAudio.playMiss();
         const prof = lane ? lane.controls : controls();
         if (prof?.rumble !== false) input.rumble(lane?.slot ?? 0);
       }
@@ -1775,6 +1775,7 @@ function onAction(e: InputEvent): void {
     if ((nav === 'up' || nav === 'down') && input.padButtonHeld(4)) nav = nav === 'up' ? 'pageUp' : 'pageDown';
     sc.nav(nav);
     if (nav === 'up' || nav === 'down' || nav === 'pageUp' || nav === 'pageDown') startNavRepeat(nav, e.action);
+    else if ((nav === 'left' || nav === 'right') && sc.repeatAdjust) startNavRepeat(nav, e.action);
     return;
   }
   // Kalibracja: przyciski menu z pada mają pierwszeństwo (autor 2026-12-16: na gitarze zielony to też próg gry,

@@ -95,6 +95,8 @@ export function marquee(root: HTMLElement): void {
 export abstract class Screen {
   readonly el: HTMLDivElement;
   isOpen = false;
+  /** Przytrzymane ← → na padzie / gitarze powtarza zmianę (jak klawiatura), np. kalibracja co 1 ms w ustawieniach. */
+  repeatAdjust = false;
 
   constructor(parent: HTMLElement, className: string) {
     this.el = document.createElement('div');

@@ -196,6 +196,7 @@ export function cleanPrefs(body) {
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
+  if (typeof body.missSound === 'boolean') out.missSound = body.missSound;
   if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
   if (body.highwayScaleV === 1) out.highwayScaleV = 1;
