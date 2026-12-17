@@ -2,7 +2,7 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb, tableWeb } from './common';
+import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Player, type Score, type Stats } from './stats-shared';
 
@@ -46,6 +46,87 @@ function secDetail(list: NonNullable<Score['sections']>): string {
     .join('')}</div>`;
 }
 let live = false;
+
+/**
+ * Szczegóły wyniku (autor 2026-12-17, 0.4.23, jak okno pod Enterem w najlepszych wynikach w grze): klik w wiersz
+ * Wyników albo Najlepszych wyników otwiera okno ze wszystkim, co zapisujemy przy wyniku.
+ */
+interface DetailData {
+  score: number;
+  stars: number;
+  rank: string;
+  accuracy?: number | null;
+  maxCombo?: number | null;
+  date: number;
+  device?: 'keyboard' | 'gamepad' | 'guitar';
+  strum?: boolean;
+  mods?: string;
+  nick: string;
+  title: string;
+  artist: string;
+  instrument: string;
+  difficulty: string;
+  sections?: Score['sections'];
+  /** Miejsce w tabeli partii (tylko z Najlepszych wyników). */
+  place?: number;
+}
+/** Dane wierszy z bieżącego widoku (klucz = `data-detail`). */
+const details = new Map<string, DetailData>();
+let detailSeq = 0;
+function detailAttr(d: DetailData): string {
+  const id = String(++detailSeq);
+  details.set(id, d);
+  return ` data-detail="${id}"`;
+}
+
+function deviceName(d?: string): string {
+  return d === 'guitar' ? tr('Gitara', 'Guitar') : d === 'gamepad' ? tr('Pad', 'Gamepad') : tr('Klawiatura', 'Keyboard');
+}
+
+function openDetail(d: DetailData): void {
+  const secs = d.sections?.length ? d.sections : null;
+  const notes = secs ? secs.reduce((a, s) => a + s.total, 0) : null;
+  const hit = secs ? secs.reduce((a, s) => a + s.hit, 0) : null;
+  const row = (label: string, value: string) => `<dt>${esc(label)}</dt><dd>${value}</dd>`;
+  const dl =
+    row(tr('Kiedy', 'When'), esc(dateTime(d.date))) +
+    row(tr('Gracz', 'Player'), `<b>${esc(d.nick)}</b>`) +
+    row(tr('Partia', 'Part'), `${esc(INSTR(d.instrument))} · ${esc(DIFF(d.difficulty))}`) +
+    row(tr('Czym', 'Played on'), `${playIconsWeb(d.device, d.strum)} ${esc(deviceName(d.device))}`) +
+    row(tr('Tryb', 'Mode'), esc(d.strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'))) +
+    row(tr('Modyfikatory', 'Modifiers'), d.mods ? esc(modsWeb(d.mods)) : `<span class="faint">${tr('brak', 'none')}</span>`) +
+    row(tr('Tabela', 'Table'), esc(tableWeb(d.strum, d.mods)) + (d.place ? ` · ${tr('miejsce', 'place')} <b>${d.place}</b>` : ''));
+  const tiles = [
+    [tr('Wynik', 'Score'), num(d.score)],
+    [tr('Ranga', 'Rank'), `<span class="rank rank-${esc(d.rank)}">${esc(d.rank)}</span>`],
+    [tr('Gwiazdki', 'Stars'), stars(Math.min(5, d.stars), 5)],
+    [tr('Celność', 'Accuracy'), pct(d.accuracy ?? null)],
+    [tr('Najdłuższe combo', 'Best combo'), d.maxCombo != null ? num(d.maxCombo) : '–'],
+    [tr('Trafione nuty', 'Notes hit'), hit != null && notes ? `${num(hit)} <span class="muted">/ ${num(notes)}</span>` : '–'],
+    [tr('Pudła', 'Misses'), hit != null && notes != null ? num(notes - hit) : '–'],
+  ]
+    .map(([l, v]) => `<div class="dt-tile"><span>${esc(l)}</span><b>${v}</b></div>`)
+    .join('');
+  const dlg = document.createElement('dialog');
+  dlg.className = 'score-detail';
+  dlg.innerHTML =
+    `<h3>${esc(d.title)} <span class="muted">· ${esc(d.artist)}</span></h3>` +
+    `<div class="dt-tiles">${tiles}</div><dl>${dl}</dl>` +
+    `<h4>${tr('Sekcje', 'Sections')}</h4>` +
+    (secs ? secDetail(secs) : `<p class="faint">${tr('Brak danych o sekcjach (wyniki sprzed wersji 0.3.7).', 'No section data (scores from before version 0.3.7).')}</p>`) +
+    `<div class="actions"><button class="btn primary" value="close">${tr('Zamknij', 'Close')}</button></div>`;
+  document.body.appendChild(dlg);
+  const shut = () => {
+    if (dlg.open) dlg.close();
+    dlg.remove();
+  };
+  // Esc, klik w tło albo przycisk zamyka (okno znika ze strony).
+  dlg.addEventListener('close', shut);
+  dlg.addEventListener('click', (e) => {
+    if (e.target === dlg || (e.target as HTMLElement).closest('button[value="close"]')) shut();
+  });
+  dlg.showModal();
+}
 
 const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${esc(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
 
@@ -106,7 +187,8 @@ function boardHtml(d: Stats): string {
       .map((s, i) => {
         const id = `${cur!.key}|${s.date}|${s.nick}`;
         const open = openSecs === id && !!s.sections?.length;
-        return `<tr class="${open ? 'sec-open' : ''}"><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
+        const attr = detailAttr({ ...s, title: cur!.title, artist: cur!.artist, instrument: cur!.instrument, difficulty: cur!.difficulty, place: i + 1 });
+        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
           <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td>
           <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
@@ -239,7 +321,7 @@ function resultsHtml(): string {
           // Kolumny ściśnięte, żeby tabela mieściła się bez przewijania w poziomie (autor 2026-12-16, 0.3.39):
           // data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami.
           const when = new Date(s.date);
-          return `<tr class="${open ? 'sec-open' : ''}"><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${esc(s.nick)}</td>
+          return `<tr class="row-link${open ? ' sec-open' : ''}"${detailAttr(s)}><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${esc(s.nick)}</td>
       <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="two"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span><br>${stars(Math.min(5, s.stars))}</td>
       <td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
@@ -261,6 +343,7 @@ function resultsHtml(): string {
 let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.slice(1) as Tab) : 'overview';
 
 function render(): void {
+  details.clear();
   const d = data;
   const head = header(tr('Statystyki', 'Statistics'), [{ href: '/', label: tr('Zagraj', 'Play') }]);
   if (!d) {
@@ -419,6 +502,12 @@ root.addEventListener('click', (e) => {
     render();
     document.querySelector('.board-songs')!.scrollTop = top;
     scrollTo(0, y);
+    return;
+  }
+  const dr = el.closest<HTMLElement>('[data-detail]');
+  if (dr) {
+    const d = details.get(dr.dataset.detail!);
+    if (d) openDetail(d);
     return;
   }
   const b = el.closest<HTMLElement>('[data-board]');

@@ -1039,3 +1039,41 @@ table.compact th {
   font-size: 1em;
   color: #c9b8ff;
 }
+
+/* Szczegóły wyniku (autor 2026-12-17, 0.4.23): klik w wiersz Wyników i Najlepszych wyników. */
+tr.row-link {
+  cursor: pointer;
+}
+tr.row-link:hover td {
+  background: rgba(139, 108, 240, 0.12);
+}
+dialog.score-detail h4 {
+  margin: 18px 0 6px;
+  font-size: 22px;
+}
+.dt-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.dt-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, rgba(139, 108, 240, 0.35));
+  border-radius: 12px;
+  background: rgba(139, 108, 240, 0.08);
+}
+.dt-tile span {
+  font-size: 16px;
+  color: var(--muted);
+}
+.dt-tile b {
+  font-size: 24px;
+}
+dialog.score-detail .sec-detail {
+  max-height: 40vh;
+  overflow: auto;
+}

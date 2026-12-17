@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.23 (2026-12-17)
+
+- **/stats: score details**: clicking a row in Scores or High scores opens a window with everything saved with the score (like the details window in the game's high scores): score, rank, stars, accuracy, best combo, notes hit and misses, date and time, player, part, device, mode, modifiers, table (with the place in High scores) and every section with its hit rate and misses. Esc, a click outside or Close shuts it; the section button in the row still unfolds sections in place.
+
 ## 0.4.22 (2026-12-17)
 
 - **Separate score tables** (plan 0.5, step 2, part B): no-strum mode and strum mode have their own tables (no-strum gives an advantage), and every modifier set has its own. Existing scores keep their recorded mode (saved with every score since 0.2.23) and count as without modifiers.
@@ -608,6 +612,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.23 (2026-12-17)
+
+- **/stats: szczegóły wyniku**: klik w wiersz w Wynikach albo Najlepszych wynikach otwiera okno ze wszystkim, co zapisujemy przy wyniku (jak okno szczegółów w najlepszych wynikach w grze): wynik, ranga, gwiazdki, celność, najdłuższe combo, trafione nuty i pudła, data i godzina, gracz, partia, urządzenie, tryb, modyfikatory, tabela (w Najlepszych wynikach z miejscem) i każda sekcja z procentem trafień i pudłami. Zamyka Esc, klik obok albo Zamknij; przycisk sekcji w wierszu dalej rozwija je na miejscu.
 
 ## 0.4.22 (2026-12-17)
 
