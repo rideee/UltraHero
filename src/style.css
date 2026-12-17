@@ -2247,6 +2247,8 @@ body.mp .hud-countdown {
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   margin-top: 5px;
+  /* Odstęp nad GRAJ także wtedy, gdy ramka jest pełna (autor 2026-12-17). */
+  margin-bottom: 8px;
 }
 .lobby .lb-card {
   min-height: 168px;
@@ -2395,12 +2397,12 @@ body.mp .hud-countdown {
   /* Przycisk na własnym tle (autor 2026-12-17: na samej ramce wyglądał dziwnie). */
   margin-top: auto;
   margin-bottom: 1px;
-  min-width: 120px;
+  min-width: 108px;
   box-sizing: border-box;
-  padding: 1px 12px 0;
+  padding: 1px 10px 0;
   text-align: center;
   font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.35;
   color: #ffc04a;
   text-shadow: 0 0 6px rgba(255, 160, 40, 0.6), 0 1px 0 #7a3a00;
