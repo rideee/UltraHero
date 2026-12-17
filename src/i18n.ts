@@ -169,6 +169,10 @@ const pl = {
   'res.board': 'NAJLEPSI GRACZE · {part}',
   'ss.record': 'REKORD SERWERA',
   'hs.mine': 'MOJE',
+  'hs.recent': 'OSTATNIO GRANE',
+  'hs.count1': '{n} wynik',
+  'hs.count2': '{n} wyniki',
+  'hs.count5': '{n} wyników',
   'hs.search': 'szukaj: gracz, tytuł, wykonawca, poziom',
   'hs.noMatch': 'Nic nie pasuje do szukania.',
   'hs.all': 'WSZYSCY GRACZE',
@@ -507,7 +511,7 @@ const pl = {
 
   'hs.title': 'NAJLEPSZE WYNIKI',
   'hs.empty': 'Nie ma jeszcze wyników. Zapisują się po każdym ukończonym utworze.',
-  'hs.hint': '{nav} przewijanie · {back} wróć',
+  'hs.hint': '{nav} wybór · {adjust} zakładki · {back} wróć',
   'cr.hint': '{nav} przewijanie · {back} wróć',
 
   'cr.title': 'INFORMACJE O PROJEKCIE',
@@ -731,6 +735,10 @@ const en: Partial<Record<Key, string>> = {
   'res.board': 'TOP PLAYERS · {part}',
   'ss.record': 'SERVER RECORD',
   'hs.mine': 'MINE',
+  'hs.recent': 'RECENTLY PLAYED',
+  'hs.count1': '{n} score',
+  'hs.count2': '{n} scores',
+  'hs.count5': '{n} scores',
   'hs.search': 'search: player, title, artist, level',
   'hs.noMatch': 'Nothing matches the search.',
   'hs.all': 'ALL PLAYERS',
@@ -1061,7 +1069,7 @@ const en: Partial<Record<Key, string>> = {
 
   'hs.title': 'HIGH SCORES',
   'hs.empty': 'Nothing played yet. Scores are saved after every finished song.',
-  'hs.hint': '{nav} scroll · {back} back',
+  'hs.hint': '{nav} select · {adjust} tabs · {back} back',
   'cr.hint': '{nav} scroll · {back} back',
 
   'cr.title': 'ABOUT THE PROJECT',

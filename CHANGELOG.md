@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.9 (2026-12-17)
+
+- **New look of the HIGH SCORES screen** (after the approved mockup, in the style of WHO IS PLAYING? and the lobby): one frame over the whole height (taller screens show more rows), a golden title with glowing lines instead of the picture, the tabs in one box, search with a magnifier, every song a panel and every score a row panel with the place (1 gold, 2 silver, 3 bronze), part, player (yours with ★), icons, the score in a pixel-font box, a glowing rank and stars. ↑ ↓ select a row, ← → tabs.
+- **New RECENTLY PLAYED tab** (first on the left), like Scores in /stats: every game from the newest, with the date, song, part, player and score. With a server it covers all players and loads more while scrolling; the search asks the server. Without a server it lists the scores of this browser.
+
 ## 0.4.8 (2026-12-17)
 
 - **Tab in the multiplayer lobby depends on where the selection is**: on the GAME / FAIL row it switches between the two (Shift+Tab too), at the players it goes to the next player as before. The same for the pad and guitar button; the hint at the bottom says what it does right now.
@@ -532,6 +537,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.9 (2026-12-17)
+
+- **Nowy wygląd ekranu NAJLEPSZE WYNIKI** (według zatwierdzonej makiety, w stylu „Kto gra?” i lobby): jedna ramka na całą wysokość (na wyższych ekranach więcej wierszy), złoty tytuł ze świecącymi liniami zamiast grafiki, zakładki w jednym okienku, szukanie z lupą, każdy utwór jako panel, a każdy wynik jako wiersz-panel z miejscem (1 złote, 2 srebrne, 3 brązowe), partią, graczem (twój z ★), ikonkami, wynikiem w okienku pikselową czcionką, świecącą rangą i gwiazdkami. ↑ ↓ wybór wiersza, ← → zakładki.
+- **Nowa zakładka OSTATNIO GRANE** (pierwsza z lewej), jak Wyniki w /stats: każda gra od najnowszej, z datą, utworem, partią, graczem i wynikiem. Z serwerem obejmuje wszystkich graczy i dociąga kolejne przy przewijaniu; szukanie pyta serwer. Bez serwera pokazuje wyniki z tej przeglądarki.
 
 ## 0.4.8 (2026-12-17)
 

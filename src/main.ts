@@ -962,6 +962,8 @@ function openHighScores(): void {
   highScores.tab = 'all';
   hsTabChosen = false;
   highScores.me = profiles.profile?.nick ?? null;
+  highScores.reset();
+  highScores.loadRecent = profiles.available ? (page, q) => profiles.recentScores(page, q) : null;
   pushScreen(highScores);
   if (!profiles.available) return;
   void profiles
@@ -2291,6 +2293,7 @@ requestAnimationFrame(frame);
   },
   lobby,
   openLobby,
+  openHighScores,
   profiles,
   prefs,
   get mp() {

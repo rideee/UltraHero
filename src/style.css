@@ -1261,51 +1261,6 @@ body.game-paused .hud-hint {
   color: #ffd23f;
   font-weight: 700;
 }
-
-/* Najlepsze wyniki i autorzy */
-.hs-list {
-  position: absolute;
-  left: 50px;
-  right: 50px;
-  top: 46px;
-  bottom: 24px;
-  padding: 5px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
-}
-.hs-row {
-  display: grid;
-  grid-template-columns: 1fr 70px 24px 60px 14px 44px;
-  gap: 4px;
-  align-items: center;
-  font-size: 8px;
-  font-weight: 700;
-  padding: 2px 4px;
-  border-bottom: 1px solid #2a2458;
-}
-.hs-song small {
-  display: block;
-  font-size: 6px;
-  font-weight: 400;
-  color: #aab4dc;
-}
-.hs-part {
-  font-size: 7px;
-  color: #c8c2ee;
-}
-.hs-score {
-  text-align: right;
-}
-.hs-stars {
-  font-size: 7px;
-}
-.hs-empty {
-  padding: 30px 20px;
-  text-align: center;
-  font-size: 9px;
-  color: #bdb6e6;
-}
 .credits-body {
   position: absolute;
   left: 70px;
@@ -1393,8 +1348,7 @@ body.game-paused .hud-hint {
 /* Oceny trafień i rangi (S, A…) też pikselowe, Jersey 10 (autor 2026-12-09). */
 .hud-judgement,
 .res-rank,
-.ss-rank,
-.hs-rank {
+.ss-rank {
   font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
   font-weight: 400;
 }
@@ -1407,9 +1361,6 @@ body.game-paused .hud-hint {
   line-height: 0.85;
 }
 .ss-rank {
-  font-size: 11px;
-}
-.hs-rank {
   font-size: 11px;
 }
 
@@ -1536,38 +1487,6 @@ body.game-paused .hud-hint {
   opacity: 0.85;
 }
 
-/* Najlepsze wyniki: zakładki MOJE / WSZYSCY GRACZE. */
-.hs-tabs {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin: 1px 0 5px;
-  font-size: 8px;
-  font-weight: 700;
-}
-.hs-tabs span {
-  padding: 1px 8px;
-  border: 1px solid #5a4aa0;
-  border-radius: 4px;
-  color: #bdb6e6;
-}
-.hs-tabs span.on {
-  background: #ffd23f;
-  border-color: #ffd23f;
-  color: #1a1030;
-}
-.hs-list.all .hs-row {
-  grid-template-columns: 1fr 70px 64px 24px 60px 14px;
-}
-.hs-row.me .hs-nick {
-  color: #ffe36a;
-}
-.hs-nick {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Profile, część 2: logo nad ekranem profili, zalogowani nad podpowiedzią, wyszarzona pozycja menu. */
 .pf-logo {
   height: 130px;
@@ -1601,13 +1520,6 @@ body.game-paused .hud-hint {
   top: 180px;
   transform: translate(-50%, -50%);
 }
-/* Tablica wszystkich graczy: kolejne wiersze utworu bez linii, nowy utwór z linią nad. */
-.hs-list.all .hs-row {
-  border-bottom: none;
-}
-.hs-list.all .hs-row.first {
-  border-top: 1px solid #3a3470;
-}
 
 /* --- New Rocker (OFL-1.1, wybór autora 2026-12-09): menu (pozycje i tytuły ramek) i tytuł na ekranie wyników.
    Lista utworów zostaje w Exo 2, bo ma być czytelna. Czcionka ma jedną grubość, więc bez pogrubienia. --- */
@@ -1627,7 +1539,6 @@ body.game-paused .hud-hint {
 .res-title {
   font-size: 16px;
 }
-
 
 /* --- JAK GRAĆ (prośba autora 2026-12-09): sekcje z grafiką po lewej i opisem po prawej. --- */
 .howto-body .ht-intro {
@@ -1852,80 +1763,6 @@ body.game-paused .hud-hint {
 }
 .mainmenu .menu-box .menu-item {
   line-height: 1.32;
-}
-
-/* Najlepsze wyniki (autor 2026-12-09): tytuł utworu czcionką menu, nick pikselową. */
-.hs-song {
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-weight: 400;
-}
-.hs-song small {
-  font-family: 'Exo 2', sans-serif;
-}
-.hs-nick {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-weight: 400;
-  font-size: 10px;
-}
-
-/* Najlepsze wyniki (autor 2026-12-09): grafika tytułu (PL/EN) zamiast napisu, pod nią w jednej linii zakładki
-   i szukanie (pikselowo), tabela trochę mniejsza, żeby zmieścić grafikę. */
-.hs-art {
-  position: absolute;
-  left: 50%;
-  top: 3px;
-  height: 64px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  filter: drop-shadow(0 0 6px rgba(122, 140, 255, 0.3));
-}
-.hs-bar {
-  position: absolute;
-  left: 62px;
-  right: 62px;
-  top: 70px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.hs-bar .hs-tabs {
-  margin: 0;
-  gap: 6px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-weight: 400;
-  font-size: 10px;
-}
-.hs-bar .hs-tabs:empty {
-  display: none;
-}
-.hs-bar .hs-tabs span {
-  padding: 0 7px;
-  line-height: 13px;
-}
-.hs-search {
-  width: 200px;
-  height: 15px;
-  padding: 0 6px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
-  color: #eae6ff;
-  background: rgba(34, 26, 80, 0.55);
-  border: 1px solid #4a3d92;
-  border-radius: 4px;
-  outline: none;
-}
-.hs-search:focus {
-  border-color: #8a7cff;
-}
-.hs-search::placeholder {
-  color: #8f86c4;
-}
-.highscores .hs-list {
-  left: 62px;
-  right: 62px;
-  top: 90px;
-  bottom: 24px;
 }
 
 /* Pikselowe napisy (autor 2026-12-09): tytuły ekranów (ustawienia, informacje, jak grać, sterowanie, administrator)
@@ -2502,37 +2339,6 @@ body.mp .hud-countdown {
   text-align: center;
   font-size: 9px;
   color: #ff9a2e;
-}
-
-/* Najlepsze wyniki, zakładka KOOPERACJA (autor 2026-12-10): skład drużyny z partiami. */
-.hs-list.all.coop .hs-row {
-  grid-template-columns: 0.8fr 1.6fr 60px 44px;
-}
-.hs-team {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px 8px;
-}
-.hs-member {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-weight: 400;
-  font-size: 10px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.hs-member.me {
-  color: #ffe36a;
-}
-.hs-member i {
-  font-style: normal;
-  font-size: 8px;
-  color: #9a94c6;
-}
-.hs-member small {
-  display: block;
-  font-family: 'Exo 2', sans-serif;
-  font-size: 6px;
-  color: #aab4dc;
 }
 
 /* Skróty w menu głównym (autor 2026-12-10): drobno u góry po prawej, ikonki zamiast opisu, przygaszone. */
@@ -3799,11 +3605,6 @@ body.mp .hud .hud-hint {
   letter-spacing: 0.5px;
   padding: 2px 5px 1px;
 }
-.hs-empty {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.15;
-}
 .rs-note {
   color: #ffd98a;
 }
@@ -4258,4 +4059,354 @@ body.calib-video .banner-title {
   height: 128px;
   transform: translateX(-50%);
   filter: drop-shadow(0 0 8px rgba(255, 74, 90, 0.45));
+}
+
+/* Najlepsze wyniki (autor 2026-12-17, 0.4.9, makieta zatwierdzona): w stylu „Kto gra?” i lobby.
+   Ramka na całą wysokość warstwy UI (na wyższych ekranach więcej wierszy), lista przewijana. */
+.highscores .hx-frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  bottom: 24px;
+  width: 630px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px 6px;
+  background: rgba(10, 8, 28, 0.78);
+  border: 1.5px solid rgba(122, 140, 255, 0.85);
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(122, 140, 255, 0.35);
+  backdrop-filter: blur(2px);
+}
+.hx-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 17px;
+  line-height: 1.2;
+  color: #ffc04a;
+  text-shadow: 0 0 6px rgba(255, 160, 40, 0.65), 0 1px 0 #7a3a00;
+  white-space: nowrap;
+}
+.hx-title::before,
+.hx-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #ffb347 60%, #fff2c0);
+  box-shadow: 0 0 4px rgba(255, 180, 70, 0.9), 0 2px 0 rgba(122, 140, 255, 0.35);
+}
+.hx-title::after {
+  background: linear-gradient(to left, transparent, #ffb347 60%, #fff2c0);
+}
+.hx-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 5px 2px 6px;
+}
+.hx-tabs {
+  display: flex;
+  gap: 3px;
+  padding: 2px;
+  background: rgba(8, 8, 26, 0.7);
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 6px;
+}
+.hx-tabs span {
+  padding: 2px 7px 1px;
+  border-radius: 4px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #8f88b8;
+  white-space: nowrap;
+}
+.hx-tabs span.on {
+  color: #fff;
+  background: linear-gradient(to bottom, rgba(70, 64, 140, 0.9), rgba(42, 36, 92, 0.9));
+  box-shadow: 0 0 0 1px #8fe3ff, 0 0 6px rgba(143, 227, 255, 0.45);
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.6);
+}
+.hx-searchbox {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 0;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 6px;
+}
+.hx-searchbox:focus-within {
+  border-color: rgba(143, 227, 255, 0.7);
+}
+.hx-lupa {
+  color: #a6ecff;
+  font-size: 12px;
+}
+.screen .hx-search {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0 1px;
+  background: none;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  font-family: 'VT323', ui-monospace, monospace;
+  font-size: 11px;
+  color: #e8e4ff;
+}
+.hx-search::placeholder {
+  color: #6f6a96;
+}
+.hx-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 3px;
+}
+/* Suwak jak w panelu wyboru utworu: Firefox standardowo, Chromium cienki bez strzałek. */
+@supports not selector(::-webkit-scrollbar) {
+  .hx-list {
+    scrollbar-width: thin;
+    scrollbar-color: #5a6cc0 transparent;
+  }
+}
+.hx-list::-webkit-scrollbar-button {
+  display: none;
+}
+.hx-list::-webkit-scrollbar {
+  width: 3px;
+}
+.hx-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.hx-list::-webkit-scrollbar-thumb {
+  background: #5a6cc0;
+  border-radius: 2px;
+}
+.hx-list > * {
+  flex-shrink: 0;
+}
+.hx-song {
+  padding: 3px 4px 4px;
+  background: rgba(20, 16, 48, 0.55);
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 6px;
+}
+.hx-head {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0 0 1px 3px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.hx-st {
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 12px;
+  color: #ffe36a;
+}
+.hx-sa {
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #c9c3e6;
+}
+.hx-cnt {
+  margin-left: auto;
+  margin-right: 3px;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #8f88b8;
+}
+.hx-row {
+  display: grid;
+  grid-template-columns: 14px 104px 1fr 34px 66px 14px 48px;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 2px 6px 2px 4px;
+  background: linear-gradient(to bottom, rgba(52, 46, 104, 0.5), rgba(30, 26, 66, 0.5));
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 5px;
+}
+.hx-list.t-recent .hx-row {
+  grid-template-columns: 58px 1fr 100px 76px 34px 66px 14px 48px;
+  margin-top: 0;
+}
+.hx-list.t-coop .hx-row {
+  grid-template-columns: 14px 1fr 66px 48px;
+}
+.hx-row.sel {
+  background: linear-gradient(to bottom, rgba(70, 64, 140, 0.62), rgba(42, 36, 92, 0.62));
+  border-color: #8fe3ff;
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.45), inset 0 0 8px rgba(143, 227, 255, 0.12);
+}
+.hx-place {
+  text-align: center;
+  font-family: 'Jersey 10', monospace;
+  font-size: 12px;
+  color: #8f88b8;
+}
+.hx-place.p1 {
+  color: #ffd23f;
+  text-shadow: 0 0 5px rgba(255, 190, 60, 0.8);
+}
+.hx-place.p2 {
+  color: #dfe6ff;
+  text-shadow: 0 0 4px rgba(200, 215, 255, 0.6);
+}
+.hx-place.p3 {
+  color: #ff9a5a;
+  text-shadow: 0 0 4px rgba(255, 140, 70, 0.6);
+}
+.hx-part {
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 7.5px;
+  letter-spacing: 0.6px;
+  color: #cfc9f2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hx-nick {
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #e8e4ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hx-nick.me {
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
+}
+.hx-star {
+  margin-right: 3px;
+  font-size: 9px;
+  color: #ffd23f;
+}
+.hx-when {
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #c9c3e6;
+  white-space: nowrap;
+}
+.hx-when small {
+  font-size: 10px;
+  color: #8f88b8;
+}
+.hx-rs {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.hx-rst {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 10px;
+  color: #ffe36a;
+}
+.hx-rs small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #a9a2d2;
+}
+.hx-ic {
+  display: flex;
+  gap: 3px;
+  justify-content: flex-end;
+}
+.hx-ic svg,
+.hx-member svg {
+  height: 7px;
+  width: auto;
+}
+.hx-score {
+  padding: 1px 5px 0;
+  text-align: right;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 4px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
+}
+.hx-row.sel .hx-score {
+  border-color: rgba(143, 227, 255, 0.8);
+  color: #fff;
+}
+.hx-rank {
+  text-align: center;
+  font-family: 'Jersey 10', monospace;
+  font-size: 14px;
+  text-shadow: 0 0 5px currentColor;
+}
+.hx-stars {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 8px;
+}
+.hx-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.hx-member {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: 'Jersey 10', monospace;
+  font-size: 12px;
+  color: #e8e4ff;
+  white-space: nowrap;
+}
+.hx-member.me {
+  color: #a6ecff;
+}
+.hx-member i {
+  font-family: 'VT323', monospace;
+  font-style: normal;
+  font-size: 10px;
+  color: #8f88b8;
+}
+.hx-member small {
+  font-family: 'Exo 2', sans-serif;
+  font-weight: 600;
+  font-size: 7px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #cfc9f2;
+}
+.hx-empty,
+.hx-more {
+  padding: 26px 20px;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #bdb6e6;
+}
+.hx-more {
+  padding: 4px;
 }

@@ -1,3 +1,4 @@
+import type { RecentPage } from './ui/screens';
 import { LIVE_CLIENT } from './live';
 import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
 import { normalizePrefs, type PlayerPrefs } from './playerPrefs';
@@ -285,6 +286,12 @@ export class ProfileClient {
 
   async board(key: string): Promise<BoardRow[]> {
     return (await this.call<{ board: BoardRow[] }>('GET', `/api/scores/board?key=${encodeURIComponent(key)}`)).board;
+  }
+
+  /** Ostatnio grane (wszyscy gracze, od najnowszego), jak zakładka Wyniki w /stats. */
+  async recentScores(page: number, q: string): Promise<RecentPage> {
+    const qs = new URLSearchParams({ page: String(page), q, size: '40' });
+    return this.call<RecentPage>('GET', `/api/stats/scores?${qs}`);
   }
 
   async allBoards(): Promise<PartBoard[]> {
