@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.15 (2026-12-17)
+
+- **New look of the HOW TO PLAY screen**, in the style of SETTINGS and HIGH SCORES: one frame over the whole height with a golden title, the introduction in its own panel, every mechanic a panel with the picture in a dark box on the left and the description on the right. ↑ ↓ select a section (the list follows it), PgUp / PgDn jump by four. Enter no longer closes the screen.
+
 ## 0.4.14 (2026-12-17)
 
 - **SETTINGS order**: PLAYER first, then all of the player's own settings (marked with a dot), and below them the settings that stay with the computer (volumes, keys, language, full screen, background and so on).
@@ -564,6 +568,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.15 (2026-12-17)
+
+- **Nowy wygląd ekranu JAK GRAĆ** w stylu USTAWIEŃ i NAJLEPSZYCH WYNIKÓW: jedna ramka na całą wysokość ze złotym tytułem, wstęp w osobnym panelu, każda mechanika jako panel z obrazkiem w ciemnym okienku po lewej i opisem po prawej. ↑ ↓ zaznacza sekcję (lista przewija się za nią), PgUp / PgDn skacze o cztery. Enter nie zamyka już ekranu.
 
 ## 0.4.14 (2026-12-17)
 

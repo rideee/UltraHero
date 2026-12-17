@@ -63,6 +63,8 @@ function board(inner: string, frets: number[] = [0, 1, 2, 3, 4], height = 50, st
 }
 
 export class HowToScreen extends Screen {
+  private sel = 0;
+  private count = 0;
   constructor(
     parent: HTMLElement,
     private options: () => HowToOptions,
@@ -82,13 +84,14 @@ export class HowToScreen extends Screen {
 
   private section(id: string, art: string, vars: Record<string, string> = {}, textKey?: string): string {
     return (
-      `<div class="ht-sec"><div class="ht-art">${art}</div><div class="ht-text">` +
+      `<div class="ht-sec" data-i="${this.count++}"><div class="ht-art">${art}</div><div class="ht-text">` +
       `<div class="ht-title">${esc(t(`how.${id}.title` as Key))}</div>` +
       `<p>${t((textKey ?? `how.${id}.text`) as Key, vars)}</p></div></div>`
     );
   }
 
   render(): void {
+    this.count = 0;
     const o = this.options();
     const k = (a: GameAction) => this.keys(a);
     const frets = [0, 1, 2, 3, 4].map((i) => k(`fret${i}` as GameAction)).join(' ');
@@ -128,16 +131,47 @@ export class HowToScreen extends Screen {
       this.section('pause', `<div class="ht-ultra-key ht-pause">${k('pause')}</div>`, { pause: k('pause') }),
     ];
     const device = currentDevice() === 'gamepad' ? t('how.devicePad') : t('how.deviceKeyboard');
+    // Od 0.4.15 (autor 2026-12-17) w stylu ustawień i najlepszych wyników: ramka, złoty tytuł, sekcje jako panele,
+    // ↑ ↓ zaznacza sekcję (lista przewija się za nią); Enter niczego nie zamyka.
+    const scroll = this.el.querySelector('.howto-body')?.scrollTop ?? 0;
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('how.title'))}</div>` +
-      `<div class="screen-panel credits-body howto-body"><p class="ht-intro">${esc(t('how.intro', { device }))}</p>${sections.join('')}</div>` +
+      `<div class="hx-frame ht-frame"><div class="hx-title">${esc(t('how.title'))}</div>` +
+      `<div class="howto-body"><div class="ht-intro">${esc(t('how.intro', { device }))}</div>${sections.join('')}</div></div>` +
       `<div class="screen-hint"><span>${esc(t('how.hint'))}</span></div>`;
+    const body = this.el.querySelector<HTMLElement>('.howto-body')!;
+    body.scrollTop = scroll;
+    this.sel = Math.min(this.sel, this.count - 1);
+    this.mark(false);
+  }
+
+  show(): void {
+    this.sel = 0;
+    super.show();
+    const body = this.el.querySelector<HTMLElement>('.howto-body');
+    if (body) body.scrollTop = 0;
+  }
+
+  /** Zaznaczona sekcja; przy ruchu przewija tak, żeby była cała widoczna (pierwsza: od samej góry z opisem). */
+  private mark(scroll: boolean): void {
+    const body = this.el.querySelector<HTMLElement>('.howto-body');
+    if (!body) return;
+    body.querySelector('.ht-sec.sel')?.classList.remove('sel');
+    const el = body.querySelector<HTMLElement>(`.ht-sec[data-i="${this.sel}"]`);
+    if (!el) return;
+    el.classList.add('sel');
+    if (!scroll) return;
+    const top = this.sel === 0 ? 0 : el.offsetTop - body.offsetTop - 2;
+    const bottom = el.offsetTop - body.offsetTop + el.offsetHeight + 2;
+    if (top < body.scrollTop) body.scrollTop = top;
+    else if (bottom > body.scrollTop + body.clientHeight) body.scrollTop = bottom - body.clientHeight;
   }
 
   nav(n: Nav): void {
-    const body = this.el.querySelector<HTMLElement>('.howto-body');
-    const step = n === 'up' ? -30 : n === 'down' ? 30 : n === 'pageUp' ? -150 : n === 'pageDown' ? 150 : 0;
-    if (step && body) body.scrollTop += step;
-    else if (n === 'back' || n === 'confirm') this.onBack();
+    const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -4 : n === 'pageDown' ? 4 : 0;
+    if (step) {
+      this.sel = Math.max(0, Math.min(this.count - 1, this.sel + step));
+      return this.mark(true);
+    }
+    if (n === 'back') this.onBack();
   }
 }
