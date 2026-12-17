@@ -104,6 +104,14 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - **Historyjki**: szablony tekstów na każdy etap i wynik (świetnie / dobrze / ledwo) oraz na zdarzenia, w PL i EN.
 - **Grafiki** (prompty do Gemini jak przy scenie KLUB, w `local/prompty/kampania/`): 8 miejsc (po jednym na poziom), kontrakt sponsora, start trasy, zdarzenia (prośba publiczności, radio, awaria, rywale), koniec trasy, ikonka Ultcoina (moneta z kostką gitarową i błyskawicą, kilka rozmiarów). Do czasu grafik: pikselowe zastępcze.
 
+## Osiągnięcia kampanii (autor 2026-12-17)
+
+Kampania dokłada własne osiągnięcia do listy z 0.4.43 (`ACHIEVEMENTS` w `server/progress.mjs`, liczone wstecz jak reszta). Tylko za **ukończenie kampanii** i **zarobione Ultcoiny**, nie za poziom gracza:
+
+- **Ukończenie**: pierwsza ukończona kampania („Pierwsza trasa”), 3 i 10 ukończonych kampanii, kampania ukończona bez żadnej przegranej, przyjęta i zagrana propozycja na koniec trasy, wszystkie utwory kampanii na 5★.
+- **Pieniądze**: łączny zarobek 10 tys., 50 tys., 100 tys., 500 tys. i 1 mln UC; 100 tys. UC w jednej kampanii.
+- Liczone z tabel `campaigns` i `ultcoin_log` (data zdobycia = chwila ukończenia albo wypłaty, która przekroczyła próg); dymek w grze i karta na stronie gracza na /stats jak przy pozostałych osiągnięciach (nowa grupa `campaign`).
+
 ## Kolejność budowy (wersje 0.4.x)
 
 1. **Dane**: miara trudności partii w skanie (`SCAN_VERSION`), generator trasy, wypłaty i próg etapu (czyste funkcje + testy), listy nazw, sponsorów i miejsc (PL / EN).
@@ -113,6 +121,9 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 5. **Statystyki**: panel kampanii, Ultcoiny w profilu, zakładka na /stats, dziennik w /admin.
 6. **Grafiki**: prompty dla autora, wpięcie gotowych grafik i ikonki Ultcoina.
 7. **Sklep**: katalog, zakupy na serwerze, ekran SKLEP z podglądem, przedmioty bez grafik; potem te z grafikami.
+8. **Osiągnięcia kampanii**: ukończenie i zarobione Ultcoiny (sekcja wyżej), razem z krokiem 5 albo zaraz po nim.
+
+Niezależnie od kampanii: **logowanie na /stats i „Mój profil”** (sekcja niżej), część darmowa w dowolnej chwili, płatne style ze sklepem.
 
 ## Sklep za Ultcoiny (propozycja, autor 2026-12-17: „żeby dało się coś kupować dla profilu”)
 
@@ -151,7 +162,7 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - **Naklejki**: pikselowe naklejki rozrzucone na banerze (kostka, wzmacniacz, czaszka, serce, Ultcoin).
 - **Plakietka zespołu**: nazwa i logo zespołu z kampanii przy nicku.
 - **Licznik Ultcoinów na profilu**: zawsze widoczny (za darmo), ze złotym wyglądem dla najbogatszych.
-- Ustawienia profilu zmienia się w grze (ekran SKLEP → zakładka PROFIL, podgląd na żywo), a /stats tylko je pokazuje; gra wysyła je w ustawieniach gracza, serwer sprawdza, czy rzecz jest kupiona.
+- Ustawienia profilu zmienia się w grze (ekran SKLEP → zakładka PROFIL, podgląd na żywo) **albo na /stats po zalogowaniu** (sekcja niżej); serwer sprawdza, czy rzecz jest kupiona. Kupuje się zawsze za Ultcoiny zarobione w grze.
 
 **Dźwięk:**
 - **Dźwięk pudła** (kilka wariantów: stłumiona struna, zgrzyt, „buczenie” publiczności), dźwięki menu w innym stylu, okrzyk publiczności przy pełnym combo.
@@ -169,6 +180,20 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - Ekran SKLEP w menu (przy profilu): zakładki kategorii, podgląd na żywo (tor z przykładowymi nutami, nick w ramce), cena, KUP / ZAŁÓŻ; saldo Ultcoinów u góry.
 - /stats: nick z kolorem, ramką i tytułem wszędzie; strona profilu gracza (powstaje w kroku 6 planu 0.5) z banerem, akcentem, gablotą i naklejkami z zakupów, kolekcja kupionych rzeczy.
 - Kolejność: najpierw rzeczy bez grafik (motywy toru, Ultra, iskry, kolor nicku, ramka, tytuł), potem awatary i zestawy nut, gdy autor zrobi grafiki.
+
+## Logowanie na /stats i „Mój profil” (autor 2026-12-17)
+
+Gracz loguje się na /stats tym samym nickiem i hasłem co w grze i zarządza **swoim** profilem. Da się to zrobić niezależnie od kampanii (część darmowa nawet przed nią).
+
+- **Logowanie**: przycisk ZALOGUJ w nagłówku /stats (nick + hasło, ta sama blokada po 5 złych hasłach co w grze), osobny token strony (`sessionStorage`, jak panel administratora); WYLOGUJ. Zalogowany widzi przy swoim nicku przycisk „Mój profil”.
+- **Mój profil, za darmo**:
+  - **grafika profilu (awatar)**: wybór pliku, przycięcie do kwadratu i zmniejszenie w przeglądarce (np. 128×128 webp, do 64 KB), zapis na serwerze w tabeli `profile_look`; widoczna na stronie gracza, w tabeli graczy, a w grze przy nicku w menu, w lobby i w „Kto gra?”;
+  - **opis „o mnie”** (do 300 znaków, zwykły tekst) i **ulubiony utwór** z biblioteki serwera;
+  - **zmiana hasła** (stare + nowe) i lista zalogowanych urządzeń z wylogowaniem;
+  - podgląd, jak profil widzą inni.
+- **Mój profil, za Ultcoiny z gry** (sklep, sekcja wyżej): baner, kolor akcentu, ramka i efekt awatara, naklejki, gablota, style opisu (kolor, czcionka, ramka tekstu), kolor nicku, tytuł. Na /stats pokazujemy kupione rzeczy do założenia i resztę jako podgląd z ceną; kupuje się w grze (albo na /stats, jeśli sklep dostanie stronę WWW, do decyzji).
+- **Bezpieczeństwo i porządek**: tylko obrazki (sprawdzany nagłówek pliku, ponowne kodowanie w przeglądarce i limit rozmiaru na serwerze), opis jako zwykły tekst; administrator w /admin może usunąć awatar albo opis gracza (wpis w dzienniku). Dziennik: `profileLook` (zmiana wyglądu), `statsLogin`.
+- **Kolejność**: najpierw logowanie, awatar, opis i ulubiony utwór (osobna wersja 0.4.x, może być przed kampanią), potem płatne style razem ze sklepem.
 
 ## Otwarte pytania (na później)
 
