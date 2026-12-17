@@ -5041,7 +5041,7 @@ body.calib-video .banner-title {
   text-align: center;
 }
 .controls .ctl-opt {
-  margin-top: 4px;
+  margin-top: 0;
 }
 .controls .ctl-reset {
   display: block;

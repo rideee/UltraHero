@@ -820,14 +820,18 @@ export class ControlsScreen extends Screen {
   private get editCount(): number {
     return 1 + GAME_ACTIONS.length + 3;
   }
+  // Kolejność (autor 2026-12-17, 0.4.20): nazwa, kreator gitary, wibracja, akcje gry, „przywróć domyślne”.
+  private get wizardRow(): number {
+    return 1;
+  }
   private get rumbleRow(): number {
-    return 3 + GAME_ACTIONS.length;
+    return 2;
+  }
+  private get firstAction(): number {
+    return 3;
   }
   private get resetRow(): number {
-    return 1 + GAME_ACTIONS.length;
-  }
-  private get wizardRow(): number {
-    return 2 + GAME_ACTIONS.length;
+    return this.firstAction + GAME_ACTIONS.length;
   }
 
   private toggleRumble(): void {
@@ -891,14 +895,15 @@ export class ControlsScreen extends Screen {
       const keys = b.keyboard[a].map(keyLabel).join(', ');
       const pad = b.gamepad[a].map(padLabel).join(', ');
       const v = (s: string) => `<span class="ctl-v${s ? '' : ' none'}">${esc(s || t('ctl.none'))}</span>`;
-      return `<div class="ctl-row${sel(i + 1)}${this.waiting === a ? ' wait' : ''}" data-i="${i + 1}"><span>${esc(t(`act.${a}` as TKey))}</span>${v(keys)}${v(pad)}</div>`;
+      const r = i + this.firstAction;
+      return `<div class="ctl-row${sel(r)}${this.waiting === a ? ' wait' : ''}" data-i="${r}"><span>${esc(t(`act.${a}` as TKey))}</span>${v(keys)}${v(pad)}</div>`;
     }).join('');
     const last = this.resetRow;
     const on = p.rumble !== false;
-    const reset =
-      `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>` +
+    const top =
       `<div class="ctl-row ctl-reset ctl-wizrow${sel(this.wizardRow)}" data-i="${this.wizardRow}"><span>${esc(t('wiz.row'))}</span></div>` +
-      `<div class="ctl-row ctl-opt${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}</span><span class="ctl-v"><span class="set-tick${on ? ' on' : ''}">${on ? '✔' : '✖'}</span> ${esc(t(on ? 'set.on' : 'set.off'))}</span></div>`;
+      `<div class="ctl-row ctl-opt${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}</span><span class="ctl-v cp-wide"><span class="set-tick${on ? ' on' : ''}">${on ? '✔' : '✖'}</span> ${esc(t(on ? 'set.on' : 'set.off'))}</span></div>`;
+    const reset = `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>`;
     const wait = this.wizard
       ? this.wizardHtml()
       : this.waiting
@@ -908,7 +913,7 @@ export class ControlsScreen extends Screen {
         : '';
     this.el.innerHTML =
       `<div class="hx-frame ctl-frame"><div class="hx-title">${esc(controlName(p, this.list))}</div>` +
-      `<div class="ctl-list">${head}<div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div></div>` +
+      `<div class="ctl-list">${head}${top}<div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div></div>` +
       wait +
       `<div class="screen-hint"><span>${esc(t('cp.editHint'))}</span></div>`;
     this.el.querySelector<HTMLElement>('.ctl-row.sel')?.scrollIntoView({ block: 'nearest' });
@@ -995,7 +1000,7 @@ export class ControlsScreen extends Screen {
         if (this.selected === this.resetRow) return this.resetAll();
         if (this.selected === this.wizardRow) return this.startWizard();
         if (this.selected === this.rumbleRow) return this.toggleRumble();
-        return this.startCapture(GAME_ACTIONS[this.selected - 1]);
+        return this.startCapture(GAME_ACTIONS[this.selected - this.firstAction]);
       case 'del':
         if (this.selected === 0) {
           p.name = null;
@@ -1006,7 +1011,7 @@ export class ControlsScreen extends Screen {
         } else if (this.selected === this.rumbleRow) {
           delete p.rumble;
         } else {
-          const a = GAME_ACTIONS[this.selected - 1];
+          const a = GAME_ACTIONS[this.selected - this.firstAction];
           const d = templateBindings(p.template);
           p.bindings.keyboard[a] = d.keyboard[a];
           p.bindings.gamepad[a] = d.gamepad[a];

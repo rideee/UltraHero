@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.20 (2026-12-17)
+
+- **Editing a control profile**: USB GUITAR WIZARD and PAD RUMBLE ON MISS moved to the top, right under the name; RESTORE DEFAULTS stays at the bottom.
+
 ## 0.4.19 (2026-12-17)
 
 - **The remaining screens get the new look**, like SETTINGS and "Who's playing?":
@@ -588,6 +592,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.20 (2026-12-17)
+
+- **Edycja profilu sterowania**: KREATOR GITARY USB i WIBRACJA PADA PRZY PUDLE przeniesione na górę, zaraz pod nazwę; PRZYWRÓĆ DOMYŚLNE zostaje na dole.
 
 ## 0.4.19 (2026-12-17)
 
