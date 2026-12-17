@@ -69,9 +69,6 @@ export class HowToScreen extends Screen {
     private onBack: () => void,
   ) {
     super(parent, 'howto');
-    this.el.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('.screen-hint button')) this.onBack();
-    });
   }
 
   /** Klawisze akcji z ustawień gracza dla ostatnio użytego urządzenia. */
@@ -134,7 +131,7 @@ export class HowToScreen extends Screen {
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('how.title'))}</div>` +
       `<div class="screen-panel credits-body howto-body"><p class="ht-intro">${esc(t('how.intro', { device }))}</p>${sections.join('')}</div>` +
-      `<div class="screen-hint"><button>${esc(t('how.hint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('how.hint'))}</span></div>`;
   }
 
   nav(n: Nav): void {

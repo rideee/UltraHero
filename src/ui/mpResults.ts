@@ -36,9 +36,6 @@ export class MpResultsScreen extends Screen {
     private onReplay: () => void,
   ) {
     super(parent, 'mpresults');
-    this.el.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('[data-act="next"]')) this.onContinue();
-    });
   }
 
   render(): void {
@@ -73,7 +70,7 @@ export class MpResultsScreen extends Screen {
       `<span>${esc(t('mpres.player'))}</span><span>${esc(t('mpres.part'))}</span><span>${esc(t('mpres.score'))}</span><span></span><span></span>` +
       `<span>${esc(t('mpres.acc'))}</span><span>${esc(t('mpres.combo'))}</span></div>${body}</div>` +
       (d.autoplay ? `<div class="mr-note">AUTOPLAY</div>` : '') +
-      `<div class="screen-hint"><button data-act="next">${esc(t('mpres.hint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('mpres.hint'))}</span></div>`;
   }
 
   nav(n: Nav): void {

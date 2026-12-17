@@ -310,7 +310,6 @@ export class SettingsScreen extends Screen {
         }
         return;
       }
-      if ((e.target as HTMLElement).closest('[data-act="back"]')) this.nav('back');
     });
     onFullscreenChange(() => this.el.isConnected && this.render());
   }
@@ -432,7 +431,7 @@ export class SettingsScreen extends Screen {
         .map((r, i) => `<div class="set-row${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}:</span> <span class="set-value">${i === this.waiting ? esc(t('set.pressKey')) : r.value()}</span></div>`)
         .join('') +
       `</div><div class="screen-panel set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div>${esc(t(sel.desc))}${this.ownerNote(sel)}</div></div>` +
-      `<div class="screen-hint"><button data-act="back">${esc(t('set.hint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('set.hint'))}</span></div>`;
     const list = this.el.querySelector<HTMLElement>('.set-list')!;
     list.scrollTop = scroll;
     list.querySelector('.set-row.sel')?.scrollIntoView({ block: 'nearest' });
@@ -540,7 +539,7 @@ export class ControlsScreen extends Screen {
         if (this.picking) this.peopleSel = Number(row.dataset.i);
         else this.selected = Number(row.dataset.i);
         this.nav('confirm');
-      } else if ((e.target as HTMLElement).closest('[data-act="back"]')) this.nav('back');
+      }
     });
   }
 
@@ -674,7 +673,7 @@ export class ControlsScreen extends Screen {
       `<div class="screen-title">${esc(controlName(p, this.list))}</div>` +
       `<div class="screen-panel ctl-list">${head}<div class="ctl-row ctl-head"><span></span><span>${esc(t('ctl.keyboard'))}</span><span>${esc(t('ctl.gamepad'))}</span></div>${rows}${reset}</div>` +
       wait +
-      `<div class="screen-hint"><button data-act="back">${esc(t('cp.editHint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('cp.editHint'))}</span></div>`;
     this.el.querySelector<HTMLElement>('.ctl-row.sel')?.scrollIntoView({ block: 'nearest' });
     if (this.naming) {
       const f = this.el.querySelector<HTMLInputElement>('.cp-name-input')!;
@@ -696,7 +695,7 @@ export class ControlsScreen extends Screen {
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('cp.people.title'))}</div>` +
       `<div class="screen-panel ctl-list cp-list cp-people">${rows}<div class="cp-people-info">${esc(t('cp.people.info'))}</div></div>` +
-      `<div class="screen-hint"><button data-act="back">${esc(t('cp.people.hint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('cp.people.hint'))}</span></div>`;
   }
 
   private navPeople(n: Nav): void {
@@ -736,7 +735,7 @@ export class ControlsScreen extends Screen {
       `<div class="screen-title">${esc(t('cp.title') + whose)}</div>` +
       `<div class="screen-panel ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span></div>${rows}${add}</div>` +
       (this.info ? `<div class="ctl-wait">${esc(this.info)}</div>` : '') +
-      `<div class="screen-hint"><button data-act="back">${esc(t('cp.listHint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('cp.listHint'))}</span></div>`;
   }
 
   nav(n: Nav): void {

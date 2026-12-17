@@ -494,7 +494,6 @@ export class HighScoresScreen extends Screen {
         this.onTab();
         return this.render();
       }
-      if ((e.target as HTMLElement).closest('[data-act="back"]')) this.onBack();
     });
   }
 
@@ -508,7 +507,7 @@ export class HighScoresScreen extends Screen {
     this.builtLang = language();
     this.el.innerHTML =
       `<img class="screen-title-art hs-art" src="${language() === 'pl' ? highScoresArtUrl : highScoresArtEnUrl}" alt="${esc(t('hs.title'))}" draggable="false">` +
-      `<div class="screen-panel hs-list"></div><div class="screen-hint"><button data-act="back"></button></div>`;
+      `<div class="screen-panel hs-list"></div><div class="screen-hint"><span></span></div>`;
     const list = this.el.querySelector('.hs-list')!;
     const bar = document.createElement('div');
     bar.className = 'hs-bar';
@@ -556,7 +555,7 @@ export class HighScoresScreen extends Screen {
     const tabs = this.tabs();
     if (!tabs.includes(this.tab)) this.tab = 'mine';
     tabsEl.innerHTML = tabs.map((k) => `<span class="${this.tab === k ? 'on' : ''}" data-tab="${k}">${esc(t(`hs.${k}` as Key))}</span>`).join('');
-    this.el.querySelector('.screen-hint button')!.innerHTML = esc(t('hs.hint')) + ` · ${esc(t('hs.tabsHint'))}`;
+    this.el.querySelector('.screen-hint span')!.innerHTML = esc(t('hs.hint')) + ` · ${esc(t('hs.tabsHint'))}`;
     const list = this.el.querySelector<HTMLElement>('.hs-list')!;
     const empty = (any: boolean) => `<div class="hs-empty">${esc(t(any ? 'hs.noMatch' : 'hs.empty'))}</div>`;
     list.classList.toggle('coop', this.tab === 'coop');
@@ -666,16 +665,13 @@ export class CreditsScreen extends Screen {
     private onBack: () => void,
   ) {
     super(parent, 'credits');
-    this.el.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('.screen-hint button')) this.onBack();
-    });
   }
 
   render(): void {
     this.el.innerHTML =
       `<div class="screen-title">${esc(t('cr.title'))}</div><div class="screen-panel credits-body">${t('cr.body')}` +
       `<p class="cr-version">Ultra Hero ${esc(typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '')}</p></div>` +
-      `<div class="screen-hint"><button>${esc(t('cr.hint'))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('cr.hint'))}</span></div>`;
   }
 
   nav(n: Nav): void {

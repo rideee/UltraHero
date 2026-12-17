@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.6 (2026-12-17)
+
+- **PLAY in the multiplayer lobby is a button with its own background** (golden, brighter with a glow when selected, grey while there are too few players), instead of bare text on the frame.
+- **Clicking the key hints at the bottom of the screen no longer goes back.** The hints were a hidden back button (lobby, settings, controls, high scores, how to play, about) or a continue button (multiplayer results); now they are plain text. The right mouse button and the mouse back button still go back. The buttons on the results screen stay.
+
 ## 0.4.5 (2026-12-17)
 
 - **The MULTIPLAYER lobby in the style of WHO IS PLAYING?**: everything in one frame like the menus, a golden title with glowing lines, every row a small panel with its value in a box (Jersey 10 pixel font) with an icon (keyboard or pad, strum or no strum, a star for the main profile, a tick or a cross), no arrows (clicking the left or right half of a box changes the value), golden PLAY with ▶ ◀ when selected.
@@ -517,6 +522,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.6 (2026-12-17)
+
+- **GRAJ w lobby WIELU GRACZY to przycisk z własnym tłem** (złoty, przy zaznaczeniu jaśniejszy z poświatą, szary, gdy graczy jest za mało), zamiast samego napisu na ramce.
+- **Kliknięcie podpowiedzi klawiszy na dole ekranu już nie cofa.** Podpowiedzi były ukrytym przyciskiem „wróć” (lobby, ustawienia, sterowanie, najlepsze wyniki, jak grać, informacje) albo „dalej” (wyniki gry wieloosobowej); teraz to zwykły tekst. Cofają dalej prawy przycisk myszy i boczny „wstecz”. Przyciski na ekranie wyników zostają.
 
 ## 0.4.5 (2026-12-17)
 

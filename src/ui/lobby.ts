@@ -82,7 +82,6 @@ export class LobbyScreen extends Screen {
       if (row) this.selected = Number(row.dataset.r);
       if (arrow) return this.adjust(Number(arrow.dataset.step));
       if (el.closest('[data-act="play"]')) return this.nav('confirm');
-      if (el.closest('[data-act="back"]')) return this.nav('back');
       if (row) this.render();
     });
   }
@@ -330,7 +329,7 @@ export class LobbyScreen extends Screen {
       `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
       `<div class="lb-info">${this.info ? esc(this.info) : ''}</div>` +
       `</div>` +
-      `<div class="screen-hint"><button data-act="back">${esc(t('mp.hint') + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</button></div>`;
+      `<div class="screen-hint"><span>${esc(t('mp.hint') + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</span></div>`;
   }
 
   nav(n: Nav): void {
