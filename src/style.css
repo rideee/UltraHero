@@ -6280,3 +6280,28 @@ body.calib-video .banner-title {
 .setlistmenu .menu-box .menu-group[data-group='songs'] {
   max-height: 148px;
 }
+/* Przyciski ZAPISZ / WCZYTAJ / WYCZYŚĆ jak okienko wartości (autor 0.4.36): Jersey 10, błękit, ciemne tło. */
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item {
+  min-width: 96px;
+  padding: 2px 10px 1px;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 4px;
+  box-shadow: none;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 13px;
+  letter-spacing: 0.6px;
+  text-align: center;
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
+}
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item.sel {
+  background: rgba(20, 18, 50, 0.9);
+  border-color: rgba(143, 227, 255, 0.8);
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.4);
+  color: #ffffff;
+}
+.setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item.sl-danger {
+  color: #ff8a8a;
+  text-shadow: 0 0 4px rgba(255, 100, 110, 0.4);
+}

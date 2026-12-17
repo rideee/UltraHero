@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.36 (2026-12-17)
+
+- Setlist SAVE / LOAD / CLEAR buttons look like the value boxes (Jersey 10, light blue on a dark box).
+
 ## 0.4.35 (2026-12-17)
 
 - Setlist menu 600 px wide: RANDOM FROM FAVOURITES / RANDOM / BREAK in one row, NAME and VISIBILITY in another, ten songs visible at once. ← → changes the value, ↑ ↓ (strum) goes one by one.
@@ -684,6 +688,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.36 (2026-12-17)
+
+- Przyciski ZAPISZ / WCZYTAJ / WYCZYŚĆ w setliście wyglądają jak okienka wartości (Jersey 10, błękit na ciemnym tle).
 
 ## 0.4.35 (2026-12-17)
 
