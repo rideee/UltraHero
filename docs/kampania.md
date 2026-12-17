@@ -1,0 +1,120 @@
+# Kampania (plan, autor 2026-12-17)
+
+Tryb kariery na wzór Guitar Hero 3: trasa koncertowa z etapami coraz trudniejszych utworów, pieniądze w Ultcoinach, historia między etapami, zapis wielu kampanii na serwerze. Dokument opisuje plan; po każdym zrobionym kroku dopisujemy „zrobione w 0.x.y”.
+
+## Co wiemy o karierze w Guitar Hero 3 (research 2026-12-17)
+
+- Kariera solo ma **8 poziomów** (miejsc koncertowych), w każdym zestaw utworów. Liczba utworów do zaliczenia w poziomie zależy od wybranej trudności kariery; potem jest **bis** (utwór odblokowany dopiero po reszcie).
+- Na końcach trzech poziomów są **pojedynki z bossami** (Tom Morello, Slash, Lou the Devil); bossów można grać tylko w karierze.
+- Kariera kooperacji ma 6 poziomów, bez bossów i z innymi bisami.
+- Miejsca koncertów: Backyard Bash, Mitch's Moose Lounge, Desert Rock Tour, Kaiju Megadome, Shanker's Island, Ye Olde Royal Odeon, Video Shoot, Lou's Inferno (od podwórka do piekła).
+- **Pieniądze zależą od gwiazdek** (wyższa trudność płaci więcej). Po 5 gwiazdkach na danym poziomie utwór nic już nie płaci, a poprawa gwiazdek **zastępuje** wcześniejszą wypłatę zamiast się dodawać (płaci różnica). Kwoty z forów, niepotwierdzone: ok. $100 za 3★, $350 za 4★, $750 za 5★ plus premie za zaliczony poziom. Pieniądze idą na sklep (postacie, gitary, utwory dodatkowe).
+
+Źródła: [Wikipedia: Guitar Hero III](https://en.wikipedia.org/wiki/Guitar_Hero_III:_Legends_of_Rock), [lista utworów GH3](https://en.wikipedia.org/wiki/List_of_songs_in_Guitar_Hero_III:_Legends_of_Rock), [Worth Playing: miejsca](https://worthplaying.com/article/2007/9/21/news/45284/), [Straight Dope: kwoty](https://boards.straightdope.com/t/guitar-hero-question/367153), [Super Cheats: trudność a kasa](https://www.supercheats.com/wii/questions/guitarhero3legendsofrock/104892/money.htm), [GiantBomb](https://www.giantbomb.com/games/3030-4031/).
+
+## Decyzje autora (2026-12-17)
+
+- **8 etapów** po 5 utworów, od najłatwiejszych do najtrudniejszych utworów biblioteki.
+- **Bez bisów**: zamiast nich zdarzenia między etapami (prośba publiczności, oferta sponsora i inne, niżej).
+- **Rywal-duch jako opcja** za dodatkowe Ultcoiny: przy utworze kampanii, jeśli na tym utworze, partii i poziomie jest zapisany duch (przebieg wyniku innego gracza), można go wyzwać.
+- **Przegrana zawsze włączona** (jak w GH3): nieudane podejście nic nie płaci, można grać od nowa.
+- **Płaci tylko poprawa**: utwór płaci różnicę, gdy pobijesz swoje gwiazdki; przy 5★ nic więcej.
+- Zapis automatyczny po każdym utworze i zmianie etapu; **wiele kampanii naraz**, każda z własną nazwą (gra proponuje losową tematyczną, gracz może zmienić).
+- Kampanie na serwerze, przypisane do profilu. Poziomu trudności nie da się zmienić w trakcie.
+- W kampanii **nie ma utworów wbudowanych** (Rock Theme Song) ani metronomu.
+- Waluta: **Ultcoin** (UC), konto na profilu gracza, widoczne w profilu i na /stats; na razie bez sklepu.
+- Wszystkie statystyki i zdarzenia kampanii idą do bazy i dziennika.
+
+## Założenia (do potwierdzenia przy budowie)
+
+- Kampania wymaga zalogowanego profilu (serwer; aplikacja na komputer ma własny serwer). Bez serwera pozycji KAMPANIA nie ma.
+- Przy tworzeniu gracz wybiera **instrument** (gitara, bas, rytm, klawisze; tylko te, które ma dość utworów) i **poziom** (łatwy, średni, trudny, ekspert). Oba stałe do końca.
+- Tryb strumu (pad / strum) bierzemy z profilu, jak w zwykłej grze. **Bez modyfikatorów** w kampanii, żeby wyniki były porównywalne. Lustro wolno (nie daje przewagi).
+- Najpierw partie prawdziwe; partie wygenerowane przez grę („(auto)”) tylko wtedy, gdy prawdziwych jest za mało na 40 utworów.
+- Tylko solo; kampania w kooperacji może przyjść później (GH3 ma osobną).
+
+## Jak powstaje trasa
+
+1. **Pula**: utwory gracza (`isPlayerSong`, bez wbudowanych i metronomu) z partią wybranego instrumentu i poziomu, z obsługiwanym dźwiękiem.
+2. **Trudność utworu**: `diff_guitar` itd. z song.ini (`intensity`, 0–6) to tylko wskazówka, bo nie każdy utwór ją ma. Dlatego skan liczy własną miarę z chartu dla każdej partii i poziomu: nuty na sekundę (średnio i w najgęstszych 10 s), udział akordów, HOPO i tapów, długość. Zapis w `SongSummary` (podbić `SCAN_VERSION`); wspólny indeks biblioteki na serwerze przeniesie to na inne urządzenia. Ta miara przyda się też w liście utworów (sortowanie po trudności).
+3. **Etapy**: pula posortowana od najłatwiejszych, podzielona na 8 równych części (kwantyle); z każdej losowo 5 utworów bez powtórzeń. Losowanie z ziarnem zapisanym w kampanii (da się odtworzyć). Lista 40 utworów zapisana w kampanii, żeby zmiany w bibliotece jej nie psuły; utwór, który zniknął, zastępuje losowy z tej samej części.
+4. Za mała biblioteka (< 40 utworów): mniej etapów albo mniej utworów w etapie; poniżej 15 utworów kampanii nie da się zacząć (komunikat).
+
+## Etap
+
+- Ekran etapu: miejsce koncertu (nazwa, grafika), 5 utworów z gwiazdkami i wypłatą, pasek postępu do odblokowania następnego etapu, Ultcoiny.
+- **Punkty etapu = suma najlepszych gwiazdek z utworów etapu** (0–25), liczą się tylko przejścia bez przegranej.
+- **Próg: 12 gwiazdek**: 3 utwory po 4★ (bardzo dobrze) albo 4 utwory po 3★ (w miarę dobrze) wystarczą.
+- **Zabezpieczenie**: przejście wszystkich 5 utworów otwiera następny etap niezależnie od gwiazdek.
+- Po otwarciu następnego etapu stare utwory dalej można grać (poprawa gwiazdek = dopłata).
+- **Rywal-duch**: przy utworze z zapisanym duchem (najlepszy przebieg innego gracza w tej samej tabeli pad / strum) przycisk WYZWIJ RYWALA. Wygrana daje premię +50% wypłaty utworu, raz na utwór; przegrana z duchem niczego nie zabiera.
+
+## Między etapami
+
+Po zaliczeniu etapu sekwencja ekranów z tekstem i grafiką obok:
+
+1. **Podsumowanie trasy**: historyjka zależna od wyniku etapu (świetnie: ≥ 20★, dobrze: 12–19★, ledwo: zaliczony przez 5 przejść). Kilka wersji tekstu na wynik i etap, losowanych.
+2. **Kontrakt sponsora**: losowa wymyślona firma z listy, przedpłata następnego etapu (Ultcoiny, większa przy lepszym wyniku), zaproszenie do miejsca następnego koncertu.
+3. **Zdarzenie** (losowe, do przyjęcia albo odrzucenia; utwór spoza puli kampanii, z poziomu etapu ±1):
+   - **Publiczność domaga się utworu** (prośba z sali): zwykła wypłata + premia za zadowolenie publiczności.
+   - **Sponsor płaci za utwór**: wypłata ×1,5 – ×2.
+   - **Radio na żywo**: utwór z Precyzją (węższe okna), premia za wynik.
+   - **Zakład z rywalami**: zagraj utwór z rywalem-duchem; wygrana = duża premia, przegrana = strata części stawki.
+   - **Awaria nagłośnienia**: utwór w tempie 110% („perkusista się spieszy”), premia za przetrwanie.
+   - **Koncert charytatywny**: bez wypłaty, ale „sława” (wyższa przedpłata następnego sponsora).
+4. **Nowe miejsce**: nazwa i grafika miejsca następnego etapu.
+
+Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom trudniejszy niż kampania (ekspert: najtrudniejsza część puli, spoza kampanii) za dużą wypłatę; potem ekran końca trasy ze statystykami całej kampanii. Ukończoną kampanię można dalej przeglądać i poprawiać gwiazdki.
+
+## Ultcoiny (propozycja do strojenia)
+
+- Wypłata za utwór = podstawa za gwiazdki × mnożnik poziomu × mnożnik etapu.
+- Podstawa: 1★ 25, 2★ 60, 3★ 120, 4★ 300, 5★ 600 UC.
+- Poziom: łatwy ×0,5, średni ×0,75, trudny ×1, ekspert ×1,5.
+- Etap: ×(1 + 0,25 × (etap − 1)), czyli etap 8 = ×2,75.
+- Poprawa gwiazdek płaci różnicę między nową a starą wypłatą.
+- Przedpłata sponsora: 200 × etap × (1,5 / 1 / 0,6 wg wyniku etapu).
+- Premie: rywal +50%, zdarzenia ×1,5–2, propozycja na koniec ×3.
+- Przykład (ekspert, same 4★): etap 1 = 5 × 450 = 2250 UC, etap 8 ≈ 6190 UC; cała kampania rzędu 50–80 tys. UC.
+- Konto gracza = suma ze wszystkich kampanii; każda kampania pamięta własny zarobek. Ikonka Ultcoina: grafika do zrobienia (prompt niżej).
+
+## Zapis i baza
+
+- Tabela `campaigns`: id, profil, nazwa, instrument, poziom, ziarno, utwory etapów (JSON), etap bieżący, zdarzenia (JSON), Ultcoiny kampanii, utworzona, ostatnia gra, ukończona.
+- Tabela `campaign_songs`: kampania, etap, utwór, najlepsze gwiazdki, najlepszy wynik, wypłata dotąd, rywal pokonany.
+- Wyniki utworów kampanii lądują jak zwykłe w `scores` (z analizą, sekcjami, przebiegiem) z kolumną `campaign` (jak `setlist`), więc /stats i duchy działają bez zmian.
+- Konto: `profiles.ultcoins` (albo suma z kampanii) i dziennik wypłat `ultcoin_log` (skąd, ile, kiedy), żeby dało się to później wydawać i sprawdzać.
+- Dziennik zdarzeń: `campaignStart`, `campaignPlay` (utwór w kampanii), `campaignStage` (zaliczony etap), `campaignEvent`, `campaignRival`, `campaignFinish`. Widać je w /admin i w dzienniku w grze.
+- Do 20 kampanii na profil; usuwanie kampanii z potwierdzeniem (wyniki w `scores` zostają).
+
+## Ekrany
+
+- Menu główne: **KAMPANIA** (nad GRAJ SOLO). Lista kampanii gracza (nazwa, instrument, poziom, etap, Ultcoiny, ostatnia gra) + NOWA KAMPANIA; Del usuwa.
+- Nowa kampania: NAZWA (losowa propozycja, Enter = wpisanie własnej, ← → = inna losowa), INSTRUMENT, POZIOM, START.
+- Ekran etapu (opis wyżej), panel statystyk kampanii (← → zakładki): Ultcoiny, gwiazdki, wynik łączny, celność, combo, pełne combo, przegrane, czas gry, zadowolenie publiczności (średni pasek publiczności z utworów; trzeba go zacząć zapisywać), postęp etapów.
+- Wyniki utworu w kampanii: dodatkowo wypłata (animowany licznik UC) i postęp etapu.
+- Profil gracza (w grze i na /stats): stan konta Ultcoinów.
+- /stats: zakładka Kampanie (kampanie graczy, postęp, zarobek, ranking po Ultcoinach).
+
+## Treści do przygotowania
+
+- **Nazwy kampanii**: ok. 150 par PL / EN w klimacie przykładów autora (trasa, przester, struny, wzmacniacze, humor o pudłach i nadgarstkach); bez powtórzeń w kampaniach jednego gracza, dopóki starczy.
+- **Sponsorzy**: ok. 80 wymyślonych firm (struny, wzmacniacze, napoje energetyczne, busy, kable, kostki), z krótkim opisem do kontraktu.
+- **Miejsca**: 8 poziomów × ok. 10 miejsc, od „Remiza OSP na wsi”, „Urodziny wujka w ogródku” przez kluby i festiwale po stadiony i „Koncert na orbicie”.
+- **Historyjki**: szablony tekstów na każdy etap i wynik (świetnie / dobrze / ledwo) oraz na zdarzenia, w PL i EN.
+- **Grafiki** (prompty do Gemini jak przy scenie KLUB, w `local/prompty/kampania/`): 8 miejsc (po jednym na poziom), kontrakt sponsora, start trasy, zdarzenia (prośba publiczności, radio, awaria, rywale), koniec trasy, ikonka Ultcoina (moneta z kostką gitarową i błyskawicą, kilka rozmiarów). Do czasu grafik: pikselowe zastępcze.
+
+## Kolejność budowy (wersje 0.4.x)
+
+1. **Dane**: miara trudności partii w skanie (`SCAN_VERSION`), generator trasy, wypłaty i próg etapu (czyste funkcje + testy), listy nazw, sponsorów i miejsc (PL / EN).
+2. **Serwer**: tabele, trasy API (lista, nowa, zapis postępu, usuwanie), konto Ultcoinów, dziennik; testy serwera.
+3. **Ekrany podstawowe**: KAMPANIA w menu, lista, nowa kampania, ekran etapu, granie utworu z zapisem i wypłatą, wyniki z Ultcoinami, autozapis.
+4. **Między etapami**: historyjka, sponsor, miejsce, zdarzenia, rywal-duch, propozycja na koniec, ekran końca trasy.
+5. **Statystyki**: panel kampanii, Ultcoiny w profilu, zakładka na /stats, dziennik w /admin.
+6. **Grafiki**: prompty dla autora, wpięcie gotowych grafik i ikonki Ultcoina.
+
+## Otwarte pytania (na później)
+
+- Na co wydawać Ultcoiny (sklep: tła, kolory toru, nuty, ikonki profilu?).
+- Kampania w kooperacji.
+- Czy przy bardzo dużej bibliotece pozwolić wybrać gatunek / ulubione jako pulę kampanii.

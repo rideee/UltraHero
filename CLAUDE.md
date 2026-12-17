@@ -1,6 +1,6 @@
 # Ultra Hero — notatki dla Claude
 
-Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czytaj najpierw, aktualizuj po każdym etapie). Zasoby cudze: `ASSETS.md`.
+Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czytaj najpierw, aktualizuj po każdym etapie). Plan kampanii (kariera jak w GH3): `docs/kampania.md`. Zasoby cudze: `ASSETS.md`.
 
 ## Status
 
