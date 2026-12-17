@@ -1536,7 +1536,7 @@ async function fetchSetlists(tab: SetlistTab, q: string): Promise<SavedSetlistIn
 }
 /** Utwór zaznaczony w wyborze utworu, gdy otwarto SETLISTĘ (wiersz + DODAJ). */
 let setPending: SetItem | null = null;
-let setBreakIdx = 1;
+let setBreakIdx = 0;
 let setRandomIdx = 1;
 /** Granie setlisty: utwory, bieżący indeks, wyniki, klucz i nazwa, tabela (tryb i modyfikatory), start, prywatna. */
 let setRun: { items: SetItem[]; index: number; results: SetlistResult[]; key: string; name: string; table: string; started: number; auto?: boolean; private: boolean } | null = null;

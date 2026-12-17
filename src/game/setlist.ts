@@ -6,7 +6,8 @@
 /** Najwięcej utworów w setliście. */
 export const SETLIST_MAX = 30;
 /** Przerwy między utworami (s); 0 = od razu po DALEJ. */
-export const SETLIST_BREAKS = [5, 10, 20, 30, 0] as const;
+/** Przerwa między utworami w sekundach; 0 = brak: wyniki czekają na przycisk (domyślne od 0.4.40, autor). */
+export const SETLIST_BREAKS = [0, 5, 10, 20, 30] as const;
 /** Ile utworów dokłada losowanie. */
 export const RANDOM_COUNTS = [3, 5, 8, 10] as const;
 

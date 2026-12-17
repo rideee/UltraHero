@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.40 (2026-12-17)
+
+- Setlist BREAK: new default NONE (first on the list): no countdown, the results wait until the player presses the button to play the next song. 5–30 s still count down and start the next song by themselves.
+
 ## 0.4.39 (2026-12-17)
 
 - Song select: Insert (pad RB, guitar orange + green) adds the selected song with the chosen part straight to the current setlist (a new one when empty), without opening the setlist menu; a short message in the middle of the screen confirms it.
@@ -705,6 +709,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.40 (2026-12-17)
+
+- PRZERWA w setliście: nowa domyślna wartość BRAK (pierwsza na liście): bez odliczania, wyniki czekają, aż gracz naciśnie przycisk i zagra następny utwór. 5–30 s dalej odliczają i same włączają następny utwór.
 
 ## 0.4.39 (2026-12-17)
 
