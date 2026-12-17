@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.16 (2026-12-17)
+
+- **New look of the ABOUT THE PROJECT screen**, in the style of SETTINGS and HOW TO PLAY: one frame over the whole height with a golden title, every part (what Ultra Hero is, principles, licences and credits) a panel with a golden heading, list points with a small cyan arrow, the game version in a pixel-font box at the end. Enter no longer closes the screen.
+
 ## 0.4.15 (2026-12-17)
 
 - **New look of the HOW TO PLAY screen**, in the style of SETTINGS and HIGH SCORES: one frame over the whole height with a golden title, the introduction in its own panel, every mechanic a panel with the picture in a dark box on the left and the description on the right. ↑ ↓ select a section (the list follows it), PgUp / PgDn jump by four. Enter no longer closes the screen.
@@ -568,6 +572,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.16 (2026-12-17)
+
+- **Nowy wygląd ekranu INFORMACJE O PROJEKCIE** w stylu USTAWIEŃ i JAK GRAĆ: jedna ramka na całą wysokość ze złotym tytułem, każda część (czym jest Ultra Hero, założenia, licencje i autorzy) jako panel ze złotym nagłówkiem, punkty listy z małą błękitną strzałką, wersja gry w okienku pikselową czcionką na końcu. Enter nie zamyka już ekranu.
 
 ## 0.4.15 (2026-12-17)
 

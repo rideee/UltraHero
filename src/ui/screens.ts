@@ -1041,17 +1041,33 @@ export class CreditsScreen extends Screen {
     super(parent, 'credits');
   }
 
+  /**
+   * Od 0.4.16 (autor 2026-12-17) w stylu ustawień i JAK GRAĆ: ramka ze złotym tytułem, każda sekcja `cr.body`
+   * (od nagłówka `<h3>` do następnego) jako panel; przewijanie zwykłe (sekcje są długie, zaznaczenia nie ma). Enter nic nie zamyka.
+   */
   render(): void {
+    const version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
+    const sections = t('cr.body')
+      .split('<h3>')
+      .filter((part) => part.trim())
+      .map((part) => `<section class="cr-sec"><h3>${part}</section>`)
+      .join('');
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('cr.title'))}</div><div class="screen-panel credits-body">${t('cr.body')}` +
-      `<p class="cr-version">Ultra Hero ${esc(typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '')}</p></div>` +
+      `<div class="hx-frame cr-frame"><div class="hx-title">${esc(t('cr.title'))}</div>` +
+      `<div class="credits-body">${sections}<div class="cr-version"><span>Ultra Hero ${esc(version)}</span></div></div></div>` +
       `<div class="screen-hint"><span>${esc(t('cr.hint'))}</span></div>`;
+  }
+
+  show(): void {
+    super.show();
+    const body = this.el.querySelector<HTMLElement>('.credits-body');
+    if (body) body.scrollTop = 0;
   }
 
   nav(n: Nav): void {
     const body = this.el.querySelector<HTMLElement>('.credits-body');
     const step = n === 'up' ? -30 : n === 'down' ? 30 : n === 'pageUp' ? -150 : n === 'pageDown' ? 150 : 0;
     if (step && body) body.scrollTop += step;
-    else if (n === 'back' || n === 'confirm') this.onBack();
+    else if (n === 'back') this.onBack();
   }
 }

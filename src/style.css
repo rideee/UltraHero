@@ -1370,35 +1370,79 @@ body.game-paused .hud-hint {
   color: #ffd23f;
   font-weight: 700;
 }
+/* Informacje o projekcie (od 0.4.16, autor 2026-12-17): ramka .hx-frame, sekcje jako panele. */
 .credits-body {
-  position: absolute;
-  left: 70px;
-  right: 70px;
-  top: 46px;
-  bottom: 26px;
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  padding-right: 3px;
   overflow-y: auto;
-  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-size: 8px;
   line-height: 1.55;
-  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
-  scrollbar-width: thin;
+  color: #c9c3e6;
+}
+.credits-body > * {
+  flex-shrink: 0;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .credits-body {
+    scrollbar-width: thin;
+    scrollbar-color: #5a6cc0 transparent;
+  }
+}
+.credits-body::-webkit-scrollbar-button {
+  display: none;
+}
+.credits-body::-webkit-scrollbar {
+  width: 3px;
+}
+.credits-body::-webkit-scrollbar-thumb {
+  background: #5a6cc0;
+  border-radius: 2px;
+}
+.cr-sec {
+  padding: 6px 10px 4px;
+  background: linear-gradient(to bottom, rgba(52, 46, 104, 0.5), rgba(30, 26, 66, 0.5));
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 6px;
 }
 .credits-body h3 {
-  margin: 4px 0 3px;
-  font-size: 10px;
-  color: #ffb347;
+  margin: 0 0 4px;
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-weight: normal;
+  font-size: 12px;
+  color: #ffc04a;
+  text-shadow: 0 0 5px rgba(255, 160, 40, 0.45);
 }
 .credits-body p {
-  margin: 0 0 6px;
+  margin: 0 0 5px;
 }
 .credits-body ul {
-  margin: 0 0 6px;
-  padding-left: 12px;
+  margin: 0 0 5px;
+  padding: 0;
+  list-style: none;
 }
 .credits-body li {
+  position: relative;
   margin-bottom: 3px;
+  padding-left: 10px;
 }
-
+.credits-body li::before {
+  content: '▸';
+  position: absolute;
+  left: 0;
+  color: #8fe3ff;
+}
+.credits-body b {
+  color: #a6ecff;
+}
+.credits-body a {
+  color: #ffe36a;
+}
 /* --- Zaokrąglenia (styl gładki interfejsu, decyzja autora 2026-12-09) --- */
 .rotate-hint,
 .hud-banner,
@@ -1992,11 +2036,19 @@ body.game-paused .hud-hint {
 }
 
 .cr-version {
-  margin-top: 8px;
-  text-align: right;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
-  color: #8f86c4;
+  display: flex;
+  justify-content: flex-end;
+}
+.cr-version span {
+  padding: 1px 7px 0;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 4px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
 }
 
 /* --- Gra wieloosobowa (0.2): HUD torów w warstwie na cały ekran --- */
@@ -4228,7 +4280,8 @@ body.calib-video .banner-title {
    Ramka na całą wysokość warstwy UI (na wyższych ekranach więcej wierszy), lista przewijana. */
 .highscores .hx-frame,
 .settings .hx-frame,
-.howto .hx-frame {
+.howto .hx-frame,
+.credits .hx-frame {
   position: absolute;
   left: 0;
   right: 0;
