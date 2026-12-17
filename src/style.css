@@ -1597,7 +1597,9 @@ body.game-paused .hud-hint {
   color: #a8a2cc;
 }
 .playerpick .menu-box {
-  top: 120px;
+  /* Na środku obszaru 360 px w pionie (autor 2026-12-17); wyższe ekrany przesuwa --ui-extra. */
+  top: 180px;
+  transform: translate(-50%, -50%);
 }
 /* Tablica wszystkich graczy: kolejne wiersze utworu bez linii, nowy utwór z linią nad. */
 .hs-list.all .hs-row {
