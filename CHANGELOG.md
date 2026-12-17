@@ -6,7 +6,7 @@ Every finished change bumps the last number of the version (0.1.1, 0.1.2…). Th
 
 ## 0.4.22 (2026-12-17)
 
-- **Separate score tables** (plan 0.5, step 2, part B): no-strum mode and strum mode have their own tables (no-strum gives an advantage), and every modifier set has its own. Older scores count as no strum without modifiers.
+- **Separate score tables** (plan 0.5, step 2, part B): no-strum mode and strum mode have their own tables (no-strum gives an advantage), and every modifier set has its own. Existing scores keep their recorded mode (saved with every score since 0.2.23) and count as without modifiers.
 - Results screen: the players' table and your own scores only from the table of this game, with its name under the header; NEW RECORD compares within that table.
 - Song select: a TABLE row (from your last control mode and modifiers); best score, server record and the rank on the list come from that table.
 - High scores: a table box next to the tabs (Tab / Ⓧ or a click switches: your table, other tables with scores, ALL TABLES); with all tables a modifier tag sits next to the score. Score details show the table.
@@ -611,7 +611,7 @@ Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2�
 
 ## 0.4.22 (2026-12-17)
 
-- **Osobne tabele wyników** (plan 0.5, krok 2, część B): tryb bez strumu i ze strumem mają własne tabele (bez strumu daje przewagę), a każdy zestaw modyfikatorów swoją. Dawne wyniki liczą się jako bez strumu i bez modyfikatorów.
+- **Osobne tabele wyników** (plan 0.5, krok 2, część B): tryb bez strumu i ze strumem mają własne tabele (bez strumu daje przewagę), a każdy zestaw modyfikatorów swoją. Dotychczasowe wyniki zachowują zapisany tryb (zapisywany przy każdym wyniku od 0.2.23) i liczą się jako bez modyfikatorów.
 - Ekran wyników: tabela graczy i własne wyniki tylko z tabeli tej gry, z jej nazwą pod nagłówkiem; NOWY REKORD liczony w tej tabeli.
 - Wybór utworu: wiersz TABELA (z ostatniego trybu sterowania i modyfikatorów); najlepszy wynik, rekord serwera i ranga na liście z tej tabeli.
 - Najlepsze wyniki: okienko tabeli obok zakładek (Tab / Ⓧ albo klik przełącza: twoja tabela, inne tabele z wynikami, WSZYSTKIE TABELE); przy wszystkich tabelach znaczek modyfikatorów przy wyniku. Szczegóły wyniku pokazują tabelę.

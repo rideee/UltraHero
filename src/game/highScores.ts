@@ -54,7 +54,7 @@ export function addScore(table: ScoreTable, key: string, info: Omit<SongScores, 
 /**
  * Tabela wyniku (autor 2026-12-17, 0.4.22, plan 0.5 krok 2): tryb bez strumu i ze strumem mają osobne tabele
  * (bez strumu daje przewagę), a każdy zestaw modyfikatorów swoją: `pad` / `strum`, z modyfikatorami `strum|precision+t125`.
- * Dawne wyniki bez `strum` = bez strumu, bez `mods` = bez modyfikatorów.
+ * Tryb jest przy wyniku od 0.2.23 (wcześniejsze = bez strumu), modyfikatory od 0.4.21 (brak `mods` = bez).
  */
 export function tableOf(r: { strum?: boolean; mods?: string }): string {
   return (r.strum ? 'strum' : 'pad') + (r.mods ? `|${r.mods}` : '');
