@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.13 (2026-12-17)
+
+- **Equipment sets for calibration**: a new EQUIPMENT SET row in SETTINGS (under CONTROLS). A set keeps both calibrations, audio and video, for one place you play (e.g. "Living room – speakers", "Desk – headphones"), so switching equipment no longer means calibrating again. Enter opens the list: pick the active set, + NEW SET (named by you, starts from the current values), rename the active one, Del deletes a set. ← → switch sets directly. Sets belong to the player's profile on the server; every device remembers its own active set. Without a logged-in player the sets belong to the browser. The calibrator shows which set it is saving to.
+- **Video calibration belongs to the player now** (until now it stayed with the browser while audio calibration was the player's). In multiplayer every highway uses its player's video calibration.
+- The current calibrations become the first set automatically.
+
 ## 0.4.12 (2026-12-17)
 
 - **SETTINGS: Enter on a setting with several values opens the list of all of them** (player, note speed, highway width, language, background), the same list as the sort menu and the lobby. ← → still change the value directly.
@@ -551,6 +557,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.13 (2026-12-17)
+
+- **Zestawy sprzętu do kalibracji**: nowy wiersz ZESTAW SPRZĘTU w USTAWIENIACH (pod STEROWANIEM). Zestaw trzyma obie kalibracje, dźwięku i obrazu, dla jednego miejsca gry (np. „Salon – głośniki”, „Biurko – słuchawki”), więc zmiana sprzętu nie wymaga kalibrowania od nowa. Enter otwiera listę: wybór aktywnego zestawu, + NOWY ZESTAW (z własną nazwą, zaczyna od obecnych wartości), zmiana nazwy aktywnego, Del usuwa zestaw. ← → przełącza zestawy od razu. Zestawy należą do profilu gracza na serwerze; każde urządzenie pamięta swój aktywny zestaw. Bez zalogowanego gracza zestawy ma przeglądarka. Kalibrator pokazuje, do którego zestawu zapisuje.
+- **Kalibracja obrazu należy teraz do gracza** (dotąd zostawała przy przeglądarce, a dźwięku była gracza). W grze wieloosobowej każdy tor używa kalibracji obrazu swojego gracza.
+- Dotychczasowe kalibracje same stają się pierwszym zestawem.
 
 ## 0.4.12 (2026-12-17)
 

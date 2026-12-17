@@ -30,8 +30,12 @@ export interface PlayerPrefs {
   failOn?: boolean;
   /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
   highwayScaleV?: number;
-  /** Kalibracja na urządzenie: id urządzenia → ms. */
+  /** Kalibracja na urządzenie: id urządzenia → ms (do 0.4.12; od 0.4.13 tylko do przeniesienia w zestawy). */
   calibration: Record<string, number>;
+  /** Zestawy sprzętu (autor 2026-12-17, 0.4.13): kalibracja dźwięku i obrazu dla miejsca gry. */
+  calibSets?: CalibSet[];
+  /** Aktywny zestaw na każdym urządzeniu: id urządzenia → id zestawu. */
+  calibActive?: Record<string, string>;
   /** Ostatnio wybrany profil sterowania gracza. */
   lastControls: string | null;
   /** Ulubione utwory (id), autor 2026-12-11: należą do profilu domyślnego na urządzeniu. */
@@ -39,6 +43,38 @@ export interface PlayerPrefs {
   /** Wybór utworu (autor 2026-12-16): ostatnie sortowanie / filtr i ostatnio zaznaczony utwór profilu. */
   songSort?: SongSort;
   lastSong?: string | null;
+}
+
+/** Zestaw sprzętu: nazwa (np. „Salon – głośniki”) i obie kalibracje w ms. */
+export interface CalibSet {
+  id: string;
+  name: string;
+  audio: number;
+  video: number;
+}
+
+/** Najwięcej zestawów na gracza (serwer pilnuje tego samego). */
+export const MAX_CALIB_SETS = 12;
+
+const clampMs = (v: unknown, def = 0): number => (Number.isFinite(v) ? Math.max(-300, Math.min(300, Math.round(v as number))) : def);
+
+/** Poprawne zestawy z zapisu (gra i serwer przyjmują tylko takie). */
+export function normalizeCalibSets(v: unknown): CalibSet[] {
+  if (!Array.isArray(v)) return [];
+  const out: CalibSet[] = [];
+  for (const x of v) {
+    if (!x || typeof x !== 'object') continue;
+    const o = x as Partial<CalibSet>;
+    if (typeof o.id !== 'string' || !/^[a-z0-9-]{1,40}$/i.test(o.id) || out.some((c) => c.id === o.id)) continue;
+    const name = typeof o.name === 'string' ? o.name.trim().slice(0, 24) : '';
+    out.push({ id: o.id, name: name || '?', audio: clampMs(o.audio), video: clampMs(o.video) });
+    if (out.length >= MAX_CALIB_SETS) break;
+  }
+  return out;
+}
+
+function newSetId(): string {
+  return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
 /** Wybór profilu sterowania: właściciel (gracz albo null = przeglądarka) i profil. */
@@ -82,6 +118,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     missMuteV: 2,
     failOn: s.failOn !== false,
     calibration,
+    calibSets: normalizeCalibSets(s.calibSets),
+    calibActive: s.calibActive && typeof s.calibActive === 'object' ? Object.fromEntries(Object.entries(s.calibActive).filter(([k, v]) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(k))) : {},
     lastControls: typeof s.lastControls === 'string' ? s.lastControls : null,
     favorites: Array.isArray(s.favorites) ? s.favorites.filter((f): f is string => typeof f === 'string') : [],
     ...(SONG_SORTS.includes(s.songSort as SongSort) ? { songSort: s.songSort } : {}),
@@ -96,6 +134,7 @@ export function choiceKey(c: ControlChoice): string {
 
 export class PrefsManager {
   readonly device = deviceId();
+  private localSetsChecked = false;
   private timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
@@ -229,20 +268,113 @@ export class PrefsManager {
     this.save(owner);
   }
 
-  /** Kalibracja gracza na tym urządzeniu; bez własnej ta z przeglądarki. */
+  // --- Zestawy sprzętu (autor 2026-12-17, 0.4.13) ---------------------------------------------------
+  // Gracz gra na różnym sprzęcie (salon z telewizorem, biurko w słuchawkach), więc kalibracje dźwięku i obrazu
+  // leżą w nazwanych zestawach w jego profilu; każde urządzenie pamięta swój aktywny zestaw. Bez gracza
+  // zestawy ma przeglądarka (`settings.calibSets`, aktywny `settings.calibSet`).
+
+  /** Zestawy właściciela; pierwszy raz powstaje zestaw z dotychczasowych kalibracji. */
+  calibSets(owner: string | null): CalibSet[] {
+    const p = this.prefs(owner);
+    if (p) {
+      p.calibSets ??= [];
+      p.calibActive ??= {};
+      const old = p.calibration[this.device];
+      if (!p.calibSets.length || (!p.calibActive[this.device] && old !== undefined)) {
+        // Zapis sprzed zestawów: kalibracja dźwięku tego urządzenia i obraz z przeglądarki.
+        const set: CalibSet = { id: newSetId(), name: t('cal.setN', { n: p.calibSets.length + 1 }), audio: clampMs(old ?? this.settings.calibrationMs), video: clampMs(this.settings.videoOffset) };
+        p.calibSets.push(set);
+        p.calibActive[this.device] = set.id;
+        delete p.calibration[this.device];
+        this.save(owner);
+      }
+      return p.calibSets;
+    }
+    const s = this.settings;
+    // Zapis z przeglądarki porządkujemy raz (potem zmieniamy tę samą tablicę).
+    if (!this.localSetsChecked || !Array.isArray(s.calibSets)) {
+      s.calibSets = normalizeCalibSets(s.calibSets);
+      this.localSetsChecked = true;
+    }
+    if (!s.calibSets.length) {
+      s.calibSets.push({ id: newSetId(), name: t('cal.setN', { n: 1 }), audio: clampMs(s.calibrationMs), video: clampMs(s.videoOffset) });
+      s.calibSet = s.calibSets[0].id;
+      this.saveLocal();
+    }
+    return s.calibSets;
+  }
+
+  /** Aktywny zestaw właściciela na tym urządzeniu. */
+  calibSet(owner: string | null): CalibSet {
+    const sets = this.calibSets(owner);
+    const p = this.prefs(owner);
+    const id = p ? p.calibActive?.[this.device] : this.settings.calibSet;
+    return sets.find((c) => c.id === id) ?? sets[0];
+  }
+
+  selectCalibSet(owner: string | null, id: string): void {
+    if (!this.calibSets(owner).some((c) => c.id === id)) return;
+    const p = this.prefs(owner);
+    if (p) (p.calibActive ??= {})[this.device] = id;
+    else this.settings.calibSet = id;
+    this.saveCalib(owner);
+  }
+
+  /** Nowy zestaw z wartościami aktywnego (potem zwykle kalibratory); staje się aktywny. */
+  addCalibSet(owner: string | null, name: string): CalibSet | null {
+    const sets = this.calibSets(owner);
+    if (sets.length >= MAX_CALIB_SETS) return null;
+    const cur = this.calibSet(owner);
+    const set: CalibSet = { id: newSetId(), name: name.trim().slice(0, 24) || t('cal.setN', { n: sets.length + 1 }), audio: cur.audio, video: cur.video };
+    sets.push(set);
+    this.selectCalibSet(owner, set.id);
+    return set;
+  }
+
+  renameCalibSet(owner: string | null, id: string, name: string): void {
+    const set = this.calibSets(owner).find((c) => c.id === id);
+    if (!set || !name.trim()) return;
+    set.name = name.trim().slice(0, 24);
+    this.saveCalib(owner);
+  }
+
+  /** Usuwa zestaw (ostatni zostaje); urządzenia z nim jako aktywnym przechodzą na pierwszy. */
+  deleteCalibSet(owner: string | null, id: string): boolean {
+    const sets = this.calibSets(owner);
+    const i = sets.findIndex((c) => c.id === id);
+    if (i < 0 || sets.length <= 1) return false;
+    sets.splice(i, 1);
+    const p = this.prefs(owner);
+    if (p) {
+      for (const [dev, a] of Object.entries(p.calibActive ?? {})) if (a === id) delete p.calibActive![dev];
+    } else if (this.settings.calibSet === id) this.settings.calibSet = sets[0].id;
+    this.saveCalib(owner);
+    return true;
+  }
+
+  private saveCalib(owner: string | null): void {
+    if (this.prefs(owner)) this.save(owner);
+    else this.saveLocal();
+  }
+
+  /** Kalibracja dźwięku gracza: z aktywnego zestawu na tym urządzeniu. */
   calibration(owner: string | null): number {
-    return this.prefs(owner)?.calibration[this.device] ?? this.settings.calibrationMs;
+    return this.calibSet(owner).audio;
   }
 
   setCalibration(owner: string | null, ms: number): void {
-    const p = this.prefs(owner);
-    if (p) {
-      p.calibration[this.device] = ms;
-      this.save(owner);
-    } else {
-      this.settings.calibrationMs = ms;
-      this.saveLocal();
-    }
+    this.calibSet(owner).audio = clampMs(ms);
+    this.saveCalib(owner);
+  }
+
+  /** Kalibracja obrazu gracza (od 0.4.13 w zestawie, wcześniej tylko przy przeglądarce). */
+  videoOffset(owner: string | null): number {
+    return this.calibSet(owner).video;
+  }
+
+  setVideoOffset(owner: string | null, ms: number): void {
+    this.calibSet(owner).video = clampMs(ms);
+    this.saveCalib(owner);
   }
 
   /** Sortowanie / filtr listy utworów właściciela (profil domyślny albo przeglądarka). */

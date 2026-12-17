@@ -34,15 +34,63 @@ describe('ustawienia graczy', () => {
     expect(prefs.label(bartka, 'id-Bartek')).toBe('Bartka');
   });
 
-  it('kalibracja gracza jest osobno dla urządzenia, a bez własnej bierze tę z przeglądarki', () => {
+  it('kalibracja gracza leży w zestawie sprzętu; pierwszy zestaw powstaje z wartości przeglądarki', () => {
     vi.useFakeTimers();
     const { prefs, sessions, profiles } = setup(['Ania']);
     expect(prefs.calibration('id-Ania')).toBe(20);
     prefs.setCalibration('id-Ania', 35);
-    expect(sessions[0].prefs!.calibration).toEqual({ [prefs.device]: 35 });
+    const p = sessions[0].prefs!;
+    expect(p.calibSets).toHaveLength(1);
+    expect(p.calibSets![0].audio).toBe(35);
+    expect(p.calibActive).toEqual({ [prefs.device]: p.calibSets![0].id });
     vi.advanceTimersByTime(500);
-    expect(profiles.savePrefs).toHaveBeenCalledTimes(1);
+    expect(profiles.savePrefs).toHaveBeenCalled();
     vi.useRealTimers();
+  });
+
+  it('dawna kalibracja urządzenia przechodzi do zestawu (dźwięk z gracza, obraz z przeglądarki)', () => {
+    vi.useFakeTimers();
+    const { prefs, sessions, settings } = setup(['Ania']);
+    settings.videoOffset = 40;
+    sessions[0].prefs!.calibration = { [prefs.device]: -15, 'dev-inny': 5 };
+    expect(prefs.calibration('id-Ania')).toBe(-15);
+    expect(prefs.videoOffset('id-Ania')).toBe(40);
+    expect(sessions[0].prefs!.calibration).toEqual({ 'dev-inny': 5 });
+    vi.useRealTimers();
+  });
+
+  it('zestawy: nowy kopiuje aktywny i staje się aktywny, wybór przełącza, ostatniego nie da się usunąć', () => {
+    vi.useFakeTimers();
+    const { prefs } = setup(['Ania']);
+    prefs.setCalibration('id-Ania', 30);
+    prefs.setVideoOffset('id-Ania', 60);
+    const salon = prefs.addCalibSet('id-Ania', 'Salon')!;
+    expect(prefs.calibSet('id-Ania').name).toBe('Salon');
+    expect([salon.audio, salon.video]).toEqual([30, 60]);
+    prefs.setVideoOffset('id-Ania', 120);
+    const first = prefs.calibSets('id-Ania')[0];
+    prefs.selectCalibSet('id-Ania', first.id);
+    expect(prefs.videoOffset('id-Ania')).toBe(60);
+    prefs.selectCalibSet('id-Ania', salon.id);
+    expect(prefs.videoOffset('id-Ania')).toBe(120);
+    prefs.renameCalibSet('id-Ania', salon.id, 'Salon – TV');
+    expect(prefs.calibSet('id-Ania').name).toBe('Salon – TV');
+    expect(prefs.deleteCalibSet('id-Ania', salon.id)).toBe(true);
+    expect(prefs.calibSet('id-Ania').id).toBe(first.id);
+    expect(prefs.deleteCalibSet('id-Ania', first.id)).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('bez gracza zestawy ma przeglądarka', () => {
+    const { prefs, settings, saveLocal } = setup([]);
+    prefs.setVideoOffset(null, 25);
+    expect(settings.calibSets).toHaveLength(1);
+    expect(settings.calibSets![0]).toMatchObject({ audio: 20, video: 25 });
+    expect(settings.calibSet).toBe(settings.calibSets![0].id);
+    expect(saveLocal).toHaveBeenCalled();
+    const tv = prefs.addCalibSet(null, 'TV')!;
+    expect(settings.calibSets!.map((c) => c.name)).toEqual(['ZESTAW 1', 'TV']);
+    expect(prefs.calibSet(null).id).toBe(tv.id);
   });
 
   it('pamięta ostatni profil sterowania gracza', () => {

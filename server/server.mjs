@@ -203,6 +203,21 @@ export function cleanPrefs(body) {
   if (typeof body.songSort === 'string' && /^[a-z]{1,20}$/i.test(body.songSort)) out.songSort = body.songSort;
   if (typeof body.lastSong === 'string' && body.lastSong.length <= 600) out.lastSong = body.lastSong;
   if (Array.isArray(body.favorites)) out.favorites = body.favorites.filter((f) => typeof f === 'string' && f.length > 0 && f.length <= 600).slice(0, 5000);
+  // Zestawy sprzętu (0.4.13): do 12, nazwa do 24 znaków, kalibracje ±300 ms.
+  if (Array.isArray(body.calibSets)) {
+    const ms = (v) => (Number.isFinite(v) ? Math.max(-300, Math.min(300, Math.round(v))) : 0);
+    out.calibSets = [];
+    for (const c of body.calibSets.slice(0, 12)) {
+      if (!c || typeof c.id !== 'string' || !/^[a-z0-9-]{1,40}$/i.test(c.id) || out.calibSets.some((x) => x.id === c.id)) continue;
+      out.calibSets.push({ id: c.id, name: shortStr(String(c.name ?? ''), 24) || '?', audio: ms(c.audio), video: ms(c.video) });
+    }
+  }
+  if (body.calibActive && typeof body.calibActive === 'object') {
+    out.calibActive = {};
+    for (const [dev, id] of Object.entries(body.calibActive).slice(0, 40)) {
+      if (/^[a-z0-9-]{4,40}$/i.test(dev) && typeof id === 'string' && /^[a-z0-9-]{1,40}$/i.test(id)) out.calibActive[dev] = id;
+    }
+  }
   if (body.calibration && typeof body.calibration === 'object') {
     out.calibration = {};
     for (const [dev, ms] of Object.entries(body.calibration).slice(0, 20)) {

@@ -16,7 +16,7 @@ import {
 import { esc, Screen, type Nav } from './screens';
 import { applyWizard, detectInput, isAtRest, restOf, WIZARD_STEPS, type PadRest } from '../input/guitarWizard';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
-import type { PrefsManager } from '../playerPrefs';
+import { MAX_CALIB_SETS, type PrefsManager } from '../playerPrefs';
 import { desktopBridge } from '../library/server';
 
 /** Ustawienia gry (makieta `ustawienia`): ↑ ↓ wybór, ← → zmiana, Enter otwiera, Del przywraca domyślne. */
@@ -53,6 +53,9 @@ interface Row {
   list?(): { labels: string[]; cur: number; apply(i: number): void };
   /** Wiersz otwiera kalibrator (inna podpowiedź i przycisk). */
   calibrator?: boolean;
+  /** Del na pozycji otwartej listy (np. usunięcie zestawu sprzętu) i podpowiedź listy. */
+  pickDel?(i: number): boolean;
+  pickHint?: TKey;
   reset(): void;
 }
 
@@ -86,6 +89,8 @@ export class SettingsScreen extends Screen {
   private selected = 0;
   /** Otwarta lista wartości (indeks podświetlonej pozycji) albo null. */
   private pick: number | null = null;
+  /** Wpisywanie nazwy zestawu sprzętu: nowy albo zmiana nazwy aktywnego. */
+  private nameEdit: 'new' | 'rename' | null = null;
   private allRows: Row[];
   /** Czyje ustawienia gry zmieniamy (gracz albo null = przeglądarka / goście). */
   private owner: string | null = null;
@@ -145,6 +150,36 @@ export class SettingsScreen extends Screen {
         player: true,
       },
       {
+        label: 'set.calibSet',
+        desc: 'set.desc.calibSet',
+        player: true,
+        value: () => esc(prefs.calibSet(this.owner).name),
+        adjust: (st) => {
+          const sets = prefs.calibSets(this.owner);
+          const i = sets.indexOf(prefs.calibSet(this.owner));
+          prefs.selectCalibSet(this.owner, sets[(i + st + sets.length) % sets.length].id);
+        },
+        list: () => {
+          const sets = prefs.calibSets(this.owner);
+          const full = sets.length >= MAX_CALIB_SETS;
+          return {
+            labels: [...sets.map((c) => `${c.name}  ·  ${c.audio} / ${c.video} ms`), ...(full ? [] : [t('cal.new')]), t('cal.rename')],
+            cur: sets.indexOf(prefs.calibSet(this.owner)),
+            apply: (i) => {
+              if (i < sets.length) return prefs.selectCalibSet(this.owner, sets[i].id);
+              if (!full && i === sets.length) return this.openNameEdit('new');
+              this.openNameEdit('rename');
+            },
+          };
+        },
+        pickDel: (i) => {
+          const sets = prefs.calibSets(this.owner);
+          return i < sets.length && prefs.deleteCalibSet(this.owner, sets[i].id);
+        },
+        pickHint: 'cal.pickHint',
+        reset: () => {},
+      },
+      {
         label: 'set.calibration',
         desc: 'set.desc.calibration',
         player: true,
@@ -157,11 +192,12 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.video',
         desc: 'set.desc.video',
+        player: true,
         calibrator: true,
-        value: () => `${s.videoOffset} ms ${btn(t('set.calibrator'))}`,
-        adjust: (st) => (s.videoOffset = Math.max(-300, Math.min(300, s.videoOffset + st * 5))),
+        value: () => `${prefs.videoOffset(this.owner)} ms ${btn(t('set.calibrator'))}`,
+        adjust: (st) => prefs.setVideoOffset(this.owner, prefs.videoOffset(this.owner) + st * 5),
         open: () => actions.calibrateVideo(this.owner),
-        reset: () => (s.videoOffset = d.videoOffset),
+        reset: () => prefs.setVideoOffset(this.owner, d.videoOffset),
       },
       {
         label: 'set.master',
@@ -345,6 +381,7 @@ export class SettingsScreen extends Screen {
       },
     ];
     this.el.addEventListener('click', (e) => {
+      if (this.nameEdit || this.serverEdit) return;
       if (this.pick !== null) {
         const item = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]');
         if (item) this.applyPick(Number(item.dataset.pick));
@@ -419,8 +456,37 @@ export class SettingsScreen extends Screen {
     this.render();
   }
 
+  private openNameEdit(mode: 'new' | 'rename'): void {
+    this.nameEdit = mode;
+  }
+
+  /** Enter w polu nazwy zestawu. */
+  private submitName(): void {
+    const name = this.el.querySelector<HTMLInputElement>('.set-name-input')?.value.trim() ?? '';
+    const mode = this.nameEdit;
+    this.nameEdit = null;
+    if (mode === 'new') this.prefs.addCalibSet(this.owner, name);
+    else if (name) this.prefs.renameCalibSet(this.owner, this.prefs.calibSet(this.owner).id, name);
+    this.actions.sfx('confirm');
+    this.actions.changed();
+    this.render();
+  }
+
   /** Klawiatura w polu adresu serwera: Enter łączy, Esc zamyka, reszta to pisanie. */
   key(e: KeyboardEvent): boolean {
+    if (this.nameEdit) {
+      if (e.type !== 'keydown') return true;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.nameEdit = null;
+        this.actions.sfx('back');
+        this.render();
+      } else if (e.key === 'Enter' || e.key === 'NumpadEnter') {
+        e.preventDefault();
+        this.submitName();
+      }
+      return true;
+    }
     if (!this.serverEdit) return false;
     if (e.type !== 'keydown') return true;
     if (e.key === 'Escape') {
@@ -456,6 +522,7 @@ export class SettingsScreen extends Screen {
     super.hide();
     this.serverEdit = null;
     this.pick = null;
+    this.nameEdit = null;
     if (this.waiting !== null) {
       this.waiting = null;
       this.actions.captureKey(null);
@@ -507,6 +574,19 @@ export class SettingsScreen extends Screen {
       const f = box.querySelector<HTMLInputElement>('.set-server-input')!;
       f.value = this.serverEdit.draft ?? st?.server ?? '';
       f.disabled = this.serverEdit.busy;
+      f.focus({ preventScroll: true });
+      f.select();
+    }
+    if (this.nameEdit) {
+      const box = document.createElement('div');
+      box.className = 'ctl-wait set-server-box';
+      box.innerHTML =
+        `<div>${esc(t(this.nameEdit === 'new' ? 'cal.newTitle' : 'cal.renameTitle'))}</div>` +
+        `<input class="set-name-input ss-search" maxlength="24" spellcheck="false" autocomplete="off" placeholder="${esc(t('cal.placeholder'))}">` +
+        `<div class="set-server-note">${esc(t('cal.nameHint'))}</div>`;
+      this.el.appendChild(box);
+      const f = box.querySelector<HTMLInputElement>('.set-name-input')!;
+      if (this.nameEdit === 'rename') f.value = this.prefs.calibSet(this.owner).name;
       f.focus({ preventScroll: true });
       f.select();
     }
@@ -580,6 +660,15 @@ export class SettingsScreen extends Screen {
       case 'back':
       case 'left':
         return this.closePick();
+      case 'del': {
+        const r = this.rows[this.selected];
+        if (!r.pickDel?.(this.pick!)) return this.actions.sfx('error');
+        this.actions.sfx('back');
+        this.actions.changed();
+        const n = r.list!().labels.length;
+        this.pick = Math.min(this.pick!, n - 1);
+        return this.render();
+      }
     }
   }
 
@@ -591,7 +680,7 @@ export class SettingsScreen extends Screen {
     const items = o.labels
       .map((v, i) => `<div class="ss-sortitem${i === this.pick ? ' on' : ''}${i === o.cur ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${esc(v)}</div>`)
       .join('');
-    return `<div class="ss-sortbox set-pick"><div class="ss-sorttitle">${esc(t(r.label))}</div>${items}<div class="ss-sorthint">${esc(t('mp.pickHint'))}</div></div>`;
+    return `<div class="ss-sortbox set-pick"><div class="ss-sorttitle">${esc(t(r.label))}</div>${items}<div class="ss-sorthint">${esc(t(r.pickHint ?? 'mp.pickHint'))}</div></div>`;
   }
 
   nav(n: Nav): void {

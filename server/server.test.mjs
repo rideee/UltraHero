@@ -322,6 +322,8 @@ describe('ustawienia graczy', () => {
         lastControls: 'kb1',
         favorites: ['linked:Ania - Utwór.sng', 7, '', 'builtin-rock'],
         calibration: { 'dev-abc123': 42.4, 'zły klucz!': 5 },
+        calibSets: [{ id: 'c1', name: 'Salon', audio: 12.6, video: 999 }, { id: 'c1', name: 'duplikat' }, { id: 'zły!', name: 'x' }],
+        calibActive: { 'dev-abc123': 'c1', 'zły klucz!': 'c1' },
         haslo: 'nie zapisuj',
       };
       expect((await send('PUT', '/api/prefs', prefs)).status).toBe(401);
@@ -335,6 +337,8 @@ describe('ustawienia graczy', () => {
       expect(saved.colorblind).toBe(true);
       expect(saved.autoUltra).toBe(false);
       expect(saved.calibration).toEqual({ 'dev-abc123': 42 });
+      expect(saved.calibSets).toEqual([{ id: 'c1', name: 'Salon', audio: 13, video: 300 }]);
+      expect(saved.calibActive).toEqual({ 'dev-abc123': 'c1' });
       expect(saved.favorites).toEqual(['linked:Ania - Utwór.sng', 'builtin-rock']);
       expect(saved.haslo).toBeUndefined();
       expect(saved.controlProfiles[0].name).toBe('Moja');

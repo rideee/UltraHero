@@ -1596,8 +1596,8 @@ let beforeCalibration: { entry: LibraryEntry; part: Part; mode: Mode; stack: Scr
 let calibOwner: string | null = null;
 /** Kalibracja dźwięku (klik, bez patrzenia) albo obrazu (nuty bez dźwięku; autor 2026-12-16). */
 let calibKind: 'audio' | 'video' = 'audio';
-/** Przesunięcie rysowania toru: kalibracja obrazu (s). */
-const videoShift = () => settings.videoOffset / 1000;
+/** Przesunięcie rysowania toru: kalibracja obrazu z aktywnego zestawu sprzętu gracza toru (s). */
+const videoShift = (L?: Lane) => prefs.videoOffset(L ? L.owner : soloOwner()) / 1000;
 function enterCalibration(owner: string | null = calibOwner, kind: 'audio' | 'video' = calibKind): void {
   calibOwner = prefs.owner(owner);
   calibKind = kind;
@@ -1645,9 +1645,9 @@ function useDevice(d: Device): void {
 
 function drawCalibration(): void {
   const video = calibKind === 'video';
-  const title = t(video ? 'calib.videoTitle' : 'calib.title');
+  const title = `${t(video ? 'calib.videoTitle' : 'calib.title')}<div class="banner-small">${esc(t('cal.bannerSet', { name: prefs.calibSet(calibOwner).name }))}</div>`;
   if (calibrationResult !== null) {
-    const current = video ? settings.videoOffset : prefs.calibration(calibOwner);
+    const current = video ? prefs.videoOffset(calibOwner) : prefs.calibration(calibOwner);
     hud.setBanner(
       `<div class="banner-title">${title}</div><div>${t('calib.result', { ms: calibrationResult, current })}</div>` +
         `<div>${iconize(t('calib.resultHint'))}</div>`,
@@ -1663,10 +1663,8 @@ function drawCalibration(): void {
 function leaveCalibration(save: boolean): void {
   document.body.classList.remove('calib-video');
   if (save && calibrationResult !== null) {
-    if (calibKind === 'video') {
-      settings.videoOffset = calibrationResult;
-      saveSettings(settings);
-    } else prefs.setCalibration(calibOwner, calibrationResult);
+    if (calibKind === 'video') prefs.setVideoOffset(calibOwner, calibrationResult);
+    else prefs.setCalibration(calibOwner, calibrationResult);
     sfx('confirm');
   } else sfx('back');
   const prev = beforeCalibration ?? { entry: metronomeOf(), part, mode: 'menu' as Mode, stack: [mainMenu, settingsScreen] };
@@ -1838,7 +1836,7 @@ function onAction(e: InputEvent): void {
           // Obraz: uderzenia względem nut rysowanych z obecnym przesunięciem; wynik = przesunięcie, przy którym
           // nuta dotyka linii wtedy, gdy gra oczekuje uderzenia (kalibracja dźwięku osoby).
           if (calibrationResult !== null && calibKind === 'video')
-            calibrationResult = Math.max(-300, Math.min(300, calibrationResult + settings.videoOffset - prefs.calibration(calibOwner)));
+            calibrationResult = Math.max(-300, Math.min(300, calibrationResult + prefs.videoOffset(calibOwner) - prefs.calibration(calibOwner)));
           if (calibrationResult === null) calibrationTaps = [];
           else player.pause();
         }
@@ -2212,7 +2210,7 @@ function frame(now: number): void {
       L.hud.setUltraReady(mode === 'play' && full);
       L.hud.showKeys(mode === 'paused' || (mode === 'play' && songTime < KEYS_HINT_SECONDS));
       if (L.highway !== highway) {
-        if (inGame) L.highway.update(songTime + videoShift());
+        if (inGame) L.highway.update(songTime + videoShift(L));
         L.highway.tick(Math.min(dt, 0.1), now / 1000);
       }
     }

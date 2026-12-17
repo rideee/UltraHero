@@ -1,3 +1,4 @@
+import type { CalibSet } from './playerPrefs';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
@@ -43,8 +44,11 @@ export interface Settings {
   missMuteV: number;
   /** Przegrana przy pustym pasku publiczności bez zalogowanego gracza (autor 2026-12-17, domyślnie tak). */
   failOn: boolean;
-  /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); przy komputerze. */
+  /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); od 0.4.13 tylko do przeniesienia w zestaw. */
   videoOffset: number;
+  /** Zestawy sprzętu przeglądarki (bez zalogowanego gracza, 0.4.13) i aktywny zestaw. */
+  calibSets?: CalibSet[];
+  calibSet?: string;
   /** Dźwięk pudła (autor 2026-12-16), domyślnie włączony. */
   missSound: boolean;
   /** Szerokość toru w grze solo 0,6–1 (autor 2026-12-16, 0.3.36: inne gry mają węższy tor); bez gracza (zalogowani mają swoją w `PlayerPrefs`). */
