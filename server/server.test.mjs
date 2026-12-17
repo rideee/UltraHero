@@ -472,6 +472,33 @@ describe('trafienia w sekcjach przy wyniku', () => {
   });
 });
 
+describe('analiza gry przy wyniku', () => {
+  it('zapisuje analizę, pokazuje ją w /api/stats i /api/stats/scores, a złą odrzuca bez psucia wyniku', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-an-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const tok = (await (await send('POST', '/api/profiles', { nick: 'Ola', password: 'haslo1' })).json()).token;
+      const sc = (n, analysis) => ({ key: 'fb|guitar|hard', info: { title: 'Free Bird', artist: 'X', instrument: 'guitar', difficulty: 'hard' }, rec: { score: n, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 50, date: n, analysis } });
+      const an = { v: 1, hits: 3, mean: 4.5, median: 3, early: 0, late: 1, hist: Array(30).fill(0), lanes: { hit: [1, 1, 1, 0, 0, 0], miss: [0, 1, 0, 0, 0, 0] }, types: { single: [3, 4], sustain: [1, 1] }, overstrum: 2, extra: 'x' };
+      expect((await send('POST', '/api/scores', sc(2000, an), tok)).status).toBe(200);
+      expect((await send('POST', '/api/scores', sc(1000, { ...an, types: { bogus: [1, 1] } }), tok)).status).toBe(200);
+      const { extra, ...clean } = an;
+      const best = (await (await send('GET', '/api/stats')).json()).boards[0].best;
+      expect(best[0].analysis).toEqual(clean);
+      expect(best[1].analysis).toBeUndefined();
+      const list = (await (await send('GET', '/api/stats/scores')).json()).entries;
+      expect(list.find((e) => e.score === 2000).analysis).toEqual(clean);
+      expect(JSON.stringify(await (await send('GET', '/api/me', undefined, tok)).json())).not.toMatch(/analysis/);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('biblioteka utworów w panelu /admin', () => {
   it('pokazuje utwory, ukrywa je przed grą, wgrywa w kawałkach i usuwa do kosza z przywracaniem', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-lib-'));

@@ -1,3 +1,4 @@
+import type { Analysis } from '../game/analysis';
 // Typy danych /api/stats i osie dni, wspólne dla /stats i /admin.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -17,6 +18,8 @@ export interface Score {
   mods?: string;
   /** Trafienia w sekcjach (autor 2026-12-11, od 0.3.7; dawne wyniki bez). */
   sections?: { name: string | null; hit: number; total: number }[];
+  /** Analiza gry (0.4.24); wyniki sprzed niej bez. */
+  analysis?: Analysis;
 }
 export interface Board {
   key: string;

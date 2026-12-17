@@ -146,6 +146,27 @@ function cleanSections(list) {
   return out;
 }
 
+/**
+ * Analiza gry (autor 2026-12-17, 0.4.24): liczby z gry w znanych granicach (histogram 30 kubełków, progi 0–5,
+ * rodzaje nut z listy); zły wpis = bez analizy.
+ */
+const AN_TYPES = ['single', 'chord', 'open', 'strum', 'hopo', 'tap', 'sustain'];
+const count = (v) => Number.isInteger(v) && v >= 0 && v <= 1e6;
+function cleanAnalysis(a) {
+  if (!a || typeof a !== 'object' || a.v !== 1) return undefined;
+  if (![a.hits, a.early, a.late, a.overstrum].every(count) || !num(a.mean, -1000, 1000) || !num(a.median, -1000, 1000)) return undefined;
+  if (!Array.isArray(a.hist) || a.hist.length !== 30 || !a.hist.every(count)) return undefined;
+  const lanes = a.lanes;
+  if (!lanes || !['hit', 'miss'].every((k) => Array.isArray(lanes[k]) && lanes[k].length === 6 && lanes[k].every(count))) return undefined;
+  if (!a.types || typeof a.types !== 'object') return undefined;
+  const types = {};
+  for (const [k, v] of Object.entries(a.types)) {
+    if (!AN_TYPES.includes(k) || !Array.isArray(v) || v.length !== 2 || !v.every(count) || v[0] > v[1]) return undefined;
+    types[k] = [v[0], v[1]];
+  }
+  return { v: 1, hits: a.hits, mean: a.mean, median: a.median, early: a.early, late: a.late, hist: [...a.hist], lanes: { hit: [...lanes.hit], miss: [...lanes.miss] }, types, overstrum: a.overstrum };
+}
+
 function cleanScore(body) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec) return null;
@@ -154,7 +175,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections) },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis) },
   };
 }
 

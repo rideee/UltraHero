@@ -67,6 +67,7 @@ interface DetailData {
   instrument: string;
   difficulty: string;
   sections?: Score['sections'];
+  analysis?: Score['analysis'];
   /** Miejsce w tabeli partii (tylko z Najlepszych wyników). */
   place?: number;
 }
@@ -81,6 +82,57 @@ function detailAttr(d: DetailData): string {
 
 function deviceName(d?: string): string {
   return d === 'guitar' ? tr('Gitara', 'Guitar') : d === 'gamepad' ? tr('Pad', 'Gamepad') : tr('Klawiatura', 'Keyboard');
+}
+
+const AN_TYPES: [keyof NonNullable<Score['analysis']>['types'], string, string][] = [
+  ['single', 'Pojedyncze', 'Single'],
+  ['chord', 'Akordy', 'Chords'],
+  ['open', 'Open', 'Open'],
+  ['strum', 'Strum', 'Strum'],
+  ['hopo', 'HOPO', 'HOPO'],
+  ['tap', 'Tapy', 'Taps'],
+  ['sustain', 'Sustainy', 'Sustains'],
+];
+const LANE_NAMES: [string, string][] = [
+  ['Zielony', 'Green'],
+  ['Czerwony', 'Red'],
+  ['Żółty', 'Yellow'],
+  ['Niebieski', 'Blue'],
+  ['Pomarańczowy', 'Orange'],
+  ['Open', 'Open'],
+];
+
+/** Analiza gry w oknie szczegółów (autor 2026-12-17, 0.4.24): wyczucie czasu z histogramem, progi, rodzaje nut. */
+function analysisWeb(a: NonNullable<Score['analysis']>): string {
+  const ms = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} ms`;
+  const side = Math.abs(a.median) < 3 ? tr('w punkt', 'on time') : a.median > 0 ? tr('za późno', 'too late') : tr('za wcześnie', 'too early');
+  const peak = Math.max(1, ...a.hist);
+  const mid = a.hist.length / 2;
+  const hist = a.hist
+    .map((n, i) => {
+      const from = -150 + i * 10;
+      return `<i class="${i < mid ? 'e' : 'l'}${Math.abs(i - mid + 0.5) < 1.6 ? ' c' : ''}" style="height:${n ? Math.max(4, Math.round((n / peak) * 100)) : 0}%" title="${esc(`${from}…${from + 10} ms: ${n}`)}"></i>`;
+    })
+    .join('');
+  const lanes = a.lanes.hit
+    .map((hit, l) => ({ hit, miss: a.lanes.miss[l] ?? 0, l }))
+    .filter((x) => x.l < 5 || x.hit + x.miss > 0)
+    .map((x) => `<div class="an-lane l${x.l}"><i></i><span>${esc(tr(...LANE_NAMES[x.l]!))}</span><b>${num(x.miss)}</b><span class="muted">/ ${num(x.hit + x.miss)}</span></div>`)
+    .join('');
+  const types = AN_TYPES.filter(([k]) => a.types[k])
+    .map(([k, pl, en]) => {
+      const [hit, total] = a.types[k]!;
+      const p = total ? Math.floor((hit / total) * 100) : 100;
+      return `<div class="sec-row"><span class="sec-name">${esc(tr(pl, en))}</span><span class="sec-bar"><i style="width:${p}%"></i></span><span class="n">${p}%</span><span class="n muted">${hit}/${total}</span><span class="n miss">${total - hit ? tr(`${total - hit} pudeł`, `${total - hit} misses`) : ''}</span></div>`;
+    })
+    .join('');
+  return (
+    `<h4>${tr('Wyczucie czasu', 'Timing')}: <span class="an-side">${esc(side)}</span> <span class="muted">${tr('mediana', 'median')} ${esc(ms(a.median))} · ${tr('średnio', 'mean')} ${esc(ms(a.mean))}</span></h4>` +
+    `<div class="an-split"><span>${tr('za wcześnie', 'early')} <b class="e">${num(a.early)}</b></span><span>${tr('w punkt', 'on time')} <b>${num(a.hits - a.early - a.late)}</b></span><span>${tr('za późno', 'late')} <b class="l">${num(a.late)}</b></span></div>` +
+    `<div class="an-hist">${hist}</div><div class="an-axis"><span>−150 ms</span><span>0</span><span>+150 ms</span></div>` +
+    `<h4>${tr('Pudła na progach', 'Misses per fret')} <span class="muted">· overstrum ${num(a.overstrum)}</span></h4><div class="an-lanes">${lanes}</div>` +
+    `<h4>${tr('Rodzaje nut', 'Note types')}</h4><div class="sec-detail">${types}</div>`
+  );
 }
 
 function openDetail(d: DetailData): void {
@@ -112,6 +164,7 @@ function openDetail(d: DetailData): void {
   dlg.innerHTML =
     `<h3>${esc(d.title)} <span class="muted">· ${esc(d.artist)}</span></h3>` +
     `<div class="dt-tiles">${tiles}</div><dl>${dl}</dl>` +
+    (d.analysis ? analysisWeb(d.analysis) : `<h4>${tr('Analiza', 'Analysis')}</h4><p class="faint">${tr('Brak analizy (wyniki sprzed wersji 0.4.24).', 'No analysis (scores from before version 0.4.24).')}</p>`) +
     `<h4>${tr('Sekcje', 'Sections')}</h4>` +
     (secs ? secDetail(secs) : `<p class="faint">${tr('Brak danych o sekcjach (wyniki sprzed wersji 0.3.7).', 'No section data (scores from before version 0.3.7).')}</p>`) +
     `<div class="actions"><button class="btn primary" value="close">${tr('Zamknij', 'Close')}</button></div>`;
@@ -280,6 +333,7 @@ interface ResultRow {
   difficulty: string;
   maxCombo?: number;
   sections?: Score['sections'];
+  analysis?: Score['analysis'];
 }
 interface ResultPage {
   entries: ResultRow[];

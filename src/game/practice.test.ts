@@ -55,3 +55,13 @@ describe('tryb ćwiczeń', () => {
     expect(weakestSection(sectionStats(chart, secs, () => true))).toBe(-1);
   });
 });
+
+describe('tempo rośnie samo w ćwiczeniach', () => {
+  it('dodaje krok do 100% i nie rośnie bez kroku', async () => {
+    const { nextPracticeRate } = await import('./practice');
+    expect(nextPracticeRate(0.75, 0.05)).toBe(0.8);
+    expect(nextPracticeRate(0.95, 0.1)).toBe(1);
+    expect(nextPracticeRate(1, 0.1)).toBeNull();
+    expect(nextPracticeRate(0.6, 0)).toBeNull();
+  });
+});

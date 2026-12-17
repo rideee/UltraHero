@@ -5336,3 +5336,149 @@ body.calib-video .banner-title {
   font-size: 10px;
   color: #ffd27a;
 }
+
+/* Zakładka ANALIZA na wynikach (autor 2026-12-17, 0.4.24, plan 0.5 krok 3). */
+.an {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a3d92 transparent;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  color: #d8d2ff;
+  padding-right: 2px;
+}
+.an-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.an-head span,
+.an-sub {
+  color: #9d95d8;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.an-head b {
+  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-weight: 400;
+  font-size: 15px;
+  color: #ffd23f;
+}
+.an-head em {
+  margin-left: auto;
+  font-style: normal;
+  color: #b7b0ea;
+}
+.an-split {
+  display: flex;
+  justify-content: space-between;
+  margin: 1px 0 2px;
+}
+.an-split b {
+  color: #fff;
+}
+.an-split .e b { color: #6fb6ff; }
+.an-split .l b { color: #ffb23f; }
+.an-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 34px;
+  padding: 0 1px;
+  border-bottom: 1px solid rgba(140, 130, 220, 0.45);
+  background: linear-gradient(90deg, transparent calc(50% - 0.5px), rgba(255, 255, 255, 0.25) calc(50% - 0.5px), rgba(255, 255, 255, 0.25) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.an-hist i {
+  flex: 1 1 0;
+  border-radius: 1px 1px 0 0;
+  background: #4f8fe0;
+}
+.an-hist i.l { background: #e0952e; }
+.an-hist i.c { background: #ffd23f; }
+.an-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #8d86c4;
+  margin-bottom: 3px;
+}
+.an-sub {
+  display: flex;
+  margin: 3px 0 2px;
+}
+.an-over {
+  margin-left: auto;
+  text-transform: none;
+}
+.an-over b { color: #ff8a8a; }
+.an-lanes {
+  display: flex;
+  gap: 4px;
+}
+.an-lane {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 1px 0;
+  border-radius: 3px;
+  background: rgba(36, 28, 74, 0.8);
+}
+.an-lane i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lc);
+  box-shadow: 0 0 4px var(--lc);
+}
+.an-lane b {
+  font-weight: 400;
+  color: #fff;
+}
+.an-lane.l0 { --lc: #3ddc5a; }
+.an-lane.l1 { --lc: #ff4a4a; }
+.an-lane.l2 { --lc: #ffd23f; }
+.an-lane.l3 { --lc: #3fa9ff; }
+.an-lane.l4 { --lc: #ff9a2e; }
+.an-lane.l5 { --lc: #b07aff; }
+.an-type {
+  display: grid;
+  grid-template-columns: 1fr 70px 28px 46px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 2px;
+}
+.an-pct,
+.an-n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.an-n { color: #9d95d8; }
+.an-calib {
+  margin-top: 4px;
+  padding: 2px 5px;
+  border: 1px solid #ffc94a;
+  border-radius: 4px;
+  color: #ffd98a;
+  text-align: center;
+  background: rgba(255, 201, 74, 0.1);
+}
+.an-calib.done {
+  border-color: #3fe08a;
+  color: #9ff0c0;
+  background: rgba(63, 224, 138, 0.1);
+}
+/* Analiza w oknie szczegółów najlepszych wyników (0.4.24): przewijana, sekcje pod nią. */
+.hx-dan {
+  flex: 0 1 auto;
+  min-height: 40px;
+  max-height: 46%;
+  display: flex;
+  flex-direction: column;
+}
+.hx-dan .an {
+  overflow-y: auto;
+}

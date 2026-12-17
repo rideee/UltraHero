@@ -40,7 +40,8 @@ import { deviceOf, emptyUse, GUITAR_ID, type PlayDevice } from './game/playStyle
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, isClub, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
-import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
+import { AnalysisRecorder, calibSuggestion } from './game/analysis';
+import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
@@ -149,12 +150,14 @@ let resultAt: number | null = null;
 /** Czy w tym podejściu grał autoplay (wtedy wyniku nie zapisujemy). */
 let autoplayUsed = false;
 /** Tryb ćwiczeń (autor 2026-12-11): fragment, tempo, pętla; null = zwykła gra. Wyniki się nie zapisują. */
-let practice: (PracticeRange & { label: string }) | null = null;
+let practice: (PracticeRange & { label: string; step: number }) | null = null;
 /**
  * Pasek publiczności solo (autor 2026-12-17, 0.4.1) i czy gracz może przegrać (wiersz PRZEGRANA w „Kto gra?”,
  * zapisany w profilu gracza; w grze wieloosobowej wybór w lobby dla całej gry). W ćwiczeniach nie ma przegranej.
  */
 const meter = new CrowdMeter();
+/** Analiza gry solo (autor 2026-12-17, 0.4.24). */
+const analysis = new AnalysisRecorder();
 let failOn = true;
 /** Czas utworu, w którym gracz (albo cały zespół) przegrał; null = gra trwa. */
 let failedAt: number | null = null;
@@ -212,6 +215,8 @@ interface Lane {
   meter: CrowdMeter;
   /** Modyfikatory gracza (karta w lobby); tempo jest wspólne (`mp.memory.tempo`). */
   mods: Mods;
+  /** Analiza gry gracza (zakładka ANALIZA, zapis na serwerze). */
+  analysis: AnalysisRecorder;
 }
 /** Gra wieloosobowa (autor 2026-12-10: 2–4 tory, rywalizacja albo kooperacja); null = solo. */
 let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: LaneLayout } | null = null;
@@ -542,6 +547,10 @@ function showResults(): void {
   // Trafienia w sekcjach (autor 2026-12-11): zakładka SEKCJE na wynikach, „Ćwicz tę sekcję” i zapis w bazie serwera.
   resultSections = practiceSections(chart, 0);
   const secStats = sectionStats(chart, resultSections, (i) => judge.noteState[i] === NoteState.Hit);
+  // Analiza (autor 2026-12-17, 0.4.24): zakładka ANALIZA i zapis na serwerze; poprawka kalibracji tylko bez autoplay.
+  const soloAnalysis = analysis.result();
+  const calibNow = calibrationOf();
+  const calibNext = autoplayUsed ? null : calibSuggestion(soloAnalysis, calibNow);
   let place = -1;
   if (!autoplayUsed && currentEntry.origin !== 'metronome' && st.score > 0) {
     place = addScore(
@@ -552,7 +561,7 @@ function showResults(): void {
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
-      const rec = { ...table[key]!.scores[place]!, sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
+      const rec = { ...table[key]!.scores[place]!, analysis: soloAnalysis ?? undefined, sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
       void profiles
         .submit(player.profile.id, key, { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty }, rec)
         .catch(() => hud.toast(t('pf.err.network'), 5000))
@@ -582,6 +591,8 @@ function showResults(): void {
     sections: secStats.map((s) => ({ label: sectionLabel(resultSections, s.index), hit: s.hit, total: s.total })),
     weakest: weakestSection(secStats),
     table: tableId,
+    analysis: soloAnalysis,
+    calib: calibNext == null ? null : { current: calibNow, suggested: calibNext, set: prefs.calibSet(soloOwner()).name },
   };
   mode = 'results';
   setStack([results]);
@@ -650,6 +661,7 @@ function restartSong(): void {
   beatClock = new BeatClock(chart.beats);
   energy = 0.5;
   meter.reset();
+  analysis.reset();
   failOn = prefs.failOn(soloOwner());
   failedAt = null;
   suddenFail = false;
@@ -679,6 +691,7 @@ function restartSong(): void {
       }
       L.baseScore = L.judge.baseScore();
       L.meter.reset();
+      L.analysis.reset();
       L.hud.setStats(L.judge.stats);
       L.hud.setScore(0, 1, false);
     }
@@ -695,6 +708,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
   for (const e of events) {
     // Gracz, który odpadł (gra wieloosobowa), nie ma już sygnałów pudła ani wpływu na publiczność.
     if (m.failed && e.kind !== 'solo') continue;
+    (lane?.analysis ?? analysis).record(e);
     if (e.kind === 'hit') {
       m.hit(e.grade);
       if (mutedStems.size) muteStem(stemOfPart(lane?.part ?? part), false);
@@ -1180,6 +1194,10 @@ const practiceMenu = new ListMenu(ui.root, 'practicemenu', () => t('pr.title'), 
 practiceMenu.hintKey = 'pr.hint';
 /** Ostatnie tempo ćwiczeń (do następnego ćwiczenia w tej sesji). */
 let practiceRate = 0.75;
+/** Ostatni krok rosnącego tempa (0 = wyłączone). */
+let practiceStep = 0;
+/** Ćwiczenie przygotowuje nowe tempo (pętla w `frame` czeka). */
+let practiceBusy = false;
 /** Ostatnio wybrane sekcje (utwór, partia, od, do), żeby „ZMIEŃ ĆWICZENIE” zaczynało od bieżących. */
 let practiceMemory: { key: string; a: number; b: number } | null = null;
 
@@ -1222,9 +1240,11 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
   let b = sections.length - 1;
   if (practiceMemory?.key === key && practiceMemory.b < sections.length) ({ a, b } = practiceMemory);
   let r = Math.max(0, PRACTICE_RATES.findIndex((x) => Math.abs(x - practiceRate) < 1e-6));
+  let st = Math.max(0, PRACTICE_STEPS.findIndex((x) => Math.abs(x - practiceStep) < 1e-6));
   const go = () => {
     sfx('confirm');
     practiceRate = PRACTICE_RATES[r];
+    practiceStep = PRACTICE_STEPS[st];
     practiceMemory = { key, a, b };
     const range = { from: sections[a].time, to: sections[b].end, rate: PRACTICE_RATES[r] };
     const label = a === b ? sectionLabel(sections, a) : `${sectionLabel(sections, a)} – ${sectionLabel(sections, b)}`;
@@ -1237,17 +1257,19 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
     { label: () => t('pr.from'), value: () => sectionLabel(sections, a), run: go },
     { label: () => t('pr.to'), value: () => sectionLabel(sections, b), run: go },
     { label: () => t('pr.tempo'), value: () => `${Math.round(PRACTICE_RATES[r] * 100)}%`, run: go },
+    { label: () => t('pr.auto'), value: () => (PRACTICE_STEPS[st] ? `+${Math.round(PRACTICE_STEPS[st] * 100)}%` : t('pr.autoOff')), run: go },
     { label: () => t('pr.start'), run: go },
   ];
-  practiceMenu.onAdjust = (st) => {
+  practiceMenu.onAdjust = (d) => {
     const n = sections.length;
     if (practiceMenu.selected === 0) {
-      a = (a + st + n) % n;
+      a = (a + d + n) % n;
       if (b < a) b = a;
     } else if (practiceMenu.selected === 1) {
-      b = (b + st + n) % n;
+      b = (b + d + n) % n;
       if (a > b) a = b;
-    } else if (practiceMenu.selected === 2) r = (r + st + PRACTICE_RATES.length) % PRACTICE_RATES.length;
+    } else if (practiceMenu.selected === 2) r = (r + d + PRACTICE_RATES.length) % PRACTICE_RATES.length;
+    else if (practiceMenu.selected === 3) st = (st + d + PRACTICE_STEPS.length) % PRACTICE_STEPS.length;
     else return;
     sfx('move');
     practiceMenu.render();
@@ -1257,7 +1279,7 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
 }
 
 /** Ćwiczy fragment: wycina audio z rozbiegiem, rozciąga je do tempa (bez zmiany wysokości) i gra w pętli. */
-function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, label: string): void {
+function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, label: string, note?: string): void {
   disposeMp();
   setStack([]);
   menuAudio.stopPreview();
@@ -1265,7 +1287,7 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
   hud.setBanner('');
   player.pause();
   loading = loading.then(async () => {
-    hud.toast(t('pr.preparing'), 30000);
+    hud.toast(note ?? t('pr.preparing'), 30000);
     try {
       const stems = await loadFully(entry);
       const span = practiceAudioSpan(range);
@@ -1277,12 +1299,14 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
       part = entry.parts.find((x) => x.instrument === wanted.instrument && x.difficulty === wanted.difficulty) ?? entry.parts[0];
       // Zegar startuje przed fragmentem (nuty muszą dojechać), dźwięk od początku rozbiegu.
       player = new SongPlayer(audio, cut, { rate: range.rate, offset: span.offset, startAt: Math.min(span.offset, range.from - LEAD_IN) });
-      practice = { ...range, label };
+      practice = { ...range, label, step: practiceStep };
+      practiceBusy = false;
       chart = practiceChart(chartFor(entry, part), range.from, range.to);
       restartSong();
       if (mode === 'play') player.play();
       hud.toast(practiceText(), 4000);
     } catch (e) {
+      practiceBusy = false;
       hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
       if (mode === 'play') openSongSelectFromMenu();
     }
@@ -1360,7 +1384,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
     laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
-    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
+    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), analysis: new AnalysisRecorder(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
   });
   mp = { mode: memory.mode, lanes, memory };
   applyPlayerPrefs();
@@ -1440,7 +1464,7 @@ function showMpResults(): void {
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
-        if (place >= 0) void profiles.submit(session.profile.id, key, meta, session.scores[key]!.scores[place]).catch(() => hud.toast(t('pf.err.network'), 5000));
+        if (place >= 0) void profiles.submit(session.profile.id, key, meta, { ...session.scores[key]!.scores[place]!, analysis: L.analysis.result() ?? undefined }).catch(() => hud.toast(t('pf.err.network'), 5000));
       } else if (!profiles.available) {
         addScore(scores, key, meta, rec);
         saveScores(scores);
@@ -1652,6 +1676,11 @@ const results = new ResultsScreen(
 );
 /** Sekcje ostatniego wyniku (do „Ćwicz tę sekcję”). */
 let resultSections: PracticeSection[] = [];
+// Propozycja kalibracji z zakładki ANALIZA (autor 2026-12-17, 0.4.24): kalibracja ocen gracza w bieżącym zestawie.
+results.onCalibrate = (ms) => {
+  sfx('confirm');
+  prefs.setCalibration(soloOwner(), ms);
+};
 results.onPractice = (i) => {
   const s = resultSections[i];
   if (!s) return sfx('error');
@@ -2234,10 +2263,20 @@ function frame(now: number): void {
     const finished = mp ? mp.lanes.every((L) => L.judge.finished) : judge.finished;
     const hasNotes = mp ? mp.lanes.some((L) => L.chart.notes.length > 0) : chart.notes.length > 0;
     if (practice) {
-      // Ćwiczenia: bez wyników, po końcu fragmentu od nowa (z rozbiegiem).
-      if (songTime > practice.to + 0.4) {
-        restartSong();
-        hud.toast(practiceText(), 2500);
+      // Ćwiczenia: bez wyników, po końcu fragmentu od nowa (z rozbiegiem). Tempo rośnie samo (0.4.24)
+      // po czystym przejściu: bez pudła i overstrumu, bez autoplay; potem fragment w nowym tempie.
+      if (songTime > practice.to + 0.4 && !practiceBusy) {
+        const st = judge.stats;
+        const clean = !autoplayUsed && st.miss === 0 && st.overstrum === 0 && st.perfect + st.good + st.ok > 0;
+        const next = clean ? nextPracticeRate(practice.rate, practice.step) : null;
+        if (next != null) {
+          practiceBusy = true;
+          practiceRate = next;
+          startPractice(currentEntry, part, { from: practice.from, to: practice.to, rate: next }, practice.label, t('pr.clean', { rate: Math.round(next * 100) }));
+        } else {
+          restartSong();
+          hud.toast(clean && practice.step > 0 ? t('pr.cleanFull') : practiceText(), 2500);
+        }
       }
     } else if (finished && !resultShown && hasNotes) {
       // Wynik dopiero po końcu muzyki (autor: utwór „Alone” kończył się wynikiem w trakcie outro),

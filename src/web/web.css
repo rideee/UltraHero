@@ -1077,3 +1077,66 @@ dialog.score-detail .sec-detail {
   max-height: 40vh;
   overflow: auto;
 }
+
+/* Analiza gry w szczegółach wyniku (autor 2026-12-17, 0.4.24). */
+.an-side {
+  color: var(--accent, #ffc94a);
+}
+.an-split {
+  display: flex;
+  justify-content: space-between;
+  font-size: 19px;
+  margin: 4px 0 6px;
+}
+.an-split b.e { color: #6fb6ff; }
+.an-split b.l { color: #ffb23f; }
+.an-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 90px;
+  border-bottom: 1px solid rgba(160, 150, 230, 0.5);
+  background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(255, 255, 255, 0.25) calc(50% - 1px), rgba(255, 255, 255, 0.25) calc(50% + 1px), transparent calc(50% + 1px));
+}
+.an-hist i {
+  flex: 1 1 0;
+  border-radius: 4px 4px 0 0;
+  background: #4f8fe0;
+}
+.an-hist i.l { background: #e0952e; }
+.an-hist i.c { background: #ffd23f; }
+.an-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  color: var(--muted);
+}
+.an-lanes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.an-lane {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(139, 108, 240, 0.08);
+  font-size: 18px;
+}
+.an-lane i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lc);
+  box-shadow: 0 0 6px var(--lc);
+}
+.an-lane b { margin-left: auto; color: #ff8a8a; }
+.an-lane.l0 { --lc: #3ddc5a; }
+.an-lane.l1 { --lc: #ff4a4a; }
+.an-lane.l2 { --lc: #ffd23f; }
+.an-lane.l3 { --lc: #3fa9ff; }
+.an-lane.l4 { --lc: #ff9a2e; }
+.an-lane.l5 { --lc: #b07aff; }

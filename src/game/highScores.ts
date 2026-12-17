@@ -1,3 +1,4 @@
+import type { Analysis } from './analysis';
 import type { PlayDevice } from './playStyle';
 /**
  * Najlepsze wyniki gracza, zapisywane lokalnie w przeglądarce (bez serwera i kont).
@@ -20,6 +21,8 @@ export interface ScoreRecord {
   mods?: string;
   /** Trafienia w sekcjach (tylko wysyłane na serwer, autor 2026-12-11). */
   sections?: { name: string | null; hit: number; total: number }[];
+  /** Analiza gry (0.4.24): tylko na serwer, lokalna tabela jej nie trzyma. */
+  analysis?: Analysis;
 }
 
 export interface SongScores {

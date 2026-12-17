@@ -6,6 +6,7 @@ const tAny = t as (key: string, vars?: Record<string, string | number>) => strin
 import logoUrl from '../../assets/ui/logo.webp';
 import { tableOf, type ScoreRecord, type ScoreTable, type SongTeams, type TeamPlayer } from '../game/highScores';
 import { modsTag, tableLabel } from '../game/modifiers';
+import { NOTE_TYPES, type Analysis } from '../game/analysis';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
@@ -299,6 +300,49 @@ export interface ResultData {
   notSaved?: 'metronome' | 'zero' | null;
   /** Tabela tej gry (`tableOf`, od 0.4.22): tabela graczy i własne wyniki tylko z niej. */
   table?: string;
+  /** Analiza gry (0.4.24); brak = bez zakładki ANALIZA. */
+  analysis?: Analysis | null;
+  /** Proponowana kalibracja ocen (ms) z nazwą zestawu sprzętu; null = nie ma czego poprawiać. */
+  calib?: { current: number; suggested: number; set: string } | null;
+}
+
+type ResView = 'stats' | 'sections' | 'analysis';
+
+/** Analiza gry jako HTML (wyniki w grze); `calib` dodaje wiersz z propozycją kalibracji. */
+export function analysisHtml(a: Analysis, calib?: { current: number; suggested: number; set: string } | null, applied = false): string {
+  const ms = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} ms`;
+  const side = Math.abs(a.median) < 3 ? t('an.onTime') : a.median > 0 ? t('an.late') : t('an.early');
+  const onTime = a.hits - a.early - a.late;
+  const peak = Math.max(1, ...a.hist);
+  const mid = a.hist.length / 2;
+  const hist = a.hist
+    .map((n, i) => `<i class="${i < mid ? 'e' : 'l'}${Math.abs(i - mid + 0.5) < 1.6 ? ' c' : ''}" style="height:${n ? Math.max(6, Math.round((n / peak) * 100)) : 0}%"></i>`)
+    .join('');
+  const lanes = a.lanes.miss
+    .map((miss, l) => ({ miss, hit: a.lanes.hit[l] ?? 0, l }))
+    .filter((x) => x.l < 5 || x.miss + x.hit > 0)
+    .map((x) => `<span class="an-lane l${x.l}"><i></i><b>${x.miss}</b></span>`)
+    .join('');
+  const types = NOTE_TYPES.filter((k) => a.types[k])
+    .map((k) => {
+      const [hit, total] = a.types[k]!;
+      const pct = total ? Math.floor((hit / total) * 100) : 100;
+      return `<div class="an-type"><span>${esc(t(`an.type.${k}` as never))}</span><span class="res-sec-bar ${pct === 100 ? 'full' : pct >= 90 ? 'great' : pct >= 70 ? 'good' : 'low'}"><i style="width:${pct}%"></i></span><span class="an-pct">${pct}%</span><span class="an-n">${hit}/${total}</span></div>`;
+    })
+    .join('');
+  const cal = calib
+    ? `<div class="an-calib${applied ? ' done' : ''}" data-act="calib">${esc(applied ? t('an.calibDone', { ms: calib.suggested, set: calib.set }) : t('an.calib', { from: calib.current, to: calib.suggested, set: calib.set }))}</div>`
+    : '';
+  return (
+    `<div class="an">` +
+    `<div class="an-head"><span>${esc(t('an.timing'))}</span><b>${esc(side)}</b><em>${esc(t('an.median'))} ${esc(ms(a.median))} · ${esc(t('an.mean'))} ${esc(ms(a.mean))}</em></div>` +
+    `<div class="an-split"><span class="e">${esc(t('an.earlyN'))} <b>${a.early}</b></span><span class="c">${esc(t('an.onTimeN'))} <b>${onTime}</b></span><span class="l">${esc(t('an.lateN'))} <b>${a.late}</b></span></div>` +
+    `<div class="an-hist">${hist}</div><div class="an-axis"><span>−150 ms</span><span>0</span><span>+150 ms</span></div>` +
+    `<div class="an-sub">${esc(t('an.lanes'))}<span class="an-over">${esc(t('an.overstrum'))} <b>${a.overstrum}</b></span></div><div class="an-lanes">${lanes}</div>` +
+    `<div class="an-sub">${esc(t('an.types'))}</div><div class="an-types">${types}</div>` +
+    cal +
+    `</div>`
+  );
 }
 
 /** Ekran wyników po utworze. */
@@ -306,8 +350,11 @@ export class ResultsScreen extends Screen {
   data: ResultData | null = null;
   /** „Ćwicz tę sekcję” (indeks sekcji z `data.sections`). */
   onPractice: (index: number) => void = () => {};
-  /** Zakładka panelu: wynik albo sekcje (← →). */
-  private view: 'stats' | 'sections' = 'stats';
+  /** Zastosuj proponowaną kalibrację (ms). */
+  onCalibrate: (ms: number) => void = () => {};
+  /** Zakładka panelu: wynik, sekcje albo analiza (← →). */
+  private view: ResView = 'stats';
+  private calibApplied = false;
   private secSel = 0;
   private shownData: ResultData | null = null;
 
@@ -321,7 +368,8 @@ export class ResultsScreen extends Screen {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
       if (act === 'continue') this.onContinue();
       if (act === 'replay') this.onReplay();
-      if (act === 'tab') this.setView((e.target as HTMLElement).closest<HTMLElement>('[data-act]')!.dataset.arg as 'stats' | 'sections');
+      if (act === 'tab') this.setView((e.target as HTMLElement).closest<HTMLElement>('[data-act]')!.dataset.arg as ResView);
+      if (act === 'calib') this.applyCalib();
       if (act === 'sec') {
         const i = Number((e.target as HTMLElement).closest<HTMLElement>('[data-act]')!.dataset.arg);
         if (this.secSel === i) this.onPractice(i);
@@ -334,9 +382,26 @@ export class ResultsScreen extends Screen {
     });
   }
 
-  private setView(v: 'stats' | 'sections'): void {
-    if (v === this.view || !this.data?.sections?.length) return;
+  /** Dostępne zakładki: WYNIK zawsze, SEKCJE i ANALIZA, gdy są dane. */
+  private views(): ResView[] {
+    const d = this.data;
+    const out: ResView[] = ['stats'];
+    if (d?.sections?.length) out.push('sections');
+    if (d?.analysis) out.push('analysis');
+    return out;
+  }
+
+  private setView(v: ResView): void {
+    if (v === this.view || !this.views().includes(v)) return;
     this.view = v;
+    this.render();
+  }
+
+  private applyCalib(): void {
+    const c = this.data?.calib;
+    if (!c || this.calibApplied) return;
+    this.calibApplied = true;
+    this.onCalibrate(c.suggested);
     this.render();
   }
 
@@ -432,22 +497,27 @@ export class ResultsScreen extends Screen {
       this.shownData = d;
       this.view = 'stats';
       this.secSel = Math.max(0, d.weakest ?? 0);
+      this.calibApplied = false;
     }
-    const hasSecs = !!d.sections?.length;
+    const views = this.views();
+    const hasSecs = views.length > 1;
+    const tabName: Record<ResView, string> = { stats: t('res.tabStats'), sections: t('res.tabSections'), analysis: t('res.tabAnalysis') };
     const tabs = hasSecs
-      ? `<div class="res-tabs rs-tabs"><button data-act="tab" data-arg="stats" class="${this.view === 'stats' ? 'on' : ''}">${esc(t('res.tabStats'))}</button>` +
-        `<button data-act="tab" data-arg="sections" class="${this.view === 'sections' ? 'on' : ''}">${esc(t('res.tabSections'))}</button></div>`
+      ? `<div class="res-tabs rs-tabs">${views.map((v) => `<button data-act="tab" data-arg="${v}" class="${this.view === v ? 'on' : ''}">${esc(tabName[v])}</button>`).join('')}</div>`
       : '';
+    const body = this.view === 'sections' ? this.sectionsHtml(d) : this.view === 'analysis' && d.analysis ? analysisHtml(d.analysis, d.calib, this.calibApplied) : this.statsHtml(d);
     this.el.innerHTML =
       `<div class="rs">` +
       `<div class="rs-banner"><img src="${bannerLUrl}" alt="" draggable="false"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div><img src="${bannerRUrl}" alt="" draggable="false"></div>` +
       `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}">` +
       `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
-      `<div class="rs-panels"><section class="rs-panel rs-left${this.view === 'sections' ? ' secs' : ''}">${tabs}${this.view === 'sections' ? this.sectionsHtml(d) : this.statsHtml(d)}</section>` +
+      `<div class="rs-panels"><section class="rs-panel rs-left${this.view !== 'stats' ? ' secs' : ''}">${tabs}${body}</section>` +
       `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div></div>` +
       (this.view === 'sections'
         ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
-        : `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${hasSecs ? ` · ${esc(t('res.tabsHint'))}` : ''}</div>`);
+        : this.view === 'analysis' && d.calib && !this.calibApplied
+          ? `<div class="screen-hint"><button data-act="calib">${esc(t('an.apply'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
+          : `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${hasSecs ? ` · ${esc(t('res.tabsHint'))}` : ''}</div>`);
     if (this.view === 'sections') this.el.querySelector('.res-sec.sel')?.scrollIntoView({ block: 'nearest' });
     // Za długi tytuł na belce przesuwa się jak na liście utworów.
     const tl = this.el.querySelector<HTMLElement>('.rs-title');
@@ -460,7 +530,12 @@ export class ResultsScreen extends Screen {
 
   nav(n: Nav): void {
     const secs = this.data?.sections ?? [];
-    if (n === 'left' || n === 'right') return this.setView(n === 'right' ? 'sections' : 'stats');
+    if (n === 'left' || n === 'right') {
+      const v = this.views();
+      const i = v.indexOf(this.view) + (n === 'right' ? 1 : -1);
+      return this.setView(v[Math.max(0, Math.min(v.length - 1, i))]!);
+    }
+    if (this.view === 'analysis' && n === 'confirm' && this.data?.calib && !this.calibApplied) return this.applyCalib();
     if (this.view === 'sections') {
       if (n === 'up' || n === 'down') {
         const next = Math.max(0, Math.min(secs.length - 1, this.secSel + (n === 'up' ? -1 : 1)));
@@ -486,6 +561,7 @@ export interface RecentScore {
   accuracy?: number;
   maxCombo?: number;
   sections?: { name: string | null; hit: number; total: number }[];
+  analysis?: Analysis;
   device?: PlayDevice;
   strum?: boolean;
   mods?: string;
@@ -522,6 +598,8 @@ interface ScoreDetail {
   mods?: string;
   /** undefined = nie wiadomo jeszcze (można dociągnąć z serwera), null = brak. */
   sections?: { name: string | null; hit: number; total: number }[] | null;
+  /** Analiza gry (0.4.24), przychodzi z serwera razem z sekcjami. */
+  analysis?: Analysis | null;
   team?: TeamPlayer[];
 }
 
@@ -1014,6 +1092,7 @@ export class HighScoresScreen extends Screen {
     }
     if (token !== this.detailToken || this.detail !== d) return;
     d.sections = found?.sections?.length ? found.sections : null;
+    d.analysis = found?.analysis ?? null;
     if (found) {
       d.accuracy ??= found.accuracy;
       d.maxCombo ??= found.maxCombo;
@@ -1076,6 +1155,7 @@ export class HighScoresScreen extends Screen {
     box.innerHTML =
       `<div class="hx-detail-box"><div class="hx-dtitle"><span class="hx-st">${esc(d.title)}</span><span class="hx-sa">· ${esc(d.artist)}</span></div>` +
       `<div class="hx-dwhen">${esc(t('hs.d.when', { date }))}</div>${who}<div class="hx-dcells">${cells}</div>` +
+      (d.analysis ? `<div class="hx-dsech">${esc(t('res.tabAnalysis'))}</div><div class="hx-dan">${analysisHtml(d.analysis)}</div>` : '') +
       `<div class="hx-dsech">${esc(t('hs.d.sections'))}</div><div class="hx-dsec">${secHtml}</div>` +
       `<div class="hx-dhint">${esc(t('hs.d.hint'))}</div></div>`;
   }

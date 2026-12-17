@@ -75,6 +75,15 @@ CREATE TABLE IF NOT EXISTS player_prefs (
 
 const ORDER = 'score DESC, date ASC, id ASC';
 /** Sekcje wyniku z bazy (JSON); zepsuty zapis = brak. */
+/** Analiza wyniku z bazy (JSON); zepsuty zapis = brak. */
+export const parseAnalysis = (s) => {
+  try {
+    const v = JSON.parse(s);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
+  } catch {
+    return undefined;
+  }
+};
 export const parseSections = (s) => {
   try {
     const v = JSON.parse(s);
@@ -110,6 +119,10 @@ export class Store {
     // 0.4.21: modyfikatory przy wyniku (autor 2026-12-17), `modsKey` z gry; dawne wyniki bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'mods')) {
       this.db.exec("ALTER TABLE scores ADD COLUMN mods TEXT NOT NULL DEFAULT ''");
+    }
+    // 0.4.24: analiza gry przy wyniku (autor 2026-12-17, plan 0.5 krok 3), JSON z gry po `cleanAnalysis`.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'analysis')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN analysis TEXT');
     }
     this.importOld();
   }
@@ -215,8 +228,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '').lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null).lastInsertRowid,
     );
   }
 
@@ -381,7 +394,7 @@ export class Store {
     const parts = new Map();
     for (const r of rows) {
       const part = parts.get(r.key) ?? { key: r.key, title: r.title, artist: r.artist, instrument: r.instrument, difficulty: r.difficulty, best: [] };
-      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r), ...(withSections && r.sections ? { sections: parseSections(r.sections) } : {}) });
+      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r), ...(withSections && r.sections ? { sections: parseSections(r.sections) } : {}), ...(withSections && r.analysis ? { analysis: parseAnalysis(r.analysis) } : {}) });
       parts.set(r.key, part);
     }
     return [...parts.values()];

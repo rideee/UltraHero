@@ -6,6 +6,14 @@ import { lowerBound, type Chart } from './chart';
 
 /** Tempa do wyboru (1 = normalne). */
 export const PRACTICE_RATES = [1, 0.9, 0.75, 0.6, 0.5] as const;
+/** Tempo rośnie samo o tyle po czystym przejściu fragmentu (autor 2026-12-17, 0.4.24); 0 = wyłączone. */
+export const PRACTICE_STEPS = [0, 0.05, 0.1] as const;
+
+/** Następne tempo po czystym przejściu (do 100%) albo null, gdy nie rośnie. */
+export function nextPracticeRate(rate: number, step: number): number | null {
+  if (step <= 0 || rate >= 1 - 1e-6) return null;
+  return Math.min(1, Math.round((rate + step) * 100) / 100);
+}
 /** Utwory bez sekcji dzielimy na kawałki o tej długości (s). */
 export const CHUNK_SECONDS = 20;
 /** Ile sekund muzyki przed fragmentem gra na rozbieg (w czasie utworu). */

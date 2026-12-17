@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.24 (2026-12-17)
+
+- **ANALYSIS tab on the results screen** (plan 0.5, step 3): timing (too early / on time / too late, median and mean in ms, a chart of hits from −150 to +150 ms), misses per fret (plus overstrums) and note types (single, chords, open, strum, HOPO, taps, sustains held to the end) with their hit rates. ← → switch between SCORE, SECTIONS and ANALYSIS.
+- **Calibration suggestion**: when you keep hitting early or late (at least 20 hits, median 6 ms or more), the tab proposes a new audio calibration for your current equipment set; Enter (or a click) sets it.
+- **The analysis is saved on the server** with every score (solo and multiplayer). /stats: the score details window shows it in full (timing chart, misses per fret with the number of notes, note types). In the game, the details window in HIGH SCORES shows it too.
+- **Practice: SPEED UP** (new row in the practice menu: NO / +5% / +10%). After a clean run of the fragment (no miss, no overstrum) the speed goes up by that step, up to 100%; a clean run at full speed is announced.
+
 ## 0.4.23 (2026-12-17)
 
 - **/stats: score details**: clicking a row in Scores or High scores opens a window with everything saved with the score (like the details window in the game's high scores): score, rank, stars, accuracy, best combo, notes hit and misses, date and time, player, part, device, mode, modifiers, table (with the place in High scores) and every section with its hit rate and misses. Esc, a click outside or Close shuts it; the section button in the row still unfolds sections in place.
@@ -612,6 +619,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.24 (2026-12-17)
+
+- **Zakładka ANALIZA na ekranie wyników** (plan 0.5, krok 3): wyczucie czasu (za wcześnie / w punkt / za późno, mediana i średnia w ms, wykres trafień od −150 do +150 ms), pudła na progach (i overstrumy) oraz rodzaje nut (pojedyncze, akordy, open, strum, HOPO, tapy, sustainy dotrzymane do końca) z procentem trafień. ← → przełącza WYNIK, SEKCJE i ANALIZA.
+- **Propozycja kalibracji**: gdy stale trafiasz za wcześnie albo za późno (co najmniej 20 trafień, mediana od 6 ms), zakładka proponuje nową kalibrację dźwięku dla bieżącego zestawu sprzętu; Enter (albo klik) ją ustawia.
+- **Analiza zapisuje się na serwerze** przy każdym wyniku (solo i w grze wieloosobowej). /stats: okno szczegółów wyniku pokazuje ją w całości (wykres wyczucia czasu, pudła na progach z liczbą nut, rodzaje nut). W grze pokazuje ją też okno szczegółów w NAJLEPSZYCH WYNIKACH.
+- **Ćwiczenia: TEMPO ROŚNIE** (nowy wiersz w menu ćwiczeń: NIE / +5% / +10%). Po czystym przejściu fragmentu (bez pudła i overstrumu) tempo rośnie o ten krok, najwyżej do 100%; czyste przejście w pełnym tempie gra ogłasza.
 
 ## 0.4.23 (2026-12-17)
 
