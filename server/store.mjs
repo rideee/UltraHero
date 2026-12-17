@@ -431,6 +431,9 @@ export class Store {
       this.db.prepare('UPDATE setlists SET name = ?, key = ?, items = ?, public = ?, updated = ? WHERE id = ?').run(s.name, s.key, JSON.stringify(s.items), s.public ? 1 : 0, now, s.id);
       return s.id;
     }
+    // Ta sama nazwa u tego gracza (bez wielkości liter) = nadpisanie; inni gracze mogą mieć własne o tej nazwie.
+    const same = this.db.prepare('SELECT id FROM setlists WHERE profile_id = ? AND lower(name) = lower(?)').get(pid, s.name);
+    if (same) return this.saveSetlist(pid, { ...s, id: same.id });
     if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM setlists WHERE profile_id = ?').get(pid).n) >= 100) throw new UserError('setlistsFull');
     const id = randomUUID();
     this.db.prepare('INSERT INTO setlists (id, profile_id, name, key, items, public, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, pid, s.name, s.key, JSON.stringify(s.items), s.public ? 1 : 0, now, now);

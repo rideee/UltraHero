@@ -580,6 +580,13 @@ describe('setlisty', () => {
       expect((await (await send('GET', '/api/setlists/saved')).json()).setlists).toHaveLength(2);
       expect((await send('DELETE', `/api/setlists/saved/${priv}`, undefined, ola)).status).toBe(404);
       expect((await send('DELETE', `/api/setlists/saved/${priv}`, undefined, ela)).status).toBe(200);
+      // Ta sama nazwa u gracza = nadpisanie; inny gracz może mieć własną o tej samej nazwie.
+      const n1 = (await (await send('POST', '/api/setlists/saved', saved('Wieczór', true), ela)).json()).id;
+      const n2 = (await (await send('POST', '/api/setlists/saved', saved('wieczór', false), ela)).json()).id;
+      expect(n2).toBe(n1);
+      const n3 = (await (await send('POST', '/api/setlists/saved', saved('Wieczór', true), ola)).json()).id;
+      expect(n3).not.toBe(n1);
+      expect((await (await send('GET', '/api/setlists/saved?mine=1', undefined, ela)).json()).setlists.filter((x) => x.name.toLowerCase() === 'wieczór')).toHaveLength(1);
       // Przebieg prywatnej setlisty nie trafia na listę rozegranych.
       const k2 = 'sl-00000000000000ff';
       await send('POST', '/api/setlists/runs', { ...run('Tajna', ok(1), ok(1)), key: k2, private: true }, ela);

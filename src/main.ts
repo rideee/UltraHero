@@ -72,6 +72,7 @@ import { MpResultsScreen } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
 import { currentDevice, fullscreenKey, language, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device, type Key } from './i18n';
+import { stripIcons } from './ui/buttonIcons';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -1445,8 +1446,35 @@ interface SetItem {
 let setlist: SetItem[] = [];
 /** Nazwa bieżącej setlisty (zapisanej, wczytanej albo wpisanej); '' = nowa, bez nazwy. */
 let setName = '';
-/** Id zapisanej setlisty gracza, którą teraz edytujemy (ZAPISZ nadpisuje); null = niezapisana albo cudza. */
-let setSavedId: string | null = null;
+/** Zapisane setlisty gracza (profil albo przeglądarka); nazwa bieżącej setlisty z tej listy = NADPISZ (0.4.38). */
+let mySaved: SavedSetlistInfo[] = [];
+/** Zapisana setlista gracza o tej samej nazwie (wielkość liter bez znaczenia); każdy gracz ma własne nazwy. */
+const savedMatch = (): SavedSetlistInfo | null => (setName ? (mySaved.find((x) => x.name.toLowerCase() === setName.toLowerCase()) ?? null) : null);
+function refreshMySaved(): void {
+  void fetchSetlists('mine', '')
+    .then((l) => {
+      mySaved = l;
+      if (setlistMenu.isOpen) buildSetlistMenu();
+    })
+    .catch(() => undefined);
+}
+
+/** Chwilowy napis na środku ekranu w menu (np. „Zapisano”). */
+let menuNoteEl: HTMLElement | null = null;
+let menuNoteTimer = 0;
+function menuNote(text: string, ms = 1800): void {
+  if (!menuNoteEl) {
+    menuNoteEl = document.createElement('div');
+    menuNoteEl.className = 'menu-note';
+  }
+  ui.root.appendChild(menuNoteEl); // zawsze na wierzchu ekranów
+  menuNoteEl.textContent = stripIcons(text);
+  menuNoteEl.classList.remove('on');
+  void menuNoteEl.offsetWidth;
+  menuNoteEl.classList.add('on');
+  window.clearTimeout(menuNoteTimer);
+  menuNoteTimer = window.setTimeout(() => menuNoteEl?.classList.remove('on'), ms);
+}
 /** Publiczna (widoczna dla wszystkich w WCZYTAJ → WSZYSTKIE) czy prywatna. */
 let setPublic = true;
 const LOCAL_SETRUNS = 'ultrahero.setlistRuns';
@@ -1548,11 +1576,11 @@ const setlistBrowser = new SetlistBrowserScreen(ui.root, {
   },
   remove: async (s) => {
     const owner = setOwner();
-    if (owner) await profiles.deleteSetlist(owner, s.id).catch(() => hud.toast(t('pf.err.network'), 4000));
+    if (owner) await profiles.deleteSetlist(owner, s.id).catch(() => menuNote(t('pf.err.network'), 4000));
     else storeLocalSetlists(localSetlists().filter((x) => x.id !== s.id));
-    if (setSavedId === s.id) setSavedId = null;
+    mySaved = mySaved.filter((x) => x.id !== s.id);
     sfx('back');
-    hud.toast(t('sl.deleted', { name: s.name }), 2500);
+    menuNote(t('sl.deleted', { name: s.name }), 2500);
   },
   back: () => (sfx('back'), popScreen(), buildSetlistMenu()),
   sfx,
@@ -1580,59 +1608,66 @@ function loadSetlist(s: SavedSetlistInfo): void {
   }
   if (!items.length) {
     sfx('error');
-    hud.toast(t('sl.missingAll'), 3000);
+    menuNote(t('sl.missingAll'), 3000);
     return;
   }
   setlist = items;
   setName = s.name;
-  // Swoją (z zakładki MOJE) edytujemy dalej; cudza to punkt wyjścia: ZAPISZ zrobi własną kopię.
-  const mine = setlistBrowser.tab === 'mine';
-  setSavedId = mine ? s.id : null;
-  setPublic = mine ? s.public : true;
+  // Swoja ma tę nazwę na liście gracza (NADPISZ); cudza to punkt wyjścia: ZAPISZ zrobi własną kopię.
+  setPublic = setlistBrowser.tab === 'mine' ? s.public : true;
   sfx('confirm');
-  hud.toast(missing ? t('sl.loadedMissing', { name: s.name, n: missing }) : t('sl.loaded', { name: s.name }), 3000);
+  menuNote(missing ? t('sl.loadedMissing', { name: s.name, n: missing }) : t('sl.loaded', { name: s.name }), 3000);
   buildSetlistMenu();
 }
 
-/** Zapis: `asNew` = nowa setlista (z nazwą), inaczej nadpisanie edytowanej (albo nowa, gdy jeszcze nie zapisana). */
-async function saveSetlist(asNew: boolean, name: string): Promise<void> {
+/** Zapis pod nazwą `name`: istniejąca setlista gracza o tej nazwie zostaje nadpisana, inna nazwa = nowa setlista. */
+async function saveSetlist(name: string): Promise<void> {
   if (!setlist.length) {
     sfx('error');
-    hud.toast(t('sl.empty'), 2500);
+    menuNote(t('sl.empty'), 2500);
     return;
   }
-  const id = asNew ? null : setSavedId;
+  const same = mySaved.find((x) => x.name.toLowerCase() === name.toLowerCase()) ?? null;
   const body = { key: setlistKey(setRefs(setlist)), name, items: setInfos(setlist), public: setPublic };
   const owner = setOwner();
+  const now = Date.now();
+  let id: string;
   try {
-    if (owner) setSavedId = await profiles.saveSetlist(owner, id ? { ...body, id } : body);
+    if (owner) id = await profiles.saveSetlist(owner, same ? { ...body, id: same.id } : body);
     else {
       const list = localSetlists();
-      const now = Date.now();
-      const sid = id ?? (crypto.randomUUID?.() ?? `${now}-${Math.random().toString(16).slice(2)}`);
-      const rec: SavedSetlistInfo = { id: sid, ...body, author: '', created: list.find((x) => x.id === sid)?.created ?? now, updated: now, plays: 0, best: null, bestNick: null };
-      storeLocalSetlists([rec, ...list.filter((x) => x.id !== sid)]);
-      setSavedId = sid;
+      id = same?.id ?? (crypto.randomUUID?.() ?? `${now}-${Math.random().toString(16).slice(2)}`);
+      const rec: SavedSetlistInfo = { id, ...body, author: '', created: same?.created ?? now, updated: now, plays: 0, best: null, bestNick: null };
+      storeLocalSetlists([rec, ...list.filter((x) => x.id !== id)]);
     }
   } catch {
     sfx('error');
-    hud.toast(t('pf.err.network'), 4000);
+    menuNote(t('pf.err.network'), 3000);
     return;
   }
+  mySaved = [{ id, ...body, author: '', created: same?.created ?? now, updated: now, plays: same?.plays ?? 0, best: same?.best ?? null, bestNick: same?.bestNick ?? null }, ...mySaved.filter((x) => x.id !== id)];
   setName = name;
   sfx('confirm');
-  hud.toast(t('sl.saved', { name }), 2500);
+  menuNote(t(same ? 'sl.overwritten' : 'sl.saved', { name }));
   buildSetlistMenu();
 }
 
 async function deleteSavedSetlist(): Promise<void> {
-  if (!setSavedId) return sfx('error');
+  const m = savedMatch();
+  if (!m) return sfx('error');
   const owner = setOwner();
-  if (owner) await profiles.deleteSetlist(owner, setSavedId).catch(() => hud.toast(t('pf.err.network'), 4000));
-  else storeLocalSetlists(localSetlists().filter((x) => x.id !== setSavedId));
+  if (owner) {
+    try {
+      await profiles.deleteSetlist(owner, m.id);
+    } catch {
+      sfx('error');
+      menuNote(t('pf.err.network'), 3000);
+      return;
+    }
+  } else storeLocalSetlists(localSetlists().filter((x) => x.id !== m.id));
+  mySaved = mySaved.filter((x) => x.id !== m.id);
   sfx('back');
-  hud.toast(t('sl.deleted', { name: setName }), 2500);
-  setSavedId = null;
+  menuNote(t('sl.deleted', { name: m.name }));
   buildSetlistMenu();
 }
 
@@ -1656,10 +1691,10 @@ function addToSetlist(items: SetItem[]): void {
   }
   if (!added) {
     sfx('error');
-    hud.toast(t(setlist.length >= SETLIST_MAX ? 'sl.full' : 'sl.already', { n: SETLIST_MAX }), 2500);
+    menuNote(t(setlist.length >= SETLIST_MAX ? 'sl.full' : 'sl.already', { n: SETLIST_MAX }), 2500);
   } else {
     sfx('confirm');
-    hud.toast(t('sl.added', { n: setlist.length }), 2000);
+    menuNote(t('sl.added', { n: setlist.length }), 2000);
   }
   buildSetlistMenu();
 }
@@ -1669,7 +1704,7 @@ function addRandom(favOnly: boolean): void {
   const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e) && e.parts.length && (!favOnly || favs.has(e.id)));
   if (!pool.length) {
     sfx('error');
-    hud.toast(t(favOnly ? 'sl.noFav' : 'sl.empty'), 2500);
+    menuNote(t(favOnly ? 'sl.noFav' : 'sl.empty'), 2500);
     return;
   }
   const like = setPending?.part ?? null;
@@ -1679,6 +1714,7 @@ function addRandom(favOnly: boolean): void {
 
 function openSetlist(entry: LibraryEntry, p: Part): void {
   setPending = { entry, part: p };
+  refreshMySaved();
   buildSetlistMenu();
   setlistMenu.selected = 0;
   pushScreen(setlistMenu);
@@ -1768,8 +1804,8 @@ function buildSetlistMenu(): void {
   items.push({ group: 'meta', label: () => t('sl.public'), value: () => (setPublic ? `✔ ${t('sl.publicYes')}` : `✖ ${t('sl.publicNo')}`), run: togglePublic });
   adjust.push(togglePublic);
   // Zapis: edytowana zapisana = ZAPISZ (nadpisz) + ZAPISZ JAKO NOWĄ; niezapisana = ZAPISZ (z nazwą).
-  const saveNamed = (asNew: boolean) =>
-    askName(t(asNew ? 'sl.saveAsNew' : 'sl.save'), asNew ? `${setName || t('sl.base')} 2` : setName || nextSetlistName(t('sl.base'), []), (v) => void saveSetlist(asNew, v));
+  // Bez nazwy ZAPISZ pyta o nazwę; z nazwą zapisuje od razu (nazwa gracza już zapisana = NADPISZ).
+  const saveNow = () => (setName ? void saveSetlist(setName) : askName(t('sl.save'), nextSetlistName(t('sl.base'), mySaved.map((x) => x.name)), (v) => void saveSetlist(v)));
   // Przyciski zapisu, wczytania i czyszczenia w jednym rzędzie (autor 0.4.34): ↑ ↓ (strum) dalej idzie po kolei,
   // ← → przechodzi w rzędzie.
   const rowStart = items.length;
@@ -1779,13 +1815,10 @@ function buildSetlistMenu(): void {
     if (next < rowStart || next >= end) return;
     setlistMenu.selected = next;
   };
-  if (setSavedId) {
-    items.push({ label: () => t('sl.saveOver'), group: 'actions', run: () => void saveSetlist(false, setName) });
-    items.push({ label: () => t('sl.asNew'), group: 'actions', run: () => saveNamed(true) });
+  if (savedMatch()) {
+    items.push({ label: () => t('sl.saveOver'), group: 'actions', run: saveNow });
     items.push({ label: () => t('sl.deleteSaved'), group: 'actions', cls: () => 'sl-danger', run: () => void deleteSavedSetlist() });
-  } else {
-    items.push({ label: () => t('sl.save'), group: 'actions', run: () => saveNamed(false) });
-  }
+  } else items.push({ label: () => t('sl.save'), group: 'actions', run: saveNow });
   items.push({ label: () => t('sl.load'), group: 'actions', run: () => (sfx('confirm'), pushScreen(setlistBrowser)) });
   items.push({
     group: 'actions',
@@ -1795,7 +1828,6 @@ function buildSetlistMenu(): void {
       sfx('back');
       setlist = [];
       setName = '';
-      setSavedId = null;
       setPublic = true;
       buildSetlistMenu();
     },
@@ -1836,7 +1868,7 @@ function startSetlist(): void {
 }
 
 function beginSetRun(items: SetItem[]): void {
-  setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now(), private: !!setSavedId && !setPublic };
+  setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now(), private: !setPublic };
   playSetItem(0);
 }
 

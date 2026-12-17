@@ -6311,3 +6311,30 @@ body.calib-video .banner-title {
   height: 148px;
   box-sizing: border-box;
 }
+
+/* Chwilowy napis na środku ekranu w menu (0.4.38, np. „Zapisano”). */
+.menu-note {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 60;
+  transform: translate(-50%, -50%) scale(0.9);
+  padding: 6px 16px 5px;
+  background: rgba(8, 8, 26, 0.92);
+  border: 1px solid rgba(143, 227, 255, 0.8);
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(143, 227, 255, 0.45);
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 16px;
+  letter-spacing: 0.6px;
+  color: #ffffff;
+  text-shadow: 0 0 5px rgba(95, 228, 255, 0.6);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.menu-note.on {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}

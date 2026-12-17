@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.38 (2026-12-17)
+
+- Setlist saving by name: SAVE with a name already typed saves right away (it asks for a name only when there is none); a name the player has not used yet creates a new setlist, a name they already saved turns the button into OVERWRITE (with DELETE). SAVE AS NEW is gone.
+- Fixed: after the first save every later save overwrote the same setlist, even under a new name.
+- Each player has their own names: two players can both have a setlist with the same name; the server overwrites only within one profile.
+- Saving, overwriting, deleting and loading show a short message in the middle of the screen.
+
 ## 0.4.37 (2026-12-17)
 
 - The setlist menu has a fixed height: the song list area keeps its full size even when empty, so the layout does not jump when songs are added.
@@ -692,6 +699,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.38 (2026-12-17)
+
+- Zapis setlisty po nazwie: ZAPISZ przy wpisanej nazwie zapisuje od razu (o nazwę pyta tylko, gdy jej nie ma); nazwa, której gracz jeszcze nie ma, tworzy nową setlistę, a nazwa już zapisana zmienia przycisk w NADPISZ (z USUŃ). Przycisku JAKO NOWĄ już nie ma.
+- Naprawione: po pierwszym zapisie każdy kolejny nadpisywał tę samą setlistę, nawet pod nową nazwą.
+- Każdy gracz ma własne nazwy: dwóch graczy może mieć setlistę o tej samej nazwie; serwer nadpisuje tylko w obrębie jednego profilu.
+- Zapis, nadpisanie, usunięcie i wczytanie pokazują chwilowy napis na środku ekranu.
 
 ## 0.4.37 (2026-12-17)
 
