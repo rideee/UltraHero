@@ -2293,6 +2293,7 @@ requestAnimationFrame(frame);
   lobby,
   openLobby,
   openHighScores,
+  openProfiles,
   profiles,
   prefs,
   get mp() {

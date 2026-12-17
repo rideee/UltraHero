@@ -50,6 +50,13 @@ interface Item {
   run: () => void;
   /** Profil zalogowany (PROFILE, WYLOGUJ). */
   id?: string;
+  /** Wiersz gracza w stylu „Kto gra?” (od 0.4.17): nick po lewej, okienko po prawej. */
+  nick?: string;
+  tag?: string;
+  /** Okienko: `main` (★ złote), `dim` (podpowiedź), `out` (czerwone, wylogowanie). */
+  tagCls?: 'main' | 'dim' | 'out';
+  /** Pozycja-akcja w kolorze ostrzeżenia (WYLOGUJ WSZYSTKICH). */
+  danger?: boolean;
 }
 
 const ERRORS = ['nick', 'password', 'repeat', 'taken', 'login', 'blocked', 'network', 'admin', 'missing'];
@@ -149,6 +156,9 @@ export class ProfileScreen extends Screen {
         return [
           ...c.sessions.map((s, i) => ({
             label: (i === 0 ? '★ ' : '') + s.profile.nick,
+            nick: s.profile.nick,
+            tag: i === 0 ? `★ ${t('pf.tagMain')}` : t('pf.tagSetMain'),
+            tagCls: (i === 0 ? 'main' : 'dim') as Item['tagCls'],
             id: s.profile.id,
             run: () => {
               c.setMain(s.profile.id);
@@ -163,12 +173,15 @@ export class ProfileScreen extends Screen {
         ];
       case 'logout':
         return [
-          ...c.sessions.map((s) => ({
+          ...c.sessions.map((s, i) => ({
             label: t('pf.logoutOne', { nick: s.profile.nick }),
+            nick: (i === 0 ? '★ ' : '') + s.profile.nick,
+            tag: t('pf.tagLogout'),
+            tagCls: 'out' as Item['tagCls'],
             id: s.profile.id,
             run: () => void this.logout(s.profile.id),
           })),
-          { label: t('pf.logoutAll'), run: () => void this.logout(null) },
+          { label: t('pf.logoutAll'), danger: true, run: () => void this.logout(null) },
         ];
       case 'admin':
         return [
@@ -395,11 +408,17 @@ export class ProfileScreen extends Screen {
         logo +
         `<div class="menu-box pf-box"><div class="menu-title">${esc(title)}</div>${info}` +
         this.items()
-          .map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}" data-i="${i}">${esc(it.label)}</div>`)
+          .map((it, i) => {
+            const sel = i === this.selected ? ' sel' : '';
+            // Od 0.4.17 (autor 2026-12-17) w stylu „Kto gra?”: gracz = wiersz-panel z okienkiem, reszta = akcja-panel.
+            if (it.nick)
+              return `<div class="menu-item two pf-player${sel}" data-i="${i}"><span class="mi-l">${esc(it.nick)}</span><span class="mi-v pf-tag ${it.tagCls ?? ''}"><span class="mi-vt">${esc(it.tag ?? '')}</span></span></div>`;
+            return `<div class="menu-item pf-act${it.danger ? ' danger' : ''}${sel}" data-i="${i}">${esc(it.label)}</div>`;
+          })
           .join('') +
         `${note}${err}</div><div class="screen-hint">${esc(t(hint as TKey))}</div>`;
       // Przy wielu zalogowanych mniejsze logo i ramka wyżej; ramka przewija się, gdyby i tak nie starczyło miejsca.
-      this.el.classList.toggle('pf-many', this.items().length > 6);
+      this.el.classList.toggle('pf-many', this.items().length > 4);
       this.el.querySelector('.pf-box .menu-item.sel')?.scrollIntoView({ block: 'nearest' });
       return;
     }

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.17 (2026-12-17)
+
+- **New look of the PROFILES and LOG OUT screens** (and the login start screen), in the style of "Who's playing?": golden title with lines, each logged-in player a row panel with the nick on the left and a box on the right (★ MAIN in gold, MAKE MAIN dimmed; LOG OUT in red), the other options as panels with golden text (LOG OUT EVERYONE in red). With more than four entries the logo gets smaller, so everything fits.
+
 ## 0.4.16 (2026-12-17)
 
 - **New look of the ABOUT THE PROJECT screen**, in the style of SETTINGS and HOW TO PLAY: one frame over the whole height with a golden title, every part (what Ultra Hero is, principles, licences and credits) a panel with a golden heading, list points with a small cyan arrow, the game version in a pixel-font box at the end. Enter no longer closes the screen.
@@ -572,6 +576,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.17 (2026-12-17)
+
+- **Nowy wygląd ekranów PROFILE i WYLOGUJ** (oraz ekranu logowania na starcie) w stylu „Kto gra?”: złoty tytuł z liniami, każdy zalogowany gracz jako wiersz-panel z nickiem po lewej i okienkiem po prawej (★ GŁÓWNY na złoto, USTAW GŁÓWNY przygaszone; WYLOGUJ na czerwono), pozostałe pozycje jako panele ze złotym napisem (WYLOGUJ WSZYSTKICH na czerwono). Przy więcej niż czterech pozycjach logo się zmniejsza, żeby wszystko się zmieściło.
 
 ## 0.4.16 (2026-12-17)
 
