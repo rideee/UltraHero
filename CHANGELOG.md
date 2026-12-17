@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.35 (2026-12-17)
+
+- Setlist menu 600 px wide: RANDOM FROM FAVOURITES / RANDOM / BREAK in one row, NAME and VISIBILITY in another, ten songs visible at once. ← → changes the value, ↑ ↓ (strum) goes one by one.
+
 ## 0.4.34 (2026-12-17)
 
 - Setlist menu squeezed: lower rows, 13 px song rows, SAVE / LOAD / CLEAR (and OVERWRITE / AS NEW / DELETE) side by side with PLAY SETLIST centred below; ↑ ↓ (strum) still goes one by one, ← → moves along the row. The menu no longer runs off the screen with many songs.
@@ -680,6 +684,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.35 (2026-12-17)
+
+- Menu setlisty szerokie na 600 px: LOSOWE Z ULUBIONYCH / LOSOWE / PRZERWA w jednym rzędzie, NAZWA i WIDOCZNOŚĆ w drugim, dziesięć utworów widać naraz. ← → zmienia wartość, ↑ ↓ (strum) idzie po kolei.
 
 ## 0.4.34 (2026-12-17)
 

@@ -1739,11 +1739,12 @@ function buildSetlistMenu(): void {
     adjust.push((st) => stepSetDifficulty(i, st));
   });
   const stepRandom = (st: number) => (setRandomIdx = (setRandomIdx + st + RANDOM_COUNTS.length) % RANDOM_COUNTS.length);
-  items.push({ label: () => t('sl.randomFav'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(true) });
+  items.push({ group: 'opts', label: () => t('sl.randomFav'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(true) });
   adjust.push(stepRandom);
-  items.push({ label: () => t('sl.random'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(false) });
+  items.push({ group: 'opts', label: () => t('sl.random'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(false) });
   adjust.push(stepRandom);
   items.push({
+    group: 'opts',
     label: () => t('sl.break'),
     value: () => (setBreak() ? `${setBreak()} s` : t('sl.breakNone')),
     run: () => undefined,
@@ -1751,9 +1752,9 @@ function buildSetlistMenu(): void {
   });
   adjust.push((st) => (setBreakIdx = (setBreakIdx + st + SETLIST_BREAKS.length) % SETLIST_BREAKS.length));
   items.push({
+    group: 'meta',
     label: () => t('sl.name'),
     value: () => setName || '–',
-    cls: () => 'sl-gap',
     run: () => askName(t('sl.name'), setName || nextSetlistName(t('sl.base'), []), (v) => ((setName = v), buildSetlistMenu())),
   });
   adjust.push(noAdjust);
@@ -1762,7 +1763,7 @@ function buildSetlistMenu(): void {
     sfx('move');
     setlistMenu.render();
   };
-  items.push({ label: () => t('sl.public'), value: () => (setPublic ? `✔ ${t('sl.publicYes')}` : `✖ ${t('sl.publicNo')}`), run: togglePublic });
+  items.push({ group: 'meta', label: () => t('sl.public'), value: () => (setPublic ? `✔ ${t('sl.publicYes')}` : `✖ ${t('sl.publicNo')}`), run: togglePublic });
   adjust.push(togglePublic);
   // Zapis: edytowana zapisana = ZAPISZ (nadpisz) + ZAPISZ JAKO NOWĄ; niezapisana = ZAPISZ (z nazwą).
   const saveNamed = (asNew: boolean) =>
