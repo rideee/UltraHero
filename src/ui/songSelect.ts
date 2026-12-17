@@ -403,7 +403,9 @@ export class SongSelect extends Screen {
         if (this.row === 0) return this.changeInstrument(step);
         if (this.row === 1) return this.changeDifficulty(step);
         // GRAJ, ĆWICZ i SETLISTA stoją obok siebie: ← → przechodzi między nimi.
-        const next = this.row >= 2 ? Math.max(2, Math.min(this.maxRow(), this.row + step)) : this.row;
+        const rows = this.buttonRows();
+        const at = rows.indexOf(this.row);
+        const next = at < 0 ? this.row : rows[Math.max(0, Math.min(rows.length - 1, at + step))]!;
         if (next !== this.row) {
           this.row = next;
           this.actions.sfx('move');
@@ -432,14 +434,17 @@ export class SongSelect extends Screen {
     }
   }
 
-  /** Ostatni przycisk panelu: 4 = SETLISTA (z ĆWICZ, tylko solo), inaczej 2 = GRAJ. */
+  /** Przyciski panelu w rzędzie: 2 = GRAJ, 3 = ĆWICZ (tylko solo), 4 = SETLISTA (solo i wielu graczy, 0.4.42). */
+  private buttonRows(): number[] {
+    return this.actions.canPractice() ? [2, 3, 4] : [2, 4];
+  }
   private maxRow(): number {
-    return this.actions.canPractice() ? 4 : 2;
+    return 4;
   }
 
   private setlist(): void {
     const e = this.current;
-    if (!e || !this.actions.canPractice()) return this.actions.sfx('error');
+    if (!e) return this.actions.sfx('error');
     this.actions.sfx('confirm');
     this.actions.setlist(e, this.partFor(e));
   }
@@ -447,7 +452,7 @@ export class SongSelect extends Screen {
   /** Insert / RB / pomarańczowy + zielony: zaznaczony utwór (z wybraną partią) na koniec setlisty. */
   quickSetlist(): void {
     const e = this.current;
-    if (this.confirmDelete || this.sortMenu !== null || !e || !this.actions.canPractice()) return this.actions.sfx('error');
+    if (this.confirmDelete || this.sortMenu !== null || !e) return this.actions.sfx('error');
     this.actions.setlistAdd(e, this.partFor(e));
     this.render();
   }
@@ -804,7 +809,7 @@ export class SongSelect extends Screen {
     }
     const part = this.partFor(e);
     const insts = INSTRUMENTS.filter((i) => e.parts.some((p) => p.instrument === i));
-    if (this.row > this.maxRow()) this.row = this.maxRow();
+    if (this.row > this.maxRow() || (this.row >= 2 && !this.buttonRows().includes(this.row))) this.row = 2;
     const on = (r: number) => (this.focus === 'details' && this.row === r ? ' on' : '');
     this.el.classList.toggle('focus-details', this.focus === 'details');
     const instTabs = insts
@@ -832,9 +837,7 @@ export class SongSelect extends Screen {
       `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${difficultyBar(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
       `<div class="ss-playrow"><button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
-      (this.actions.canPractice()
-        ? `<button class="ss-play ss-practice ss-setlist${on(4)}" data-act="setlist" title="${esc(t('sl.title'))}">${esc(t('ss.setlist', { n: this.actions.setlistCount() }))}</button>`
-        : '') +
+      `<button class="ss-play ss-practice ss-setlist${on(4)}" data-act="setlist" title="${esc(t('sl.title'))}">${esc(t('ss.setlist', { n: this.actions.setlistCount() }))}</button>` +
       `</div>` +
       `</div></div>` +
       // Statystyki i informacje przewijają się, gdy się nie mieszczą (autor 2026-12-11): tytuł i wyjaśnienia stoją.

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.42 (2026-12-17)
+
+- Song select in MULTIPLAYER: the SETLIST button next to PLAY is back (it was hidden together with PRACTICE, which stays solo only); quick add (Insert / RB / orange + green) works there too.
+
 ## 0.4.41 (2026-12-17)
 
 - Setlists in multiplayer: PLAY SETLIST in MULTIPLAYER opens the lobby with the setlist name; each player plays every song with their own instrument and difficulty (the closest part the song has). Results show the next song (break or the button), a failed song can be skipped, and the summary shows the winner or band score per song and each player's totals. Every player with a profile saves their own run and song scores under their own setlist key and table; without the server runs are saved in the browser.
@@ -713,6 +717,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.42 (2026-12-17)
+
+- Wybór utworu w trybie WIELU GRACZY: obok GRAJ jest przycisk SETLISTA (był schowany razem z ĆWICZ, które zostaje tylko w grze solo); szybkie dorzucanie (Insert / RB / pomarańczowy + zielony) też działa.
 
 ## 0.4.41 (2026-12-17)
 
