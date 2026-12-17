@@ -2,6 +2,7 @@
 import { desktopBridge } from './library/server';
 import { desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import pauseArtUrl from '../assets/ui/pause.webp';
+import failIconUrl from '../assets/ui/fail.webp';
 import pauseArtEnUrl from '../assets/ui/pause-en.webp';
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
@@ -1034,26 +1035,26 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   const items: MenuItem[] = [];
   const rows: ((step: number) => void)[] = [];
   if (many) {
-    items.push({ label: () => `${t('ps.player')}: ${arrows((pickPlayer === 0 ? '★ ' : '') + profiles.sessions[pickPlayer].profile.nick)}`, run: () => play() });
+    items.push({ label: () => t('ps.player'), value: () => arrows((pickPlayer === 0 ? '★ ' : '') + profiles.sessions[pickPlayer].profile.nick), run: () => play() });
     rows.push((st) => {
       const n = profiles.sessions.length;
       pickPlayer = (pickPlayer + st + n) % n;
       choice = lastFor(who());
     });
   }
-  items.push({ label: () => `${t('ps.controls')}: ${arrows(prefs.label(choice, who()))}`, run: () => play() });
+  items.push({ label: () => t('ps.controls'), value: () => arrows(prefs.label(choice, who())), run: () => play() });
   rows.push((st) => {
     const list = prefs.choicesFor(who());
     const i = list.findIndex((c) => choiceKey(c) === choiceKey(choice));
     choice = list[(Math.max(0, i) + st + list.length) % list.length];
   });
-  items.push({ label: () => `${t('ps.mode')}: ${arrows(t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'))}`, run: () => play() });
+  items.push({ label: () => t('ps.mode'), value: () => arrows(t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum')), run: () => play() });
   rows.push(() => {
     choice.cp.gamepadMode = !choice.cp.gamepadMode;
     prefs.save(choice.owner);
   });
   // PRZEGRANA na wierzchu (autor 2026-12-17), zapamiętana w profilu gracza; w ćwiczeniach i tak jej nie ma.
-  items.push({ label: () => `${t('fail.row')}: ${arrows(t(prefs.failOn(who()) ? 'fail.on' : 'fail.off'))}`, run: () => play() });
+  items.push({ label: () => t('fail.row'), value: () => arrows(t(prefs.failOn(who()) ? 'fail.on' : 'fail.off')), run: () => play() });
   rows.push(() => prefs.setFailOn(who(), !prefs.failOn(who())));
   items.push({ label: () => t('ps.play'), run: () => play() });
   playerPick.items = items;
@@ -1269,13 +1270,19 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
   menuAudio.stopPreview();
   mode = 'play';
   hud.setBanner('');
-  if (entry === currentEntry && entry.stems && entry.pkg) {
+  // Po ćwiczeniach gracz ma wycięte i rozciągnięte audio (autor 2026-12-17: kooperacja zaczęła w tempie ćwiczeń
+  // od fragmentu), więc wtedy utwór wczytuje się od nowa (`loadEntry` kończy ćwiczenia).
+  if (!practice && entry === currentEntry && entry.stems && entry.pkg) {
     part = lanes[0].part;
     chart = chartFor(entry, part);
     setLaneCharts(entry);
     restartSong();
     player.play();
-  } else void loadEntry(entry, lanes[0].part);
+  } else {
+    // Ćwiczenia grają dalej w pętli, dopóki nie wczyta się pełny utwór: zatrzymać je od razu.
+    if (practice) player.pause();
+    void loadEntry(entry, lanes[0].part);
+  }
 }
 
 /** Koniec gry wieloosobowej: tor solo wraca na środek, wejście na bieżący profil sterowania. */
@@ -1284,6 +1291,7 @@ function disposeMp(): void {
   for (const L of mp.lanes) {
     L.hud.dispose();
     L.highway.out = false;
+    L.highway.apronOn = false;
   }
   mp = null;
   document.body.classList.remove('mp');
@@ -1368,6 +1376,7 @@ function playerFailed(lane?: Lane): void {
 }
 
 const failMenu = new ListMenu(ui.root, 'failmenu', () => t(mp ? (mp.mode === 'coop' ? 'fail.teamTitle' : 'fail.title') : 'fail.title'), [], () => quitFailed(), () => sfx('move'));
+failMenu.icon = () => failIconUrl;
 failMenu.subtitle = () =>
   failedAt === null ? '' : t('fail.at', { time: formatClock(failedAt), pct: player.duration > 0 ? Math.min(100, Math.round((failedAt / player.duration) * 100)) : 0 });
 
@@ -2147,7 +2156,10 @@ function frame(now: number): void {
   hud.setStars(starsFor(judge.stats.score, baseScore));
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
-  hud.setCrowd(practice || mp || mode === 'calibrate' ? null : meter.value, meter.warning);
+  if (!mp) {
+    highway.apronOn = false;
+    highway.setCrowd(practice || mode === 'calibrate' ? null : meter.value, meter.warning);
+  }
   freeBeat += dt * 2;
   if (settings.background === 'stage' || isClub(settings.background)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
@@ -2189,8 +2201,10 @@ function frame(now: number): void {
       L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive, L.judge.ultraActive && L.judge.ultraFactor > ULTRA_FACTOR);
       L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
-      L.hud.setCrowd(practice ? null : L.meter.value, L.meter.warning, L.meter.failed);
+      L.hud.setOut(L.meter.failed);
       L.highway.out = L.meter.failed;
+      L.highway.apronOn = true;
+      L.highway.setCrowd(practice || L.meter.failed ? null : L.meter.value, L.meter.warning);
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
       if (mode === 'play' && prefs.autoUltra(L.owner) && full) handleJudgeEvents(L.judge.activateUltra(), L);
       L.hud.setUltraReady(mode === 'play' && full);

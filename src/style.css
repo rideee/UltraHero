@@ -2620,6 +2620,7 @@ body.on-main-menu .mute-badge {
    krawędziach. Osobna właściwość `translate`, żeby nie psuć istniejących `transform: translateX(-50%)`. */
 .logo,
 .menu-art,
+.menu-icon,
 .menu-box,
 .menu-press,
 .ctl-wait,
@@ -3960,56 +3961,6 @@ body.calib-video .banner-title {
   box-shadow: 0 0 7px rgba(143, 240, 255, 0.8);
 }
 
-/* Pasek publiczności (autor 2026-12-17, 0.4.1): pionowy przy prawej krawędzi toru; czerwony i miga, gdy
-   publiczność się nudzi. Wysokość wypełnienia przez --v. */
-.hud-crowd,
-.lh-crowd {
-  position: absolute;
-  width: 5px;
-  height: 64px;
-  background: rgba(10, 6, 24, 0.85);
-  border: 1px solid #5a4a7a;
-  border-radius: 3px;
-  overflow: hidden;
-}
-.hud-crowd {
-  left: 472px;
-  bottom: 14px;
-  height: 72px;
-}
-.lh-crowd {
-  left: calc(50% + 56px);
-  bottom: 30px;
-  height: 52px;
-  width: 4px;
-}
-.hud-crowd i,
-.lh-crowd i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--v, 60%);
-  background: linear-gradient(to top, #ffb84a, #7dff8a);
-  transition: height 0.15s ease-out;
-}
-.hud-crowd.warn,
-.lh-crowd.warn {
-  border-color: #ff4a5a;
-  animation: crowd-warn 0.5s ease-in-out infinite alternate;
-}
-.hud-crowd.warn i,
-.lh-crowd.warn i {
-  background: #ff4a5a;
-}
-.hud-crowd.off,
-.lh-crowd.off {
-  display: none;
-}
-@keyframes crowd-warn {
-  from { box-shadow: 0 0 0 rgba(255, 74, 90, 0); }
-  to { box-shadow: 0 0 6px rgba(255, 74, 90, 0.9); }
-}
 /* Gracz, który odpadł (gra wieloosobowa): tor przyciemnia `Highway.out`, tu napis ODPADŁ. */
 .lane-info.out {
   opacity: 0.5;
@@ -4055,4 +4006,40 @@ body.calib-video .banner-title {
 .mpresults .mr-rank.mr-out {
   color: #ff4a5a;
   font-size: 9px;
+}
+/* Pozycja w dwóch kolumnach (autor 2026-12-17, „Kto gra?”): etykieta Exo 2 do lewej, wartość VT323 do prawej. */
+.menu-item.two {
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+}
+.menu-item.two .mi-l {
+  flex: 1 1 auto;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+  color: #b9b2e6;
+  padding-right: 18px;
+}
+.menu-item.two .mi-v {
+  font-family: 'VT323', monospace;
+  font-weight: 400;
+  font-size: 13px;
+  color: #8fe3ff;
+  text-align: right;
+}
+.menu-item.two.sel .mi-l {
+  color: #ffe36a;
+}
+.menu-item.two.sel .mi-v {
+  color: #ffffff;
+}
+/* Ikona nad ramką (ekran PRZEGRANA, grafika autora assets/ui/fail.webp). */
+.menu-icon {
+  position: absolute;
+  left: 50%;
+  top: 34px;
+  height: 128px;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 8px rgba(255, 74, 90, 0.45));
 }

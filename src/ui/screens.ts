@@ -129,6 +129,11 @@ export interface MenuItem {
   run: () => void;
   /** Dodatkowa klasa pozycji (np. `off` = wyszarzona, jeszcze niedostępna). */
   cls?: () => string;
+  /**
+   * Wartość po prawej (autor 2026-12-17: „Kto gra?” w dwóch kolumnach): etykieta zwykłą czcionką do lewej,
+   * wartość pikselową czcionką do prawej, innym kolorem.
+   */
+  value?: () => string;
 }
 
 /** Prosta lista pozycji (menu główne, pauza). */
@@ -170,6 +175,8 @@ export class ListMenu extends Screen {
   titleImage: (() => string | null) | null = null;
   /** Drobny tekst pod tytułem w ramce (np. kiedy publiczność wygwizdała gracza). */
   subtitle: (() => string) | null = null;
+  /** Ikona nad ramką obok tytułu (np. połamana gitara na ekranie PRZEGRANA). */
+  icon: (() => string) | null = null;
 
   private playersHtml(): string {
     const list = this.players?.() ?? [];
@@ -182,9 +189,15 @@ export class ListMenu extends Screen {
     const title = img ? '' : this.title();
     this.el.innerHTML = this.frame(
       (img ? `<img class="menu-art" src="${img}" alt="${esc(this.title())}" draggable="false">` : '') +
+      (this.icon ? `<img class="menu-icon" src="${this.icon()}" alt="" draggable="false">` : '') +
       `<div class="menu-box">${title ? `<div class="menu-title">${esc(title)}</div>` : ''}` +
         (this.subtitle ? `<div class="menu-sub">${esc(this.subtitle())}</div>` : '') +
-        this.items.map((it, i) => `<div class="menu-item${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${esc(it.label())}</div>`).join('') +
+        this.items
+          .map((it, i) => {
+            const body = it.value ? `<span class="mi-l">${esc(it.label())}</span><span class="mi-v">${esc(it.value())}</span>` : esc(it.label());
+            return `<div class="menu-item${it.value ? ' two' : ''}${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${body}</div>`;
+          })
+          .join('') +
         `</div>${this.playersHtml()}<div class="screen-hint">${esc(t(this.hintKey))}</div>`,
     );
   }

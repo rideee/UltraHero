@@ -109,6 +109,16 @@ const BOARD_COLOR = 0x15121f;
 const BOARD_ULTRA_COLOR = 0x0b2a48;
 const EDGE_COLOR = 0x9a7aff;
 const FLASH_TIME = 0.15;
+/** Pasek publiczności przy prawej krawędzi toru: od trochę przed linią krążków w głąb toru. */
+const METER_X = HALF + 0.19;
+const METER_W = 0.06;
+const METER_NEAR = 0.55;
+const METER_LEN = 3.4;
+const METER_LOW = new THREE.Color(0xffb84a);
+const METER_HIGH = new THREE.Color(0x7dff8a);
+const METER_WARN = new THREE.Color(0xff4a5a);
+/** Przedłużenie deski w stronę gracza (gra wieloosobowa). */
+const APRON_LEN = 8;
 const MISS_FLASH = 0.28;
 const MISS_RED = new THREE.Color(0xff2a3a);
 
@@ -164,6 +174,13 @@ export class Highway {
   private shade!: THREE.Mesh;
   /** Gracz odpadł (gra wieloosobowa): tor szary i przyciemniony. */
   out = false;
+  private apron!: THREE.Mesh;
+  /** Deska do dołu ekranu (gra wieloosobowa). */
+  apronOn = false;
+  private meterBack!: THREE.Mesh;
+  private meterFill!: THREE.Mesh;
+  private crowd: number | null = null;
+  private crowdWarn = false;
   /** Wychylenie whammy 0–1 (drganie trzymanego ogona). */
   whammy = 0;
   /** Maska wciśniętych progów. */
@@ -462,6 +479,18 @@ export class Highway {
     (this.board.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x1c1c22 : this.ultraActive ? BOARD_ULTRA_COLOR : BOARD_COLOR);
     for (const e of this.edges) (e.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x55555c : this.ultraActive ? ULTRA_COLOR : EDGE_COLOR);
     this.shade.visible = this.out;
+    this.apron.visible = this.apronOn;
+    (this.apron.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x1c1c22 : this.ultraActive ? BOARD_ULTRA_COLOR : BOARD_COLOR);
+    const showMeter = this.crowd !== null;
+    this.meterBack.visible = this.meterFill.visible = showMeter;
+    if (showMeter) {
+      const v = Math.max(0.001, this.crowd!);
+      this.meterFill.scale.y = v;
+      const fm = this.meterFill.material as THREE.MeshBasicMaterial;
+      if (this.crowdWarn) fm.color.copy(METER_WARN).multiplyScalar(0.7 + 0.3 * Math.sin(performance.now() / 90));
+      else fm.color.copy(METER_LOW).lerp(METER_HIGH, Math.min(1, v / 0.8));
+      (this.meterBack.material as THREE.MeshBasicMaterial).color.setHex(this.crowdWarn ? 0x3a0a14 : 0x0a0618);
+    }
 
     // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.
     this.strikers.forEach((s, lane) => {
@@ -540,6 +569,44 @@ export class Highway {
     // przy środkowym progu wypadał między środkami pikseli (x = 0 to granica pikseli) i był „krótszy”.
     this.scene.add(this.laneLines());
     this.edges = [strip(-HALF - 0.08, 0.06, EDGE_COLOR, 0.9), strip(HALF + 0.08, 0.06, EDGE_COLOR, 0.9)];
+
+    // Przedłużenie deski do dołu ekranu (autor 2026-12-17): w grze wieloosobowej tory stoją wyżej i pod nimi
+    // prześwitywała publiczność. Ten sam kolor co deska, bez zaniku.
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(HALF * 2 + 0.2, APRON_LEN),
+      new THREE.MeshBasicMaterial({ color: BOARD_COLOR, transparent: true, opacity: 0.94, depthWrite: false }),
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, 0, NEAR_Z + APRON_LEN / 2);
+    apron.visible = false;
+    this.apron = apron;
+    this.scene.add(apron);
+
+    // Pasek publiczności (autor 2026-12-17): leży na płaszczyźnie toru wzdłuż prawej krawędzi, więc idzie za
+    // torem przy każdej szerokości, skali i układzie. Wypełnienie rośnie od strony gracza.
+    const meterBack = new THREE.Mesh(
+      new THREE.PlaneGeometry(METER_W + 0.03, METER_LEN + 0.03),
+      new THREE.MeshBasicMaterial({ color: 0x0a0618, transparent: true, opacity: 0.85, depthWrite: false }),
+    );
+    meterBack.rotation.x = -Math.PI / 2;
+    meterBack.position.set(METER_X, 0.004, METER_NEAR - METER_LEN / 2);
+    const fillGeo = new THREE.PlaneGeometry(METER_W, METER_LEN);
+    fillGeo.translate(0, METER_LEN / 2, 0);
+    const meterFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0x7dff8a, transparent: true, opacity: 0.95, depthWrite: false }));
+    meterFill.rotation.x = -Math.PI / 2;
+    meterFill.position.set(METER_X, 0.006, METER_NEAR);
+    meterBack.renderOrder = 1.2;
+    meterFill.renderOrder = 1.3;
+    this.meterBack = meterBack;
+    this.meterFill = meterFill;
+    meterBack.visible = meterFill.visible = false;
+    this.scene.add(meterBack, meterFill);
+  }
+
+  /** Pasek publiczności 0–1 (null chowa), `warn` = czerwony i pulsuje. */
+  setCrowd(value: number | null, warn = false): void {
+    this.crowd = value;
+    this.crowdWarn = warn;
   }
 
   /** Struny torów jako linie z zanikiem w oddali (jak gradient deski). */

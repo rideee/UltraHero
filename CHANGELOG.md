@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.2 (2026-12-17)
+
+- **The crowd meter lies along the right edge of the highway**, in the highway's own perspective, so it follows the highway at any width, scale and multiplayer layout. It goes from orange to green as the crowd warms up and pulses red when it gets bored.
+- **SONG FAILED screen with an icon** (a broken guitar by the author) above the box.
+- **Multiplayer:** the bottom of the screen under the highways is filled with the highway colour, so the crowd no longer shows through below them.
+- **WHO IS PLAYING? in two columns:** names on the left in a plain font, values on the right in the pixel font and another colour.
+- **Fix:** starting a multiplayer game with the song you had just practised used the practice clip and tempo; now the song loads again from the start at normal speed.
+
 ## 0.4.1 (2026-12-17)
 
 - **Crowd meter and failing.** A vertical meter next to the highway rises when you hit notes and drops on misses; when it turns red the crowd stands still, and at zero the song is failed: the SONG FAILED screen says when it happened and offers TRY AGAIN, PRACTICE THIS PART (the section where you failed) and QUIT. Failing is on by default but forgiving: from the start it takes about 20 misses in a row, and hitting two notes out of three keeps the meter steady. Failed songs are not saved.
@@ -496,6 +504,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.2 (2026-12-17)
+
+- **Pasek publiczności leży wzdłuż prawej krawędzi toru**, w perspektywie toru, więc idzie za torem przy każdej szerokości, skali i układzie w grze wieloosobowej. Od pomarańczowego do zielonego, gdy publiczność się rozkręca, czerwony i pulsuje, gdy się nudzi.
+- **Ekran PRZEGRANA z ikoną** (połamana gitara autora) nad ramką.
+- **Gra wieloosobowa:** dół ekranu pod torami ma kolor toru, więc publiczność już pod nimi nie prześwituje.
+- **KTO GRA? w dwóch kolumnach:** nazwy po lewej zwykłą czcionką, wartości po prawej pikselową czcionką i innym kolorem.
+- **Poprawka:** gra wieloosobowa z utworem, który chwilę wcześniej był ćwiczony, startowała z fragmentem i tempem z ćwiczeń; teraz utwór wczytuje się od nowa, od początku i w normalnym tempie.
 
 ## 0.4.1 (2026-12-17)
 
