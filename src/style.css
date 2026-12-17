@@ -2156,12 +2156,52 @@ body.mp .hud-countdown {
   display: none !important;
 }
 
-/* Lobby gry wieloosobowej */
-.lobby .lb-song {
+/* Lobby gry wieloosobowej: od 0.4.5 w stylu „Kto gra?” (autor 2026-12-17): jedna ramka jak menu,
+   złoty tytuł z liniami, wiersze jako panele, wartości w okienkach Jersey 10 z ikonkami, bez strzałek. */
+.lobby .lb-frame {
   position: absolute;
-  top: 48px;
-  left: 0;
-  right: 0;
+  left: 50%;
+  top: 14px;
+  width: 604px;
+  height: 312px;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 12px 4px;
+  background: rgba(10, 8, 28, 0.7);
+  border: 1.5px solid rgba(122, 140, 255, 0.85);
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(122, 140, 255, 0.35);
+  backdrop-filter: blur(2px);
+}
+.lobby .lb-title {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 17px;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
+  color: #ffc04a;
+  text-shadow: 0 0 6px rgba(255, 160, 40, 0.65), 0 1px 0 #7a3a00;
+}
+.lobby .lb-title::before,
+.lobby .lb-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #ffb347 60%, #fff2c0);
+  box-shadow: 0 0 4px rgba(255, 180, 70, 0.9), 0 2px 0 rgba(122, 140, 255, 0.35);
+}
+.lobby .lb-title::after {
+  background: linear-gradient(to left, transparent, #ffb347 60%, #fff2c0);
+}
+.lobby .lb-song {
+  max-width: 100%;
+  margin-top: 1px;
   text-align: center;
   font-family: 'VT323', monospace;
   font-size: 12px;
@@ -2177,52 +2217,48 @@ body.mp .hud-countdown {
   font-size: 12px;
   color: #ffe36a;
 }
+/* GRA i PRZEGRANA obok siebie (autor 2026-12-17, 0.4.1). */
 .lobby .lb-mode {
-  position: absolute;
-  top: 64px;
-  left: 90px;
-  width: 460px;
-  /* GRA i PRZEGRANA obok siebie (autor 2026-12-17, 0.4.1). */
   display: flex;
   gap: 8px;
+  width: 460px;
+  margin-top: 5px;
 }
 .lobby .lb-mode .lb-row {
   flex: 1;
 }
 .lobby .lb-desc {
-  position: absolute;
-  top: 82px;
-  left: 0;
-  right: 0;
+  margin-top: 2px;
   text-align: center;
   font-family: 'VT323', monospace;
   font-size: 10px;
+  line-height: 11px;
   color: #9a93bf;
 }
 .lobby .lb-cards {
-  position: absolute;
-  top: 98px;
-  left: 16px;
-  right: 16px;
+  align-self: stretch;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
+  margin-top: 5px;
 }
 .lobby .lb-card {
-  min-height: 150px;
+  min-height: 176px;
   padding: 4px;
-  background: rgba(10, 6, 24, 0.78);
-  border: 1px solid #4a4470;
+  background: rgba(20, 16, 48, 0.55);
+  border: 1px solid rgba(130, 140, 230, 0.32);
   border-radius: 6px;
 }
 .lobby .lb-card.cur {
-  border-color: #6ad8ff;
+  border-color: rgba(143, 227, 255, 0.7);
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.3);
 }
 .lobby .lb-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   border-style: dashed;
+  background: rgba(20, 16, 48, 0.3);
 }
 .lobby .lb-join {
   padding: 6px;
@@ -2235,76 +2271,158 @@ body.mp .hud-countdown {
 .lobby .lb-head {
   display: flex;
   flex-direction: column;
-  margin-bottom: 4px;
-  font-family: 'VT323', monospace;
-  font-size: 13px;
+  margin: 0 0 4px 2px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 14px;
   line-height: 1;
+  letter-spacing: 0.5px;
 }
 .lobby .lb-head small {
+  font-family: 'VT323', monospace;
   font-size: 10px;
   color: #9a93bf;
 }
 .lobby .lb-row {
   display: flex;
   flex-direction: column;
-  padding: 2px 3px;
-  border-radius: 4px;
-  font-size: 8px;
-  line-height: 1.2;
-  color: #e8e4ff;
+  gap: 1px;
+  margin-top: 3px;
+  padding: 2px 3px 3px;
+  background: linear-gradient(to bottom, rgba(52, 46, 104, 0.5), rgba(30, 26, 66, 0.5));
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 5px;
 }
 .lobby .lb-mode .lb-row {
   flex-direction: row;
-  justify-content: center;
-  gap: 6px;
-  font-size: 10px;
-}
-.lobby .lb-row.sel {
-  background: rgba(106, 216, 255, 0.15);
-  outline: 1px solid #6ad8ff;
+  align-items: center;
+  margin-top: 0;
+  padding: 3px 4px 3px 9px;
 }
 .lobby .lb-label {
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-weight: 600;
   font-size: 7px;
-  color: #9a93bf;
+  letter-spacing: 0.7px;
+  color: #cfc9f2;
+}
+.lobby .lb-mode .lb-label {
+  flex: 1 1 auto;
+  font-size: 9px;
 }
 .lobby .lb-value {
-  font-weight: 700;
-  white-space: nowrap;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 4px 1px;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 4px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 12px;
+  line-height: 1.1;
+  letter-spacing: 0.5px;
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
+}
+.lobby .lb-mode .lb-value {
+  flex: none;
+  width: 110px;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.lobby .lb-vt {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
+.lobby .lb-value .pi {
+  display: inline-flex;
+  flex: none;
+  opacity: 0.9;
+}
+.lobby .lb-value .pi svg {
+  height: 7px;
+  width: auto;
+}
+.lobby .lb-value .mi-star {
+  order: -1;
+  color: #ffd23f;
+  text-shadow: 0 0 4px rgba(255, 190, 60, 0.8);
+}
+.lobby .lb-value .mi-on {
+  color: #7dff8a;
+  font-size: 10px;
+}
+.lobby .lb-value .mi-off {
+  color: #ff6a76;
+  font-size: 10px;
+}
+/* Niewidoczne pola kliknięcia: lewa połowa okienka = ←, prawa = →. */
 .lobby .lb-value b {
-  display: inline-block;
-  min-width: 7px;
-  color: #ff9a2e;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+.lobby .lb-value b[data-step='-1'] {
+  left: 0;
+}
+.lobby .lb-value b[data-step='1'] {
+  right: 0;
+}
+.lobby .lb-row.sel {
+  background: linear-gradient(to bottom, rgba(70, 64, 140, 0.62), rgba(42, 36, 92, 0.62));
+  border-color: #8fe3ff;
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.45), inset 0 0 8px rgba(143, 227, 255, 0.12);
+}
+.lobby .lb-row.sel .lb-label {
+  color: #ffffff;
+}
+.lobby .lb-row.sel .lb-value {
+  border-color: rgba(143, 227, 255, 0.8);
+  color: #ffffff;
 }
 .lobby .lb-play {
-  position: absolute;
-  top: 300px;
-  left: 270px;
-  width: 100px;
-  padding: 3px 0;
+  margin-top: auto;
+  padding: 1px 6px 0;
   text-align: center;
   font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 14px;
-  color: #ffe36a;
-  border-radius: 6px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #ffc04a;
+  text-shadow: 0 0 6px rgba(255, 160, 40, 0.6), 0 1px 0 #7a3a00;
+}
+.lobby .lb-play::before,
+.lobby .lb-play::after {
+  display: inline-block;
+  width: 16px;
+  font-size: 11px;
+  color: #ff9a2e;
+  content: '';
 }
 .lobby .lb-play.sel {
-  background: rgba(255, 154, 46, 0.18);
-  outline: 1px solid #ff9a2e;
+  color: #ffe36a;
+  text-shadow: 0 0 9px rgba(255, 190, 60, 0.95), 0 1px 0 #7a3a00;
+}
+.lobby .lb-play.sel::before {
+  content: '▶';
+}
+.lobby .lb-play.sel::after {
+  content: '◀';
 }
 .lobby .lb-play.off {
   color: #6e6a88;
+  text-shadow: none;
 }
 .lobby .lb-info {
-  position: absolute;
-  top: 322px;
-  left: 0;
-  right: 0;
+  min-height: 11px;
   text-align: center;
   font-family: 'VT323', monospace;
   font-size: 11px;
+  line-height: 11px;
   color: #ff8a8a;
 }
 
@@ -2630,13 +2748,7 @@ body.on-main-menu .mute-badge {
 .res-rank,
 .res-panel,
 .profiles .pf-box,
-.lobby .lb-song,
-.lobby .lb-mode,
-.lobby .lb-desc,
-.lobby .lb-cards,
-.lobby .lb-play,
-.lobby .lb-info,
-.lobby .screen-title,
+.lobby .lb-frame,
 .mpresults .screen-title,
 .mpresults .mr-team,
 .mpresults .mr-table,

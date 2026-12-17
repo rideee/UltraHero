@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.5 (2026-12-17)
+
+- **The MULTIPLAYER lobby in the style of WHO IS PLAYING?**: everything in one frame like the menus, a golden title with glowing lines, every row a small panel with its value in a box (Jersey 10 pixel font) with an icon (keyboard or pad, strum or no strum, a star for the main profile, a tick or a cross), no arrows (clicking the left or right half of a box changes the value), golden PLAY with ▶ ◀ when selected.
+
 ## 0.4.4 (2026-12-17)
 
 - **Fix: chords with one sustained note.** In a chord where only some notes have a tail (e.g. red without a tail + blue with a long tail), letting go of the red fret also dropped the blue tail. Now only the frets of notes whose tail is still running have to be held; in chords with tails of different lengths, the fret of a tail that has ended can be released.
@@ -513,6 +517,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.5 (2026-12-17)
+
+- **Lobby WIELU GRACZY w stylu „Kto gra?”**: całość w jednej ramce jak menu, złoty tytuł ze świecącymi liniami, każdy wiersz to mały panel z wartością w okienku (pikselowa czcionka Jersey 10) z ikonką (klawiatura albo pad, strum albo bez strumu, gwiazdka przy profilu głównym, ptaszek albo krzyżyk), bez strzałek (kliknięcie w lewą albo prawą połowę okienka zmienia wartość), złote GRAJ z ▶ ◀ przy zaznaczeniu.
 
 ## 0.4.4 (2026-12-17)
 

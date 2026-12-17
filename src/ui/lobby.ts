@@ -12,6 +12,7 @@ import type { InputManager } from '../input/input';
 import { difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
 import type { Settings } from '../settings';
 import { esc, Screen, type Nav } from './screens';
+import { deviceIcon, strumIcon } from './playIcons';
 
 export type MpMode = 'versus' | 'coop';
 export const MAX_PLAYERS = 4;
@@ -268,13 +269,16 @@ export class LobbyScreen extends Screen {
     if (!this.entry) return;
     const rows = this.rows;
     const sel = rows[this.selected] ?? rows[0];
-    const cell = (r: number, label: string, value: string) => {
+    // Wiersz w stylu „Kto gra?” (autor 2026-12-17): panel, etykieta, wartość w okienku z ikonką.
+    // Strzałek nie widać; lewa i prawa połowa okienka to niewidoczne pola kliknięcia ← →.
+    const cell = (r: number, label: string, value: string, icon = '') => {
       const on = r === this.selected;
       return (
         `<div class="lb-row${on ? ' sel' : ''}" data-r="${r}"><span class="lb-label">${esc(label)}</span>` +
-        `<span class="lb-value"><b data-step="-1">${on ? '◀' : ''}</b>${esc(value)}<b data-step="1">${on ? '▶' : ''}</b></span></div>`
+        `<span class="lb-value"><span class="lb-vt">${esc(value)}</span>${icon}<b data-step="-1"></b><b data-step="1"></b></span></div>`
       );
     };
+    const mainId = this.d.sessions()[0]?.id;
     const modeIdx = rows.findIndex((r) => r.kind === 'mode');
     const failIdx = rows.findIndex((r) => r.kind === 'fail');
     const cards: string[] = [];
@@ -292,11 +296,16 @@ export class LobbyScreen extends Screen {
         .map(({ r, ri }) => {
           switch (r.kind) {
             case 'player':
-              return cell(ri, t('mp.player'), p.playerId ? this.nameOf(p, i) : t('mp.guestLabel'));
+              return cell(
+                ri,
+                t('mp.player'),
+                p.playerId ? this.nameOf(p, i) : t('mp.guestLabel'),
+                p.playerId && p.playerId === mainId ? '<span class="mi-star">★</span>' : '',
+              );
             case 'controls':
-              return cell(ri, t('mp.controls'), this.d.prefs.label(ch, p.playerId));
+              return cell(ri, t('mp.controls'), this.d.prefs.label(ch, p.playerId), deviceIcon(p.device === 'keyboard' ? 'keyboard' : 'gamepad'));
             case 'gmode':
-              return cell(ri, t('mp.gmode'), t(c.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'));
+              return cell(ri, t('mp.gmode'), t(c.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'), strumIcon(!c.gamepadMode));
             case 'instrument':
               return cell(ri, t('mp.instrument'), instrumentLabel(p.instrument));
             default:
@@ -310,14 +319,17 @@ export class LobbyScreen extends Screen {
       );
     }
     const playIdx = rows.findIndex((r) => r.kind === 'play');
+    const failIcon = this.fail ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>';
     this.el.innerHTML =
-      `<div class="screen-title">${esc(t('mp.title'))}</div>` +
+      `<div class="lb-frame">` +
+      `<div class="lb-title">${esc(t('mp.title'))}</div>` +
       `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>` +
-      `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'))}</div>` +
+      `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}</div>` +
       `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       `<div class="lb-cards">${cards.join('')}</div>` +
       `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
-      (this.info ? `<div class="lb-info">${esc(this.info)}</div>` : '') +
+      `<div class="lb-info">${this.info ? esc(this.info) : ''}</div>` +
+      `</div>` +
       `<div class="screen-hint"><button data-act="back">${esc(t('mp.hint') + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</button></div>`;
   }
 
