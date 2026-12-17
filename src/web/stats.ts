@@ -577,20 +577,7 @@ function render(): void {
     ${nowPlayingHtml(d)}</section>
   <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
     ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
-  <div class="grid g2">
-    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Wszystkie wyniki drużyn, od najlepszego', 'Every team score, best first')}</p>${coopHtml(d)}</section>
-    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
-      ${
-        d.recent.length
-          ? `<ul class="feed">${d.recent
-              .map(
-                (r) => `<li><div>${recentNames(r.nicks)} ${r.mode !== 'solo' ? `<span class="pill">${esc(MODE(r.mode))}</span>` : ''}</div><div class="when" title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</div>
-                <div class="song">${esc(r.title)}${r.artist ? ` – ${esc(r.artist)}` : ''}</div></li>`,
-              )
-              .join('')}</ul>`
-          : `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`
-      }</section>
-  </div>${foot}`;
+${foot}`;
     return;
   }
   if (tab === 'results') {
@@ -638,6 +625,21 @@ function render(): void {
         d.topSongs.map((s) => ({ label: s.title, sub: s.artist, value: s.plays })),
         { color: SERIES.orange, empty: tr('Jeszcze nikt nie grał.', 'Nobody has played yet.') },
       )}</section>
+  </div>
+  <!-- Kooperacja i ostatnio grane na dole przeglądu (autor 2026-12-17, 0.4.33: zakładka Gracze dostanie poziomy i osiągnięcia). -->
+  <div class="grid g2">
+    <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Wszystkie wyniki drużyn, od najlepszego', 'Every team score, best first')}</p>${coopHtml(d)}</section>
+    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
+      ${
+        d.recent.length
+          ? `<ul class="feed">${d.recent
+              .map(
+                (r) => `<li><div>${recentNames(r.nicks)} ${r.mode !== 'solo' ? `<span class="pill">${esc(MODE(r.mode))}</span>` : ''}</div><div class="when" title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</div>
+                <div class="song">${esc(r.title)}${r.artist ? ` – ${esc(r.artist)}` : ''}</div></li>`,
+              )
+              .join('')}</ul>`
+          : `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`
+      }</section>
   </div>
   ${foot}`;
   fitDayChart();

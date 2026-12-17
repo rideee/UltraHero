@@ -5693,7 +5693,7 @@ body.calib-video .banner-title {
   box-shadow: 0 0 6px rgba(190, 150, 255, 0.6);
 }
 .setlistmenu .menu-box {
-  width: 400px;
+  width: 420px;
   box-sizing: border-box;
 }
 /* Utwory setlisty w przewijanym pudełku (0.4.31, autor: lista się rozjeżdżała), pozycje ściśnięte w pionie. */
@@ -5986,4 +5986,186 @@ body.calib-video .banner-title {
   border-color: #8fe3ff;
   box-shadow: 0 0 6px rgba(143, 227, 255, 0.6);
   background: rgba(60, 60, 140, 0.6);
+}
+
+/* Setlista 0.4.33 (autor: utwory zlewały się z przyciskami): utwory bez tła i ramki, okienko partii przezroczyste,
+   zaznaczony utwór ma tylko pasek z lewej i jaśniejszy tekst. */
+.setlistmenu .menu-box .menu-item.two.sl-item {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-left: 2px solid transparent;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item .mi-v {
+  background: none;
+  border-color: transparent;
+  color: #8fd8ee;
+  text-shadow: none;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item.sel {
+  background: linear-gradient(to right, rgba(143, 227, 255, 0.16), transparent 70%);
+  border-left-color: #8fe3ff;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item.sel .mi-l {
+  color: #ffe9a8;
+}
+.setlistmenu .menu-box .menu-item.two.sl-item.sel .mi-v {
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: none;
+}
+.setlistmenu .menu-item.sl-item .mi-l {
+  color: #b9b2e6;
+}
+.setlistmenu .menu-box .menu-item.sl-gap {
+  margin-top: 6px;
+}
+/* Okienko z nazwą (0.4.33). */
+.textprompt .tp-box {
+  top: 150px;
+  width: 320px;
+  padding: 8px 16px 10px;
+  box-sizing: border-box;
+  translate: 0 var(--ui-extra, 0px);
+}
+.textprompt .menu-title {
+  font-size: 15px;
+  color: #ffc04a;
+  border-bottom: none;
+  margin-bottom: 6px;
+}
+.textprompt .tp-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px 3px;
+  background: rgba(8, 8, 26, 0.85);
+  border: 1px solid rgba(143, 227, 255, 0.7);
+  border-radius: 5px;
+  outline: none;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12px;
+  color: #fff;
+}
+.textprompt .tp-hint {
+  margin-top: 5px;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #a99de0;
+}
+/* Przeglądarka setlist WCZYTAJ (0.4.33). */
+.setlistbrowse .hx-frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  bottom: 24px;
+  width: 630px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px 6px;
+  background: rgba(10, 8, 28, 0.78);
+  border: 1.5px solid rgba(122, 140, 255, 0.85);
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(122, 140, 255, 0.35);
+}
+.slb-head,
+.slb-row {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 84px 30px 36px 96px;
+  gap: 0 6px;
+  align-items: center;
+}
+.slb-head {
+  padding: 0 6px 2px;
+  border-bottom: 1px solid rgba(143, 107, 255, 0.5);
+  font-family: 'VT323', monospace;
+  font-size: 11px;
+  color: #a99de0;
+}
+.slb-head span:nth-child(n + 4),
+.slb-row .slb-c,
+.slb-row .slb-p,
+.slb-row .slb-b {
+  text-align: right;
+}
+.slb-list {
+  gap: 2px;
+  margin-top: 3px;
+}
+.slb-row {
+  padding: 3px 6px;
+  border-radius: 4px;
+  border-left: 2px solid transparent;
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  color: #d8d2ff;
+}
+.slb-row.sel {
+  background: linear-gradient(to right, rgba(143, 227, 255, 0.18), rgba(143, 227, 255, 0.04));
+  border-left-color: #8fe3ff;
+}
+.slb-n {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.slb-n b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 10px;
+  color: #fff;
+}
+.slb-row.sel .slb-n b {
+  color: #ffe9a8;
+}
+.slb-n i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 10px;
+  color: #8f88b8;
+}
+.slb-priv {
+  font-style: normal;
+  font-size: 10px;
+  color: #ff9f6a;
+}
+.slb-a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #a6ecff;
+}
+.slb-b {
+  font-family: 'Jersey 10', monospace;
+  font-size: 13px;
+  color: #ffd76a;
+}
+.slb-b em {
+  display: block;
+  font-style: normal;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #a99de0;
+}
+.slb-del {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #ff8a8a;
+}
+.slb-note {
+  padding: 8px;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  color: #a99de0;
 }

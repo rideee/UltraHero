@@ -564,8 +564,26 @@ describe('setlisty', () => {
       await send('POST', '/api/scores', sc, ela);
       const st = await (await send('GET', '/api/stats')).json();
       expect(st.totals).toMatchObject({ setlistRuns: 3, setlists: 1, setlistScores: 1 });
-      await send('PUT', '/api/prefs', { setlists: [{ name: 'Moja', items: [{ id: 'a', instrument: 'guitar', difficulty: 'expert' }] }, { name: '', items: [] }] }, ela);
-      expect((await (await send('GET', '/api/me', undefined, ela)).json()).prefs.setlists).toEqual([{ name: 'Moja', items: [{ id: 'a', instrument: 'guitar', difficulty: 'expert' }] }]);
+      // Zapisane setlisty (0.4.33): prywatna widoczna tylko autorowi, publiczna wszystkim, cudzej nie można zmienić.
+      const saved = (name, pub, id) => ({ id, key: 'sl-0123456789abcdef', name, items, public: pub });
+      expect((await send('POST', '/api/setlists/saved', saved('Moja', false))).status).toBe(401);
+      const priv = (await (await send('POST', '/api/setlists/saved', saved('Prywatna', false), ela)).json()).id;
+      const pub = (await (await send('POST', '/api/setlists/saved', saved('Publiczna', true), ela)).json()).id;
+      expect(priv).toMatch(/^[0-9a-f-]{36}$/);
+      expect((await send('POST', '/api/setlists/saved', saved('Kradzież', true, pub), ola)).status).toBe(404);
+      const all = (await (await send('GET', '/api/setlists/saved')).json()).setlists;
+      expect(all.map((x) => [x.name, x.author, x.public, x.plays, x.best, x.bestNick])).toEqual([['Publiczna', 'Ela', true, 3, 5000, 'Ola']]);
+      expect((await (await send('GET', '/api/setlists/saved?q=nic')).json()).setlists).toEqual([]);
+      const mine = (await (await send('GET', '/api/setlists/saved?mine=1', undefined, ela)).json()).setlists;
+      expect(mine.map((x) => x.name).sort()).toEqual(['Prywatna', 'Publiczna']);
+      expect((await send('POST', '/api/setlists/saved', saved('Prywatna 2', true, priv), ela)).status).toBe(200);
+      expect((await (await send('GET', '/api/setlists/saved')).json()).setlists).toHaveLength(2);
+      expect((await send('DELETE', `/api/setlists/saved/${priv}`, undefined, ola)).status).toBe(404);
+      expect((await send('DELETE', `/api/setlists/saved/${priv}`, undefined, ela)).status).toBe(200);
+      // Przebieg prywatnej setlisty nie trafia na listę rozegranych.
+      const k2 = 'sl-00000000000000ff';
+      await send('POST', '/api/setlists/runs', { ...run('Tajna', ok(1), ok(1)), key: k2, private: true }, ela);
+      expect((await (await send('GET', '/api/setlists')).json()).setlists.map((x) => x.key)).toEqual(['sl-0123456789abcdef']);
     } finally {
       await srv.close();
       rmSync(root, { recursive: true, force: true });

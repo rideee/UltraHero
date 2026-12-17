@@ -1,5 +1,4 @@
 import { cleanGhostChoice, type GhostChoice } from './game/ghost';
-import { cleanSavedSetlists, type SavedSetlist } from './game/setlist';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 /**
  * Ustawienia gracza (autor 2026-12-10, 0.2.14): profile sterowania, prędkość nut, tryb dla daltonistów,
@@ -39,8 +38,6 @@ export interface PlayerPrefs {
   mirror?: boolean;
   /** Rywal w pojedynku z duchem (0.4.27): brak, mój rekord, rekord tabeli albo gracz (`nick:…`). */
   ghost?: GhostChoice;
-  /** Zapisane setlisty (0.4.32). */
-  setlists?: SavedSetlist[];
   /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
   highwayScaleV?: number;
   /** Kalibracja na urządzenie: id urządzenia → ms (do 0.4.12; od 0.4.13 tylko do przeniesienia w zestawy). */
@@ -134,7 +131,6 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     mods: cleanMods(s.mods),
     mirror: s.mirror === true,
     ghost: cleanGhostChoice(s.ghost),
-    setlists: cleanSavedSetlists(s.setlists),
     calibration,
     calibSets: normalizeCalibSets(s.calibSets),
     calibActive: s.calibActive && typeof s.calibActive === 'object' ? Object.fromEntries(Object.entries(s.calibActive).filter(([k, v]) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(k))) : {},
@@ -321,18 +317,6 @@ export class PrefsManager {
     const p = this.prefs(owner);
     if (p) p.ghost = g;
     else this.settings.ghost = g;
-    this.save(owner);
-  }
-
-  /** Zapisane setlisty (0.4.32): w profilu gracza, bez gracza w przeglądarce. */
-  setlists(owner: string | null): SavedSetlist[] {
-    const p = this.prefs(owner);
-    return cleanSavedSetlists(p ? p.setlists : this.settings.setlists);
-  }
-  setSetlists(owner: string | null, list: SavedSetlist[]): void {
-    const p = this.prefs(owner);
-    if (p) p.setlists = list;
-    else this.settings.setlists = list;
     this.save(owner);
   }
 

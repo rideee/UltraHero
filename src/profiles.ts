@@ -1,5 +1,5 @@
 import type { Ghost } from './game/ghost';
-import type { PlayedSetlist, SetlistRun } from './game/setlist';
+import type { PlayedSetlist, SavedSetlistInfo, SetlistItemInfo, SetlistRun } from './game/setlist';
 import type { RecentPage } from './ui/screens';
 import { LIVE_CLIENT } from './live';
 import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
@@ -293,7 +293,7 @@ export class ProfileClient {
 
   /** Rywale do pojedynku z duchem (0.4.27): najlepszy wynik z przebiegiem każdego gracza w każdej tabeli partii. */
   /** Setlisty (0.4.32): zapis przebiegu, tabela setlisty, rozegrane setlisty. */
-  async submitSetlistRun(profileId: string, run: Omit<SetlistRun, 'nick' | 'score' | 'stars' | 'accuracy' | 'done' | 'total' | 'date'>): Promise<number | null> {
+  async submitSetlistRun(profileId: string, run: Omit<SetlistRun, 'nick' | 'score' | 'stars' | 'accuracy' | 'done' | 'total' | 'date'> & { private?: boolean }): Promise<number | null> {
     const s = this.session(profileId);
     if (!s) return null;
     return (await this.call<{ place: number }>('POST', '/api/setlists/runs', run, s.token)).place;
@@ -301,6 +301,23 @@ export class ProfileClient {
   async setlistBoard(key: string): Promise<SetlistRun[]> {
     return (await this.call<{ runs: SetlistRun[] }>('GET', `/api/setlists/board?key=${encodeURIComponent(key)}`)).runs;
   }
+  /** Zapisane setlisty (0.4.33): gracza (`profileId`, także prywatne) albo wszystkie publiczne (null). */
+  async savedSetlists(profileId: string | null, q = ''): Promise<SavedSetlistInfo[]> {
+    const s = profileId ? this.session(profileId) : null;
+    const qs = new URLSearchParams({ q, ...(s ? { mine: '1' } : {}) });
+    return (await this.call<{ setlists: SavedSetlistInfo[] }>('GET', `/api/setlists/saved?${qs}`, undefined, s?.token)).setlists;
+  }
+  async saveSetlist(profileId: string, body: { id?: string; key: string; name: string; items: SetlistItemInfo[]; public: boolean }): Promise<string> {
+    const s = this.session(profileId);
+    if (!s) throw new Error('session');
+    return (await this.call<{ id: string }>('POST', '/api/setlists/saved', body, s.token)).id;
+  }
+  async deleteSetlist(profileId: string, id: string): Promise<void> {
+    const s = this.session(profileId);
+    if (!s) return;
+    await this.call('DELETE', `/api/setlists/saved/${encodeURIComponent(id)}`, undefined, s.token);
+  }
+
   async setlistsPlayed(q = ''): Promise<PlayedSetlist[]> {
     return (await this.call<{ setlists: PlayedSetlist[] }>('GET', `/api/setlists?q=${encodeURIComponent(q)}`)).setlists;
   }

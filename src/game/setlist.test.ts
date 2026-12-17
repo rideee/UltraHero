@@ -27,7 +27,7 @@ describe('setlista', () => {
   });
 });
 
-import { cleanSavedSetlists, nextSetlistName, playedFromRuns, setlistKey, type SetlistRun } from './setlist';
+import { nextSetlistName, setlistKey } from './setlist';
 
 describe('setlisty zapisane i tabele', () => {
   it('klucz zależy od utworów i kolejności, nie od nazwy', () => {
@@ -39,16 +39,7 @@ describe('setlisty zapisane i tabele', () => {
     expect(setlistKey([a])).not.toBe(setlistKey([{ ...a, difficulty: 'hard' }]));
   });
 
-  it('czyści zapisane setlisty i nadaje wolną nazwę', () => {
-    expect(cleanSavedSetlists([{ name: ' Moja ', items: [{ id: 'a', instrument: 'g', difficulty: 'e', x: 1 }, { id: 2 }] }, { name: '', items: [] }, null])).toEqual([
-      { name: 'Moja', items: [{ id: 'a', instrument: 'g', difficulty: 'e' }] },
-    ]);
+  it('nadaje wolną nazwę', () => {
     expect(nextSetlistName('Setlista', ['setlista 1', 'Setlista 3'])).toBe('Setlista 2');
-  });
-
-  it('składa rozegrane setlisty z przebiegów', () => {
-    const run = (nick: string, score: number, date: number, name = 'A'): SetlistRun => ({ nick, key: 'sl-1', name, items: [], results: [], score, stars: 0, accuracy: 0, done: 0, total: 0, table: 'pad', breakS: 0, duration: 0, device: 'keyboard', date });
-    const p = playedFromRuns([run('Ela', 10, 1), run('Ola', 30, 2), run('Ela', 20, 3, 'B')]);
-    expect(p).toEqual([{ key: 'sl-1', name: 'B', items: [], author: 'Ela', plays: 3, players: 2, best: 30, bestNick: 'Ola', first: 1, last: 3 }]);
   });
 });

@@ -172,6 +172,8 @@ export class ListMenu extends Screen {
   hintKey: Key = 'menu.hint';
   /** ← → w tym menu (np. głośność w menu pauzy). */
   onAdjust: ((step: number) => void) | null = null;
+  /** PgUp / PgDn / Del (i Shift + ↑ ↓ jako PgUp / PgDn) dla zaznaczonej pozycji; `true` = obsłużone (setlista, 0.4.33). */
+  onOther: ((n: Nav) => boolean) | null = null;
   /** Otwarta lista wartości wiersza `selected` (indeks zaznaczonej wartości) albo null. */
   pick: number | null = null;
 
@@ -308,6 +310,15 @@ export class ListMenu extends Screen {
     else if (on.offsetTop + on.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = on.offsetTop + on.offsetHeight - list.clientHeight;
   }
 
+  /** Shift + ↑ ↓ = PgUp / PgDn dla `onOther` (przesuwanie utworu w setliście z klawiatury). */
+  key(e: KeyboardEvent): boolean {
+    if (this.pick === null && this.onOther && e.shiftKey && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+      e.preventDefault();
+      return this.onOther(e.code === 'ArrowUp' ? 'pageUp' : 'pageDown');
+    }
+    return false;
+  }
+
   /** Otoczka (do nadpisania: menu główne dokłada logo i stopkę). */
   protected frame(box: string): string {
     return box;
@@ -331,6 +342,7 @@ export class ListMenu extends Screen {
       else if (n === 'back' || n === 'left') this.closePick();
       return;
     }
+    if ((n === 'pageUp' || n === 'pageDown' || n === 'del') && this.onOther?.(n)) return;
     if (n === 'up' || n === 'down') {
       this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.items.length) % this.items.length;
       this.onMove();

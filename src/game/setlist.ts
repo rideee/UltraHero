@@ -65,11 +65,6 @@ export interface SetlistRef {
   instrument: string;
   difficulty: string;
 }
-/** Zapisana setlista gracza (w profilu albo w przeglądarce). */
-export interface SavedSetlist {
-  name: string;
-  items: SetlistRef[];
-}
 /** Utwór w przebiegu i na liście rozegranych: odnośnik + tytuł i wykonawca. */
 export interface SetlistItemInfo extends SetlistRef {
   title: string;
@@ -125,35 +120,23 @@ export function setlistKey(items: readonly SetlistRef[]): string {
   return `sl-${h.toString(16).padStart(16, '0')}`;
 }
 
-/** Zapisane setlisty z niepewnego źródła (ustawienia, serwer). */
-export function cleanSavedSetlists(v: unknown): SavedSetlist[] {
-  if (!Array.isArray(v)) return [];
-  return v.slice(0, 50).flatMap((s) => {
-    if (!s || typeof s !== 'object' || typeof s.name !== 'string' || !s.name.trim() || !Array.isArray(s.items)) return [];
-    const items = (s.items as unknown[])
-      .slice(0, SETLIST_MAX)
-      .filter((i): i is SetlistRef => !!i && typeof i === 'object' && typeof (i as SetlistRef).id === 'string' && typeof (i as SetlistRef).instrument === 'string' && typeof (i as SetlistRef).difficulty === 'string')
-      .map((i) => ({ id: i.id, instrument: i.instrument, difficulty: i.difficulty }));
-    return items.length ? [{ name: s.name.trim().slice(0, 60), items }] : [];
-  });
-}
-
 /** Wolna nazwa „Setlista N” (N od 1, pierwsza niezajęta). */
 export function nextSetlistName(base: string, taken: readonly string[]): string {
   const used = new Set(taken.map((x) => x.toLowerCase()));
   for (let n = 1; ; n++) if (!used.has(`${base} ${n}`.toLowerCase())) return `${base} ${n}`;
 }
 
-/** Rozegrane setlisty z przebiegów (bez serwera): jak `setlistsPlayed` na serwerze, od ostatnio granej. */
-export function playedFromRuns(runs: readonly SetlistRun[]): PlayedSetlist[] {
-  const by = new Map<string, SetlistRun[]>();
-  for (const r of runs) by.set(r.key, [...(by.get(r.key) ?? []), r]);
-  return [...by.values()]
-    .map((rs) => {
-      const byDate = [...rs].sort((a, b) => a.date - b.date);
-      const best = [...rs].sort((a, b) => b.score - a.score || a.date - b.date)[0]!;
-      const last = byDate[byDate.length - 1]!;
-      return { key: last.key, name: last.name, items: last.items, author: byDate[0]!.nick, plays: rs.length, players: new Set(rs.map((r) => r.nick)).size, best: best.score, bestNick: best.nick, first: byDate[0]!.date, last: last.date };
-    })
-    .sort((a, b) => b.last - a.last);
+/** Zapisana setlista (0.4.33): serwer (`setlists`) albo przeglądarka; autor, publiczna, liczba gier i rekord. */
+export interface SavedSetlistInfo {
+  id: string;
+  key: string;
+  name: string;
+  items: SetlistItemInfo[];
+  author: string;
+  public: boolean;
+  created: number;
+  updated: number;
+  plays: number;
+  best: number | null;
+  bestNick: string | null;
 }

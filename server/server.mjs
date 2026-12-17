@@ -213,7 +213,22 @@ export function cleanSetlistRun(body) {
     duration: num(b.duration, 0, 864e5) ? Math.floor(b.duration) : 0,
     device: DEV.includes(b.device) ? b.device : 'keyboard',
     date: Date.now(),
+    private: b.private === true,
   };
+}
+
+/** Zapisana setlista z gry (0.4.33): nazwa, utwory z tytułami, publiczna. */
+export function cleanSavedSetlist(body) {
+  const b = body ?? {};
+  if (b.id !== undefined && (typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/.test(b.id))) return null;
+  if (typeof b.key !== 'string' || !SETLIST_KEY.test(b.key) || typeof b.name !== 'string' || !b.name.trim() || b.name.trim().length > 40) return null;
+  if (!Array.isArray(b.items) || !b.items.length || b.items.length > 30) return null;
+  const items = [];
+  for (const i of b.items) {
+    if (!i || !str(i.id, 80) || !str(i.title, 300) || !str(i.artist ?? '', 300) || !str(i.instrument, 20) || !str(i.difficulty, 20)) return null;
+    items.push({ id: i.id, title: i.title, artist: i.artist ?? '', instrument: i.instrument, difficulty: i.difficulty });
+  }
+  return { id: b.id, key: b.key, name: b.name.trim(), items, public: b.public === true };
 }
 
 function cleanScore(body) {
@@ -279,17 +294,6 @@ export function cleanPrefs(body) {
   if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
   if (typeof body.mirror === 'boolean') out.mirror = body.mirror;
   if (typeof body.ghost === 'string' && body.ghost.length <= 160 && /^(none|mine|top|nick:.+)$/s.test(body.ghost)) out.ghost = body.ghost;
-  // Zapisane setlisty gracza (0.4.32): nazwa i utwory (id, instrument, poziom).
-  if (Array.isArray(body.setlists)) {
-    out.setlists = body.setlists.slice(0, 50).flatMap((s) => {
-      if (!s || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 60 || !Array.isArray(s.items)) return [];
-      const items = s.items
-        .slice(0, 30)
-        .filter((i) => i && typeof i.id === 'string' && i.id.length <= 80 && typeof i.instrument === 'string' && i.instrument.length <= 20 && typeof i.difficulty === 'string' && i.difficulty.length <= 20)
-        .map((i) => ({ id: i.id, instrument: i.instrument, difficulty: i.difficulty }));
-      return items.length ? [{ name: s.name.trim(), items }] : [];
-    });
-  }
   if (body.mods && typeof body.mods === 'object') {
     const m = {};
     for (const f of ['precision', 'sudden', 'allStrum']) if (body.mods[f] === true) m[f] = true;
@@ -658,6 +662,32 @@ export function startServer(opts) {
       const place = store.addSetlistRun(p.id, r);
       log.add({ type: 'setlist', nick: p.nick, name: r.name, score: r.score, done: r.done, total: r.total });
       return sendJson(res, 200, { place });
+    }
+    // Zapisane setlisty (0.4.33): moje (token), publiczne wszystkich, zapis i usuwanie swoich.
+    if (path === '/api/setlists/saved' && method === 'GET') {
+      const u = new URL(req.url, 'http://x');
+      const q = (u.searchParams.get('q') ?? '').slice(0, 100);
+      if (u.searchParams.get('mine') === '1') {
+        const p = store.session(bearer(req));
+        if (!p) return sendJson(res, 401, { error: 'session' });
+        return sendJson(res, 200, { setlists: store.savedSetlists({ mine: p.id, q }) });
+      }
+      return sendJson(res, 200, { setlists: store.savedSetlists({ q }) });
+    }
+    if (path === '/api/setlists/saved' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const s = cleanSavedSetlist(await readJson(req));
+      if (!s) return sendJson(res, 400, { error: 'setlist' });
+      const id = store.saveSetlist(p.id, s);
+      if (!id) return sendJson(res, 404, { error: 'missing' });
+      return sendJson(res, 200, { id });
+    }
+    const delSet = path.match(/^\/api\/setlists\/saved\/([0-9a-f-]{36})$/);
+    if (delSet && method === 'DELETE') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      return sendJson(res, store.deleteSetlist(p.id, delSet[1]) ? 200 : 404, {});
     }
     if (path === '/api/setlists/board' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';

@@ -4,6 +4,15 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.33 (2026-12-17)
+
+- Setlist songs: ← → changes the level, Enter picks any part (instrument and level), PgUp/PgDn (orange fret + strum, Shift + ↑ ↓) moves the song, Del removes it.
+- Setlists get a custom NAME, PUBLIC / PRIVATE visibility, SAVE (overwrite) and SAVE AS NEW; saved setlists live on the server (per profile, up to 100) or in the browser without a server.
+- LOAD opens a setlist browser with MINE / ALL tabs (all public setlists on the server), search by name, author or song, author, song count, plays and record; Del deletes your own.
+- Runs of private setlists stay out of the public played list.
+- Song rows in the setlist menu without background and border, the selected one marked with a bar.
+- /stats: Co-op and Recently played moved from Players to the bottom of the overview.
+
 ## 0.4.32 (2026-12-17)
 
 - Setlists, part B: SAVE keeps the setlist in the player's profile (without a profile in the browser), LOAD lists your saved setlists and every setlist anyone has played on the server (name, author, songs, times played, record), so you can play someone else's setlist; DELETE SAVED removes one.
@@ -667,6 +676,15 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.33 (2026-12-17)
+
+- Utwory w setliście: ← → zmienia poziom, Enter wybiera dowolną partię (instrument i poziom), PgUp/PgDn (pomarańczowy próg + strum, Shift + ↑ ↓) przesuwa utwór, Del usuwa.
+- Setlisty mają własną NAZWĘ, WIDOCZNOŚĆ publiczna / prywatna, ZAPISZ (nadpisz) i ZAPISZ JAKO NOWĄ; zapisane setlisty są na serwerze (na profil, do 100), bez serwera w przeglądarce.
+- WCZYTAJ otwiera przeglądarkę setlist z zakładkami MOJE / WSZYSTKIE (wszystkie publiczne na serwerze), szukaniem po nazwie, autorze i utworze, autorem, liczbą utworów, gier i rekordem; Del usuwa własne.
+- Przebiegi prywatnych setlist nie trafiają na publiczną listę rozegranych.
+- Utwory w menu setlisty bez tła i ramki, zaznaczony oznaczony paskiem.
+- /stats: Kooperacja i Ostatnio grane przeniesione z Graczy na dół przeglądu.
 
 ## 0.4.32 (2026-12-17)
 

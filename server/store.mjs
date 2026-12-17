@@ -62,8 +62,12 @@ CREATE TABLE IF NOT EXISTS setlist_runs (
   profile_id TEXT NOT NULL REFERENCES profiles(id), key TEXT NOT NULL, name TEXT NOT NULL,
   items TEXT NOT NULL, results TEXT NOT NULL, score INTEGER NOT NULL, stars INTEGER NOT NULL, accuracy REAL NOT NULL,
   done INTEGER NOT NULL, total INTEGER NOT NULL, tbl TEXT NOT NULL, break_s INTEGER NOT NULL, duration INTEGER NOT NULL,
-  device TEXT NOT NULL, date INTEGER NOT NULL);
+  device TEXT NOT NULL, date INTEGER NOT NULL, private INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS setlist_runs_key ON setlist_runs(key);
+CREATE TABLE IF NOT EXISTS setlists (
+  id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), name TEXT NOT NULL, key TEXT NOT NULL,
+  items TEXT NOT NULL, public INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS setlists_owner ON setlists(profile_id);
 CREATE TABLE IF NOT EXISTS coop_songs (key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS coop_scores (
   id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL REFERENCES coop_songs(key) ON DELETE CASCADE,
@@ -146,6 +150,10 @@ export class Store {
     // 0.4.27: przebieg wyniku w czasie (pojedynek z duchem, autor 2026-12-17), JSON: wynik co sekundę utworu.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'timeline')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN timeline TEXT');
+    }
+    // 0.4.33: przebieg prywatnej setlisty (nie trafia na listę rozegranych); tabela z 0.4.32 nie miała kolumny.
+    if (!this.db.prepare('PRAGMA table_info(setlist_runs)').all().some((c) => c.name === 'private')) {
+      this.db.exec('ALTER TABLE setlist_runs ADD COLUMN private INTEGER NOT NULL DEFAULT 0');
     }
     // 0.4.32: wynik zagrany w setliście (autor 2026-12-17: zbierać wszystko do /stats), klucz setlisty; dawne bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'setlist')) {
@@ -404,11 +412,65 @@ export class Store {
   addSetlistRun(pid, r) {
     const id = Number(
       this.db
-        .prepare('INSERT INTO setlist_runs (profile_id, key, name, items, results, score, stars, accuracy, done, total, tbl, break_s, duration, device, date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, r.key, r.name, JSON.stringify(r.items), JSON.stringify(r.results), r.score, r.stars, r.accuracy, r.done, r.total, r.table, r.breakS, r.duration, r.device, r.date).lastInsertRowid,
+        .prepare('INSERT INTO setlist_runs (profile_id, key, name, items, results, score, stars, accuracy, done, total, tbl, break_s, duration, device, date, private) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, r.key, r.name, JSON.stringify(r.items), JSON.stringify(r.results), r.score, r.stars, r.accuracy, r.done, r.total, r.table, r.breakS, r.duration, r.device, r.date, r.private ? 1 : 0).lastInsertRowid,
     );
     const better = this.db.prepare('SELECT COUNT(*) AS n FROM setlist_runs WHERE key = ? AND tbl = ? AND (score > ? OR (score = ? AND id < ?))').get(r.key, r.table, r.score, r.score, id);
     return Number(better.n) + 1;
+  }
+
+  /**
+   * Zapisane setlisty (0.4.33, autor 2026-12-17: publiczne albo prywatne, własne nazwy). Zapis nowej (bez id) albo
+   * zmiana swojej; zwraca id albo null (cudza / nie ma). Najwyżej 100 na gracza.
+   */
+  saveSetlist(pid, s) {
+    const now = Date.now();
+    if (s.id) {
+      const own = this.db.prepare('SELECT profile_id FROM setlists WHERE id = ?').get(s.id);
+      if (!own || own.profile_id !== pid) return null;
+      this.db.prepare('UPDATE setlists SET name = ?, key = ?, items = ?, public = ?, updated = ? WHERE id = ?').run(s.name, s.key, JSON.stringify(s.items), s.public ? 1 : 0, now, s.id);
+      return s.id;
+    }
+    if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM setlists WHERE profile_id = ?').get(pid).n) >= 100) throw new UserError('setlistsFull');
+    const id = randomUUID();
+    this.db.prepare('INSERT INTO setlists (id, profile_id, name, key, items, public, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(id, pid, s.name, s.key, JSON.stringify(s.items), s.public ? 1 : 0, now, now);
+    return id;
+  }
+
+  deleteSetlist(pid, id) {
+    return this.db.prepare('DELETE FROM setlists WHERE id = ? AND profile_id = ?').run(id, pid).changes > 0;
+  }
+
+  /**
+   * Zapisane setlisty z autorem, liczbą przebiegów i rekordem (po kluczu, bez przebiegów prywatnych cudzych):
+   * `mine` = setlisty gracza (publiczne i prywatne), inaczej wszystkie publiczne; `q` szuka w nazwie, autorze i utworach.
+   */
+  savedSetlists({ mine = null, q = '', limit = 300 } = {}) {
+    const rows = this.db
+      .prepare(
+        `SELECT s.*, p.nick,
+           (SELECT COUNT(*) FROM setlist_runs r WHERE r.key = s.key) AS plays,
+           (SELECT MAX(r.score) FROM setlist_runs r WHERE r.key = s.key) AS best,
+           (SELECT p2.nick FROM setlist_runs r JOIN profiles p2 ON p2.id = r.profile_id WHERE r.key = s.key ORDER BY r.score DESC, r.date ASC LIMIT 1) AS bestNick
+         FROM setlists s JOIN profiles p ON p.id = s.profile_id
+         WHERE ${mine ? 's.profile_id = ?' : 's.public = 1 AND p.deleted = 0'} ORDER BY s.updated DESC`,
+      )
+      .all(...(mine ? [mine] : []));
+    const needle = q.trim().toLowerCase();
+    const out = [];
+    for (const r of rows) {
+      let items = [];
+      try {
+        items = JSON.parse(r.items);
+      } catch {
+        /* uszkodzony wpis */
+      }
+      const s = { id: r.id, key: r.key, name: r.name, items, author: r.nick, public: r.public === 1, created: r.created, updated: r.updated, plays: Number(r.plays ?? 0), best: r.best == null ? null : Number(r.best), bestNick: r.bestNick ?? null };
+      if (needle && !`${s.name} ${s.author} ${items.map((i) => `${i.title} ${i.artist}`).join(' ')}`.toLowerCase().includes(needle)) continue;
+      out.push(s);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   /** Tabela setlisty: każdy przebieg ze szczegółami, od najlepszego. */
@@ -427,12 +489,12 @@ export class Store {
     const rows = this.db
       .prepare(
         `SELECT r.key, COUNT(*) AS plays, COUNT(DISTINCT r.profile_id) AS players, MAX(r.date) AS last, MIN(r.date) AS first,
-           (SELECT name FROM setlist_runs x WHERE x.key = r.key ORDER BY x.date DESC LIMIT 1) AS name,
-           (SELECT items FROM setlist_runs x WHERE x.key = r.key ORDER BY x.date DESC LIMIT 1) AS items,
-           (SELECT p.nick FROM setlist_runs x JOIN profiles p ON p.id = x.profile_id WHERE x.key = r.key ORDER BY x.date ASC LIMIT 1) AS author,
-           (SELECT p.nick FROM setlist_runs x JOIN profiles p ON p.id = x.profile_id WHERE x.key = r.key ORDER BY x.score DESC, x.date ASC LIMIT 1) AS bestNick,
+           (SELECT name FROM setlist_runs x WHERE x.key = r.key AND x.private = 0 ORDER BY x.date DESC LIMIT 1) AS name,
+           (SELECT items FROM setlist_runs x WHERE x.key = r.key AND x.private = 0 ORDER BY x.date DESC LIMIT 1) AS items,
+           (SELECT p.nick FROM setlist_runs x JOIN profiles p ON p.id = x.profile_id WHERE x.key = r.key AND x.private = 0 ORDER BY x.date ASC LIMIT 1) AS author,
+           (SELECT p.nick FROM setlist_runs x JOIN profiles p ON p.id = x.profile_id WHERE x.key = r.key AND x.private = 0 ORDER BY x.score DESC, x.date ASC LIMIT 1) AS bestNick,
            MAX(r.score) AS best
-         FROM setlist_runs r GROUP BY r.key ORDER BY last DESC LIMIT ?`,
+         FROM setlist_runs r WHERE r.private = 0 GROUP BY r.key ORDER BY last DESC LIMIT ?`,
       )
       .all(limit * 3);
     const needle = q.trim().toLowerCase();

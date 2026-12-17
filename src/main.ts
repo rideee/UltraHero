@@ -43,7 +43,8 @@ import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
-import { moveItem, nextSetlistName, pickRandom, playedFromRuns, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type PlayedSetlist, type SavedSetlist, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
+import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
+import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { SetlistSummaryScreen } from './ui/setlistSummary';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
@@ -1442,12 +1443,15 @@ interface SetItem {
 }
 /** Bieżąca setlista. */
 let setlist: SetItem[] = [];
-/** Nazwa bieżącej setlisty (zapisanej albo wczytanej); '' = nowa, bez nazwy. */
+/** Nazwa bieżącej setlisty (zapisanej, wczytanej albo wpisanej); '' = nowa, bez nazwy. */
 let setName = '';
-/** Rozegrane setlisty (serwer albo przebiegi w przeglądarce) do wiersza WCZYTAJ. */
-let playedSetlists: PlayedSetlist[] = [];
+/** Id zapisanej setlisty gracza, którą teraz edytujemy (ZAPISZ nadpisuje); null = niezapisana albo cudza. */
+let setSavedId: string | null = null;
+/** Publiczna (widoczna dla wszystkich w WCZYTAJ → WSZYSTKIE) czy prywatna. */
+let setPublic = true;
 const LOCAL_SETRUNS = 'ultrahero.setlistRuns';
 const LOCAL_SETRUNS_MAX = 300;
+const LOCAL_SETLISTS = 'ultrahero.setlists';
 
 /** Przebiegi setlist bez serwera (0.4.32). */
 function localSetRuns(): SetlistRun[] {
@@ -1466,32 +1470,47 @@ function saveLocalSetRun(r: SetlistRun): void {
     /* pełna pamięć */
   }
 }
+/** Zapisane setlisty bez profilu na serwerze (przeglądarka); liczba gier i rekord z przebiegów w przeglądarce. */
+function localSetlists(): SavedSetlistInfo[] {
+  let list: SavedSetlistInfo[] = [];
+  try {
+    const v = JSON.parse(localStorage.getItem(LOCAL_SETLISTS) ?? '[]');
+    if (Array.isArray(v)) list = v;
+  } catch {
+    /* uszkodzony zapis */
+  }
+  const runs = localSetRuns();
+  return list.map((s) => {
+    const rs = runs.filter((r) => r.key === s.key).sort((x, y) => y.score - x.score);
+    return { ...s, author: '', plays: rs.length, best: rs[0]?.score ?? null, bestNick: rs[0]?.nick ?? null };
+  });
+}
+function storeLocalSetlists(list: SavedSetlistInfo[]): void {
+  try {
+    localStorage.setItem(LOCAL_SETLISTS, JSON.stringify(list.slice(0, 100)));
+  } catch {
+    /* pełna pamięć */
+  }
+}
 const setRefs = (items: readonly SetItem[]): SetlistRef[] => items.map((x) => ({ id: x.entry.id, instrument: x.part.instrument, difficulty: x.part.difficulty }));
 const setInfos = (items: readonly SetItem[]): SetlistItemInfo[] => items.map((x) => ({ id: x.entry.id, title: x.entry.title, artist: x.entry.artist, instrument: x.part.instrument, difficulty: x.part.difficulty }));
-/** Zapisane setlisty gracza solo (profil albo przeglądarka). */
-const savedSetlists = (): SavedSetlist[] => prefs.setlists(soloOwner());
+/** Profil, do którego należą setlisty (gracz solo z sesją na serwerze); null = przeglądarka. */
+const setOwner = () => (soloPlayer() && profiles.session(soloPlayer()!) ? soloPlayer() : null);
 
-/** Rozegrane setlisty: z serwera (wszyscy gracze), bez serwera z przebiegów w tej przeglądarce. */
-function loadPlayedSetlists(): void {
-  if (!profiles.available) {
-    playedSetlists = playedFromRuns(localSetRuns());
-    return;
-  }
-  void profiles
-    .setlistsPlayed()
-    .then((list) => {
-      playedSetlists = list;
-      // Lista WCZYTAJ jest liczona przy budowie menu: przebudować, gdy dane doszły.
-      if (setlistMenu.isOpen) buildSetlistMenu();
-    })
-    .catch(() => undefined);
+/** Setlisty do przeglądarki WCZYTAJ: MOJE (serwer albo przeglądarka) i WSZYSTKIE publiczne z serwera. */
+async function fetchSetlists(tab: SetlistTab, q: string): Promise<SavedSetlistInfo[]> {
+  const owner = setOwner();
+  if (tab === 'all') return profiles.savedSetlists(null, q);
+  if (owner) return profiles.savedSetlists(owner, q);
+  const needle = q.trim().toLowerCase();
+  return localSetlists().filter((s) => !needle || `${s.name} ${s.items.map((i) => `${i.title} ${i.artist}`).join(' ')}`.toLowerCase().includes(needle));
 }
 /** Utwór zaznaczony w wyborze utworu, gdy otwarto SETLISTĘ (wiersz + DODAJ). */
 let setPending: SetItem | null = null;
 let setBreakIdx = 1;
 let setRandomIdx = 1;
-/** Granie setlisty: utwory, bieżący indeks, wyniki, klucz i nazwa, tabela (tryb i modyfikatory), start. */
-let setRun: { items: SetItem[]; index: number; results: SetlistResult[]; key: string; name: string; table: string; started: number; auto?: boolean } | null = null;
+/** Granie setlisty: utwory, bieżący indeks, wyniki, klucz i nazwa, tabela (tryb i modyfikatory), start, prywatna. */
+let setRun: { items: SetItem[]; index: number; results: SetlistResult[]; key: string; name: string; table: string; started: number; auto?: boolean; private: boolean } | null = null;
 let setlistStarting = false;
 let setTimer = 0;
 let setLeft = 0;
@@ -1507,6 +1526,36 @@ setlistMenu.subtitle = () => {
   return `${name} · ${t('sl.length', { n: setlist.length, time: formatClock(sec) })}`;
 };
 
+const textPrompt = new TextPromptScreen(ui.root, () => (sfx('back'), popScreen()));
+/** Okienko z nazwą; po zatwierdzeniu wraca do menu setlisty i woła `ok`. */
+function askName(title: string, value: string, ok: (v: string) => void): void {
+  textPrompt.open(title, value, (v) => {
+    popScreen();
+    ok(v);
+  });
+  sfx('confirm');
+  pushScreen(textPrompt);
+}
+
+const setlistBrowser = new SetlistBrowserScreen(ui.root, {
+  load: fetchSetlists,
+  hasAll: () => profiles.available,
+  pick: (s) => {
+    popScreen();
+    loadSetlist(s);
+  },
+  remove: async (s) => {
+    const owner = setOwner();
+    if (owner) await profiles.deleteSetlist(owner, s.id).catch(() => hud.toast(t('pf.err.network'), 4000));
+    else storeLocalSetlists(localSetlists().filter((x) => x.id !== s.id));
+    if (setSavedId === s.id) setSavedId = null;
+    sfx('back');
+    hud.toast(t('sl.deleted', { name: s.name }), 2500);
+  },
+  back: () => (sfx('back'), popScreen(), buildSetlistMenu()),
+  sfx,
+});
+
 /** Nazwa przebiegu: nazwa setlisty albo pierwszy utwór (+ liczba pozostałych). */
 function runName(items: readonly SetItem[]): string {
   if (setName) return setName;
@@ -1514,11 +1563,11 @@ function runName(items: readonly SetItem[]): string {
   return (items.length > 1 ? `${first} +${items.length - 1}` : first).slice(0, 60);
 }
 
-/** Wczytanie setlisty (zapisanej albo cudzej): utwory szukane w bibliotece po id, partia po instrumencie i poziomie. */
-function loadSetlist(refs: readonly SetlistRef[], name: string): void {
+/** Wczytanie setlisty (swojej albo cudzej): utwory szukane w bibliotece po id, partia po instrumencie i poziomie. */
+function loadSetlist(s: SavedSetlistInfo): void {
   const items: SetItem[] = [];
   let missing = 0;
-  for (const r of refs) {
+  for (const r of s.items) {
     const e = library.entries.find((x) => x.id === r.id);
     if (!e || !e.parts.length || audioUnsupported(e)) {
       missing++;
@@ -1533,74 +1582,56 @@ function loadSetlist(refs: readonly SetlistRef[], name: string): void {
     return;
   }
   setlist = items;
-  setName = name;
+  setName = s.name;
+  // Swoją (z zakładki MOJE) edytujemy dalej; cudza to punkt wyjścia: ZAPISZ zrobi własną kopię.
+  const mine = setlistBrowser.tab === 'mine';
+  setSavedId = mine ? s.id : null;
+  setPublic = mine ? s.public : true;
   sfx('confirm');
-  hud.toast(missing ? t('sl.loadedMissing', { name, n: missing }) : t('sl.loaded', { name }), 3000);
+  hud.toast(missing ? t('sl.loadedMissing', { name: s.name, n: missing }) : t('sl.loaded', { name: s.name }), 3000);
   buildSetlistMenu();
 }
 
-function saveSetlist(): void {
+/** Zapis: `asNew` = nowa setlista (z nazwą), inaczej nadpisanie edytowanej (albo nowa, gdy jeszcze nie zapisana). */
+async function saveSetlist(asNew: boolean, name: string): Promise<void> {
   if (!setlist.length) {
     sfx('error');
     hud.toast(t('sl.empty'), 2500);
     return;
   }
-  const list = savedSetlists();
-  const name = setName || nextSetlistName(t('sl.base'), list.map((x) => x.name));
-  const entry: SavedSetlist = { name, items: setRefs(setlist) };
-  const at = list.findIndex((x) => x.name.toLowerCase() === name.toLowerCase());
-  if (at >= 0) list[at] = entry;
-  else if (list.length >= 50) {
+  const id = asNew ? null : setSavedId;
+  const body = { key: setlistKey(setRefs(setlist)), name, items: setInfos(setlist), public: setPublic };
+  const owner = setOwner();
+  try {
+    if (owner) setSavedId = await profiles.saveSetlist(owner, id ? { ...body, id } : body);
+    else {
+      const list = localSetlists();
+      const now = Date.now();
+      const sid = id ?? (crypto.randomUUID?.() ?? `${now}-${Math.random().toString(16).slice(2)}`);
+      const rec: SavedSetlistInfo = { id: sid, ...body, author: '', created: list.find((x) => x.id === sid)?.created ?? now, updated: now, plays: 0, best: null, bestNick: null };
+      storeLocalSetlists([rec, ...list.filter((x) => x.id !== sid)]);
+      setSavedId = sid;
+    }
+  } catch {
     sfx('error');
-    hud.toast(t('sl.savedFull'), 3000);
+    hud.toast(t('pf.err.network'), 4000);
     return;
-  } else list.push(entry);
-  prefs.setSetlists(soloOwner(), list);
+  }
   setName = name;
   sfx('confirm');
   hud.toast(t('sl.saved', { name }), 2500);
   buildSetlistMenu();
 }
 
-function deleteSavedSetlist(): void {
-  const list = savedSetlists();
-  const at = list.findIndex((x) => x.name.toLowerCase() === setName.toLowerCase());
-  if (at < 0) return sfx('error');
-  list.splice(at, 1);
-  prefs.setSetlists(soloOwner(), list);
+async function deleteSavedSetlist(): Promise<void> {
+  if (!setSavedId) return sfx('error');
+  const owner = setOwner();
+  if (owner) await profiles.deleteSetlist(owner, setSavedId).catch(() => hud.toast(t('pf.err.network'), 4000));
+  else storeLocalSetlists(localSetlists().filter((x) => x.id !== setSavedId));
   sfx('back');
   hud.toast(t('sl.deleted', { name: setName }), 2500);
-  setName = '';
+  setSavedId = null;
   buildSetlistMenu();
-}
-
-/** Pozycja listy WCZYTAJ: zapisana setlista gracza albo rozegrana (cudza lub własna). */
-interface SetSource {
-  name: string;
-  refs: SetlistRef[];
-  mine: boolean;
-  played: PlayedSetlist | null;
-}
-function setSources(): SetSource[] {
-  const mine = savedSetlists().map((s) => ({ name: s.name, refs: s.items, mine: true, played: playedSetlists.find((p) => p.key === setlistKey(s.items)) ?? null }));
-  const keys = new Set(mine.map((m) => setlistKey(m.refs)));
-  const others = playedSetlists.filter((p) => !keys.has(p.key)).map((p) => ({ name: p.name, refs: p.items, mine: false, played: p }));
-  return [...mine, ...others];
-}
-function setSourceHead(): string {
-  const c = (k: Key, cls: string) => `<span class="${cls}">${esc(t(k))}</span>`;
-  return '<span class="ss-sortmark"></span>' + c('sl.col.name', 'sp-n') + c('sl.col.author', 'sp-a') + c('sl.col.songs', 'sp-c') + c('sl.col.plays', 'sp-p') + c('sl.col.best', 'sp-b');
-}
-function setSourceRow(s: SetSource): string {
-  const p = s.played;
-  const author = s.mine ? t('sl.mine') : (p?.author ?? '–');
-  return (
-    `<span class="sp-n">${s.mine ? '★ ' : ''}${esc(s.name)}</span>` +
-    `<span class="sp-a">${esc(author)}</span>` +
-    `<span class="sp-c">${s.refs.length}</span>` +
-    `<span class="sp-p">${p ? p.plays : 0}</span>` +
-    `<span class="sp-b">${p ? `${formatScore(p.best)} <em>${esc(p.bestNick || t('gh.local'))}</em>` : '–'}</span>`
-  );
 }
 
 /** Część utworu do setlisty: jak w zaznaczonym utworze (instrument i poziom), inaczej ten sam instrument, inaczej pierwsza. */
@@ -1646,10 +1677,38 @@ function addRandom(favOnly: boolean): void {
 
 function openSetlist(entry: LibraryEntry, p: Part): void {
   setPending = { entry, part: p };
-  loadPlayedSetlists();
   buildSetlistMenu();
   setlistMenu.selected = 0;
   pushScreen(setlistMenu);
+}
+
+/** Indeks pierwszego utworu w menu (za wierszem + DODAJ). */
+const setBase = () => (setPending ? 1 : 0);
+
+/** Wiersz utworu: ← → poziom (ten sam instrument), PgUp/PgDn (pomarańczowy + strum, Shift + ↑ ↓) przesuwa, Del usuwa. */
+function moveSetSong(i: number, dir: -1 | 1): void {
+  const at = moveItem(setlist, i, dir);
+  if (at === i) return sfx('error');
+  sfx('move');
+  buildSetlistMenu();
+  setlistMenu.selected = setBase() + at;
+  setlistMenu.render();
+}
+function removeSetSong(i: number): void {
+  setlist.splice(i, 1);
+  sfx('back');
+  buildSetlistMenu();
+  setlistMenu.selected = setlist.length ? setBase() + Math.min(i, setlist.length - 1) : setBase();
+  setlistMenu.render();
+}
+function stepSetDifficulty(i: number, st: number): void {
+  const it = setlist[i]!;
+  const same = it.entry.parts.filter((p) => p.instrument === it.part.instrument);
+  if (same.length < 2) return sfx('error');
+  const k = same.indexOf(it.part);
+  it.part = same[(k + st + same.length) % same.length]!;
+  sfx('move');
+  setlistMenu.render();
 }
 
 function buildSetlistMenu(): void {
@@ -1668,20 +1727,16 @@ function buildSetlistMenu(): void {
       cls: () => 'sl-item',
       group: 'songs',
       run: () => undefined,
-      // Enter: lista W GÓRĘ / W DÓŁ / USUŃ.
+      // Enter: wybór partii (instrument i poziom) z listy.
       list: () => ({
-        labels: [t('sl.up'), t('sl.down'), t('sl.remove')],
-        cur: -1,
+        labels: it.entry.parts.map((p) => partLabel(p)),
+        cur: it.entry.parts.indexOf(it.part),
         pick: (k) => {
-          const base = setPending ? 1 : 0;
-          if (k === 2) setlist.splice(i, 1);
-          const at = k === 2 ? Math.min(i, setlist.length - 1) : moveItem(setlist, i, k === 0 ? -1 : 1);
-          buildSetlistMenu();
-          setlistMenu.selected = setlist.length ? base + Math.max(0, at) : base;
+          it.part = it.entry.parts[k] ?? it.part;
         },
       }),
     });
-    adjust.push(noAdjust);
+    adjust.push((st) => stepSetDifficulty(i, st));
   });
   const stepRandom = (st: number) => (setRandomIdx = (setRandomIdx + st + RANDOM_COUNTS.length) % RANDOM_COUNTS.length);
   items.push({ label: () => t('sl.randomFav'), value: () => String(RANDOM_COUNTS[setRandomIdx]), run: () => addRandom(true) });
@@ -1695,23 +1750,36 @@ function buildSetlistMenu(): void {
     list: () => ({ labels: SETLIST_BREAKS.map((b) => (b ? `${b} s` : t('sl.breakNone'))), cur: setBreakIdx, pick: (k) => (setBreakIdx = k) }),
   });
   adjust.push((st) => (setBreakIdx = (setBreakIdx + st + SETLIST_BREAKS.length) % SETLIST_BREAKS.length));
-  const sources = setSources();
   items.push({
-    label: () => t('sl.load'),
-    value: () => String(sources.length),
-    run: () => undefined,
-    list: () =>
-      sources.length
-        ? { labels: sources.map((x) => x.name), cur: -1, pick: (k) => loadSetlist(sources[k]!.refs, sources[k]!.name), row: (k) => setSourceRow(sources[k]!), head: setSourceHead(), cls: 'gh-pick sl-pick' }
-        : { labels: [t('sl.noneSaved')], cur: -1, pick: () => undefined },
+    label: () => t('sl.name'),
+    value: () => setName || '–',
+    cls: () => 'sl-gap',
+    run: () => askName(t('sl.name'), setName || nextSetlistName(t('sl.base'), []), (v) => ((setName = v), buildSetlistMenu())),
   });
   adjust.push(noAdjust);
-  items.push({ label: () => t('sl.save'), value: () => setName || t('sl.newName'), run: () => saveSetlist() });
-  adjust.push(noAdjust);
-  if (setName && savedSetlists().some((x) => x.name.toLowerCase() === setName.toLowerCase())) {
-    items.push({ label: () => t('sl.deleteSaved'), cls: () => 'sl-danger', run: () => deleteSavedSetlist() });
+  const togglePublic = () => {
+    setPublic = !setPublic;
+    sfx('move');
+    setlistMenu.render();
+  };
+  items.push({ label: () => t('sl.public'), value: () => (setPublic ? `✔ ${t('sl.publicYes')}` : `✖ ${t('sl.publicNo')}`), run: togglePublic });
+  adjust.push(togglePublic);
+  // Zapis: edytowana zapisana = ZAPISZ (nadpisz) + ZAPISZ JAKO NOWĄ; niezapisana = ZAPISZ (z nazwą).
+  const saveNamed = (asNew: boolean) =>
+    askName(t(asNew ? 'sl.saveAsNew' : 'sl.save'), asNew ? `${setName || t('sl.base')} 2` : setName || nextSetlistName(t('sl.base'), []), (v) => void saveSetlist(asNew, v));
+  if (setSavedId) {
+    items.push({ label: () => t('sl.saveOver'), value: () => setName, run: () => void saveSetlist(false, setName) });
+    adjust.push(noAdjust);
+    items.push({ label: () => t('sl.saveAsNew'), run: () => saveNamed(true) });
+    adjust.push(noAdjust);
+    items.push({ label: () => t('sl.deleteSaved'), cls: () => 'sl-danger', run: () => void deleteSavedSetlist() });
+    adjust.push(noAdjust);
+  } else {
+    items.push({ label: () => t('sl.save'), run: () => saveNamed(false) });
     adjust.push(noAdjust);
   }
+  items.push({ label: () => t('sl.load'), run: () => (sfx('confirm'), pushScreen(setlistBrowser)) });
+  adjust.push(noAdjust);
   items.push({
     label: () => t('sl.clear'),
     run: () => {
@@ -1719,6 +1787,8 @@ function buildSetlistMenu(): void {
       sfx('back');
       setlist = [];
       setName = '';
+      setSavedId = null;
+      setPublic = true;
       buildSetlistMenu();
     },
   });
@@ -1732,6 +1802,13 @@ function buildSetlistMenu(): void {
     f(st);
     sfx('move');
     setlistMenu.render();
+  };
+  setlistMenu.onOther = (n) => {
+    const i = setlistMenu.selected - setBase();
+    if (i < 0 || i >= setlist.length) return false;
+    if (n === 'pageUp' || n === 'pageDown') return moveSetSong(i, n === 'pageUp' ? -1 : 1), true;
+    if (n === 'del') return removeSetSong(i), true;
+    return false;
   };
   setlistMenu.selected = Math.min(setlistMenu.selected, items.length - 1);
   if (setlistMenu.isOpen) setlistMenu.render();
@@ -1751,7 +1828,7 @@ function startSetlist(): void {
 }
 
 function beginSetRun(items: SetItem[]): void {
-  setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now() };
+  setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now(), private: !!setSavedId && !setPublic };
   playSetItem(0);
 }
 
@@ -1866,6 +1943,7 @@ function openSetlistSummary(): void {
     date: Date.now(),
   };
   setlistSummary.current = rec;
+  const priv = run.private;
   setlistSummary.board = null;
   setlistSummary.notSaved = false;
   const show = (runs: SetlistRun[]) => {
@@ -1880,7 +1958,7 @@ function openSetlistSummary(): void {
   } else if (who) {
     const { nick: _n, score: _s, stars: _st, accuracy: _a, done: _d, total: _t, date: _dt, ...body } = rec;
     void profiles
-      .submitSetlistRun(who.profile.id, body)
+      .submitSetlistRun(who.profile.id, { ...body, private: priv })
       .catch(() => hud.toast(t('pf.err.network'), 5000))
       .then(() => profiles.setlistBoard(rec.key))
       .then((runs) => show(runs ?? []))
@@ -2633,12 +2711,12 @@ function onAction(e: InputEvent): void {
     // LB / pomarańczowy próg + góra / dół (strum) = skok o grupę (autor 2026-12-16).
     if ((nav === 'up' || nav === 'down') && input.padButtonHeld(4)) nav = nav === 'up' ? 'pageUp' : 'pageDown';
     // Żółty próg (Y) + strum = zakładki na wynikach i w najlepszych wynikach (autor 2026-12-17, 0.4.29): w dół w prawo.
-    else if ((nav === 'up' || nav === 'down') && input.padButtonHeld(3) && (sc === results || sc === highScores)) {
+    else if ((nav === 'up' || nav === 'down') && input.padButtonHeld(3) && (sc === results || sc === highScores || sc === setlistBrowser)) {
       sc.nav(nav === 'up' ? 'left' : 'right');
       return;
     }
     // Sam żółty na tych ekranach czeka na strum (nie usuwa ani nie przełącza niczego).
-    if (nav === 'del' && (sc === results || sc === highScores)) return;
+    if (nav === 'del' && (sc === results || sc === highScores || sc === setlistBrowser)) return;
     sc.nav(nav);
     if (nav === 'up' || nav === 'down' || nav === 'pageUp' || nav === 'pageDown') startNavRepeat(nav, e.action);
     else if ((nav === 'left' || nav === 'right') && sc.repeatAdjust) startNavRepeat(nav, e.action);
