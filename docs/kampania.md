@@ -112,9 +112,55 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 4. **Między etapami**: historyjka, sponsor, miejsce, zdarzenia, rywal-duch, propozycja na koniec, ekran końca trasy.
 5. **Statystyki**: panel kampanii, Ultcoiny w profilu, zakładka na /stats, dziennik w /admin.
 6. **Grafiki**: prompty dla autora, wpięcie gotowych grafik i ikonki Ultcoina.
+7. **Sklep**: katalog, zakupy na serwerze, ekran SKLEP z podglądem, przedmioty bez grafik; potem te z grafikami.
+
+## Sklep za Ultcoiny (propozycja, autor 2026-12-17: „żeby dało się coś kupować dla profilu”)
+
+### Zasady
+
+- **Tylko wygląd i zabawa, nigdy przewaga.** Nic z kupionych rzeczy nie zmienia okien trafień, punktów, paska publiczności ani gwiazdek, więc tabele wyników zostają uczciwe.
+- **Nic, co dziś jest za darmo, nie trafia za kasę.** Obecne tła, kolory, paleta dla daltonistów, lustro, modyfikatory i tryby zostają dostępne dla wszystkich.
+- Zakupy należą do profilu (serwer), przedmioty zakłada się w profilu gracza (jak ustawienia gracza), więc działają na każdym urządzeniu i w grze wieloosobowej na torze tego gracza.
+- Ceny tak, żeby jedna kampania na poziomie trudnym starczała na kilka rzeczy, a całość wymagała kilku kampanii: drobiazgi 1–3 tys. UC, średnie 5–15 tys., duże 20–40 tys.
+
+### Pomysły (od najłatwiejszych do zrobienia)
+
+**Bez nowych grafik (kolory i efekty w kodzie):**
+- **Motywy toru**: kolor deski, linii i krawędzi toru (neon, chrom, lawa, las, retro CRT z liniami skanowania).
+- **Kolor Ultra**: zamiast błękitu złoto, fiolet, zieleń toksyczna, tęcza.
+- **Iskry trafień**: kształt i kolor (gwiazdki, płomienie, nuty, piksele, konfetti przy każdym trafieniu).
+- **Efekt pełnego combo / rekordu**: fajerwerki, błyskawice, deszcz Ultcoinów na ekranie wyników.
+- **Kolor nicku** w grze, na wynikach i na /stats (wybór z palety, potem gradient, potem animowany).
+- **Ramka nicku i odznaka przy nicku** (np. czaszka, płomień, korona, kostka gitarowa) w tabelach wyników, lobby i na /stats.
+- **Tytuł gracza** pod nickiem („Garażowy Bandyta”, „Pogromca Akordów”, „Legenda Remizy”); część tytułów tylko z osiągnięć (krok 6 planu 0.5), część do kupienia.
+- **Pasek publiczności**: inne kolory i wypełnienie (ogień, błyskawica).
+
+**Z nowymi grafikami autora (Gemini jak przy scenie KLUB):**
+- **Krążki progów i nuty**: inne zestawy arkuszy (`frets.webp`, `notes*.webp`) w tym samym układzie (metal, kryształ, cukierki, czaszki); gra ma już podmianę arkuszy.
+- **Awatar profilu**: obrazek przy nicku w menu, lobby, profilu i na /stats.
+- **Belka i odznaka rangi na wynikach**: inne grafiki banera i skrzydeł.
+- **Gitara gitarzysty na scenie KLUB**: inny kolor gitary (wymaga nowych klatek z Wan, więc później).
+- **Nowe tła sceny**: gdy powstaną nowe sceny (autor odłożył), mogą być do kupienia albo do odblokowania w kampanii; obecne zostają za darmo.
+
+**Dźwięk:**
+- **Dźwięk pudła** (kilka wariantów: stłumiona struna, zgrzyt, „buczenie” publiczności), dźwięki menu w innym stylu, okrzyk publiczności przy pełnym combo.
+
+**Do kampanii (bez wpływu na wynik):**
+- **Nazwa i logo zespołu** na ekranie LED sceny KLUB i w historyjkach kampanii.
+- **Bus koncertowy** jako „trofeum” w panelu kampanii (kolejne ulepszenia: stary van → bus → autokar z naczepą); czysto kolekcjonerskie, widoczne w profilu i na /stats.
+- **Kampania z wyzwaniem** (np. „Trasa bez pudła”, tylko ulubione, odwrócona kolejność etapów): odblokowanie nowego rodzaju trasy za Ultcoiny po ukończeniu pierwszej kampanii.
+
+### Jak to zbudować
+
+- Katalog przedmiotów w kodzie (`src/game/shop.ts`: id, kategoria, cena, nazwa PL / EN, co zmienia), testy cen i kategorii.
+- Serwer: tabela `purchases` (profil, przedmiot, cena, data), saldo = zarobione (`ultcoin_log`) − wydane; zakup w jednej transakcji (sprawdzenie salda), wpis w dzienniku `shopBuy`. Zwrotów nie ma (albo „sprzedaż” za połowę ceny, do decyzji).
+- Ustawienia gracza: założone przedmioty (`PlayerPrefs.cosmetics`: motyw toru, Ultra, iskry, kolor nicku, ramka, tytuł…).
+- Ekran SKLEP w menu (przy profilu): zakładki kategorii, podgląd na żywo (tor z przykładowymi nutami, nick w ramce), cena, KUP / ZAŁÓŻ; saldo Ultcoinów u góry.
+- /stats: nick z kolorem, ramką i tytułem; w profilu gracza kolekcja kupionych rzeczy.
+- Kolejność: najpierw rzeczy bez grafik (motywy toru, Ultra, iskry, kolor nicku, ramka, tytuł), potem awatary i zestawy nut, gdy autor zrobi grafiki.
 
 ## Otwarte pytania (na później)
 
-- Na co wydawać Ultcoiny (sklep: tła, kolory toru, nuty, ikonki profilu?).
+- Które pomysły ze sklepu na pierwszy ogień i czy sklep przed kampanią, czy po niej.
 - Kampania w kooperacji.
 - Czy przy bardzo dużej bibliotece pozwolić wybrać gatunek / ulubione jako pulę kampanii.
