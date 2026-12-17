@@ -499,6 +499,33 @@ describe('analiza gry przy wyniku', () => {
   });
 });
 
+describe('pojedynek z duchem', () => {
+  it('zapisuje przebieg i podaje najlepszego ducha gracza w każdej tabeli', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-ghost-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const tok = (await (await send('POST', '/api/profiles', { nick: 'Ela', password: 'haslo1' })).json()).token;
+      const sc = (n, extra) => ({ key: 'fb|guitar|hard', info: { title: 'Free Bird', artist: 'X', instrument: 'guitar', difficulty: 'hard' }, rec: { score: n, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 50, date: n, ...extra } });
+      await send('POST', '/api/scores', sc(1000, { timeline: [0, 500, 1000] }), tok);
+      await send('POST', '/api/scores', sc(2000, { timeline: [0, 900, 2000] }), tok);
+      await send('POST', '/api/scores', sc(3000, { timeline: [0, -5] }), tok);
+      await send('POST', '/api/scores', sc(1500, { timeline: [0, 1500], strum: true, mods: 'precision' }), tok);
+      const { ghosts } = await (await send('GET', '/api/ghosts?key=' + encodeURIComponent('fb|guitar|hard'))).json();
+      expect(ghosts).toEqual([
+        { nick: 'Ela', score: 2000, date: expect.any(Number), table: 'pad', timeline: [0, 900, 2000] },
+        { nick: 'Ela', score: 1500, date: expect.any(Number), table: 'strum|precision', timeline: [0, 1500] },
+      ]);
+      expect(JSON.stringify(await (await send('GET', '/api/me', undefined, tok)).json())).not.toMatch(/timeline/);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('biblioteka utworów w panelu /admin', () => {
   it('pokazuje utwory, ukrywa je przed grą, wgrywa w kawałkach i usuwa do kosza z przywracaniem', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-lib-'));

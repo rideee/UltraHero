@@ -49,6 +49,8 @@ export interface Settings {
   mods?: Mods;
   /** Lustro: tor odwrócony (zielony po prawej), bez zalogowanego gracza. */
   mirror?: boolean;
+  /** Rywal bez zalogowanego gracza (pojedynek z duchem, 0.4.27). */
+  ghost?: string;
   /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); od 0.4.13 tylko do przeniesienia w zestaw. */
   videoOffset: number;
   /** Zestawy sprzętu przeglądarki (bez zalogowanego gracza, 0.4.13) i aktywny zestaw. */

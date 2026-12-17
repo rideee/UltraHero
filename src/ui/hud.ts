@@ -36,7 +36,7 @@ export class Hud {
       <div class="hud-section"></div>
       <div class="hud-ultra-ready"></div>
       <div class="hud-solo"></div>
-      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div><div class="hud-combo"></div></div>
+      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div><div class="hud-combo"></div><div class="hud-ghost"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
@@ -44,6 +44,7 @@ export class Hud {
     parent.appendChild(root);
     this.judgement = root.querySelector('.hud-judgement')!;
     this.combo = root.querySelector('.hud-combo')!;
+    this.ghost = root.querySelector('.hud-ghost')!;
     this.counters = root.querySelector('.hud-counters')!;
     this.banner = root.querySelector('.hud-banner')!;
     this.status = root.querySelector('.hud-status')!;
@@ -66,6 +67,28 @@ export class Hud {
     // Strzałki to strum: suwak nie może zatrzymać fokusu klawiatury.
     this.volumeInput.addEventListener('change', () => this.volumeInput.blur());
     this.volumeInput.addEventListener('pointerup', () => this.volumeInput.blur());
+  }
+
+  private ghost: HTMLDivElement;
+  private ghostShown = '';
+
+  /** Pojedynek z duchem (0.4.27): różnica do rywala pod wynikiem; null chowa. */
+  setGhost(diff: number | null, nick: string): void {
+    const key = diff == null ? '' : `${nick}|${Math.floor(diff)}`;
+    if (key === this.ghostShown) return;
+    this.ghostShown = key;
+    if (diff == null) {
+      this.ghost.innerHTML = '';
+      this.ghost.className = 'hud-ghost';
+      return;
+    }
+    const d = Math.floor(diff);
+    this.ghost.className = `hud-ghost ${d > 0 ? 'ahead' : d < 0 ? 'behind' : 'even'}`;
+    const name = document.createElement('span');
+    name.textContent = nick;
+    const val = document.createElement('b');
+    val.textContent = `${d > 0 ? '+' : d < 0 ? '−' : '±'}${Math.abs(d).toLocaleString('pl-PL')}`;
+    this.ghost.replaceChildren('👻 ', name, ' ', val);
   }
 
   private countdown: HTMLDivElement;

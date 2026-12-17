@@ -5500,3 +5500,40 @@ body.calib-video .banner-title {
   flex: 1;
   text-align: center;
 }
+/* Pojedynek z duchem (autor 2026-12-17, 0.4.27): różnica do rywala pod combo i rozstrzygnięcie na wynikach. */
+.hud-ghost {
+  margin-top: 1px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
+}
+.hud-ghost span {
+  color: #c9bcff;
+}
+.hud-ghost.ahead b {
+  color: #7dff9a;
+}
+.hud-ghost.behind b {
+  color: #ff7a7a;
+}
+.hud-ghost.even b {
+  color: #ffd23f;
+}
+.rs-best .rs-ghost {
+  float: left;
+  padding-left: 3px;
+}
+.rs-ghost.win {
+  color: #7dff9a;
+}
+.rs-ghost.lose {
+  color: #ff8a8a;
+}
+.rs-ghost.tie {
+  color: #ffd23f;
+}
+.mi-ghost {
+  font-size: 9px;
+}

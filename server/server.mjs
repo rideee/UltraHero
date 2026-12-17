@@ -167,6 +167,12 @@ function cleanAnalysis(a) {
   return { v: 1, hits: a.hits, mean: a.mean, median: a.median, early: a.early, late: a.late, hist: [...a.hist], lanes: { hit: [...lanes.hit], miss: [...lanes.miss] }, types, overstrum: a.overstrum };
 }
 
+/** Przebieg wyniku (0.4.27): wynik co sekundę utworu, liczby całkowite, do 7200 punktów; zły = bez przebiegu. */
+function cleanTimeline(v) {
+  if (!Array.isArray(v) || v.length === 0 || v.length > 7200) return undefined;
+  return v.every((x) => Number.isInteger(x) && x >= 0 && x <= 1e9) ? v : undefined;
+}
+
 function cleanScore(body) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec) return null;
@@ -175,7 +181,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis) },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline) },
   };
 }
 
@@ -229,6 +235,7 @@ export function cleanPrefs(body) {
   if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
   if (typeof body.mirror === 'boolean') out.mirror = body.mirror;
+  if (typeof body.ghost === 'string' && body.ghost.length <= 60 && /^(none|mine|top|nick:.+)$/.test(body.ghost)) out.ghost = body.ghost;
   if (body.mods && typeof body.mods === 'object') {
     const m = {};
     for (const f of ['precision', 'sudden', 'allStrum']) if (body.mods[f] === true) m[f] = true;
@@ -587,6 +594,11 @@ export function startServer(opts) {
     if (path === '/api/scores/board' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
       return sendJson(res, 200, { board: store.board(key).map(({ profileId, ...r }) => r) });
+    }
+    // Rywale do pojedynku z duchem (0.4.27): publiczne jak tabele wyników.
+    if (path === '/api/ghosts' && method === 'GET') {
+      const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
+      return sendJson(res, 200, { ghosts: str(key, 600) && key ? store.ghosts(key) : [] });
     }
     if (path === '/api/scores/all' && method === 'GET') return sendJson(res, 200, { parts: store.allBoards() });
     if (path === '/api/coop' && method === 'POST') {

@@ -124,6 +124,10 @@ export class Store {
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'analysis')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN analysis TEXT');
     }
+    // 0.4.27: przebieg wyniku w czasie (pojedynek z duchem, autor 2026-12-17), JSON: wynik co sekundę utworu.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'timeline')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN timeline TEXT');
+    }
     this.importOld();
   }
 
@@ -228,8 +232,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null).lastInsertRowid,
     );
   }
 
@@ -374,6 +378,32 @@ export class Store {
   }
 
   /** Wszystkie wyniki partii (każde podejście każdego gracza), od najlepszego. */
+  /**
+   * Rywale do pojedynku z duchem (0.4.27): najlepszy wynik z przebiegiem każdego gracza w każdej tabeli
+   * (tryb strumu + modyfikatory) dla partii, od najlepszego.
+   */
+  ghosts(key) {
+    const rows = this.db
+      .prepare(`SELECT s.score, s.date, s.strum, s.mods, s.timeline, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ? AND s.timeline IS NOT NULL ORDER BY s.score DESC, s.date ASC, s.id ASC`)
+      .all(key);
+    const seen = new Set();
+    const out = [];
+    for (const r of rows) {
+      const table = (r.strum ? 'strum' : 'pad') + (r.mods ? `|${r.mods}` : '');
+      if (seen.has(`${r.nick}\n${table}`)) continue;
+      let timeline;
+      try {
+        timeline = JSON.parse(r.timeline);
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(timeline)) continue;
+      seen.add(`${r.nick}\n${table}`);
+      out.push({ nick: r.nick, score: r.score, date: r.date, table, timeline });
+    }
+    return out;
+  }
+
   board(key, limit = -1) {
     return this.db
       .prepare(`SELECT s.*, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ? ORDER BY ${ORDER} LIMIT ?`)

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.27 (2026-12-17)
+
+- **Ghost duel** (plan 0.5 step 4): every score now stores how the score grew during the song. A new RIVAL row in "Who's playing?" picks the ghost: none, my best, the record or any other player, always from the same table (strum mode and modifiers). During the song the difference to the ghost sits under your score (green ahead, red behind), and the results screen says who won. Without a server the ghost is your own best in this browser. Scores from before this version have no ghost yet. Solo only, not in practice.
+
 ## 0.4.26 (2026-12-17)
 
 - **/stats: new score details window** that uses the width of the screen: a header with the title, rank badge, score and stars; the play details as chips (when, player, part, device, mode, modifiers, table and place); big tiles (accuracy, best combo, notes hit, misses, overstrum); timing and frets / note types side by side with a bigger timing chart and coloured fret cards; sections in two columns. Fonts and colours like the game.
@@ -629,6 +633,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.27 (2026-12-17)
+
+- **Pojedynek z duchem** (plan 0.5 krok 4): każdy wynik zapisuje teraz, jak rósł w trakcie utworu. Nowy wiersz RYWAL w „Kto gra?” wybiera ducha: brak, mój rekord, rekord albo dowolny inny gracz, zawsze z tej samej tabeli (tryb strumu i modyfikatory). W trakcie gry różnica do ducha stoi pod wynikiem (zielona, gdy prowadzisz, czerwona, gdy przegrywasz), a ekran wyników mówi, kto wygrał. Bez serwera duchem jest twój najlepszy wynik w tej przeglądarce. Wyniki sprzed tej wersji nie mają jeszcze ducha. Tylko solo, nie w ćwiczeniach.
 
 ## 0.4.26 (2026-12-17)
 

@@ -270,6 +270,8 @@ export class MainMenu extends ListMenu {
 }
 
 export interface ResultData {
+  /** Pojedynek z duchem (0.4.27): rywal i jego wynik końcowy. */
+  ghost?: { nick: string; score: number } | null;
   title: string;
   partText: string;
   score: number;
@@ -425,6 +427,15 @@ export class ResultsScreen extends Screen {
   }
 
   /** Lewy panel, zakładka WYNIK: wynik, kafelki i paski ocen jak na makiecie autora (2026-12-11). */
+  /** Rozstrzygnięcie pojedynku z duchem (0.4.27). */
+  private ghostHtml(d: ResultData): string {
+    if (!d.ghost) return '';
+    const diff = Math.floor(d.score) - d.ghost.score;
+    const key = diff > 0 ? 'gh.won' : diff < 0 ? 'gh.lost' : 'gh.tie';
+    const cls = diff > 0 ? 'win' : diff < 0 ? 'lose' : 'tie';
+    return `<span class="rs-ghost ${cls}">${esc(t(key, { nick: d.ghost.nick, diff: formatScore(Math.abs(diff)) }))}</span>`;
+  }
+
   private statsHtml(d: ResultData): string {
     const c = d.counts;
     const all = Math.max(1, c.perfect + c.good + c.ok + c.miss);
@@ -435,7 +446,7 @@ export class ResultsScreen extends Screen {
     const meter = `<span class="rs-meter"><i style="left:${Math.min(100, Math.max(0, acc))}%"></i></span>`;
     return (
       `<div class="rs-total"><span>${esc(t('res.total'))}</span><b>${formatScore(d.score)}</b></div>` +
-      `<div class="rs-best">${d.newBest ? `★ ${esc(t('res.newBestShort'))} ★` : ''}</div>` +
+      `<div class="rs-best">${this.ghostHtml(d)}${d.newBest ? `★ ${esc(t('res.newBestShort'))} ★` : ''}</div>` +
       `<div class="rs-grid"><div class="rs-tiles">` +
       tile(t('res.maxCombo'), String(d.maxCombo)) +
       tile(t('res.accuracy'), `${meter}${acc.toFixed(1)}%`) +

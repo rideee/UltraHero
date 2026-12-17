@@ -1,3 +1,4 @@
+import type { Ghost } from './game/ghost';
 import type { RecentPage } from './ui/screens';
 import { LIVE_CLIENT } from './live';
 import type { ScoreRecord, ScoreTable, SongScores, SongTeams } from './game/highScores';
@@ -282,6 +283,11 @@ export class ProfileClient {
 
   async coopAll(): Promise<SongTeams[]> {
     return (await this.call<{ songs: SongTeams[] }>('GET', '/api/coop/all')).songs;
+  }
+
+  /** Rywale do pojedynku z duchem (0.4.27): najlepszy wynik z przebiegiem każdego gracza w każdej tabeli partii. */
+  async ghosts(key: string): Promise<Ghost[]> {
+    return (await this.call<{ ghosts: Ghost[] }>('GET', `/api/ghosts?key=${encodeURIComponent(key)}`)).ghosts;
   }
 
   async board(key: string): Promise<BoardRow[]> {

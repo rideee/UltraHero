@@ -43,6 +43,7 @@ import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
+import { ghostOptions, ghostScoreAt, pickGhost, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
@@ -56,7 +57,7 @@ import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { iconize } from './ui/buttonIcons';
-import { CreditsScreen, esc, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
+import { CreditsScreen, esc, formatScore, HighScoresScreen, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
 import { type ControlProfile } from './input/controlProfiles';
@@ -168,6 +169,47 @@ function canFail(): boolean {
 
 /** Modyfikatory gry solo (z profilu gracza, ustawiane w `restartSong`; Wszystko strumem tylko ze strumem). */
 let soloMods: Mods = {};
+// --- Pojedynek z duchem (autor 2026-12-17, 0.4.27, plan 0.5 krok 4) ---
+/** Przebieg wyniku tej gry (solo), zapisywany przy wyniku. */
+const timeline = new TimelineRecorder();
+/** Rywal wybrany w „Kto gra?” dla partii `key` (tylko solo, bez ćwiczeń). */
+let activeGhost: { key: string; ghost: Ghost } | null = null;
+const LOCAL_GHOSTS = 'ultrahero.ghosts';
+const LOCAL_GHOSTS_MAX = 200;
+
+/** Duchy bez serwera: najlepszy przebieg każdej tabeli partii w tej przeglądarce. */
+function localGhosts(): Record<string, Ghost> {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOCAL_GHOSTS) ?? '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+function localGhostList(key: string): Ghost[] {
+  return Object.entries(localGhosts())
+    .filter(([k]) => k.startsWith(`${key}\n`))
+    .map(([, g]) => g);
+}
+function saveLocalGhost(key: string, g: Ghost): void {
+  const all = localGhosts();
+  const id = `${key}\n${g.table}`;
+  if (all[id] && all[id]!.score >= g.score) return;
+  all[id] = g;
+  const ids = Object.keys(all).sort((a, b) => all[b]!.date - all[a]!.date);
+  for (const old of ids.slice(LOCAL_GHOSTS_MAX)) delete all[old];
+  try {
+    localStorage.setItem(LOCAL_GHOSTS, JSON.stringify(all));
+  } catch {
+    /* pełna pamięć: bez ducha */
+  }
+}
+/** Rywal bieżącej gry solo albo null. */
+function ghostNow(): Ghost | null {
+  if (mp || practice || !activeGhost) return null;
+  return activeGhost.key === scoreKey(currentEntry.id, part.instrument, part.difficulty) ? activeGhost.ghost : null;
+}
+const ghostName = (g: Ghost) => g.nick || t('gh.local');
 /** Przegrana przez Nagłą śmierć (napis na ekranie PRZEGRANA). */
 let suddenFail = false;
 
@@ -560,7 +602,10 @@ function showResults(): void {
   const calibNow = calibrationOf();
   const calibNext = autoplayUsed ? null : calibSuggestion(soloAnalysis, calibNow);
   let place = -1;
+  const tl = timeline.finish(st.score);
+  const ghost = ghostNow();
   if (!autoplayUsed && currentEntry.origin !== 'metronome' && st.score > 0) {
+    saveLocalGhost(key, { nick: player?.profile.nick ?? '', score: Math.floor(st.score), date: Date.now(), table: tableId, timeline: tl });
     place = addScore(
       table,
       key,
@@ -569,7 +614,7 @@ function showResults(): void {
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
-      const rec = { ...table[key]!.scores[place]!, analysis: soloAnalysis ?? undefined, sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
+      const rec = { ...table[key]!.scores[place]!, analysis: soloAnalysis ?? undefined, timeline: tl, sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
       void profiles
         .submit(player.profile.id, key, { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty }, rec)
         .catch(() => hud.toast(t('pf.err.network'), 5000))
@@ -600,6 +645,7 @@ function showResults(): void {
     weakest: weakestSection(secStats),
     table: tableId,
     analysis: soloAnalysis,
+    ghost: ghost ? { nick: ghostName(ghost), score: ghost.score } : null,
     calib: calibNext == null ? null : { current: calibNow, suggested: calibNext, set: prefs.calibSet(soloOwner()).name },
   };
   mode = 'results';
@@ -670,6 +716,7 @@ function restartSong(): void {
   energy = 0.5;
   meter.reset();
   analysis.reset();
+  timeline.reset();
   failOn = prefs.failOn(soloOwner());
   failedAt = null;
   suddenFail = false;
@@ -1099,18 +1146,46 @@ function fitDevice(choice: ControlChoice, list: ControlChoice[]): ControlChoice 
   return fits(choice) ? choice : list.find((c) => c.owner === choice.owner && fits(c)) ?? list.find(fits) ?? choice;
 }
 
-function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => void = () => playSong(entry, wanted)): void {
+function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => void = () => playSong(entry, wanted), practiceStart = false): void {
   const many = profiles.sessions.length >= 2;
   let pickPlayer = Math.max(0, profiles.sessions.findIndex((x) => x.profile.id === soloPlayer()));
   const who = () => profiles.sessions[pickPlayer]?.profile.id ?? null;
   const lastFor = (id: string | null) => fitDevice(prefs.lastChoice(id), prefs.choicesFor(id));
   let choice: ControlChoice = lastFor(who());
+  // Rywale (pojedynek z duchem, 0.4.27): z serwera albo z tej przeglądarki; tabela z trybu i modyfikatorów gracza.
+  const gKey = scoreKey(entry.id, wanted.instrument, wanted.difficulty);
+  let ghosts: Ghost[] = profiles.available ? [] : localGhostList(gKey);
+  if (profiles.available)
+    void profiles
+      .ghosts(gKey)
+      .then((list) => {
+        ghosts = list;
+        if (top() === playerPick) playerPick.render();
+      })
+      .catch(() => undefined);
+  const myNick = () => (who() ? (profiles.session(who()!)?.profile.nick ?? null) : null);
+  const gTable = () => {
+    const strum = !choice.cp.gamepadMode;
+    return tableOf({ strum, mods: modsKey(activeMods(prefs.mods(who()), strum)) });
+  };
+  const gOptions = () => ghostOptions(ghosts, myNick(), gTable());
+  const gPicked = () => pickGhost(ghosts, prefs.ghost(who()), myNick(), gTable());
+  const gLabel = (): string => {
+    const c: GhostChoice = prefs.ghost(who());
+    const g = gPicked();
+    if (!g) return t(gOptions().length > 1 ? 'gh.none' : 'gh.empty');
+    if (c === 'mine') return `${t('gh.mine')} ${formatScore(g.score)}`;
+    if (c === 'top') return t('gh.top', { nick: ghostName(g) });
+    return `${ghostName(g)} ${formatScore(g.score)}`;
+  };
   // Enter w każdym wierszu gra (← → zmienia wartość).
   const play = () => {
     sfx('confirm');
     disposeMp();
     playerId = who();
     prefs.remember(playerId, choice);
+    const g = gPicked();
+    activeGhost = g ? { key: gKey, ghost: g } : null;
     applySettings();
     start();
   };
@@ -1141,6 +1216,15 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   // MODYFIKATORY (autor 2026-12-17, plan 0.5 krok 2): Enter otwiera listę do zaznaczania, w wierszu skrót.
   items.push({ label: () => t('mods.row'), value: () => modsSummary(prefs.mods(who()), !choice.cp.gamepadMode, tAny), run: () => openMods(who(), () => choice.cp.gamepadMode) });
   rows.push(() => openMods(who(), () => choice.cp.gamepadMode));
+  // RYWAL (0.4.27): duch z tej samej tabeli; w ćwiczeniach go nie ma.
+  if (!practiceStart) {
+    items.push({ label: () => t('gh.row'), value: () => gLabel(), valueIcon: () => (gPicked() ? '<span class="mi-ghost">👻</span>' : ''), run: () => play() });
+    rows.push((st) => {
+      const opts = gOptions();
+      const cur = opts.indexOf(prefs.ghost(who()));
+      prefs.setGhost(who(), opts[(Math.max(0, cur) + st + opts.length) % opts.length]!);
+    });
+  }
   items.push({ label: () => t('ps.play'), run: () => play() });
   playerPick.items = items;
   playerPick.onAdjust = (st) => {
@@ -1258,7 +1342,7 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
     const label = a === b ? sectionLabel(sections, a) : `${sectionLabel(sections, a)} – ${sectionLabel(sections, b)}`;
     const begin = () => startPractice(entry, p, range, label);
     if (fromPause) begin();
-    else choosePlayerAndPlay(entry, p, begin);
+    else choosePlayerAndPlay(entry, p, begin, true);
   };
   // Od 0.4.19 (autor 2026-12-17) w stylu „Kto gra?”: wiersze z okienkiem wartości, ĆWICZ złote jak GRAJ.
   practiceMenu.items = [
@@ -2313,6 +2397,9 @@ function frame(now: number): void {
   updateWhammyAudio();
   highway.ultraActive = judge.ultraActive;
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
+  if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
+  const ghost = mode === 'play' || mode === 'paused' ? ghostNow() : null;
+  hud.setGhost(ghost ? judge.stats.score - ghostScoreAt(ghost.timeline, songTime) : null, ghost ? ghostName(ghost) : '');
   hud.setStars(starsFor(judge.stats.score, baseScore));
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);

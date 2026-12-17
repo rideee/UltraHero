@@ -1,3 +1,4 @@
+import { cleanGhostChoice, type GhostChoice } from './game/ghost';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 /**
  * Ustawienia gracza (autor 2026-12-10, 0.2.14): profile sterowania, prędkość nut, tryb dla daltonistów,
@@ -35,6 +36,8 @@ export interface PlayerPrefs {
   mods?: Mods;
   /** Lustro: tor odwrócony; opcja gracza, wyniki w zwykłych tabelach (nie daje przewagi). */
   mirror?: boolean;
+  /** Rywal w pojedynku z duchem (0.4.27): brak, mój rekord, rekord tabeli albo gracz (`nick:…`). */
+  ghost?: GhostChoice;
   /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
   highwayScaleV?: number;
   /** Kalibracja na urządzenie: id urządzenia → ms (do 0.4.12; od 0.4.13 tylko do przeniesienia w zestawy). */
@@ -127,6 +130,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     failOn: s.failOn !== false,
     mods: cleanMods(s.mods),
     mirror: s.mirror === true,
+    ghost: cleanGhostChoice(s.ghost),
     calibration,
     calibSets: normalizeCalibSets(s.calibSets),
     calibActive: s.calibActive && typeof s.calibActive === 'object' ? Object.fromEntries(Object.entries(s.calibActive).filter(([k, v]) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(k))) : {},
@@ -302,6 +306,17 @@ export class PrefsManager {
     const p = this.prefs(owner);
     if (p) p.mirror = on;
     else this.settings.mirror = on;
+    this.save(owner);
+  }
+
+  /** Rywal (pojedynek z duchem, 0.4.27); wiersz RYWAL w „Kto gra?”. */
+  ghost(owner: string | null): GhostChoice {
+    return cleanGhostChoice(this.prefs(owner)?.ghost ?? this.settings.ghost);
+  }
+  setGhost(owner: string | null, g: GhostChoice): void {
+    const p = this.prefs(owner);
+    if (p) p.ghost = g;
+    else this.settings.ghost = g;
     this.save(owner);
   }
 
