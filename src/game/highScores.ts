@@ -16,6 +16,8 @@ export interface ScoreRecord {
   device?: PlayDevice;
   /** Tryb ze strumem; brak = bez strumu. */
   strum?: boolean;
+  /** Zestaw modyfikatorów (`modsKey`, autor 2026-12-17, 0.4.21); brak = bez modyfikatorów. */
+  mods?: string;
   /** Trafienia w sekcjach (tylko wysyłane na serwer, autor 2026-12-11). */
   sections?: { name: string | null; hit: number; total: number }[];
 }

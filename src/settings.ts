@@ -1,4 +1,5 @@
 import type { CalibSet } from './playerPrefs';
+import type { Mods } from './game/modifiers';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
@@ -44,6 +45,10 @@ export interface Settings {
   missMuteV: number;
   /** Przegrana przy pustym pasku publiczności bez zalogowanego gracza (autor 2026-12-17, domyślnie tak). */
   failOn: boolean;
+  /** Modyfikatory bez zalogowanego gracza (autor 2026-12-17, 0.4.21). */
+  mods?: Mods;
+  /** Lustro: tor odwrócony (zielony po prawej), bez zalogowanego gracza. */
+  mirror?: boolean;
   /** Kalibracja obrazu (ms, autor 2026-12-16): o tyle wcześniej rysujemy nuty (opóźnienie ekranu); od 0.4.13 tylko do przeniesienia w zestaw. */
   videoOffset: number;
   /** Zestawy sprzętu przeglądarki (bez zalogowanego gracza, 0.4.13) i aktywny zestaw. */

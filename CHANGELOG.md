@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.21 (2026-12-17)
+
+- **Modifiers** (plan 0.5, step 2, part A): a MODIFIERS row in the WHO IS PLAYING? box opens a list: PRECISION (hit windows ×0.6: ±27 / ±54 / ±84 ms), SUDDEN DEATH (the first miss or overstrum ends the song, also with failing turned off), ALL STRUMS (HOPOs and taps must be strummed; strum mode only) and SONG SPEED 110 / 125 / 150% (time-stretched without changing pitch). Remembered in the player's profile.
+- **Multiplayer lobby**: every player card has a MODIFIERS row (a tick list), and SPEED sits next to GAME and FAIL for the whole game.
+- **Mirror**: a new player setting MIRROR (FLIPPED HIGHWAY) puts the green fret on the right. It is not a modifier, scores go to the normal tables.
+- Each score now records its modifier set (server column `scores.mods`). Separate score tables per set and for the no-strum mode come in the next version.
+- HOW TO PLAY: new section about modifiers and mirror.
+
 ## 0.4.20 (2026-12-17)
 
 - **Editing a control profile**: USB GUITAR WIZARD and PAD RUMBLE ON MISS moved to the top, right under the name; RESTORE DEFAULTS stays at the bottom.
@@ -592,6 +600,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.21 (2026-12-17)
+
+- **Modyfikatory** (plan 0.5, krok 2, część A): wiersz MODYFIKATORY w okienku KTO GRA? otwiera listę: PRECYZJA (okna trafień ×0,6: ±27 / ±54 / ±84 ms), NAGŁA ŚMIERĆ (pierwsze pudło lub overstrum kończy utwór, także przy wyłączonej przegranej), WSZYSTKO STRUMEM (HOPO i tapy trzeba strumować; tylko w trybie ze strumem) i TEMPO UTWORU 110 / 125 / 150% (rozciągnięte bez zmiany wysokości dźwięku). Zapamiętane w profilu gracza.
+- **Lobby gry wieloosobowej**: każda karta gracza ma wiersz MODYFIKATORY (lista do zaznaczania), a TEMPO stoi obok GRA i PRZEGRANA dla całej gry.
+- **Lustro**: nowe ustawienie gracza LUSTRO (TOR ODWRÓCONY) stawia zielony próg po prawej. To nie modyfikator, wyniki trafiają do zwykłych tabel.
+- Każdy wynik zapisuje teraz zestaw modyfikatorów (kolumna `scores.mods` na serwerze). Osobne tabele dla zestawów i dla trybu bez strumu będą w następnej wersji.
+- JAK GRAĆ: nowa sekcja o modyfikatorach i lustrze.
 
 ## 0.4.20 (2026-12-17)
 

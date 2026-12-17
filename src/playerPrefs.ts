@@ -12,6 +12,7 @@ import { SONG_SORTS, type SongSort } from './library/songSort';
 import { controlName, defaultControlProfiles, normalizeControlProfiles, type ControlProfile } from './input/controlProfiles';
 import type { ProfileClient } from './profiles';
 import { t } from './i18n';
+import { cleanMods, type Mods } from './game/modifiers';
 import { NOTE_SPEEDS } from './scene/highway';
 import { DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, type Settings } from './settings';
 
@@ -30,6 +31,10 @@ export interface PlayerPrefs {
   missSound?: boolean;
   /** Przegrana przy pustym pasku publiczności (autor 2026-12-17, 0.4.1: domyślnie włączona). */
   failOn?: boolean;
+  /** Modyfikatory (autor 2026-12-17, 0.4.21: wiersz MODYFIKATORY w „Kto gra?”, osobne wyniki). */
+  mods?: Mods;
+  /** Lustro: tor odwrócony; opcja gracza, wyniki w zwykłych tabelach (nie daje przewagi). */
+  mirror?: boolean;
   /** 1 = zapis po 0.3.47 (tor domyślnie 0,8; starsze zapisy dostają 0,8 raz). */
   highwayScaleV?: number;
   /** Kalibracja na urządzenie: id urządzenia → ms (do 0.4.12; od 0.4.13 tylko do przeniesienia w zestawy). */
@@ -120,6 +125,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     missMuteV: 2,
     missSound: s.missSound !== false,
     failOn: s.failOn !== false,
+    mods: cleanMods(s.mods),
+    mirror: s.mirror === true,
     calibration,
     calibSets: normalizeCalibSets(s.calibSets),
     calibActive: s.calibActive && typeof s.calibActive === 'object' ? Object.fromEntries(Object.entries(s.calibActive).filter(([k, v]) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/i.test(k))) : {},
@@ -273,6 +280,28 @@ export class PrefsManager {
     const p = this.prefs(owner);
     if (p) p.failOn = on;
     else this.settings.failOn = on;
+    this.save(owner);
+  }
+
+  /** Modyfikatory gracza; bez gracza z przeglądarki. */
+  mods(owner: string | null): Mods {
+    return cleanMods(this.prefs(owner)?.mods ?? this.settings.mods);
+  }
+  setMods(owner: string | null, m: Mods): void {
+    const p = this.prefs(owner);
+    if (p) p.mods = cleanMods(m);
+    else this.settings.mods = cleanMods(m);
+    this.save(owner);
+  }
+
+  /** Lustro (tor odwrócony). */
+  mirror(owner: string | null): boolean {
+    return this.prefs(owner)?.mirror ?? this.settings.mirror === true;
+  }
+  setMirror(owner: string | null, on: boolean): void {
+    const p = this.prefs(owner);
+    if (p) p.mirror = on;
+    else this.settings.mirror = on;
     this.save(owner);
   }
 

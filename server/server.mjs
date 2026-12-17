@@ -124,7 +124,15 @@ const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >=
 
 /** Sprawdza wynik przysłany przez grę (rozsądne zakresy, bez dodatkowych pól). */
 /** Czym i jak grał (autor 2026-12-10): znane urządzenie albo klawiatura, strum tak/nie. */
-const playStyle = (r) => ({ device: ['keyboard', 'gamepad', 'guitar'].includes(r?.device) ? r.device : 'keyboard', strum: r?.strum === true });
+const playStyle = (r) => ({ device: ['keyboard', 'gamepad', 'guitar'].includes(r?.device) ? r.device : 'keyboard', strum: r?.strum === true, mods: cleanModsKey(r?.mods) });
+
+/** Zestaw modyfikatorów wyniku (autor 2026-12-17, 0.4.21), ten sam zapis co `modsKey` w grze; pusty = bez. */
+const MOD_PARTS = ['precision', 'sudden', 'allStrum', 't110', 't125', 't150'];
+function cleanModsKey(v) {
+  if (typeof v !== 'string' || !v) return '';
+  const parts = [...new Set(v.split('+'))].filter((x) => MOD_PARTS.includes(x));
+  return MOD_PARTS.filter((x) => parts.includes(x)).join('+');
+}
 
 /** Trafienia w sekcjach (autor 2026-12-11): do 300 sekcji {name, hit, total}; zły wpis = bez sekcji. */
 function cleanSections(list) {
@@ -199,6 +207,13 @@ export function cleanPrefs(body) {
   if (typeof body.missSound === 'boolean') out.missSound = body.missSound;
   if (body.missMuteV === 2) out.missMuteV = 2;
   if (typeof body.failOn === 'boolean') out.failOn = body.failOn;
+  if (typeof body.mirror === 'boolean') out.mirror = body.mirror;
+  if (body.mods && typeof body.mods === 'object') {
+    const m = {};
+    for (const f of ['precision', 'sudden', 'allStrum']) if (body.mods[f] === true) m[f] = true;
+    if ([1.1, 1.25, 1.5].includes(body.mods.tempo)) m.tempo = body.mods.tempo;
+    out.mods = m;
+  }
   if (body.highwayScaleV === 1) out.highwayScaleV = 1;
   if (typeof body.lastControls === 'string') out.lastControls = body.lastControls.slice(0, 40);
   if (typeof body.songSort === 'string' && /^[a-z]{1,20}$/i.test(body.songSort)) out.songSort = body.songSort;

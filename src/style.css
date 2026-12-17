@@ -2280,8 +2280,9 @@ body.mp .hud-countdown {
 /* GRA i PRZEGRANA obok siebie (autor 2026-12-17, 0.4.1). */
 .lobby .lb-mode {
   display: flex;
-  gap: 8px;
-  width: 460px;
+  gap: 6px;
+  /* GRA, PRZEGRANA i TEMPO (od 0.4.21). */
+  width: 600px;
   margin-top: 5px;
 }
 .lobby .lb-mode .lb-row {
@@ -2391,7 +2392,7 @@ body.mp .hud-countdown {
 }
 .lobby .lb-mode .lb-value {
   flex: none;
-  width: 110px;
+  width: 96px;
   box-sizing: border-box;
   font-size: 13px;
 }
@@ -5278,4 +5279,23 @@ body.calib-video .banner-title {
 }
 .profiles .pf-box.pf-form {
   min-width: 340px;
+}
+
+/* MODYFIKATORY (autor 2026-12-17, 0.4.21): lista jak „Kto gra?”, opis łamany w kilku linijkach. */
+.modsmenu .menu-box {
+  width: 400px;
+}
+.modsmenu .menu-sub {
+  white-space: normal;
+  line-height: 11px;
+  margin: 0 6px 4px;
+}
+.modsmenu .menu-item.two .mi-v {
+  width: 150px;
+}
+.lobby .lb-pick .mi-on {
+  color: #7ee787;
+}
+.lobby .lb-pick .mi-off {
+  color: #ff6b7a;
 }

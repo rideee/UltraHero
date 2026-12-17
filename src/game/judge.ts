@@ -87,11 +87,13 @@ export interface JudgeStats {
 /** Tolerancja przy grupowaniu nut w akord (s). */
 const CHORD_EPSILON = 0.002;
 
-export function gradeFor(offset: number): Exclude<Grade, 'miss'> | null {
+export type Windows = { perfect: number; good: number; ok: number };
+
+export function gradeFor(offset: number, w: Windows = WINDOWS): Exclude<Grade, 'miss'> | null {
   const a = Math.abs(offset);
-  if (a <= WINDOWS.perfect) return 'perfect';
-  if (a <= WINDOWS.good) return 'good';
-  if (a <= WINDOWS.ok) return 'ok';
+  if (a <= w.perfect) return 'perfect';
+  if (a <= w.good) return 'good';
+  if (a <= w.ok) return 'ok';
   return null;
 }
 
@@ -159,6 +161,10 @@ export interface JudgeOptions {
   beats?: BeatLine[];
   /** Solówki: po końcu każdej bonus za trafione w niej nuty. */
   solos?: TimeSpan[];
+  /** Modyfikator Precyzja: okna trafień razy tyle (1 = zwykłe). */
+  windowScale?: number;
+  /** Modyfikator Wszystko strumem: HOPO i tapy nie grają się samym progiem. */
+  allStrum?: boolean;
 }
 
 export class Judge {
@@ -175,6 +181,9 @@ export class Judge {
   ultraFactor = ULTRA_FACTOR;
   /** Liczba fraz Ultra, które mają nuty. */
   readonly phraseCount: number;
+  /** Okna trafień tej gry (z modyfikatorem Precyzja węższe). */
+  readonly w: Windows;
+  private readonly allStrum: boolean;
 
   private readonly clock: BeatClock;
   /** Indeks pierwszej grupy, która może być jeszcze nieoceniona. */
@@ -193,6 +202,9 @@ export class Judge {
     private readonly notes: ChartNote[],
     opts: JudgeOptions = {},
   ) {
+    const k = opts.windowScale ?? 1;
+    this.w = { perfect: WINDOWS.perfect * k, good: WINDOWS.good * k, ok: WINDOWS.ok * k };
+    this.allStrum = opts.allStrum === true;
     this.groups = buildGroups(notes, opts.ultra);
     this.noteState = new Uint8Array(notes.length);
     this.tailState = new Uint8Array(notes.length);
@@ -210,7 +222,7 @@ export class Judge {
 
   /** Rozlicza solówki, których koniec (z oknem na ostatnią nutę) już minął. */
   private settleSolos(t: number, events: JudgeEvent[]): void {
-    while (this.nextSolo < this.solos.length && t > this.solos[this.nextSolo].end + WINDOWS.ok) {
+    while (this.nextSolo < this.solos.length && t > this.solos[this.nextSolo].end + this.w.ok) {
       const s = this.solos[this.nextSolo++];
       const hit = s.notes.filter((i) => this.noteState[i] === NoteState.Hit).length;
       const bonus = hit * SOLO_BONUS_PER_NOTE;
@@ -303,6 +315,7 @@ export class Judge {
       if (this.tryHit(strumTime, (g) => fretsMatch(g.mask, held), events)) this.pendingStrum = null;
       return events;
     }
+    if (this.allStrum) return events;
     const tappable = (g: NoteGroup) =>
       (g.kind === 'tap' || (g.kind === 'hopo' && this.stats.combo > 0)) && fretsMatch(g.mask, held);
     if (this.tryHit(t, tappable, events, true)) this.lastFretHit = t;
@@ -399,7 +412,7 @@ export class Judge {
     while (this.next < this.groups.length) {
       const g = this.groups[this.next];
       if (g.state === NoteState.Pending) {
-        if (t - g.time <= WINDOWS.ok) break;
+        if (t - g.time <= this.w.ok) break;
         events.push(this.miss(g));
       }
       this.next++;
@@ -425,9 +438,9 @@ export class Judge {
   private tryHit(t: number, matches: (g: NoteGroup) => boolean, events: JudgeEvent[], nextOnly = false): boolean {
     for (let i = this.next; i < this.groups.length; i++) {
       const g = this.groups[i];
-      if (g.time - t > WINDOWS.ok) break;
+      if (g.time - t > this.w.ok) break;
       if (g.state !== NoteState.Pending) continue;
-      const grade = gradeFor(t - g.time);
+      const grade = gradeFor(t - g.time, this.w);
       if (!grade) continue;
       if (!matches(g)) {
         if (nextOnly) return false;
@@ -446,8 +459,8 @@ export class Judge {
   private firstPendingInWindow(t: number): number {
     for (let i = this.next; i < this.groups.length; i++) {
       const g = this.groups[i];
-      if (g.time - t > WINDOWS.ok) break;
-      if (g.state === NoteState.Pending && gradeFor(t - g.time)) return i;
+      if (g.time - t > this.w.ok) break;
+      if (g.state === NoteState.Pending && gradeFor(t - g.time, this.w)) return i;
     }
     return -1;
   }

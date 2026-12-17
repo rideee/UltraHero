@@ -315,6 +315,23 @@ export class SettingsScreen extends Screen {
         },
       },
       {
+        // Lustro (autor 2026-12-17, 0.4.21): opcja gracza, nie modyfikator (nie daje przewagi).
+        label: 'set.mirror',
+        desc: 'set.desc.mirror',
+        player: true,
+        value: () => onOff(prefs.mirror(this.owner)),
+        adjust: () => {
+          const p = prefs.prefs(this.owner);
+          if (p) p.mirror = !prefs.mirror(this.owner);
+          else s.mirror = !s.mirror;
+        },
+        reset: () => {
+          const p = prefs.prefs(this.owner);
+          if (p) p.mirror = false;
+          else s.mirror = false;
+        },
+      },
+      {
         label: 'set.language',
         desc: 'set.desc.language',
         value: () => choice(LANGUAGES, s.language, (l) => (l === 'pl' ? 'POLSKI' : 'ENGLISH')),

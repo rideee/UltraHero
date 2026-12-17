@@ -83,7 +83,7 @@ export const parseSections = (s) => {
     return undefined;
   }
 };
-const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum });
+const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum, ...(r.mods ? { mods: r.mods } : {}) });
 export const DEVICES = ['keyboard', 'gamepad', 'guitar'];
 const profileRec = (r) => (r ? { id: r.id, nick: r.nick, salt: r.salt, hash: r.hash, created: r.created } : null);
 
@@ -106,6 +106,10 @@ export class Store {
     // 0.3.7: trafienia w sekcjach przy wyniku (autor 2026-12-11), JSON [{name, hit, total}]; dawne wyniki bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'sections')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN sections TEXT');
+    }
+    // 0.4.21: modyfikatory przy wyniku (autor 2026-12-17), `modsKey` z gry; dawne wyniki bez.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'mods')) {
+      this.db.exec("ALTER TABLE scores ADD COLUMN mods TEXT NOT NULL DEFAULT ''");
     }
     this.importOld();
   }
@@ -211,8 +215,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '').lastInsertRowid,
     );
   }
 

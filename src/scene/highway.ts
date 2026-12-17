@@ -133,8 +133,15 @@ const TAIL_W = 0.14;
 
 const WHITE = new THREE.Color(0xffffff);
 
-function laneX(lane: number): number {
+/** Lustro bieżącego toru (ustawiane przez tor przed liczeniem pozycji, jak paleta daltonistów). */
+let mirrorOn = false;
+
+function rawLaneX(lane: number): number {
   return -HALF + LANE_W * (lane + 0.5);
+}
+
+function laneX(lane: number): number {
+  return -HALF + LANE_W * ((mirrorOn ? LANES - 1 - lane : lane) + 0.5);
 }
 
 function fadeFor(z: number): number {
@@ -152,6 +159,19 @@ export class Highway {
    * null = ustawienie globalne z `setColorblind`.
    */
   colorblind: boolean | null = null;
+  /** Lustro (autor 2026-12-17, 0.4.21): zielony próg po prawej; opcja gracza. */
+  mirror = false;
+  private placedMirror = false;
+  /** Elementy stojące na progach (krążki, obręcze, cienie): przestawiane przy zmianie lustra. */
+  private laneObjs: { obj: THREE.Object3D; lane: number }[] = [];
+
+  /** Ustawia lustro dla obliczeń tego toru i przestawia krążki, gdy się zmieniło. */
+  private useMirror(): void {
+    mirrorOn = this.mirror;
+    if (this.placedMirror === this.mirror) return;
+    this.placedMirror = this.mirror;
+    for (const { obj, lane } of this.laneObjs) obj.position.x = laneX(lane);
+  }
 
   private chart: Chart = { notes: [], beats: [] };
   private notePool: THREE.Mesh[] = [];
@@ -236,6 +256,7 @@ export class Highway {
 
   flashHit(mask: number, t: number, perfect = false): void {
     if (this.colorblind !== null) setColorblind(this.colorblind);
+    this.useMirror();
     if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
     for (let lane = 0; lane < LANES; lane++) {
       if (!(mask & (1 << lane))) continue;
@@ -323,6 +344,7 @@ export class Highway {
   /** Ustawia tor dla czasu utworu `t` (sekundy). */
   update(t: number): void {
     if (this.colorblind !== null) setColorblind(this.colorblind);
+    this.useMirror();
     const ups = UNITS_PER_SECOND * this.speed;
     const zFor = (time: number) => -(time - t) * ups;
     const until = t + this.lookahead;
@@ -627,7 +649,7 @@ export class Highway {
       return 0.55 * (t <= 0.55 ? 1 : (1 - t) / 0.45);
     };
     for (let lane = 0; lane < LANES; lane++) {
-      const x = laneX(lane);
+      const x = rawLaneX(lane);
       for (let i = 0; i < SEGMENTS; i++) {
         for (const k of [i, i + 1]) {
           const z = NEAR_Z + ((FAR_Z - NEAR_Z) * k) / SEGMENTS;
@@ -807,12 +829,13 @@ export class Highway {
       // Krążki zawsze na wierzchu (bez testu głębi): tor nie przecina dolnej połowy grafiki.
       const mat = (map: THREE.Texture) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, depthTest: false });
       const base = new THREE.Mesh(geo, mat(this.fretTex[lane][0]));
-      base.position.set(laneX(lane), 0.04, 0);
+      base.position.set(rawLaneX(lane), 0.04, 0);
       // Zwrócony do kamery (bez skrętu w bok): grafika jest już narysowana w perspektywie z góry.
-      base.lookAt(laneX(lane), this.camera.position.y, this.camera.position.z);
+      base.lookAt(rawLaneX(lane), this.camera.position.y, this.camera.position.z);
       base.renderOrder = 3;
       this.scene.add(base);
       this.fretBase.push(base);
+      this.laneObjs.push({ obj: base, lane });
       const hit = new THREE.Mesh(geo, mat(this.fretTex[lane][2]));
       hit.position.copy(base.position);
       hit.quaternion.copy(base.quaternion);
@@ -820,6 +843,7 @@ export class Highway {
       hit.visible = false;
       this.scene.add(hit);
       this.fretHit.push(hit);
+      this.laneObjs.push({ obj: hit, lane });
     }
   }
 
@@ -870,22 +894,25 @@ export class Highway {
     for (let lane = 0; lane < LANES; lane++) {
       // Cień pod krążkiem (lekko w stronę kamery) i ciemne „gniazdo” w środku: krążek odstaje od toru.
       const shadow = this.shadowMesh(0.62, 0.62, 0.55);
-      shadow.position.set(laneX(lane), 0.0045, 0.03);
+      shadow.position.set(rawLaneX(lane), 0.0045, 0.03);
       this.scene.add(shadow);
+      this.laneObjs.push({ obj: shadow, lane });
       const socket = new THREE.Mesh(new THREE.CircleGeometry(0.155, 40), new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.55 }));
       socket.rotation.x = -Math.PI / 2;
-      socket.position.set(laneX(lane), 0.0048, 0);
+      socket.position.set(rawLaneX(lane), 0.0048, 0);
       this.scene.add(socket);
       this.procFrets.push(socket);
+      this.laneObjs.push({ obj: socket, lane });
 
       // Obręcz wypukła: jasna w połowie szerokości, ciemniejsza przy brzegach, jaśniejsza od strony światła (dalszej).
       const ringGeo = new THREE.RingGeometry(0.15, 0.22, 48, 6);
       shadeRing(ringGeo, 0.15, 0.22);
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane], vertexColors: true }));
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(laneX(lane), 0.006, 0);
+      ring.position.set(rawLaneX(lane), 0.006, 0);
       this.scene.add(ring);
       this.strikers.push(ring);
+      this.laneObjs.push({ obj: ring, lane });
       this.procFrets.push(ring);
 
       const discGeo = new THREE.CircleGeometry(0.15, 40, 0, Math.PI * 2);
@@ -895,11 +922,12 @@ export class Highway {
         new THREE.MeshBasicMaterial({ color: LANE_COLORS[lane] }),
       );
       disc.rotation.x = -Math.PI / 2;
-      disc.position.set(laneX(lane), 0.005, 0);
+      disc.position.set(rawLaneX(lane), 0.005, 0);
       (disc.material as THREE.MeshBasicMaterial).vertexColors = true;
       disc.visible = false;
       this.scene.add(disc);
       this.pressDiscs.push(disc);
+      this.laneObjs.push({ obj: disc, lane });
     }
   }
 

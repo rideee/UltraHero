@@ -42,6 +42,7 @@ import { activeControls, isClub, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { PRACTICE_RATES, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
+import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
@@ -162,8 +163,24 @@ function canFail(): boolean {
   return mp ? mp.memory.fail !== false : failOn;
 }
 
-function newJudge(c: Chart): Judge {
-  return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos });
+/** Modyfikatory gry solo (z profilu gracza, ustawiane w `restartSong`; Wszystko strumem tylko ze strumem). */
+let soloMods: Mods = {};
+/** Przegrana przez Nagłą śmierć (napis na ekranie PRZEGRANA). */
+let suddenFail = false;
+
+function newJudge(c: Chart, m: Mods = {}): Judge {
+  return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos, windowScale: m.precision ? PRECISION_SCALE : 1, allStrum: m.allStrum === true });
+}
+
+/** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
+function wantedTempo(): number {
+  return mp ? (mp.memory.tempo ?? 1) : tempoOf(prefs.mods(soloOwner()));
+}
+
+/** Klucz modyfikatorów wyniku (tempo = faktyczne tempo odtwarzania). */
+function modsOf(L?: Lane): string {
+  const m = L ? L.mods : soloMods;
+  return modsKey({ ...m, tempo: player.rate });
 }
 
 /** Tor jednego gracza w grze wieloosobowej (tor 0 to `highway`, `judge`, `chart` i `part`). */
@@ -183,6 +200,8 @@ interface Lane {
   baseScore: number;
   /** Pasek publiczności gracza (autor 2026-12-17, 0.4.1). */
   meter: CrowdMeter;
+  /** Modyfikatory gracza (karta w lobby); tempo jest wspólne (`mp.memory.tempo`). */
+  mods: Mods;
 }
 /** Gra wieloosobowa (autor 2026-12-10: 2–4 tory, rywalizacja albo kooperacja); null = solo. */
 let mp: { mode: MpMode; lanes: Lane[]; memory: LobbyMemory; layout?: LaneLayout } | null = null;
@@ -335,6 +354,7 @@ function applyPlayerPrefs(): void {
   for (const { hw, owner } of lanes) {
     hw.speed = prefs.noteSpeed(owner);
     hw.colorblind = prefs.colorblind(owner);
+    hw.mirror = prefs.mirror(owner);
   }
   setColorblind(prefs.colorblind(lanes[0].owner));
   if (!mp) highway.place(0.5, prefs.highwayScale(soloOwner()));
@@ -463,6 +483,20 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
       return;
     }
     const wasPlaying = player.playing || mode === 'play';
+    // Modyfikator tempa (autor 2026-12-17, 0.4.21): ścieżki rozciągnięte bez zmiany wysokości, jak w ćwiczeniach.
+    const rate = mode === 'play' ? wantedTempo() : 1;
+    if (rate !== 1) {
+      hud.toast(t('mods.tempoPrep', { rate: Math.round(rate * 100) }), 30000);
+      try {
+        const end = Math.max(...stems.map((s) => s.buffer.duration));
+        stems = await practiceStems(audio.ctx, stems, 0, end, rate);
+      } catch (e) {
+        hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
+        if (mode === 'play') openSongSelectFromMenu();
+        return;
+      }
+      hud.toast('', 1);
+    }
     practice = null;
     player.dispose();
     const old = currentEntry;
@@ -470,7 +504,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     if (old !== entry) releaseIfUnused(old);
     const parts = entry.parts;
     part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
-    player = new SongPlayer(audio, stems);
+    player = new SongPlayer(audio, stems, { rate });
     chart = chartFor(entry, part);
     if (mp) setLaneCharts(entry);
     restartSong();
@@ -502,7 +536,7 @@ function showResults(): void {
       table,
       key,
       { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty },
-      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()) },
+      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()), mods: modsOf() },
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
@@ -605,10 +639,13 @@ function restartSong(): void {
   meter.reset();
   failOn = prefs.failOn(soloOwner());
   failedAt = null;
+  suddenFail = false;
+  soloMods = activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
-  judge = newJudge(chart);
+  const lane0 = mp?.lanes.find((L) => L.highway === highway);
+  judge = newJudge(chart, lane0 ? lane0.mods : soloMods);
   baseScore = judge.baseScore();
   resultShown = false;
   resultAt = null;
@@ -624,7 +661,7 @@ function restartSong(): void {
         L.judge = judge;
         L.chart = chart;
       } else {
-        L.judge = newJudge(L.chart);
+        L.judge = newJudge(L.chart, L.mods);
         L.highway.setChart(L.chart, L.judge.noteState, L.judge.tailState);
       }
       L.baseScore = L.judge.baseScore();
@@ -682,7 +719,13 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
         if (prof?.rumble !== false) input.rumble(lane?.slot ?? 0);
       }
       energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05) / (mp ? mp.lanes.length : 1));
-      if (!autoplay && m.miss(e.kind)) {
+      // Nagła śmierć (modyfikator): pierwsze pudło lub overstrum kończy grę gracza; w ćwiczeniach nie.
+      if (!autoplay && !autoplayUsed && !practice && !m.failed && (lane ? lane.mods : soloMods).sudden) {
+        m.value = 0;
+        m.failed = true;
+        if (!lane) suddenFail = true;
+        playerFailed(lane);
+      } else if (!autoplay && m.miss(e.kind)) {
         if (canFail()) playerFailed(lane);
         else m.failed = false;
       }
@@ -854,7 +897,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   menuAudio.stopPreview();
   mode = 'play';
   hud.setBanner('');
-  if (!practice && entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty) {
+  if (!practice && entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty && player.rate === wantedTempo()) {
     restartSong();
     player.play();
   } else void loadEntry(entry, wanted);
@@ -1058,6 +1101,9 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   // PRZEGRANA na wierzchu (autor 2026-12-17), zapamiętana w profilu gracza; w ćwiczeniach i tak jej nie ma.
   items.push({ label: () => t('fail.row'), value: () => t(prefs.failOn(who()) ? 'fail.on' : 'fail.off'), valueIcon: () => (prefs.failOn(who()) ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>'), run: () => play() });
   rows.push(() => prefs.setFailOn(who(), !prefs.failOn(who())));
+  // MODYFIKATORY (autor 2026-12-17, plan 0.5 krok 2): Enter otwiera listę do zaznaczania, w wierszu skrót.
+  items.push({ label: () => t('mods.row'), value: () => modsSummary(prefs.mods(who()), !choice.cp.gamepadMode, tAny), run: () => openMods(who(), () => choice.cp.gamepadMode) });
+  rows.push(() => openMods(who(), () => choice.cp.gamepadMode));
   items.push({ label: () => t('ps.play'), run: () => play() });
   playerPick.items = items;
   playerPick.onAdjust = (st) => {
@@ -1069,6 +1115,48 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   };
   playerPick.selected = items.length - 1;
   pushScreen(playerPick);
+}
+
+/** Lista modyfikatorów gracza (z „Kto gra?”): Precyzja, Nagła śmierć, Wszystko strumem, tempo, GOTOWE. */
+const modsMenu = new ListMenu(ui.root, 'playerpick modsmenu', () => t('mods.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+modsMenu.hintKey = 'mods.hint';
+modsMenu.subtitle = () => t('mods.sub');
+const tAny = t as (key: string, vars?: Record<string, string | number>) => string;
+
+function openMods(owner: string | null, padMode: () => boolean): void {
+  sfx('confirm');
+  const m = () => prefs.mods(owner);
+  const flip = (f: ModFlag) => {
+    const next: Mods = { ...m(), [f]: !m()[f] };
+    if (!next[f]) delete next[f];
+    prefs.setMods(owner, next);
+  };
+  const tick = (on: boolean) => (on ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>');
+  const flagItem = (f: ModFlag): MenuItem => ({
+    label: () => t(`mods.${f}`),
+    value: () => (f === 'allStrum' && padMode() ? t('mods.noStrum') : t(m()[f] ? 'set.on' : 'set.off')),
+    valueIcon: () => tick(m()[f] === true),
+    run: () => (flip(f), sfx('move'), modsMenu.render()),
+  });
+  const stepTempo = (st: number) => {
+    const i = Math.max(0, TEMPOS.indexOf(tempoOf(m()) as (typeof TEMPOS)[number]));
+    prefs.setMods(owner, { ...m(), tempo: TEMPOS[(i + st + TEMPOS.length) % TEMPOS.length] });
+  };
+  modsMenu.items = [
+    ...MOD_FLAGS.map(flagItem),
+    { label: () => t('mods.tempo'), value: () => `${Math.round(tempoOf(m()) * 100)}%`, run: () => (stepTempo(1), sfx('move'), modsMenu.render()) },
+    { label: () => t('mods.done'), run: () => (sfx('confirm'), popScreen()) },
+  ];
+  modsMenu.onAdjust = (st) => {
+    const i = modsMenu.selected;
+    if (i < MOD_FLAGS.length) flip(MOD_FLAGS[i]);
+    else if (i === MOD_FLAGS.length) stepTempo(st);
+    else return;
+    sfx('move');
+    modsMenu.render();
+  };
+  modsMenu.selected = 0;
+  pushScreen(modsMenu);
 }
 
 // --- Tryb ćwiczeń (0.3.3, autor 2026-12-11) ---------------------------------------
@@ -1257,7 +1345,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
     laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
-    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter() };
+    return { slot: i, part: lobby.partOf(p), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
   });
   mp = { mode: memory.mode, lanes, memory };
   applyPlayerPrefs();
@@ -1274,7 +1362,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory): void {
   hud.setBanner('');
   // Po ćwiczeniach gracz ma wycięte i rozciągnięte audio (autor 2026-12-17: kooperacja zaczęła w tempie ćwiczeń
   // od fragmentu), więc wtedy utwór wczytuje się od nowa (`loadEntry` kończy ćwiczenia).
-  if (!practice && entry === currentEntry && entry.stems && entry.pkg) {
+  if (!practice && entry === currentEntry && entry.stems && entry.pkg && player.rate === wantedTempo()) {
     part = lanes[0].part;
     chart = chartFor(entry, part);
     setLaneCharts(entry);
@@ -1333,7 +1421,7 @@ function showMpResults(): void {
       if (r.score <= 0 || r.failed) return;
       const key = scoreKey(currentEntry.id, L.part.instrument, L.part.difficulty);
       const meta = { title: currentEntry.title, artist: currentEntry.artist, instrument: L.part.instrument, difficulty: L.part.difficulty };
-      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls) };
+      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls), mods: modsOf(L) };
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
@@ -1380,7 +1468,9 @@ function playerFailed(lane?: Lane): void {
 const failMenu = new ListMenu(ui.root, 'failmenu', () => t(mp ? (mp.mode === 'coop' ? 'fail.teamTitle' : 'fail.title') : 'fail.title'), [], () => quitFailed(), () => sfx('move'));
 failMenu.icon = () => failIconUrl;
 failMenu.subtitle = () =>
-  failedAt === null ? '' : t('fail.at', { time: formatClock(failedAt), pct: player.duration > 0 ? Math.min(100, Math.round((failedAt / player.duration) * 100)) : 0 });
+  failedAt === null
+    ? ''
+    : t(suddenFail ? 'mods.suddenAt' : 'fail.at', { time: formatClock(failedAt), pct: player.duration > 0 ? Math.min(100, Math.round((failedAt / player.duration) * 100)) : 0 });
 
 function quitFailed(): void {
   sfx('back');
