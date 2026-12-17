@@ -35,7 +35,7 @@ import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type Game
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { CrowdMeter } from './game/crowdMeter';
 import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
-import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey } from './game/highScores';
+import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, isClub, loadSettings, saveSettings } from './settings';
@@ -175,6 +175,16 @@ function newJudge(c: Chart, m: Mods = {}): Judge {
 /** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
 function wantedTempo(): number {
   return mp ? (mp.memory.tempo ?? 1) : tempoOf(prefs.mods(soloOwner()));
+}
+
+/**
+ * Tabela, w której zagra gracz solo (autor 2026-12-17, 0.4.22): tryb ostatnio wybranego profilu sterowania i jego
+ * modyfikatory. Według niej wybór utworu pokazuje najlepszy wynik i rekord, a najlepsze wyniki otwierają się na niej.
+ */
+function currentTable(): string {
+  const owner = soloOwner();
+  const strum = !prefs.lastChoice(soloPlayer()).cp.gamepadMode;
+  return tableOf({ strum, mods: modsKey(activeMods(prefs.mods(owner), strum)) });
 }
 
 /** Klucz modyfikatorów wyniku (tempo = faktyczne tempo odtwarzania). */
@@ -526,7 +536,9 @@ function showResults(): void {
   // Wynik należy do tego, kto grał (wybór po GRAJ), domyślnie profil główny.
   const player = (playerId && profiles.session(playerId)) || profiles.sessions[0] || null;
   const table = player ? player.scores : scores;
-  const prevBest = bestScore(table, key);
+  // Osobne tabele (autor 2026-12-17, 0.4.22): tryb strumu i zestaw modyfikatorów tej gry.
+  const tableId = tableOf({ strum: !controls().gamepadMode, mods: modsOf() });
+  const prevBest = bestScore(table, key, tableId);
   // Trafienia w sekcjach (autor 2026-12-11): zakładka SEKCJE na wynikach, „Ćwicz tę sekcję” i zapis w bazie serwera.
   resultSections = practiceSections(chart, 0);
   const secStats = sectionStats(chart, resultSections, (i) => judge.noteState[i] === NoteState.Hit);
@@ -553,7 +565,7 @@ function showResults(): void {
     title: currentEntry.title,
     partText: partLabel(part),
     score: st.score,
-    newBest: place === 0 && (!prevBest || Math.floor(st.score) > prevBest.score),
+    newBest: place >= 0 && (!prevBest || Math.floor(st.score) > prevBest.score),
     maxCombo: st.maxCombo,
     accuracy: acc,
     counts: { perfect: st.perfect, good: st.good, ok: st.ok, miss: st.miss },
@@ -569,6 +581,7 @@ function showResults(): void {
     notSaved: autoplayUsed ? null : currentEntry.origin === 'metronome' ? 'metronome' : st.score <= 0 ? 'zero' : null,
     sections: secStats.map((s) => ({ label: sectionLabel(resultSections, s.index), hit: s.hit, total: s.total })),
     weakest: weakestSection(secStats),
+    table: tableId,
   };
   mode = 'results';
   setStack([results]);
@@ -970,6 +983,7 @@ const songSelect = new SongSelect(ui.root, library, {
   canPractice: () => !multiMode,
 });
 songSelect.scores = scores;
+songSelect.table = () => currentTable();
 songSelect.sort = settings.songSort;
 songSelect.instrument = settings.lastInstrument;
 songSelect.difficulty = settings.lastDifficulty;
@@ -990,6 +1004,7 @@ const controlsScreen = new ControlsScreen(
   prefs,
 );
 const highScores = new HighScoresScreen(ui.root, () => (sfx('back'), popScreen()));
+highScores.defaultTable = () => currentTable();
 // Domyślnie WSZYSCY GRACZE (autor 2026-12-10); wyniki serwera przychodzą po otwarciu ekranu, więc zakładka
 // przełącza się na nie po ich nadejściu, chyba że gracz sam już zmienił zakładkę.
 let hsTabChosen = false;
@@ -1532,7 +1547,7 @@ function applyProfile(): void {
   scores = profiles.profile ? profiles.scores : loadScores();
   songSelect.scores = scores;
   songSelect.clearRecords();
-  songSelect.recordFor = profiles.available ? (key) => profiles.board(key).then((rows) => rows[0] ?? null) : null;
+  songSelect.recordFor = profiles.available ? (key) => profiles.board(key).then((rows) => rows.find((r) => tableOf(r) === currentTable()) ?? null) : null;
   const base = mainMenu.items.filter((it) => !profileItems.includes(it) && it !== quitItem);
   mainMenu.items = [...base, ...(profiles.available ? profileItems : []), ...(desktopBridge()?.quit ? [quitItem] : [])];
   mainMenu.selected = Math.min(mainMenu.selected, mainMenu.items.length - 1);

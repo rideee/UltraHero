@@ -33,13 +33,35 @@ export function tr(pl: string, en: string): string {
   return lang === 'pl' ? pl : en;
 }
 
-/** Pikselowe ikonki „czym i jak grał” (autor 2026-12-10) z podpisami w języku strony. */
-export function playIconsWeb(device?: PlayDevice, strum?: boolean): string {
-  return playIcons(device, strum, {
-    device: { keyboard: tr('Klawiatura', 'Keyboard'), gamepad: tr('Pad', 'Gamepad'), guitar: tr('Gitara', 'Guitar') },
-    strum: tr('Ze strumem', 'With strum'),
-    noStrum: tr('Bez strumu', 'No strum'),
-  });
+/** Pikselowe ikonki „czym i jak grał” (autor 2026-12-10) z podpisami w języku strony, od 0.4.22 ze znaczkiem modyfikatorów. */
+export function playIconsWeb(device?: PlayDevice, strum?: boolean, mods?: string): string {
+  const tag = mods ? ` <span class="mods-tag" title="${esc(modsWeb(mods))}">${esc(modsWeb(mods, true))}</span>` : '';
+  return (
+    playIcons(device, strum, {
+      device: { keyboard: tr('Klawiatura', 'Keyboard'), gamepad: tr('Pad', 'Gamepad'), guitar: tr('Gitara', 'Guitar') },
+      strum: tr('Ze strumem', 'With strum'),
+      noStrum: tr('Bez strumu', 'No strum'),
+    }) + tag
+  );
+}
+
+/** Modyfikatory wyniku (`modsKey`) po ludzku; `short` = skróty do tabel. */
+export function modsWeb(mods: string, short = false): string {
+  const names: Record<string, [string, string, string, string]> = {
+    precision: ['Precyzja', 'Precision', 'PREC', 'PREC'],
+    sudden: ['Nagła śmierć', 'Sudden death', 'NŚ', 'SD'],
+    allStrum: ['Wszystko strumem', 'All strums', 'WS', 'AS'],
+  };
+  return mods
+    .split('+')
+    .filter(Boolean)
+    .map((p) => (/^t\d+$/.test(p) ? `${p.slice(1)}%` : (names[p]?.[(short ? 2 : 0) + (lang === 'pl' ? 0 : 1)] ?? p)))
+    .join(' · ');
+}
+
+/** Nazwa tabeli wyników (osobne dla trybu i zestawu modyfikatorów, od 0.4.22). */
+export function tableWeb(strum?: boolean, mods?: string): string {
+  return [strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'), ...(mods ? [modsWeb(mods)] : [])].join(' · ');
 }
 
 export const esc = (s: unknown): string =>

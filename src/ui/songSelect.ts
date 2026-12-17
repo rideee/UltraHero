@@ -3,6 +3,7 @@ import { audioUnsupported, difficultyLabel, hasPartStem, instrumentLabel, type L
 import type { Library } from '../library/library';
 import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
+import { tableLabel } from '../game/modifiers';
 import type { BoardRow } from '../profiles';
 import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
 import { favHeartIcon, favHeartOutline, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
@@ -115,6 +116,8 @@ export class SongSelect extends Screen {
   scores: ScoreTable = {};
   /** Rekord serwera dla partii (gdy są profile): nick i wynik najlepszego gracza. */
   recordFor: ((key: string) => Promise<BoardRow | null>) | null = null;
+  /** Tabela gracza (`tableOf`, od 0.4.22): najlepszy wynik i rekord tylko z niej; null = wszystkie. */
+  table: () => string | null = () => null;
   private records = new Map<string, BoardRow | null | 'loading'>();
 
   /** Po nowym wyniku rekordy trzeba pobrać od nowa. */
@@ -124,13 +127,15 @@ export class SongSelect extends Screen {
 
   private recordHtml(key: string): string {
     if (!this.recordFor) return '';
-    const r = this.records.get(key);
+    // Rekord zależy od tabeli gracza (zmiana trybu albo modyfikatorów = inny rekord).
+    const id = `${key}#${this.table() ?? ''}`;
+    const r = this.records.get(id);
     if (r === undefined) {
-      this.records.set(key, 'loading');
+      this.records.set(id, 'loading');
       void this.recordFor(key)
         .catch(() => null)
         .then((row) => {
-          this.records.set(key, row);
+          this.records.set(id, row);
           if (this.isOpen) this.renderDetails();
         });
     }
@@ -743,7 +748,7 @@ export class SongSelect extends Screen {
       const g = this.groups[i];
       const start = !!g && (i === 0 || this.groups[i - 1]?.key !== g.key);
       const part = this.partFor(e);
-      const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
+      const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty), this.table());
       const fav = this.favorites.has(e.id);
       html +=
         // Utwór z wynikiem Ultra (autor 2026-12-16, 0.3.40): niebieska ramka i niebieskie S jak gwiazdki.
@@ -782,7 +787,7 @@ export class SongSelect extends Screen {
       const tip = p?.generated ? ` title="${esc(t('ss.generated'))}"` : '';
       return `<button class="ss-diff d-${d}${d === part.difficulty ? ' on' : ''}${p?.generated ? ' gen' : ''}"${tip} ${p ? `data-act="diff" data-arg="${d}"` : 'disabled'}>${robot}${esc(difficultyLabel(d))}</button>`;
     }).join('');
-    const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty));
+    const best = bestScore(this.scores, scoreKey(e.id, part.instrument, part.difficulty), this.table());
     const len = e.lengthMs ? e.lengthMs / 1000 : this.lengths.get(e.id);
     const facts = [e.album, e.year, e.genre].filter(Boolean).map(esc).join(' · ');
     const warn = audioUnsupported(e) ? `<div class="ss-warn">${esc(t('ss.unsupported', { files: e.audioNames.join(', ') }))}</div>` : '';
@@ -801,6 +806,7 @@ export class SongSelect extends Screen {
       `</div></div>` +
       // Statystyki i informacje przewijają się, gdy się nie mieszczą (autor 2026-12-11): tytuł i wyjaśnienia stoją.
       `<div class="ss-scroll">` +
+      (this.table() ? `<div class="ss-stat"><span>${esc(t('tbl.label'))}</span><span>${esc(tableLabel(this.table()!, t as (k: string) => string))}</span></div>` : '') +
       `<div class="ss-stat"><span>${esc(t('ss.best'))}</span><span>${best ? `${formatScore(best.score)} <b class="rank-${best.rank}">(${best.rank})</b>` : esc(t('ss.none'))}</span></div>` +
       this.recordHtml(scoreKey(e.id, part.instrument, part.difficulty)) +
       `<div class="ss-stat"><span>${esc(t('ss.length'))}</span><span>${len ? formatTime(len) : esc(t('ss.none'))}</span></div>` +

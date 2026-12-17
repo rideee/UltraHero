@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.22 (2026-12-17)
+
+- **Separate score tables** (plan 0.5, step 2, part B): no-strum mode and strum mode have their own tables (no-strum gives an advantage), and every modifier set has its own. Older scores count as no strum without modifiers.
+- Results screen: the players' table and your own scores only from the table of this game, with its name under the header; NEW RECORD compares within that table.
+- Song select: a TABLE row (from your last control mode and modifiers); best score, server record and the rank on the list come from that table.
+- High scores: a table box next to the tabs (Tab / Ⓧ or a click switches: your table, other tables with scores, ALL TABLES); with all tables a modifier tag sits next to the score. Score details show the table.
+- /stats and /admin: a modifier tag next to the score; in High scores each part is split into tables with their own places; records count per part and table.
+
 ## 0.4.21 (2026-12-17)
 
 - **Modifiers** (plan 0.5, step 2, part A): a MODIFIERS row in the WHO IS PLAYING? box opens a list: PRECISION (hit windows ×0.6: ±27 / ±54 / ±84 ms), SUDDEN DEATH (the first miss or overstrum ends the song, also with failing turned off), ALL STRUMS (HOPOs and taps must be strummed; strum mode only) and SONG SPEED 110 / 125 / 150% (time-stretched without changing pitch). Remembered in the player's profile.
@@ -600,6 +608,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.22 (2026-12-17)
+
+- **Osobne tabele wyników** (plan 0.5, krok 2, część B): tryb bez strumu i ze strumem mają własne tabele (bez strumu daje przewagę), a każdy zestaw modyfikatorów swoją. Dawne wyniki liczą się jako bez strumu i bez modyfikatorów.
+- Ekran wyników: tabela graczy i własne wyniki tylko z tabeli tej gry, z jej nazwą pod nagłówkiem; NOWY REKORD liczony w tej tabeli.
+- Wybór utworu: wiersz TABELA (z ostatniego trybu sterowania i modyfikatorów); najlepszy wynik, rekord serwera i ranga na liście z tej tabeli.
+- Najlepsze wyniki: okienko tabeli obok zakładek (Tab / Ⓧ albo klik przełącza: twoja tabela, inne tabele z wynikami, WSZYSTKIE TABELE); przy wszystkich tabelach znaczek modyfikatorów przy wyniku. Szczegóły wyniku pokazują tabelę.
+- /stats i /admin: znaczek modyfikatorów przy wyniku; w Najlepszych wynikach każda partia podzielona na tabele z własnymi miejscami; rekordy liczone na partię i tabelę.
 
 ## 0.4.21 (2026-12-17)
 

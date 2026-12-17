@@ -51,8 +51,19 @@ export function addScore(table: ScoreTable, key: string, info: Omit<SongScores, 
   return entry.scores.indexOf(rec);
 }
 
-export function bestScore(table: ScoreTable, key: string): ScoreRecord | null {
-  return table[key]?.scores[0] ?? null;
+/**
+ * Tabela wyniku (autor 2026-12-17, 0.4.22, plan 0.5 krok 2): tryb bez strumu i ze strumem mają osobne tabele
+ * (bez strumu daje przewagę), a każdy zestaw modyfikatorów swoją: `pad` / `strum`, z modyfikatorami `strum|precision+t125`.
+ * Dawne wyniki bez `strum` = bez strumu, bez `mods` = bez modyfikatorów.
+ */
+export function tableOf(r: { strum?: boolean; mods?: string }): string {
+  return (r.strum ? 'strum' : 'pad') + (r.mods ? `|${r.mods}` : '');
+}
+
+/** Najlepszy wynik partii; z `tableId` tylko w tej tabeli. */
+export function bestScore(table: ScoreTable, key: string, tableId?: string | null): ScoreRecord | null {
+  const list = table[key]?.scores ?? [];
+  return (tableId ? list.find((s) => tableOf(s) === tableId) : list[0]) ?? null;
 }
 
 /** Najlepszy wynik utworu na dowolnej partii, jeśli trzeba pokazać cokolwiek. */

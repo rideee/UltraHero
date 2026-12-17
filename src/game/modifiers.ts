@@ -63,3 +63,24 @@ export function modsSummary(m: Mods, strum: boolean, label: (key: string, vars?:
   if (names.length === 0) return label('mods.none');
   return names.length === 1 ? names[0] : label('mods.count', { n: names.length });
 }
+
+type Label = (key: string, vars?: Record<string, string | number>) => string;
+
+/** Nazwy części klucza zestawu (`modsKey`): pełne albo krótkie (do wierszy tabel). */
+function modParts(mods: string, label: Label, short: boolean): string[] {
+  return mods
+    .split('+')
+    .filter(Boolean)
+    .map((p) => (/^t\d+$/.test(p) ? `${p.slice(1)}%` : label(short ? `tbl.short.${p}` : `mods.${p}`)));
+}
+
+/** Nazwa tabeli (`tableOf`): tryb, potem modyfikatory, np. „ZE STRUMEM · PRECYZJA · 125%”. */
+export function tableLabel(id: string, label: Label): string {
+  const [mode, mods = ''] = id.split('|');
+  return [label(mode === 'strum' ? 'tbl.strum' : 'tbl.pad'), ...modParts(mods, label, false)].join(' · ');
+}
+
+/** Krótki znaczek modyfikatorów przy wyniku (pusty bez modyfikatorów), np. „PREC · 125%”. */
+export function modsTag(mods: string | undefined, label: Label): string {
+  return mods ? modParts(mods, label, true).join(' · ') : '';
+}

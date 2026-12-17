@@ -1,8 +1,11 @@
 import { iconize } from './buttonIcons';
 import type { NavAction } from '../input/input';
 import { btn, language, t, type Key } from '../i18n';
+/** `t` dla kluczy składanych w locie (nazwy tabel i modyfikatorów). */
+const tAny = t as (key: string, vars?: Record<string, string | number>) => string;
 import logoUrl from '../../assets/ui/logo.webp';
-import type { ScoreRecord, ScoreTable, SongTeams, TeamPlayer } from '../game/highScores';
+import { tableOf, type ScoreRecord, type ScoreTable, type SongTeams, type TeamPlayer } from '../game/highScores';
+import { modsTag, tableLabel } from '../game/modifiers';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
@@ -294,6 +297,8 @@ export interface ResultData {
   current?: number | null;
   /** Dlaczego wynik się nie zapisał (metronom = utwór testowy, zero = 0 punktów). */
   notSaved?: 'metronome' | 'zero' | null;
+  /** Tabela tej gry (`tableOf`, od 0.4.22): tabela graczy i własne wyniki tylko z niej. */
+  table?: string;
 }
 
 /** Ekran wyników po utworze. */
@@ -384,13 +389,18 @@ export class ResultsScreen extends Screen {
   private boardHtml(d: ResultData): string {
     const MAX = 7;
     type Row = { label: string; score: number; rank: string; stars: number; device?: PlayDevice; strum?: boolean; me: boolean };
-    const rows: Row[] = d.board?.length
-      ? d.board.map((s) => ({ label: s.nick, score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: false }))
-      : d.top.map((s, i) => ({ label: new Date(s.date).toLocaleDateString(), score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: i === d.place }));
+    // Tylko tabela tej gry (tryb strumu + modyfikatory, autor 2026-12-17).
+    const inTable = <T extends { strum?: boolean; mods?: string }>(list: T[]) => (d.table ? list.filter((s) => tableOf(s) === d.table) : list);
+    const board = d.board ? inTable(d.board) : null;
+    const top = inTable(d.top);
+    const ownRow = d.place >= 0 ? d.top[d.place] : undefined;
+    const rows: Row[] = board?.length
+      ? board.map((s) => ({ label: s.nick, score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: false }))
+      : top.map((s) => ({ label: new Date(s.date).toLocaleDateString(), score: s.score, rank: s.rank, stars: s.stars, device: s.device, strum: s.strum, me: s === ownRow }));
     // Bieżący wynik w tabeli serwera: ten sam nick i wynik, czas zapisu bliski (serwer stawia własny czas).
-    if (d.board?.length && d.current) {
+    if (board?.length && d.current) {
       const cur = d.current;
-      const i = d.board.findIndex((b) => b.nick === d.me && b.score === Math.floor(d.score) && Math.abs(b.date - cur) < 120000);
+      const i = board.findIndex((b) => b.nick === d.me && b.score === Math.floor(d.score) && Math.abs(b.date - cur) < 120000);
       if (i >= 0) rows[i]!.me = true;
     }
     let shown = rows.slice(0, MAX).map((r, i) => ({ r, i }));
@@ -406,7 +416,8 @@ export class ResultsScreen extends Screen {
       )
       .join('');
     return (
-      `<div class="rs-head"><span>${esc(t(d.board?.length ? 'res.boardTitle' : 'res.topTitle'))}</span><em>${esc(d.partText)}</em></div>` +
+      `<div class="rs-head"><span>${esc(t(board?.length ? 'res.boardTitle' : 'res.topTitle'))}</span><em>${esc(d.partText)}</em></div>` +
+      (d.table ? `<div class="rs-table">${esc(tableLabel(d.table, tAny))}</div>` : '') +
       `<div class="rs-rows">${list || `<div class="rs-empty">—</div>`}</div>` +
       (d.autoplay ? `<div class="rs-note">${esc(t('res.notSaved'))}</div>` : d.notSaved ? `<div class="rs-note">${esc(t(d.notSaved === 'metronome' ? 'res.notSavedMetronome' : 'res.notSavedZero'))}</div>` : '')
     );
@@ -477,6 +488,7 @@ export interface RecentScore {
   sections?: { name: string | null; hit: number; total: number }[];
   device?: PlayDevice;
   strum?: boolean;
+  mods?: string;
   nick: string | null;
   title: string;
   artist: string;
@@ -507,6 +519,7 @@ interface ScoreDetail {
   maxCombo?: number;
   device?: PlayDevice;
   strum?: boolean;
+  mods?: string;
   /** undefined = nie wiadomo jeszcze (można dociągnąć z serwera), null = brak. */
   sections?: { name: string | null; hit: number; total: number }[] | null;
   team?: TeamPlayer[];
@@ -536,6 +549,14 @@ export class HighScoresScreen extends Screen {
   /** Strona wyników z serwera (null = gra bez serwera: ostatnio grane z lokalnej tabeli). */
   loadRecent: ((page: number, q: string) => Promise<RecentPage>) | null = null;
   onTab: () => void = () => {};
+  /**
+   * Wybrana tabela (autor 2026-12-17, 0.4.22: tryb bez strumu / ze strumem i każdy zestaw modyfikatorów osobno);
+   * `any` = wszystkie. Przy otwarciu tabela gracza (`defaultTable`), Tab / Ⓧ przełącza.
+   */
+  tableSel = 'any';
+  defaultTable: () => string = () => 'any';
+  /** Tabele z danymi w bieżącej zakładce (do przełączania). */
+  private tableIds: string[] = [];
 
   private recent: RecentScore[] = [];
   private recentPage = -1;
@@ -571,6 +592,7 @@ export class HighScoresScreen extends Screen {
         if (!el.closest('.hx-detail-box')) this.closeDetail();
         return;
       }
+      if (el.closest('[data-tbl]')) return this.cycleTable(1);
       const tab = el.closest<HTMLElement>('[data-tab]')?.dataset.tab as HsTab | undefined;
       if (tab && tab !== this.tab) return this.setTab(tab);
       const row = el.closest<HTMLElement>('[data-i]');
@@ -587,7 +609,7 @@ export class HighScoresScreen extends Screen {
     this.builtLang = language();
     this.el.innerHTML =
       `<div class="hx-frame"><div class="hx-title">${esc(t('hs.title'))}</div>` +
-      `<div class="hx-bar"><div class="hx-tabs"></div><label class="hx-searchbox"><span class="hx-lupa">⌕</span>` +
+      `<div class="hx-bar"><div class="hx-tabs"></div><span class="hx-tbl" data-tbl></span><label class="hx-searchbox"><span class="hx-lupa">⌕</span>` +
       `<input class="hx-search" type="search" spellcheck="false" autocomplete="off"></label></div>` +
       `<div class="hx-list"></div></div><div class="hx-detail" hidden></div><div class="screen-hint"><span></span></div>`;
     this.search = this.el.querySelector('.hx-search')!;
@@ -618,6 +640,16 @@ export class HighScoresScreen extends Screen {
     this.recentPages = 1;
     this.recentToken++;
     this.sel = 0;
+    this.tableSel = this.defaultTable();
+  }
+
+  /** Następna tabela (Tab / Ⓧ albo klik w okienko tabeli). */
+  private cycleTable(dir: number): void {
+    const list = [...this.tableIds, 'any'];
+    const i = Math.max(0, list.indexOf(this.tableSel));
+    this.tableSel = list[(i + dir + list.length) % list.length]!;
+    this.sel = 0;
+    this.render();
   }
 
   key(e: KeyboardEvent): boolean {
@@ -665,9 +697,11 @@ export class HighScoresScreen extends Screen {
     return `<span class="hx-nick${me ? ' me' : ''}">${me ? '<span class="hx-star">★</span>' : ''}${esc(nick ?? '')}</span>`;
   }
 
-  private tail(score: number, rank: string, stars: number, device?: PlayDevice, strum?: boolean): string {
+  private tail(score: number, rank: string, stars: number, device?: PlayDevice, strum?: boolean, mods?: string): string {
+    // Przy WSZYSTKICH TABELACH znaczek modyfikatorów (w jednej tabeli wszystkie mają te same).
+    const tag = this.tableSel === 'any' && mods ? `<span class="hx-mods">${esc(modsTag(mods, tAny))}</span>` : '';
     return (
-      `<span class="hx-ic">${playIconsHtml(device, strum)}</span><span class="hx-score">${formatScore(score)}</span>` +
+      `<span class="hx-ic">${tag}${playIconsHtml(device, strum)}</span><span class="hx-score">${formatScore(score)}</span>` +
       `<span class="hx-rank rank-${esc(rank)}">${esc(rank)}</span><span class="hx-stars">${starsHtml(Math.min(5, stars))}</span>`
     );
   }
@@ -703,12 +737,18 @@ export class HighScoresScreen extends Screen {
     const empty = (key: Key) => `<div class="hx-empty">${esc(t(key))}</div>`;
     const searching = !!this.query.trim();
     let html = '';
+    // Tabele z danymi w tej zakładce (gracz ma zawsze swoją) i filtr wybranej.
+    const ids = new Set<string>([this.defaultTable()].filter((x) => x !== 'any'));
+    const okTable = (r: { strum?: boolean; mods?: string }) => {
+      ids.add(tableOf(r));
+      return this.tableSel === 'any' || tableOf(r) === this.tableSel;
+    };
 
     if (this.tab === 'recent') {
       const local = !this.loadRecent;
       if (!local && this.recentQuery !== this.query.trim()) this.queueRecent();
       if (!local && this.recentPage < 0) this.moreRecent();
-      const entries = local ? this.localRecent() : this.recent;
+      const entries = (local ? this.localRecent() : this.recent).filter(okTable);
       html = entries
         .map((r) =>
           row(
@@ -717,7 +757,7 @@ export class HighScoresScreen extends Screen {
               `<span class="hx-rs"><span class="hx-rst">${esc(r.title)}</span><small>${esc(r.artist)}</small></span>` +
               this.part(r.instrument, r.difficulty) +
               this.nick(r.nick) +
-              this.tail(r.score, r.rank, r.stars, r.device, r.strum),
+              this.tail(r.score, r.rank, r.stars, r.device, r.strum, r.mods),
             { ...r, sections: r.sections ?? (local ? null : undefined) },
           ),
         )
@@ -768,6 +808,7 @@ export class HighScoresScreen extends Screen {
         const id = `${p.title} | ${p.artist}`;
         const song = songs.get(id) ?? { title: p.title, artist: p.artist, rows: [] };
         for (const b of p.best) {
+          if (!okTable(b)) continue;
           if (!this.matches(b.nick, p.title, p.artist, instrumentLabel(p.instrument), difficultyLabel(p.difficulty))) continue;
           song.rows.push({ ...b, instrument: p.instrument, difficulty: p.difficulty });
         }
@@ -785,7 +826,7 @@ export class HighScoresScreen extends Screen {
               const k = `${r.instrument}|${r.difficulty}`;
               n = k === partKey ? n + 1 : 1;
               partKey = k;
-              return row(r.nick === this.me ? ' me' : '', this.place(n) + this.part(r.instrument, r.difficulty) + this.nick(r.nick) + this.tail(r.score, r.rank, r.stars, r.device, r.strum), {
+              return row(r.nick === this.me ? ' me' : '', this.place(n) + this.part(r.instrument, r.difficulty) + this.nick(r.nick) + this.tail(r.score, r.rank, r.stars, r.device, r.strum, r.mods), {
                 ...r,
                 title: song.title,
                 artist: song.artist,
@@ -799,7 +840,9 @@ export class HighScoresScreen extends Screen {
       if (!html) html = empty(this.boards.length && searching ? 'hs.noMatch' : 'hs.empty');
     } else {
       // Moje: każdy wynik gracza (autor 2026-12-10), w partii od najlepszego, z datą zamiast nicku.
-      const all = Object.values(this.table).filter((s) => s.scores.length);
+      const all = Object.values(this.table)
+        .map((s) => ({ ...s, scores: s.scores.filter(okTable) }))
+        .filter((s) => s.scores.length);
       const bySong = new Map<string, { title: string; artist: string; parts: typeof all }>();
       for (const s of all) {
         if (!this.matches(this.me ?? '', s.title, s.artist, instrumentLabel(s.instrument), difficultyLabel(s.difficulty))) continue;
@@ -816,7 +859,7 @@ export class HighScoresScreen extends Screen {
             .map((s) =>
               s.scores
                 .map((b, n) =>
-                  row('', this.place(n + 1) + this.part(s.instrument, s.difficulty) + this.when(b.date) + this.tail(b.score, b.rank, b.stars, b.device, b.strum), {
+                  row('', this.place(n + 1) + this.part(s.instrument, s.difficulty) + this.when(b.date) + this.tail(b.score, b.rank, b.stars, b.device, b.strum, b.mods), {
                     ...b,
                     title: s.title,
                     artist: s.artist,
@@ -834,6 +877,12 @@ export class HighScoresScreen extends Screen {
         .join('');
       if (!html) html = empty(all.length && searching ? 'hs.noMatch' : 'hs.empty');
     }
+    // Okienko tabeli (bez kooperacji: tam każdy gracz ma swój tryb).
+    this.tableIds = [...ids].sort((a, b) => (a.includes('|') ? 1 : 0) - (b.includes('|') ? 1 : 0) || a.localeCompare(b));
+    const tblEl = this.el.querySelector<HTMLElement>('.hx-tbl')!;
+    tblEl.hidden = this.tab === 'coop';
+    tblEl.textContent = this.tableSel === 'any' ? t('tbl.any') : tableLabel(this.tableSel, tAny);
+    tblEl.title = t('tbl.label');
     const keepTop = list.scrollTop;
     list.innerHTML = html;
     this.rowCount = i;
@@ -926,6 +975,7 @@ export class HighScoresScreen extends Screen {
       const i = tabs.indexOf(this.tab);
       return this.setTab(tabs[(i + (n === 'right' ? 1 : tabs.length - 1)) % tabs.length]);
     }
+    if (n === 'alt' && this.tab !== 'coop') return this.cycleTable(1);
     if (n === 'up' || n === 'down') return this.select(this.sel + (n === 'up' ? -1 : 1));
     if (n === 'pageUp' || n === 'pageDown') return this.select(this.sel + (n === 'pageUp' ? -8 : 8));
     if (n === 'back') this.onBack();
@@ -1001,7 +1051,7 @@ export class HighScoresScreen extends Screen {
           .join('')
       : `<div class="hx-dmember">${d.nick ? `<b>${esc(d.nick)}</b>` : ''}` +
         (d.instrument ? `<span class="hx-part">${esc(instrumentLabel(d.instrument))} · ${esc(difficultyLabel(d.difficulty ?? ''))}</span>` : '') +
-        `${playIconsHtml(d.device, d.strum)}<span class="hx-dplay">${esc(t(d.strum ? 'cp.mode.strum' : 'cp.mode.pad'))}</span></div>`;
+        `${playIconsHtml(d.device, d.strum)}<span class="hx-dplay">${esc(tableLabel(tableOf(d), tAny))}</span></div>`;
     let secHtml: string;
     if (secs) {
       let weak = -1;

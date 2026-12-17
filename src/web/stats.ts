@@ -2,7 +2,7 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
+import { DIFF, INSTR, MODE, VERSION, ago, api, date, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb, tableWeb } from './common';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Player, type Score, type Stats } from './stats-shared';
 
@@ -92,22 +92,35 @@ function boardHtml(d: Stats): string {
   const songs = list
     .map((b) => `<button class="${b.key === boardKey ? 'on' : ''}" data-board="${esc(b.key)}"><b>${esc(b.title)}</b><span>${esc(b.artist)} · ${esc(INSTR(b.instrument))} · ${esc(DIFF(b.difficulty))}</span></button>`)
     .join('');
-  const table = cur
-    ? `<h3>${esc(cur.title)}</h3><p class="hint">${esc(cur.artist)} · ${esc(INSTR(cur.instrument))} · ${esc(DIFF(cur.difficulty))}</p>
-      <div class="table-wrap"><table><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Czym', 'Played on')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
-      <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Sekcje', 'Sections')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${cur.best
-        .map(
-          (s, i) => {
-            const id = `${cur.key}|${s.date}|${s.nick}`;
-            const open = openSecs === id && !!s.sections?.length;
-            return `<tr class="${open ? 'sec-open' : ''}"><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum)}</td><td class="n">${num(s.score)}</td>
+  // Osobne tabele (autor 2026-12-17, 0.4.22): bez strumu, ze strumem i każdy zestaw modyfikatorów, każda z własnymi miejscami.
+  const groups = new Map<string, Score[]>();
+  for (const s of cur?.best ?? []) {
+    const k = `${s.strum ? 1 : 0}|${s.mods ?? ''}`;
+    groups.set(k, [...(groups.get(k) ?? []), s]);
+  }
+  const order = [...groups.keys()].sort((x, y) => (x.split('|')[1] ? 1 : 0) - (y.split('|')[1] ? 1 : 0) || x.localeCompare(y));
+  const head = `<thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Czym', 'Played on')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
+      <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Sekcje', 'Sections')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead>`;
+  const rowsOf = (list: Score[]) =>
+    list
+      .map((s, i) => {
+        const id = `${cur!.key}|${s.date}|${s.nick}`;
+        const open = openSecs === id && !!s.sections?.length;
+        return `<tr class="${open ? 'sec-open' : ''}"><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
           <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td>
           <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
           <td class="muted">${date(s.date)}</td></tr>${open ? `<tr class="sec-tr"><td colspan="10">${secDetail(s.sections!)}</td></tr>` : ''}`;
-          },
-        )
-        .join('')}</tbody></table></div>`
+      })
+      .join('');
+  const table = cur
+    ? `<h3>${esc(cur.title)}</h3><p class="hint">${esc(cur.artist)} · ${esc(INSTR(cur.instrument))} · ${esc(DIFF(cur.difficulty))}</p>` +
+      order
+        .map((k) => {
+          const list = groups.get(k)!;
+          return `<h4 class="board-table">${esc(tableWeb(list[0].strum, list[0].mods))}</h4><div class="table-wrap"><table>${head}<tbody>${rowsOf(list)}</tbody></table></div>`;
+        })
+        .join('')
     : `<p class="empty">${tr('Brak wyników.', 'No scores yet.')}</p>`;
   return `<div class="board"><div><input type="search" id="board-q" placeholder="${tr('Szukaj utworu lub gracza…', 'Search song or player…')}" value="${esc(boardQuery)}" style="width:100%;margin-bottom:12px">
     <div class="board-songs">${songs || `<p class="empty">${tr('Nic nie pasuje.', 'Nothing matches.')}</p>`}</div></div><div>${table}</div></div>`;
@@ -177,6 +190,7 @@ interface ResultRow {
   date: number;
   device?: 'keyboard' | 'gamepad' | 'guitar';
   strum?: boolean;
+  mods?: string;
   nick: string;
   title: string;
   artist: string;
@@ -226,7 +240,7 @@ function resultsHtml(): string {
           // data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami.
           const when = new Date(s.date);
           return `<tr class="${open ? 'sec-open' : ''}"><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${esc(s.nick)}</td>
-      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum)}</td>
+      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="two"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span><br>${stars(Math.min(5, s.stars))}</td>
       <td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
       <td class="n${misses ? ' miss' : ''}">${misses == null ? '<span class="faint">–</span>' : num(misses)}</td>
@@ -311,7 +325,7 @@ function render(): void {
     ${nowTile(d)}
     <a class="tile-link" href="#results" data-tab="results">${tile(tr('Rozegranych gier', 'Games played'), num(t.plays), `${num(t.playsWeek)} ${tr('w ostatnim tygodniu', 'in the last week')}`)}</a>
     ${tile(tr('Różnych utworów', 'Different songs'), num(t.songs))}
-    ${tile(tr('Wyników', 'Scores'), num(t.scores), `${num(t.records)} ${tr('rekordów (najlepszy gracza na partię)', "records (a player's best per part)")}`)}
+    ${tile(tr('Wyników', 'Scores'), num(t.scores), `${num(t.records)} ${tr('rekordów (najlepszy gracza na partię i tabelę)', "records (a player's best per part and table)")}`)}
   </div>
   <div class="grid g3">
     <section class="card"><h2>${tr('Rangi', 'Ranks')}</h2><p class="hint">${tr('Wszystkie ukończone gry według rangi', 'All finished games by rank')}</p>

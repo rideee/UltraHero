@@ -53,6 +53,7 @@ interface ScoreRow {
   date: number;
   device?: 'keyboard' | 'gamepad' | 'guitar';
   strum?: boolean;
+  mods?: string;
   nick: string;
   deleted: boolean;
   title: string;
@@ -522,7 +523,7 @@ function scoresTab(): string {
           ? d.entries
               .map(
                 (s) => `<tr><td class="muted">${dateTime(s.date)}</td><td class="nick">${esc(s.nick)}${s.deleted ? ` <span class="pill">${tr('usunięty', 'deleted')}</span>` : ''}</td>
-            <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td><td>${playIconsWeb(s.device, s.strum)}</td>
+            <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td>
             <td class="n">${num(s.score)}</td><td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td>
             <td class="n"><button class="btn small danger" data-del-score="${s.id}">${tr('Usuń', 'Delete')}</button></td></tr>`,
               )

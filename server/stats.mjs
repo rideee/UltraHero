@@ -53,7 +53,7 @@ export function publicStats(store, now = Date.now()) {
   const best = db
     .prepare(
       `SELECT b.profile_id, b.score, b.rank, b.accuracy, b.stars, pt.difficulty, pt.instrument FROM (
-         SELECT s.*, ROW_NUMBER() OVER (PARTITION BY s.profile_id, s.key ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n FROM scores s) b
+         SELECT s.*, ROW_NUMBER() OVER (PARTITION BY s.profile_id, s.key, s.strum, s.mods ORDER BY s.score DESC, s.date ASC, s.id ASC) AS n FROM scores s) b
        JOIN parts pt ON pt.profile_id = b.profile_id AND pt.key = b.key WHERE b.n = 1`,
     )
     .all();
@@ -228,7 +228,7 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false } 
   const pg = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
   const entries = db
     .prepare(
-      `SELECT s.id, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.sections, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
+      `SELECT s.id, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, s.sections, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
        ${from} ORDER BY s.date DESC, s.id DESC LIMIT ? OFFSET ?`,
     )
     .all(...args, size, pg * size)
@@ -242,6 +242,7 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false } 
       date: r.date,
       device: r.device ?? 'keyboard',
       strum: !!r.strum,
+      ...(r.mods ? { mods: r.mods } : {}),
       nick: r.nick,
       deleted: !!r.deleted,
       title: r.title,

@@ -1021,3 +1021,21 @@ table.compact th {
   font-size: 15px;
   letter-spacing: 0.3px;
 }
+
+/* Modyfikatory przy wyniku i nagłówki osobnych tabel (autor 2026-12-17, 0.4.22). */
+.mods-tag {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.78em;
+  font-weight: 700;
+  color: #ffd27a;
+  background: rgba(224, 122, 26, 0.18);
+  border: 1px solid rgba(224, 122, 26, 0.45);
+  vertical-align: middle;
+}
+.board-table {
+  margin: 14px 0 6px;
+  font-size: 1em;
+  color: #c9b8ff;
+}

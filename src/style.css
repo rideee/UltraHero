@@ -5299,3 +5299,40 @@ body.calib-video .banner-title {
 .lobby .lb-pick .mi-off {
   color: #ff6b7a;
 }
+
+/* Osobne tabele (autor 2026-12-17, 0.4.22): okienko tabeli w najlepszych wynikach, znaczek modyfikatorów, nazwa
+   tabeli na wynikach. */
+.hx-tbl {
+  flex: none;
+  max-width: 150px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 2px 7px 1px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 11px;
+  color: #ffd27a;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(224, 160, 60, 0.55);
+  border-radius: 6px;
+}
+.hx-mods {
+  flex: none;
+  white-space: nowrap;
+  align-self: center;
+  line-height: 10px;
+  margin-right: 3px;
+  padding: 0 3px;
+  font-family: 'VT323', monospace;
+  font-size: 9px;
+  color: #ffd27a;
+  border: 1px solid rgba(224, 160, 60, 0.5);
+  border-radius: 3px;
+}
+.rs-table {
+  margin: -2px 0 3px;
+  text-align: center;
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #ffd27a;
+}

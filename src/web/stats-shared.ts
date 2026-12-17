@@ -13,6 +13,8 @@ export interface Score {
   date: number;
   device?: 'keyboard' | 'gamepad' | 'guitar';
   strum?: boolean;
+  /** Zestaw modyfikatorów (`modsKey`, od 0.4.21); brak = bez. */
+  mods?: string;
   /** Trafienia w sekcjach (autor 2026-12-11, od 0.3.7; dawne wyniki bez). */
   sections?: { name: string | null; hit: number; total: number }[];
 }
