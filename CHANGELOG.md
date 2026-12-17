@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.3 (2026-12-17)
+
+- **New look of the WHO IS PLAYING? box** (after the author's mockup, the frame stays): every row is a small panel, the name on the left, the value in a box of fixed width on the right, centred, in the Jersey 10 pixel font with an icon (keyboard or pad, strum or no strum, a tick or a cross); no arrows (← → change the value). The title and PLAY are golden with a glow, the title has glowing lines at its sides.
+- **The crowd meter has rounded ends and is shorter.**
+
 ## 0.4.2 (2026-12-17)
 
 - **The crowd meter lies along the right edge of the highway**, in the highway's own perspective, so it follows the highway at any width, scale and multiplayer layout. It goes from orange to green as the crowd warms up and pulses red when it gets bored.
@@ -504,6 +509,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.3 (2026-12-17)
+
+- **Nowy wygląd okienka KTO GRA?** (według makiety autora, ramka bez zmian): każdy wiersz to mały panel, nazwa po lewej, wartość po prawej w okienku stałej szerokości, wyśrodkowana, pikselową czcionką Jersey 10, z ikonką (klawiatura albo pad, strum albo bez strumu, ptaszek albo krzyżyk); bez strzałek (← → zmienia wartość). Tytuł i GRAJ złote z poświatą, przy tytule świecące linie.
+- **Pasek publiczności ma zaokrąglone końce i jest krótszy.**
 
 ## 0.4.2 (2026-12-17)
 

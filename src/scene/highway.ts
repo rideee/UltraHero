@@ -113,7 +113,7 @@ const FLASH_TIME = 0.15;
 const METER_X = HALF + 0.19;
 const METER_W = 0.06;
 const METER_NEAR = 0.55;
-const METER_LEN = 3.4;
+const METER_LEN = 2.5;
 const METER_LOW = new THREE.Color(0xffb84a);
 const METER_HIGH = new THREE.Color(0x7dff8a);
 const METER_WARN = new THREE.Color(0xff4a5a);
@@ -181,6 +181,7 @@ export class Highway {
   private meterFill!: THREE.Mesh;
   private crowd: number | null = null;
   private crowdWarn = false;
+  private meterStep = -1;
   /** Wychylenie whammy 0–1 (drganie trzymanego ogona). */
   whammy = 0;
   /** Maska wciśniętych progów. */
@@ -484,8 +485,15 @@ export class Highway {
     const showMeter = this.crowd !== null;
     this.meterBack.visible = this.meterFill.visible = showMeter;
     if (showMeter) {
-      const v = Math.max(0.001, this.crowd!);
-      this.meterFill.scale.y = v;
+      const v = Math.max(0, this.crowd!);
+      // Wypełnienie budowane od nowa przy zmianie (co 1%), żeby zaokrąglenie się nie spłaszczało.
+      const step = Math.round(v * 100);
+      if (step !== this.meterStep) {
+        this.meterStep = step;
+        this.meterFill.geometry.dispose();
+        this.meterFill.geometry = pillGeometry(METER_W, Math.max(METER_W, (METER_LEN * step) / 100));
+      }
+      this.meterFill.visible = step > 0;
       const fm = this.meterFill.material as THREE.MeshBasicMaterial;
       if (this.crowdWarn) fm.color.copy(METER_WARN).multiplyScalar(0.7 + 0.3 * Math.sin(performance.now() / 90));
       else fm.color.copy(METER_LOW).lerp(METER_HIGH, Math.min(1, v / 0.8));
@@ -584,15 +592,14 @@ export class Highway {
 
     // Pasek publiczności (autor 2026-12-17): leży na płaszczyźnie toru wzdłuż prawej krawędzi, więc idzie za
     // torem przy każdej szerokości, skali i układzie. Wypełnienie rośnie od strony gracza.
+    // Zaokrąglone końce (autor 2026-12-17: „nie prostokątny”).
     const meterBack = new THREE.Mesh(
-      new THREE.PlaneGeometry(METER_W + 0.03, METER_LEN + 0.03),
+      pillGeometry(METER_W + 0.03, METER_LEN + 0.03, -0.015),
       new THREE.MeshBasicMaterial({ color: 0x0a0618, transparent: true, opacity: 0.85, depthWrite: false }),
     );
     meterBack.rotation.x = -Math.PI / 2;
-    meterBack.position.set(METER_X, 0.004, METER_NEAR - METER_LEN / 2);
-    const fillGeo = new THREE.PlaneGeometry(METER_W, METER_LEN);
-    fillGeo.translate(0, METER_LEN / 2, 0);
-    const meterFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0x7dff8a, transparent: true, opacity: 0.95, depthWrite: false }));
+    meterBack.position.set(METER_X, 0.004, METER_NEAR);
+    const meterFill = new THREE.Mesh(pillGeometry(METER_W, METER_LEN), new THREE.MeshBasicMaterial({ color: 0x7dff8a, transparent: true, opacity: 0.95, depthWrite: false }));
     meterFill.rotation.x = -Math.PI / 2;
     meterFill.position.set(METER_X, 0.006, METER_NEAR);
     meterBack.renderOrder = 1.2;
@@ -983,4 +990,20 @@ function shadeBox(geo: THREE.BufferGeometry, w: number, d: number): void {
 /** Ogon: jasny środek, ciemniejsze brzegi w poprzek (x od −0,5 do 0,5). */
 function shadeAcross(geo: THREE.BufferGeometry): void {
   setColors(geo, (x) => 1.1 - 0.5 * (2 * Math.abs(x)) ** 2);
+}
+
+/** Prostokąt z półokrągłymi końcami w płaszczyźnie XY: szerokość `w`, od y = `from` do y = `from + len`. */
+function pillGeometry(w: number, len: number, from = 0): THREE.ShapeGeometry {
+  const r = Math.min(w / 2, len / 2);
+  const x0 = -w / 2;
+  const x1 = w / 2;
+  const y0 = from;
+  const y1 = from + len;
+  const sh = new THREE.Shape();
+  sh.moveTo(x0, y0 + r);
+  sh.lineTo(x0, y1 - r);
+  sh.absarc(0, y1 - r, r, Math.PI, 0, true);
+  sh.lineTo(x1, y0 + r);
+  sh.absarc(0, y0 + r, r, 0, Math.PI, true);
+  return new THREE.ShapeGeometry(sh, 8);
 }

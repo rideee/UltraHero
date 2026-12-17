@@ -2,6 +2,7 @@
 import { desktopBridge } from './library/server';
 import { desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import pauseArtUrl from '../assets/ui/pause.webp';
+import { deviceIcon, strumIcon } from './ui/playIcons';
 import failIconUrl from '../assets/ui/fail.webp';
 import pauseArtEnUrl from '../assets/ui/pause-en.webp';
 import '@fontsource/exo-2/latin-400.css';
@@ -1022,7 +1023,6 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   const who = () => profiles.sessions[pickPlayer]?.profile.id ?? null;
   const lastFor = (id: string | null) => fitDevice(prefs.lastChoice(id), prefs.choicesFor(id));
   let choice: ControlChoice = lastFor(who());
-  const arrows = (v: string) => `◀ ${v} ▶`;
   // Enter w każdym wierszu gra (← → zmienia wartość).
   const play = () => {
     sfx('confirm');
@@ -1035,26 +1035,26 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   const items: MenuItem[] = [];
   const rows: ((step: number) => void)[] = [];
   if (many) {
-    items.push({ label: () => t('ps.player'), value: () => arrows((pickPlayer === 0 ? '★ ' : '') + profiles.sessions[pickPlayer].profile.nick), run: () => play() });
+    items.push({ label: () => t('ps.player'), value: () => profiles.sessions[pickPlayer].profile.nick, valueIcon: () => (pickPlayer === 0 ? '<span class="mi-star">★</span>' : ''), run: () => play() });
     rows.push((st) => {
       const n = profiles.sessions.length;
       pickPlayer = (pickPlayer + st + n) % n;
       choice = lastFor(who());
     });
   }
-  items.push({ label: () => t('ps.controls'), value: () => arrows(prefs.label(choice, who())), run: () => play() });
+  items.push({ label: () => t('ps.controls'), value: () => prefs.label(choice, who()), valueIcon: () => deviceIcon(choice.cp.bindings.keyboard.fret0.length ? 'keyboard' : 'gamepad'), run: () => play() });
   rows.push((st) => {
     const list = prefs.choicesFor(who());
     const i = list.findIndex((c) => choiceKey(c) === choiceKey(choice));
     choice = list[(Math.max(0, i) + st + list.length) % list.length];
   });
-  items.push({ label: () => t('ps.mode'), value: () => arrows(t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum')), run: () => play() });
+  items.push({ label: () => t('ps.mode'), value: () => t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'), valueIcon: () => strumIcon(!choice.cp.gamepadMode), run: () => play() });
   rows.push(() => {
     choice.cp.gamepadMode = !choice.cp.gamepadMode;
     prefs.save(choice.owner);
   });
   // PRZEGRANA na wierzchu (autor 2026-12-17), zapamiętana w profilu gracza; w ćwiczeniach i tak jej nie ma.
-  items.push({ label: () => t('fail.row'), value: () => arrows(t(prefs.failOn(who()) ? 'fail.on' : 'fail.off')), run: () => play() });
+  items.push({ label: () => t('fail.row'), value: () => t(prefs.failOn(who()) ? 'fail.on' : 'fail.off'), valueIcon: () => (prefs.failOn(who()) ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>'), run: () => play() });
   rows.push(() => prefs.setFailOn(who(), !prefs.failOn(who())));
   items.push({ label: () => t('ps.play'), run: () => play() });
   playerPick.items = items;

@@ -134,6 +134,8 @@ export interface MenuItem {
    * wartość pikselową czcionką do prawej, innym kolorem.
    */
   value?: () => string;
+  /** Ikonka przy wartości (gotowy HTML z kodu gry, nie z danych gracza). */
+  valueIcon?: () => string;
 }
 
 /** Prosta lista pozycji (menu główne, pauza). */
@@ -194,7 +196,7 @@ export class ListMenu extends Screen {
         (this.subtitle ? `<div class="menu-sub">${esc(this.subtitle())}</div>` : '') +
         this.items
           .map((it, i) => {
-            const body = it.value ? `<span class="mi-l">${esc(it.label())}</span><span class="mi-v">${esc(it.value())}</span>` : esc(it.label());
+            const body = it.value ? `<span class="mi-l">${esc(it.label())}</span><span class="mi-v"><span class="mi-vt">${esc(it.value())}</span>${it.valueIcon?.() ?? ''}</span>` : esc(it.label());
             return `<div class="menu-item${it.value ? ' two' : ''}${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${body}</div>`;
           })
           .join('') +

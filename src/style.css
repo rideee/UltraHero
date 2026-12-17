@@ -4007,32 +4007,125 @@ body.calib-video .banner-title {
   color: #ff4a5a;
   font-size: 9px;
 }
-/* Pozycja w dwóch kolumnach (autor 2026-12-17, „Kto gra?”): etykieta Exo 2 do lewej, wartość VT323 do prawej. */
+/* Pozycja w dwóch kolumnach (autor 2026-12-17, „Kto gra?” według makiety autora, ramka zostaje): wiersz jako
+   panel, etykieta Exo 2 do lewej, wartość Jersey 10 w okienku o stałej szerokości, wyśrodkowana, z ikonką;
+   bez strzałek (← → zmienia, Enter gra). */
 .menu-item.two {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   text-align: left;
+  margin: 4px 0;
+  padding: 3px 4px 3px 9px;
+  background: linear-gradient(to bottom, rgba(52, 46, 104, 0.5), rgba(30, 26, 66, 0.5));
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 5px;
+  line-height: 1.2;
+}
+.menu-item.two::before,
+.menu-item.two::after {
+  display: none;
 }
 .menu-item.two .mi-l {
   flex: 1 1 auto;
   font-family: 'Exo 2', system-ui, sans-serif;
-  font-size: 9px;
-  letter-spacing: 0.5px;
-  color: #b9b2e6;
-  padding-right: 18px;
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.8px;
+  color: #cfc9f2;
+  padding-right: 14px;
 }
 .menu-item.two .mi-v {
-  font-family: 'VT323', monospace;
+  flex: none;
+  width: 124px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 6px 1px;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 4px;
+  font-family: 'Jersey 10', 'VT323', monospace;
   font-weight: 400;
   font-size: 13px;
-  color: #8fe3ff;
-  text-align: right;
+  letter-spacing: 0.6px;
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
+}
+.menu-item.two .mi-vt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-item.two .mi-v .pi {
+  display: inline-flex;
+  opacity: 0.9;
+}
+.menu-item.two .mi-v .pi svg {
+  height: 8px;
+  width: auto;
+}
+.menu-item.two .mi-star {
+  order: -1;
+  color: #ffd23f;
+  text-shadow: 0 0 4px rgba(255, 190, 60, 0.8);
+}
+.menu-item.two .mi-on {
+  color: #7dff8a;
+  font-size: 10px;
+}
+.menu-item.two .mi-off {
+  color: #ff6a76;
+  font-size: 10px;
+}
+.menu-item.two.sel {
+  background: linear-gradient(to bottom, rgba(70, 64, 140, 0.62), rgba(42, 36, 92, 0.62));
+  border-color: #8fe3ff;
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.45), inset 0 0 8px rgba(143, 227, 255, 0.12);
 }
 .menu-item.two.sel .mi-l {
-  color: #ffe36a;
+  color: #ffffff;
 }
 .menu-item.two.sel .mi-v {
+  border-color: rgba(143, 227, 255, 0.8);
   color: #ffffff;
+}
+/* „Kto gra?”: szersza ramka, tytuł złoty z liniami po bokach, GRAJ złote i większe. */
+.playerpick .menu-box {
+  min-width: 290px;
+  padding: 8px 16px 10px;
+}
+.playerpick .menu-box .menu-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: none;
+  margin-bottom: 6px;
+  font-size: 17px;
+  color: #ffc04a;
+  text-shadow: 0 0 6px rgba(255, 160, 40, 0.65), 0 1px 0 #7a3a00;
+}
+.playerpick .menu-box .menu-title::before,
+.playerpick .menu-box .menu-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #ffb347 60%, #fff2c0);
+  box-shadow: 0 0 4px rgba(255, 180, 70, 0.9), 0 2px 0 rgba(122, 140, 255, 0.35);
+}
+.playerpick .menu-box .menu-title::after {
+  background: linear-gradient(to left, transparent, #ffb347 60%, #fff2c0);
+}
+.playerpick .menu-box .menu-item:not(.two) {
+  margin-top: 7px;
+  font-size: 16px;
+  color: #ffc04a;
+  text-shadow: 0 0 6px rgba(255, 160, 40, 0.6), 0 1px 0 #7a3a00;
+}
+.playerpick .menu-box .menu-item.sel:not(.two) {
+  color: #ffe36a;
+  text-shadow: 0 0 9px rgba(255, 190, 60, 0.95), 0 1px 0 #7a3a00;
 }
 /* Ikona nad ramką (ekran PRZEGRANA, grafika autora assets/ui/fail.webp). */
 .menu-icon {

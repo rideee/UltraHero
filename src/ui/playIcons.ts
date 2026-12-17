@@ -64,3 +64,13 @@ export function playIcons(device: PlayDevice | undefined, strum: boolean | undef
   const title = `${labels.device[d]} · ${strum ? labels.strum : labels.noStrum}`;
   return `<span class="play-icons" title="${esc(title)}" aria-label="${esc(title)}"><span class="pi pi-dev">${draw(DEVICE_ART[d])}</span><span class="pi pi-mode">${draw(strum ? STRUM : NO_STRUM)}</span></span>`;
 }
+
+/** Sama ikonka urządzenia (np. przy profilu sterowania w „Kto gra?”). */
+export function deviceIcon(device: PlayDevice): string {
+  return `<span class="pi">${draw(DEVICE_ART[device] ?? KEYBOARD)}</span>`;
+}
+
+/** Sama ikonka trybu: strum albo strum przekreślony. */
+export function strumIcon(strum: boolean): string {
+  return `<span class="pi">${draw(strum ? STRUM : NO_STRUM)}</span>`;
+}
