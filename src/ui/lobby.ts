@@ -346,8 +346,16 @@ export class LobbyScreen extends Screen {
     const h = layer.clientHeight;
     const top = 10 + Math.max(0, h - 360) / 2;
     const room = h - 22 - top;
+    frame.style.width = frame.style.left = frame.style.scale = '';
     const need = frame.offsetHeight;
-    frame.style.scale = need > room ? String(Math.max(0.6, room / need)) : '';
+    if (need <= room) return;
+    // Ograniczeniem jest tylko wysokość: ramka szersza o odwrotność skali, więc po zmniejszeniu
+    // nadal zajmuje całą szerokość (autor 2026-12-17: lobby było ściśnięte).
+    const scale = Math.max(0.6, room / need);
+    const width = frame.offsetWidth / scale;
+    frame.style.width = `${width}px`;
+    frame.style.left = `${(layer.clientWidth - width) / 2}px`;
+    frame.style.scale = String(Math.max(0.6, room / frame.offsetHeight));
   }
 
   nav(n: Nav): void {
