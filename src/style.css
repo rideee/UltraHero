@@ -4236,7 +4236,6 @@ body.calib-video .banner-title {
 .playerpick .menu-box,
 .profiles .pf-box,
 .practicemenu .menu-box,
-.pausemenu .menu-box,
 .failmenu .menu-box {
   min-width: 290px;
   padding: 8px 16px 10px;
@@ -4244,7 +4243,6 @@ body.calib-video .banner-title {
 .playerpick .menu-box .menu-title,
 .profiles .pf-box .menu-title,
 .practicemenu .menu-box .menu-title,
-.pausemenu .menu-box .menu-title,
 .failmenu .menu-box .menu-title {
   display: flex;
   align-items: center;
@@ -4261,8 +4259,6 @@ body.calib-video .banner-title {
 .profiles .pf-box .menu-title::after,
 .practicemenu .menu-box .menu-title::before,
 .practicemenu .menu-box .menu-title::after,
-.pausemenu .menu-box .menu-title::before,
-.pausemenu .menu-box .menu-title::after,
 .failmenu .menu-box .menu-title::before,
 .failmenu .menu-box .menu-title::after {
   content: '';
@@ -4274,7 +4270,6 @@ body.calib-video .banner-title {
 .playerpick .menu-box .menu-title::after,
 .profiles .pf-box .menu-title::after,
 .practicemenu .menu-box .menu-title::after,
-.pausemenu .menu-box .menu-title::after,
 .failmenu .menu-box .menu-title::after {
   background: linear-gradient(to left, transparent, #ffb347 60%, #fff2c0);
 }
@@ -5230,8 +5225,8 @@ body.calib-video .banner-title {
   border-color: rgba(255, 90, 100, 0.6) !important;
 }
 
-/* Pauza i PRZEGRANA (autor 2026-12-17, 0.4.19): pozycje jako panele jak akcje w PROFILE; ćwiczenia jak „Kto gra?”. */
-.pausemenu .menu-box .menu-item,
+/* PRZEGRANA (autor 2026-12-17, 0.4.19): pozycje jako panele jak akcje w PROFILE; ćwiczenia jak „Kto gra?”.
+   Pauza od 0.4.39 znów jak menu główne (autor: za dużo zdobień). */
 .failmenu .menu-box .menu-item {
   margin: 4px 0;
   padding: 3px 8px 2px;
@@ -5243,13 +5238,10 @@ body.calib-video .banner-title {
   color: #ffc04a;
   text-shadow: 0 0 5px rgba(255, 160, 40, 0.5);
 }
-.pausemenu .menu-box .menu-item::before,
-.pausemenu .menu-box .menu-item::after,
 .failmenu .menu-box .menu-item::before,
 .failmenu .menu-box .menu-item::after {
   display: none;
 }
-.pausemenu .menu-box .menu-item.sel,
 .failmenu .menu-box .menu-item.sel {
   background: linear-gradient(to bottom, rgba(70, 64, 140, 0.62), rgba(42, 36, 92, 0.62));
   border-color: #8fe3ff;
@@ -5268,16 +5260,6 @@ body.calib-video .banner-title {
   display: none;
 }
 
-/* Pauza: pozycje ciaśniej, żeby ramka z 6 pozycjami kończyła się nad suwakiem głośności. */
-.pausemenu .menu-box {
-  padding-top: 6px;
-  padding-bottom: 7px;
-}
-.pausemenu .menu-box .menu-item {
-  margin: 3px 0;
-  padding: 1px 8px 0;
-  font-size: 11px;
-}
 .profiles .pf-box.pf-form {
   min-width: 340px;
 }
@@ -5576,8 +5558,7 @@ body.calib-video .banner-title {
   background: linear-gradient(to right, #5bd07a, #8dffa8);
 }
 .pausemenu .menu-box {
-  min-width: 0;
-  width: 190px;
+  min-width: 190px;
   box-sizing: border-box;
 }
 .playerpick .lm-pick .ss-sortitem {
@@ -6337,4 +6318,26 @@ body.calib-video .banner-title {
 .menu-note.on {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1);
+}
+
+/* Wyniki w setliście (autor 0.4.39: napis nachodził na okna): odznaka rangi mniejsza, okna wyżej i niższe,
+   napis setlisty między oknami a podpowiedzią. */
+.results .rs.with-note .rs-badge {
+  top: 34px;
+  scale: 0.84;
+  transform-origin: 50% 0;
+}
+.results .rs.with-note .rs-panels {
+  top: 94px;
+  height: 226px;
+}
+.results .rs-setlist {
+  bottom: 20px;
+}
+/* Napis setlisty w bloku wyników (przesuwa się razem z nim o --ui-extra), tuż pod oknami: na wyższych
+   ekranach nie wchodzi już na podpowiedź przy dolnej krawędzi. */
+.results .rs .rs-setlist {
+  top: 324px;
+  bottom: auto;
+  translate: none;
 }

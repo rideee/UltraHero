@@ -1122,6 +1122,7 @@ const songSelect = new SongSelect(ui.root, library, {
   canPractice: () => !multiMode,
   setlist: (entry, p) => openSetlist(entry, p),
   setlistCount: () => setlist.length,
+  setlistAdd: (entry, p) => quickAddToSetlist(entry, p),
 });
 songSelect.scores = scores;
 songSelect.table = () => currentTable();
@@ -1697,6 +1698,21 @@ function addToSetlist(items: SetItem[]): void {
     menuNote(t('sl.added', { n: setlist.length }), 2000);
   }
   buildSetlistMenu();
+}
+
+/** Szybkie dorzucenie z wyboru utworu (autor 0.4.39): bez zapisu, do bieżącej setlisty (pusta = nowa). */
+function quickAddToSetlist(entry: LibraryEntry, p: Part): void {
+  if (setlist.some((x) => x.entry === entry)) {
+    sfx('error');
+    return menuNote(t('sl.already'), 1800);
+  }
+  if (setlist.length >= SETLIST_MAX) {
+    sfx('error');
+    return menuNote(t('sl.full', { n: SETLIST_MAX }), 2200);
+  }
+  setlist.push({ entry, part: p });
+  sfx('confirm');
+  menuNote(t('sl.quickAdded', { title: entry.title, n: setlist.length }), 1800);
 }
 
 function addRandom(favOnly: boolean): void {
@@ -2685,7 +2701,7 @@ function songTimeOf(e: InputEvent): number {
   return player.clock.rawAgo((performance.now() - e.time) / 1000);
 }
 
-const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del', 'fav']);
+const NAV_ACTIONS = new Set<string>(['up', 'down', 'left', 'right', 'confirm', 'back', 'alt', 'del', 'fav', 'add']);
 
 /**
  * Czas wciśnięcia przycisku pada, który już coś zrobił w grze. Ten sam przycisk daje też akcję menu
@@ -2748,6 +2764,12 @@ function onAction(e: InputEvent): void {
     }
     if (!NAV_ACTIONS.has(e.action) || e.time === padPressUsed) return;
     let nav: Nav = e.action as NavAction;
+    // Dorzucenie do setlisty: RB, na gitarze pomarańczowy + zielony (autor 0.4.39); poza wyborem utworu nic.
+    if (nav === 'confirm' && input.padButtonHeld(4) && sc === songSelect) nav = 'add';
+    if (nav === 'add') {
+      if (sc === songSelect) songSelect.quickSetlist();
+      return;
+    }
     // LB / pomarańczowy próg + góra / dół (strum) = skok o grupę (autor 2026-12-16).
     if ((nav === 'up' || nav === 'down') && input.padButtonHeld(4)) nav = nav === 'up' ? 'pageUp' : 'pageDown';
     // Żółty próg (Y) + strum = zakładki na wynikach i w najlepszych wynikach (autor 2026-12-17, 0.4.29): w dół w prawo.
@@ -2853,6 +2875,7 @@ const KEY_NAV: Record<string, Nav> = {
   Delete: 'del',
   PageUp: 'pageUp',
   PageDown: 'pageDown',
+  Insert: 'add',
 };
 
 // Nasłuch w fazie przechwytywania: menu dostaje klawisze przed warstwą wejścia gry.
@@ -2919,6 +2942,11 @@ window.addEventListener(
       return stepVolume(vol);
     }
     const nav = KEY_NAV[e.code];
+    if (nav === 'add') {
+      e.preventDefault();
+      if (sc === songSelect && !e.repeat) songSelect.quickSetlist();
+      return;
+    }
     if (nav) {
       e.preventDefault();
       if (!e.repeat) keyHeldSince = performance.now();

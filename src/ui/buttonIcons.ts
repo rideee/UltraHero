@@ -17,6 +17,7 @@ const LETTERS: Record<string, string[]> = {
   X: ['#.#', '#.#', '.#.', '#.#', '#.#'],
   Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
   L: ['#..', '#..', '#..', '#..', '###'],
+  R: ['##.', '#.#', '##.', '#.#', '#.#'],
 };
 /** Okrągły przycisk z literą (kolory jak na padzie Xbox). */
 function face(letter: string, c: string, k: string): Icon {
@@ -45,6 +46,7 @@ const ICONS: Record<string, Icon> = {
   X: face('X', '#3a7fd8', '#1e4a8a'),
   Y: face('Y', '#e0b52a', '#8a6a10'),
   LB: bumper('L', 'B'),
+  RB: bumper('R', 'B'),
   view: {
     map: ['.kkkkkkk.', 'kgggggggk', 'kgwwwgggk', 'kgwgwwwgk', 'kgwwwgwgk', 'kgggwwwgk', '.kkkkkkk.'],
     colors: { k: '#8a83a8', g: '#5b5478', w: '#ffffff' },

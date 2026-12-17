@@ -663,13 +663,13 @@ export class ResultsScreen extends Screen {
       : '';
     const body = this.view === 'sections' ? this.sectionsHtml(d) : this.view === 'analysis' && d.analysis ? analysisHtml(d.analysis, d.calib, this.calibApplied) : this.statsHtml(d);
     this.el.innerHTML =
-      `<div class="rs">` +
+      `<div class="rs${d.setlist ? ' with-note' : ''}">` +
       `<div class="rs-banner"><img src="${bannerLUrl}" alt="" draggable="false"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div><img src="${bannerRUrl}" alt="" draggable="false"></div>` +
       `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}">` +
       `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
       `<div class="rs-panels"><section class="rs-panel rs-left${this.view !== 'stats' ? ' secs' : ''}">${tabs}${body}</section>` +
-      `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div></div>` +
-      `<div class="rs-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div>` +
+      `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div>` +
+      `<div class="rs-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div></div>` +
       (this.view === 'sections'
         ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
         : this.view === 'analysis' && d.calib && !this.calibApplied

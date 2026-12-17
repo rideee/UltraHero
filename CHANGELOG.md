@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.39 (2026-12-17)
+
+- Song select: Insert (pad RB, guitar orange + green) adds the selected song with the chosen part straight to the current setlist (a new one when empty), without opening the setlist menu; a short message in the middle of the screen confirms it.
+- Results during a setlist: the setlist line sits right under the result windows (rank badge a bit smaller, windows a bit lower), so it fits on 16:9, 16:10 and 4:3 and no longer covers the hint.
+- The pause menu looks like the main menu again (plain items with arrows, no panels).
+
 ## 0.4.38 (2026-12-17)
 
 - Setlist saving by name: SAVE with a name already typed saves right away (it asks for a name only when there is none); a name the player has not used yet creates a new setlist, a name they already saved turns the button into OVERWRITE (with DELETE). SAVE AS NEW is gone.
@@ -699,6 +705,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.39 (2026-12-17)
+
+- Wybór utworu: Insert (pad RB, gitara pomarańczowy + zielony) dorzuca zaznaczony utwór z wybraną partią prosto do bieżącej setlisty (gdy pusta, do nowej), bez wchodzenia w menu setlisty; potwierdza to chwilowy napis na środku ekranu.
+- Wyniki w setliście: napis setlisty stoi tuż pod oknami wyników (odznaka rangi trochę mniejsza, okna trochę niższe), więc mieści się w 16:9, 16:10 i 4:3 i nie zasłania podpowiedzi.
+- Menu pauzy znów wygląda jak menu główne (zwykłe pozycje ze strzałkami, bez paneli).
 
 ## 0.4.38 (2026-12-17)
 

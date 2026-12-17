@@ -44,6 +44,8 @@ export interface SongSelectActions {
   setlist(entry: LibraryEntry, part: Part): void;
   /** Liczba utworów w setliście (napis na przycisku). */
   setlistCount(): number;
+  /** Dorzucenie utworu do bieżącej setlisty bez wchodzenia w menu setlisty (0.4.39). */
+  setlistAdd(entry: LibraryEntry, part: Part): void;
 }
 
 function mb(bytes: number): string {
@@ -440,6 +442,14 @@ export class SongSelect extends Screen {
     if (!e || !this.actions.canPractice()) return this.actions.sfx('error');
     this.actions.sfx('confirm');
     this.actions.setlist(e, this.partFor(e));
+  }
+
+  /** Insert / RB / pomarańczowy + zielony: zaznaczony utwór (z wybraną partią) na koniec setlisty. */
+  quickSetlist(): void {
+    const e = this.current;
+    if (this.confirmDelete || this.sortMenu !== null || !e || !this.actions.canPractice()) return this.actions.sfx('error');
+    this.actions.setlistAdd(e, this.partFor(e));
+    this.render();
   }
 
   private practice(): void {

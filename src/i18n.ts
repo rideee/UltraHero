@@ -301,9 +301,9 @@ const pl = {
   'ss.grp.never': 'Nigdy',
   'ss.grp.plays': 'Gier: {n}',
   'ss.grp.other': 'Inne',
-  'ss.hint': '{nav} wybór · {page} grupa · {confirm} wybierz · {alt} sortowanie · {fav} ulubiony · {back} wróć',
+  'ss.hint': '{nav} wybór · {page} grupa · {confirm} wybierz · {add} do setlisty · {alt} sortowanie · {fav} ulubiony · {back} wróć',
   'ss.hintDel': '{del} usuń utwór dodany do tej przeglądarki',
-  'ss.hintDetails': '{nav} wiersz · {adjust} zmiana · {alt} instrument · {del} poziom · {confirm} graj · {back} lista utworów',
+  'ss.hintDetails': '{nav} wiersz · {adjust} zmiana · {alt} instrument · {del} poziom · {confirm} graj · {add} do setlisty · {back} lista utworów',
   'ss.play': 'GRAJ',
   'ss.hintType': 'pisz, żeby szukać',
   'ss.preview': '♪ podgląd',
@@ -581,6 +581,7 @@ const pl = {
   'sl.add': '+ DODAJ',
   'sl.added': 'Dodano do setlisty ({n})',
   'sl.already': 'Ten utwór już jest w setliście',
+  'sl.quickAdded': 'Do setlisty: {title} ({n})',
   'sl.full': 'Setlista jest pełna ({n})',
   'sl.empty': 'Setlista jest pusta: dodaj utwory',
   'sl.randomFav': '+ LOSOWE Z ULUBIONYCH',
@@ -1050,9 +1051,9 @@ const en: Partial<Record<Key, string>> = {
   'ss.grp.never': 'Never',
   'ss.grp.plays': 'Plays: {n}',
   'ss.grp.other': 'Other',
-  'ss.hint': '{nav} select · {page} group · {confirm} choose · {alt} sort · {fav} favourite · {back} back',
+  'ss.hint': '{nav} select · {page} group · {confirm} choose · {add} to setlist · {alt} sort · {fav} favourite · {back} back',
   'ss.hintDel': '{del} remove song added to this browser',
-  'ss.hintDetails': '{nav} row · {adjust} change · {alt} instrument · {del} difficulty · {confirm} play · {back} song list',
+  'ss.hintDetails': '{nav} row · {adjust} change · {alt} instrument · {del} difficulty · {confirm} play · {add} to setlist · {back} song list',
   'ss.play': 'PLAY',
   'ss.hintType': 'type to search',
   'ss.preview': '♪ preview',
@@ -1327,6 +1328,7 @@ const en: Partial<Record<Key, string>> = {
   'sl.add': '+ ADD',
   'sl.added': 'Added to the setlist ({n})',
   'sl.already': 'This song is already in the setlist',
+  'sl.quickAdded': 'Added to setlist: {title} ({n})',
   'sl.full': 'The setlist is full ({n})',
   'sl.empty': 'The setlist is empty: add some songs',
   'sl.randomFav': '+ RANDOM FAVOURITES',
@@ -1537,7 +1539,7 @@ export function iconToken(name: string): string {
 
 /** Nazwy przycisków menu podstawiane w tekstach jako {nav}, {adjust}, {confirm}, {back}, {alt}, {del}. */
 const BUTTONS: Record<Device, Record<string, string>> = {
-  keyboard: { nav: '↑ ↓', adjust: '← →', tabs: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn' },
+  keyboard: { nav: '↑ ↓', adjust: '← →', tabs: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn', add: 'Insert' },
   gamepad: {
     nav: `${iconToken('dpad')} ↑ ↓`,
     adjust: `${iconToken('dpad')} ← →`,
@@ -1547,6 +1549,7 @@ const BUTTONS: Record<Device, Record<string, string>> = {
     alt: iconToken('X'),
     del: iconToken('Y'),
     page: `${iconToken('LB')} + ${iconToken('dpad')}`,
+    add: iconToken('RB'),
   },
 };
 /** Gitara (autor 2026-12-16): pikselowe progi i strum zamiast nazw kolorów. */
@@ -1560,6 +1563,8 @@ const GUITAR_BUTTONS: Record<string, string> = {
   alt: iconToken('g2'),
   del: iconToken('g3'),
   page: `${iconToken('g4')} + ${iconToken('strum')}`,
+  // Dorzucenie do setlisty w wyborze utworu (0.4.39): pomarańczowy + zielony.
+  add: `${iconToken('g4')} + ${iconToken('g0')}`,
 };
 
 /** Przyciski bieżącego urządzenia; na klawiaturze „wróć” to też prawy przycisk myszy. */
