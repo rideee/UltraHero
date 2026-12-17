@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.12 (2026-12-17)
+
+- **SETTINGS: Enter on a setting with several values opens the list of all of them** (player, note speed, highway width, language, background), the same list as the sort menu and the lobby. ← → still change the value directly.
+- **Calibrations are clearer**: instead of AUTO the value box has a golden ▶ CALIBRATOR button, the hint says "Enter calibrator" and the descriptions start with what the calibrator does. Audio calibration is now above video calibration, because the video one builds on it.
+- **CONTROLS moved up**, right under PLAYER (second row).
+
 ## 0.4.11 (2026-12-17)
 
 - **New look of the SETTINGS screen**, in the style of WHO IS PLAYING?, the lobby and HIGH SCORES: one frame over the whole height with a golden title, every setting a row panel with its value in a pixel-font box on the right (volumes as a bar, on/off with ✔ / ✖, AUTO and PROFILES as small golden buttons, lists show just the current value, no arrows), the description in a panel beside the list. Clicking the left half of a value lowers it, the right half raises it. With profiles, a small dot marks the player's own settings.
@@ -545,6 +551,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.12 (2026-12-17)
+
+- **USTAWIENIA: Enter na ustawieniu z kilkoma wartościami otwiera listę wszystkich** (gracz, prędkość nut, szerokość toru, język, tło), tę samą co menu sortowania i lobby. ← → dalej zmieniają wartość od razu.
+- **Kalibracje czytelniejsze**: zamiast AUTO w okienku jest złoty przycisk ▶ KALIBRATOR, podpowiedź mówi „Enter kalibrator”, a opisy zaczynają się od tego, co robi kalibrator. Kalibracja dźwięku jest teraz nad kalibracją obrazu, bo obraz z niej korzysta.
+- **STEROWANIE przeniesione wyżej**, zaraz pod GRACZEM (drugi wiersz).
 
 ## 0.4.11 (2026-12-17)
 

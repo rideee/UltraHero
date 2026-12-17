@@ -49,6 +49,10 @@ interface Row {
   value(): string;
   adjust?(step: number): void;
   open?(): void;
+  /** Wiersz z listą wartości: Enter pokazuje je wszystkie (autor 2026-12-17, wygląd jak menu sortowania). */
+  list?(): { labels: string[]; cur: number; apply(i: number): void };
+  /** Wiersz otwiera kalibrator (inna podpowiedź i przycisk). */
+  calibrator?: boolean;
   reset(): void;
 }
 
@@ -80,6 +84,8 @@ function keyList(codes: string[]): string {
 
 export class SettingsScreen extends Screen {
   private selected = 0;
+  /** Otwarta lista wartości (indeks podświetlonej pozycji) albo null. */
+  private pick: number | null = null;
   private allRows: Row[];
   /** Czyje ustawienia gry zmieniamy (gracz albo null = przeglądarka / goście). */
   private owner: string | null = null;
@@ -115,24 +121,47 @@ export class SettingsScreen extends Screen {
           const i = Math.max(0, people.findIndex((x) => x.owner === this.owner));
           this.owner = people[(i + st + people.length) % people.length].owner;
         },
+        list: () => {
+          const people = prefs.people();
+          return {
+            labels: people.map((x) => x.name),
+            cur: Math.max(0, people.findIndex((x) => x.owner === this.owner)),
+            apply: (i) => (this.owner = people[i].owner),
+          };
+        },
         reset: () => (this.owner = prefs.people()[0].owner),
       },
       {
-        label: 'set.video',
-        desc: 'set.desc.video',
-        value: () => `${s.videoOffset} ms ${btn('AUTO')}`,
-        adjust: (st) => (s.videoOffset = Math.max(-300, Math.min(300, s.videoOffset + st * 5))),
-        open: () => actions.calibrateVideo(this.owner),
-        reset: () => (s.videoOffset = d.videoOffset),
+        label: 'set.controls',
+        desc: 'set.desc.controls',
+        value: () => btn(t('set.controls.value')),
+        open: () => actions.controls(),
+        reset: () => {
+          // Del przy STEROWANIU przywraca domyślne profile osoby z wiersza GRACZ.
+          const p = prefs.prefs(this.owner);
+          if (p) p.controlProfiles = defaultControlProfiles();
+          else s.controlProfiles = defaultControlProfiles();
+        },
+        player: true,
       },
       {
         label: 'set.calibration',
         desc: 'set.desc.calibration',
         player: true,
-        value: () => `${calib()} ms ${btn('AUTO')}`,
+        calibrator: true,
+        value: () => `${calib()} ms ${btn(t('set.calibrator'))}`,
         adjust: (st) => prefs.setCalibration(this.owner, Math.max(-300, Math.min(300, calib() + st * 5))),
         open: () => actions.calibrate(this.owner),
         reset: () => prefs.setCalibration(this.owner, d.calibrationMs),
+      },
+      {
+        label: 'set.video',
+        desc: 'set.desc.video',
+        calibrator: true,
+        value: () => `${s.videoOffset} ms ${btn(t('set.calibrator'))}`,
+        adjust: (st) => (s.videoOffset = Math.max(-300, Math.min(300, s.videoOffset + st * 5))),
+        open: () => actions.calibrateVideo(this.owner),
+        reset: () => (s.videoOffset = d.videoOffset),
       },
       {
         label: 'set.master',
@@ -193,6 +222,11 @@ export class SettingsScreen extends Screen {
           const i = Math.max(0, NOTE_SPEEDS.indexOf(g().noteSpeed));
           g().noteSpeed = NOTE_SPEEDS[Math.max(0, Math.min(NOTE_SPEEDS.length - 1, i + st))];
         },
+        list: () => ({
+          labels: NOTE_SPEEDS.map((v) => `${v}×`),
+          cur: NOTE_SPEEDS.indexOf(g().noteSpeed),
+          apply: (i) => (g().noteSpeed = NOTE_SPEEDS[i]),
+        }),
         reset: () => (g().noteSpeed = d.noteSpeed),
       },
       {
@@ -204,6 +238,11 @@ export class SettingsScreen extends Screen {
           const i = Math.max(0, HIGHWAY_SCALES.indexOf(g().highwayScale));
           g().highwayScale = HIGHWAY_SCALES[Math.max(0, Math.min(HIGHWAY_SCALES.length - 1, i + st))];
         },
+        list: () => ({
+          labels: HIGHWAY_SCALES.map(highwayScaleLabel),
+          cur: HIGHWAY_SCALES.indexOf(g().highwayScale),
+          apply: (i) => (g().highwayScale = HIGHWAY_SCALES[i]),
+        }),
         reset: () => (g().highwayScale = d.highwayScale),
       },
       {
@@ -230,23 +269,15 @@ export class SettingsScreen extends Screen {
         reset: () => (s.missSound = d.missSound),
       },
       {
-        label: 'set.controls',
-        desc: 'set.desc.controls',
-        value: () => btn(t('set.controls.value')),
-        open: () => actions.controls(),
-        reset: () => {
-          // Del przy STEROWANIU przywraca domyślne profile osoby z wiersza GRACZ.
-          const p = prefs.prefs(this.owner);
-          if (p) p.controlProfiles = defaultControlProfiles();
-          else s.controlProfiles = defaultControlProfiles();
-        },
-        player: true,
-      },
-      {
         label: 'set.language',
         desc: 'set.desc.language',
         value: () => choice(LANGUAGES, s.language, (l) => (l === 'pl' ? 'POLSKI' : 'ENGLISH')),
         adjust: (st) => (s.language = cycle(LANGUAGES, s.language, st)),
+        list: () => ({
+          labels: LANGUAGES.map((l) => (l === 'pl' ? 'POLSKI' : 'ENGLISH')),
+          cur: LANGUAGES.indexOf(s.language),
+          apply: (i) => (s.language = LANGUAGES[i]),
+        }),
         reset: () => (s.language = d.language),
       },
       ...(fullscreenSupported()
@@ -276,6 +307,11 @@ export class SettingsScreen extends Screen {
         desc: 'set.desc.background',
         value: () => choice(BACKGROUNDS, s.background, (b) => t(`set.bg.${b}` as TKey)),
         adjust: (st) => (s.background = cycle(BACKGROUNDS, s.background, st)),
+        list: () => ({
+          labels: BACKGROUNDS.map((b) => t(`set.bg.${b}` as TKey)),
+          cur: BACKGROUNDS.indexOf(s.background),
+          apply: (i) => (s.background = BACKGROUNDS[i]),
+        }),
         reset: () => (s.background = d.background),
       },
       {
@@ -309,6 +345,12 @@ export class SettingsScreen extends Screen {
       },
     ];
     this.el.addEventListener('click', (e) => {
+      if (this.pick !== null) {
+        const item = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]');
+        if (item) this.applyPick(Number(item.dataset.pick));
+        else this.closePick();
+        return;
+      }
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (row) {
         const i = Number(row.dataset.i);
@@ -413,6 +455,7 @@ export class SettingsScreen extends Screen {
   hide(): void {
     super.hide();
     this.serverEdit = null;
+    this.pick = null;
     if (this.waiting !== null) {
       this.waiting = null;
       this.actions.captureKey(null);
@@ -447,7 +490,8 @@ export class SettingsScreen extends Screen {
         )
         .join('') +
       `</div><div class="set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div><div class="set-desc-text">${esc(t(sel.desc))}</div>${this.ownerNote(sel)}</div></div></div>` +
-      `<div class="screen-hint"><span>${esc(t('set.hint'))}</span></div>`;
+      this.pickHtml() +
+      `<div class="screen-hint"><span>${esc(t('set.hint', { okDo: t(this.okDo(sel)) }))}</span></div>`;
     const list = this.el.querySelector<HTMLElement>('.set-list')!;
     list.scrollTop = scroll;
     list.querySelector('.set-row.sel')?.scrollIntoView({ block: 'nearest' });
@@ -480,7 +524,78 @@ export class SettingsScreen extends Screen {
     return this.prefs.perPlayer ? this.owner : null;
   }
 
+  /** Co robi Enter na wierszu (podpowiedź w stopce). */
+  private okDo(r: Row): TKey {
+    if (r.list) return 'set.okList';
+    if (r.calibrator) return 'set.okCalib';
+    if (r.open) return 'set.okOpen';
+    return 'set.okChange';
+  }
+
+  // --- Lista wartości (jak menu sortowania w wyborze utworu i lista w lobby) ---------
+
+  private openPick(r: Row): void {
+    const o = r.list!();
+    this.pick = Math.max(0, o.cur);
+    this.actions.sfx('confirm');
+    this.render();
+  }
+
+  private closePick(): void {
+    this.pick = null;
+    this.actions.sfx('back');
+    this.render();
+  }
+
+  private applyPick(i: number): void {
+    const r = this.rows[this.selected];
+    const o = r.list?.();
+    this.pick = null;
+    if (o && o.labels[i] !== undefined && i !== o.cur) {
+      o.apply(i);
+      this.saved(r);
+    }
+    this.actions.sfx('confirm');
+    this.render();
+  }
+
+  private navPick(n: Nav): void {
+    const o = this.rows[this.selected].list?.();
+    if (!o) return this.closePick();
+    switch (n) {
+      case 'up':
+      case 'down':
+      case 'pageUp':
+      case 'pageDown': {
+        const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -99 : 99;
+        const next = Math.max(0, Math.min(o.labels.length - 1, this.pick! + step));
+        if (next === this.pick) return;
+        this.pick = next;
+        this.actions.sfx('move');
+        return this.render();
+      }
+      case 'confirm':
+      case 'right':
+        return this.applyPick(this.pick!);
+      case 'back':
+      case 'left':
+        return this.closePick();
+    }
+  }
+
+  private pickHtml(): string {
+    if (this.pick === null) return '';
+    const r = this.rows[this.selected];
+    const o = r.list?.();
+    if (!o) return '';
+    const items = o.labels
+      .map((v, i) => `<div class="ss-sortitem${i === this.pick ? ' on' : ''}${i === o.cur ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${esc(v)}</div>`)
+      .join('');
+    return `<div class="ss-sortbox set-pick"><div class="ss-sorttitle">${esc(t(r.label))}</div>${items}<div class="ss-sorthint">${esc(t('mp.pickHint'))}</div></div>`;
+  }
+
   nav(n: Nav): void {
+    if (this.pick !== null) return this.navPick(n);
     const r = this.rows[this.selected];
     switch (n) {
       case 'up':
@@ -493,6 +608,7 @@ export class SettingsScreen extends Screen {
         if (r.adjust) this.change(r, n === 'left' ? -1 : 1);
         return;
       case 'confirm':
+        if (r.list) return this.openPick(r);
         if (r.open) {
           this.actions.sfx('confirm');
           r.open();
