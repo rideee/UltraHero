@@ -1057,66 +1057,175 @@ body.game-paused .hud-hint {
 .rank-C { color: #ffb347; }
 .rank-D { color: #ff6a6a; }
 
-/* Ustawienia i sterowanie */
+/* Ustawienia (0.4.11, autor 2026-12-17: w stylu „Kto gra?”, lobby i najlepszych wyników): ramka i tytuł
+   wspólne z najlepszymi wynikami (.hx-frame, .hx-title), wiersze jako panele z okienkiem wartości, opis obok. */
 .set-body {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  top: 46px;
-  bottom: 24px;
+  flex: 1;
+  min-height: 0;
   display: flex;
-  gap: 10px;
+  gap: 8px;
+  margin-top: 6px;
 }
 .set-list {
-  flex: 1.7;
-  padding: 6px;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 3px;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #5a7bd8 rgba(10, 8, 28, 0.85);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .set-list {
+    scrollbar-width: thin;
+    scrollbar-color: #5a6cc0 transparent;
+  }
+}
+.set-list::-webkit-scrollbar-button {
+  display: none;
+}
+.set-list::-webkit-scrollbar {
+  width: 3px;
+}
+.set-list::-webkit-scrollbar-thumb {
+  background: #5a6cc0;
+  border-radius: 2px;
 }
 .set-row {
-  font-size: 9px;
-  font-weight: 700;
-  padding: 3px 5px;
-  margin-bottom: 2px;
-  border: 1px solid transparent;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 21px;
+  box-sizing: border-box;
+  padding: 2px 3px 2px 7px;
+  background: linear-gradient(to bottom, rgba(52, 46, 104, 0.5), rgba(30, 26, 66, 0.5));
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 5px;
   white-space: nowrap;
-  overflow: hidden;
-  cursor: inherit;
 }
 .set-row.sel {
-  border-color: #6fd3ff;
-  background: rgba(60, 120, 180, 0.25);
-  box-shadow: 0 0 5px rgba(111, 211, 255, 0.4);
+  background: linear-gradient(to bottom, rgba(70, 64, 140, 0.62), rgba(42, 36, 92, 0.62));
+  border-color: #8fe3ff;
+  box-shadow: 0 0 6px rgba(143, 227, 255, 0.45), inset 0 0 8px rgba(143, 227, 255, 0.12);
+}
+.set-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 8.5px;
+  letter-spacing: 0.4px;
+  color: #cfc9f2;
+}
+.set-row.sel .set-label {
+  color: #fff;
+}
+/* Ustawienie gracza: mała kropka przy podpisie (czyje to, mówi opis). */
+.set-row.pl .set-label::after {
+  content: ' ●';
+  font-size: 6px;
+  vertical-align: 1px;
+  color: #8fe3ff;
 }
 .set-value {
-  color: #c8c2ee;
+  flex: 0 0 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 15px;
+  overflow: hidden;
+  background: rgba(8, 8, 26, 0.78);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 4px;
+  font-family: 'Jersey 10', 'VT323', monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  color: #a6ecff;
+  text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
 }
-.set-value .on {
-  color: #7ef0ff;
+.set-row.sel .set-value {
+  border-color: rgba(143, 227, 255, 0.8);
+  color: #fff;
+}
+.set-meter {
+  width: 84px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(130, 140, 230, 0.22);
+  overflow: hidden;
+}
+.set-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(to right, #ffb347, #ffd23f);
+  box-shadow: 0 0 4px rgba(255, 200, 70, 0.7);
+}
+.set-pct {
+  min-width: 28px;
+  text-align: right;
+}
+.set-tick {
+  font-size: 9px;
+  color: #ff7a7a;
+  text-shadow: none;
+}
+.set-tick.on {
+  color: #7dff9a;
 }
 .set-btn {
+  padding: 0 5px;
+  border-radius: 3px;
+  background: linear-gradient(to bottom, #ffd76a, #e0a02a);
+  font-size: 10px;
+  color: #2a1600;
+  text-shadow: none;
+}
+.set-value .set-key {
+  padding: 0 3px;
+  font-size: 11px;
+}
+.set-wait {
   color: #ffe36a;
+  animation: set-blink 0.8s steps(2) infinite;
 }
-.set-bar {
-  color: #ffd23f;
-  letter-spacing: -1px;
-}
-.set-bar .off {
-  color: #3a3466;
+@keyframes set-blink {
+  50% {
+    opacity: 0.4;
+  }
 }
 .set-desc {
-  flex: 1;
-  padding: 8px;
-  font-size: 8px;
-  line-height: 1.5;
-  color: #c8c2ee;
+  flex: 0 0 186px;
+  align-self: flex-start;
+  box-sizing: border-box;
+  padding: 7px 8px 8px;
+  background: rgba(20, 16, 48, 0.55);
+  border: 1px solid rgba(130, 140, 230, 0.32);
+  border-radius: 6px;
 }
 .set-desc-title {
-  font-size: 9px;
-  font-weight: 700;
-  color: #ffe36a;
   margin-bottom: 4px;
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #ffe36a;
+}
+.set-desc-text {
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8px;
+  line-height: 1.5;
+  color: #c9c3e6;
+}
+.set-owner-note {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(130, 140, 230, 0.25);
+  font-family: 'VT323', monospace;
+  font-size: 10px;
+  color: #8fe3ff;
 }
 .ctl-list {
   position: absolute;
@@ -4063,7 +4172,8 @@ body.calib-video .banner-title {
 
 /* Najlepsze wyniki (autor 2026-12-17, 0.4.9, makieta zatwierdzona): w stylu „Kto gra?” i lobby.
    Ramka na całą wysokość warstwy UI (na wyższych ekranach więcej wierszy), lista przewijana. */
-.highscores .hx-frame {
+.highscores .hx-frame,
+.settings .hx-frame {
   position: absolute;
   left: 0;
   right: 0;

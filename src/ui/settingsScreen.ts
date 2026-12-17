@@ -52,13 +52,25 @@ interface Row {
   reset(): void;
 }
 
+/** Głośność: pasek w okienku i procent (0.4.11, styl „Kto gra?”). */
 function bar(v: number): string {
-  const n = Math.round(v * 10);
-  return `<span class="set-bar">${'■'.repeat(n)}<span class="off">${'■'.repeat(10 - n)}</span></span> ${Math.round(v * 100)}%`;
+  const p = Math.round(v * 100);
+  return `<span class="set-meter"><i style="width:${p}%"></i></span><span class="set-pct">${p}%</span>`;
 }
 
-function choice<T>(options: T[], current: T, label: (o: T) => string): string {
-  return options.map((o) => (o === current ? `<b class="on">${esc(label(o))}</b>` : `<span>${esc(label(o))}</span>`)).join(' | ');
+/** Wybór z listy: w okienku tylko bieżąca wartość (← → zmienia), jak w „Kto gra?” i lobby. */
+function choice<T>(_options: T[], current: T, label: (o: T) => string): string {
+  return esc(label(current));
+}
+
+/** Włączone / wyłączone: ✔ albo ✖ i napis. */
+function onOff(on: boolean): string {
+  return `<span class="set-tick${on ? ' on' : ''}">${on ? '✔' : '✖'}</span>${esc(t(on ? 'set.on' : 'set.off'))}`;
+}
+
+/** Przycisk w okienku (AUTO, OTWÓRZ). */
+function btn(text: string): string {
+  return `<span class="set-btn">${esc(text)}</span>`;
 }
 
 /** Lista klawiszy po nazwach; pusta = kreska. */
@@ -97,7 +109,7 @@ export class SettingsScreen extends Screen {
         label: 'set.owner',
         desc: 'set.desc.owner',
         visible: () => prefs.perPlayer,
-        value: () => `◀ ${esc(this.ownerName())} ▶`,
+        value: () => esc(this.ownerName()),
         adjust: (st) => {
           const people = prefs.people();
           const i = Math.max(0, people.findIndex((x) => x.owner === this.owner));
@@ -108,7 +120,7 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.video',
         desc: 'set.desc.video',
-        value: () => `${s.videoOffset} ms <span class="set-btn">[ AUTO ]</span>`,
+        value: () => `${s.videoOffset} ms ${btn('AUTO')}`,
         adjust: (st) => (s.videoOffset = Math.max(-300, Math.min(300, s.videoOffset + st * 5))),
         open: () => actions.calibrateVideo(this.owner),
         reset: () => (s.videoOffset = d.videoOffset),
@@ -117,7 +129,7 @@ export class SettingsScreen extends Screen {
         label: 'set.calibration',
         desc: 'set.desc.calibration',
         player: true,
-        value: () => `${calib()} ms <span class="set-btn">[ AUTO ]</span>`,
+        value: () => `${calib()} ms ${btn('AUTO')}`,
         adjust: (st) => prefs.setCalibration(this.owner, Math.max(-300, Math.min(300, calib() + st * 5))),
         open: () => actions.calibrate(this.owner),
         reset: () => prefs.setCalibration(this.owner, d.calibrationMs),
@@ -198,7 +210,7 @@ export class SettingsScreen extends Screen {
         label: 'set.autoUltra',
         desc: 'set.desc.autoUltra',
         player: true,
-        value: () => `[ ${esc(t(g().autoUltra ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(g().autoUltra),
         adjust: () => (g().autoUltra = !g().autoUltra),
         reset: () => (g().autoUltra = d.autoUltra),
       },
@@ -206,21 +218,21 @@ export class SettingsScreen extends Screen {
         label: 'set.missMute',
         desc: 'set.desc.missMute',
         player: true,
-        value: () => `[ ${esc(t(g().missMute ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(g().missMute),
         adjust: () => (g().missMute = !g().missMute),
         reset: () => (g().missMute = d.missMute),
       },
       {
         label: 'set.missSound',
         desc: 'set.desc.missSound',
-        value: () => `[ ${esc(t(s.missSound ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(s.missSound),
         adjust: () => (s.missSound = !s.missSound),
         reset: () => (s.missSound = d.missSound),
       },
       {
         label: 'set.controls',
         desc: 'set.desc.controls',
-        value: () => `<span class="set-btn">[ ${esc(t('set.controls.value'))} ]</span>`,
+        value: () => btn(t('set.controls.value')),
         open: () => actions.controls(),
         reset: () => {
           // Del przy STEROWANIU przywraca domyślne profile osoby z wiersza GRACZ.
@@ -242,7 +254,7 @@ export class SettingsScreen extends Screen {
             {
               label: 'set.fullscreen' as TKey,
               desc: 'set.desc.fullscreen' as TKey,
-              value: () => `[ ${esc(t(isFullscreen() ? 'set.on' : 'set.off'))} ]`,
+              value: () => onOff(isFullscreen()),
               adjust: () => void setFullscreen(!isFullscreen()),
               reset: () => void setFullscreen(false),
             },
@@ -254,7 +266,7 @@ export class SettingsScreen extends Screen {
         visible: () => !!desktopBridge()?.getServer,
         value: () => {
           const st = desktopBridge()!.getServer!();
-          return `[ ${esc(st.server ? new URL(st.server).host : t('set.server.local'))} ]`;
+          return esc(st.server ? new URL(st.server).host : t('set.server.local'));
         },
         open: () => this.openServerEdit(),
         reset: () => void desktopBridge()?.setServer?.(null),
@@ -270,28 +282,28 @@ export class SettingsScreen extends Screen {
         label: 'set.colorblind',
         desc: 'set.desc.colorblind',
         player: true,
-        value: () => `[ ${esc(t(g().colorblind ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(g().colorblind),
         adjust: () => (g().colorblind = !g().colorblind),
         reset: () => (g().colorblind = d.colorblind),
       },
       {
         label: 'set.live',
         desc: 'set.desc.live',
-        value: () => `[ ${esc(t(s.liveNotices ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(s.liveNotices),
         adjust: () => (s.liveNotices = !s.liveNotices),
         reset: () => (s.liveNotices = d.liveNotices),
       },
       {
         label: 'set.karaoke',
         desc: 'set.desc.karaoke',
-        value: () => `[ ${esc(t(s.karaoke ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(s.karaoke),
         adjust: () => (s.karaoke = !s.karaoke),
         reset: () => (s.karaoke = d.karaoke),
       },
       {
         label: 'set.videoBg',
         desc: 'set.desc.videoBg',
-        value: () => `[ ${esc(t(s.videoBg ? 'set.on' : 'set.off'))} ]`,
+        value: () => onOff(s.videoBg),
         adjust: () => (s.videoBg = !s.videoBg),
         reset: () => (s.videoBg = d.videoBg),
       },
@@ -304,9 +316,9 @@ export class SettingsScreen extends Screen {
         this.selected = i;
         if (r.open) this.nav('confirm');
         else if (r.adjust) {
-          // Kliknięcie w lewą połowę wartości zmniejsza, w prawą zwiększa.
-          const rect = row.getBoundingClientRect();
-          this.change(r, (e as MouseEvent).clientX < rect.left + rect.width * 0.6 ? -1 : 1);
+          // Kliknięcie w lewą połowę okienka wartości zmniejsza, w prawą zwiększa; w podpis = zwiększa.
+          const rect = (row.querySelector('.set-value') ?? row).getBoundingClientRect();
+          this.change(r, (e as MouseEvent).clientX < rect.left + rect.width / 2 ? -1 : 1);
         }
         return;
       }
@@ -425,12 +437,16 @@ export class SettingsScreen extends Screen {
     // Lista przewija się, gdy opcji jest więcej niż miejsca (autor 2026-12-10); pozycja przewinięcia zostaje.
     const scroll = this.el.querySelector('.set-list')?.scrollTop ?? 0;
     this.el.innerHTML =
-      `<div class="screen-title">⚙ ${esc(t('set.title'))}</div>` +
-      '<div class="set-body"><div class="screen-panel set-list">' +
+      `<div class="hx-frame set-frame"><div class="hx-title">${esc(t('set.title'))}</div>` +
+      '<div class="set-body"><div class="set-list">' +
       this.rows
-        .map((r, i) => `<div class="set-row${i === this.selected ? ' sel' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}:</span> <span class="set-value">${i === this.waiting ? esc(t('set.pressKey')) : r.value()}</span></div>`)
+        .map(
+          (r, i) =>
+            `<div class="set-row${i === this.selected ? ' sel' : ''}${r.player && this.prefs.perPlayer ? ' pl' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}</span>` +
+            `<span class="set-value">${i === this.waiting ? `<span class="set-wait">${esc(t('set.pressKey'))}</span>` : r.value()}</span></div>`,
+        )
         .join('') +
-      `</div><div class="screen-panel set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div>${esc(t(sel.desc))}${this.ownerNote(sel)}</div></div>` +
+      `</div><div class="set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div><div class="set-desc-text">${esc(t(sel.desc))}</div>${this.ownerNote(sel)}</div></div></div>` +
       `<div class="screen-hint"><span>${esc(t('set.hint'))}</span></div>`;
     const list = this.el.querySelector<HTMLElement>('.set-list')!;
     list.scrollTop = scroll;

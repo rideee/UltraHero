@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.11 (2026-12-17)
+
+- **New look of the SETTINGS screen**, in the style of WHO IS PLAYING?, the lobby and HIGH SCORES: one frame over the whole height with a golden title, every setting a row panel with its value in a pixel-font box on the right (volumes as a bar, on/off with ✔ / ✖, AUTO and PROFILES as small golden buttons, lists show just the current value, no arrows), the description in a panel beside the list. Clicking the left half of a value lowers it, the right half raises it. With profiles, a small dot marks the player's own settings.
+
 ## 0.4.10 (2026-12-17)
 
 - **Score details on HIGH SCORES**: Enter (or a second click on the selected row) opens a window with everything saved about the score instead of going back to the menu: when it was set, player, part, device and mode, score, rank, stars, accuracy, longest combo, misses out of all notes, and the sections like in /stats (bar, percent, hits, misses, the weakest one marked). Sections are kept on the server only, so without a server the window says so. Enter, Backspace or the right mouse button close it.
@@ -541,6 +545,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.11 (2026-12-17)
+
+- **Nowy wygląd ekranu USTAWIENIA** w stylu „Kto gra?”, lobby i NAJLEPSZYCH WYNIKÓW: jedna ramka na całą wysokość ze złotym tytułem, każde ustawienie jako wiersz-panel z wartością w okienku pikselową czcionką po prawej (głośności jako pasek, włączone/wyłączone z ✔ / ✖, AUTO i PROFILE STEROWANIA jako małe złote przyciski, listy pokazują tylko bieżącą wartość, bez strzałek), opis w panelu obok listy. Kliknięcie w lewą połowę wartości zmniejsza, w prawą zwiększa. Przy profilach mała kropka oznacza ustawienia gracza.
 
 ## 0.4.10 (2026-12-17)
 
