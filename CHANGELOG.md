@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.7 (2026-12-17)
+
+- **The multiplayer lobby shrinks itself when it does not fit**: with logged-in profiles every card has one more row (PLAYER) and the frame went over the PLAY button and the hints. Now the frame is scaled down to the space above the hints (also live when the window changes size); when there is room it keeps the full size.
+- **PLAY in the lobby has no ▶ ◀ arrows**: the selection is shown by the brighter button with a glow.
+
 ## 0.4.6 (2026-12-17)
 
 - **PLAY in the multiplayer lobby is a button with its own background** (golden, brighter with a glow when selected, grey while there are too few players), instead of bare text on the frame.
@@ -522,6 +527,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.7 (2026-12-17)
+
+- **Lobby WIELU GRACZY samo się zmniejsza, gdy się nie mieści**: z zalogowanymi profilami każda karta ma jeden wiersz więcej (GRACZ) i ramka wchodziła na GRAJ i podpowiedzi. Teraz ramka zmniejsza się do miejsca nad podpowiedziami (także na bieżąco przy zmianie rozmiaru okna); gdy miejsca jest dość, zostaje w pełnym rozmiarze.
+- **GRAJ w lobby bez strzałek ▶ ◀**: zaznaczenie widać po jaśniejszym przycisku z poświatą.
 
 ## 0.4.6 (2026-12-17)
 

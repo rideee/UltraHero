@@ -75,6 +75,8 @@ export class LobbyScreen extends Screen {
     private d: LobbyDeps,
   ) {
     super(parent, 'lobby');
+    // Ramka zmniejsza się sama, gdy treść się nie mieści (autor 2026-12-17: z profilami było za duże).
+    new ResizeObserver(() => this.fit()).observe(parent);
     this.el.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
       const arrow = el.closest<HTMLElement>('[data-step]');
@@ -330,6 +332,22 @@ export class LobbyScreen extends Screen {
       `<div class="lb-info">${this.info ? esc(this.info) : ''}</div>` +
       `</div>` +
       `<div class="screen-hint"><span>${esc(t('mp.hint') + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</span></div>`;
+    this.fit();
+  }
+
+  /**
+   * Skala ramki: treść ma naturalną wysokość, a miejsce jest od góry ramki do podpowiedzi na dole
+   * (na wyższych ekranach ramka schodzi o `--ui-extra`, czyli połowę dodatkowej wysokości).
+   */
+  private fit(): void {
+    const frame = this.el.querySelector<HTMLElement>('.lb-frame');
+    const layer = this.el.parentElement;
+    if (!frame || !layer || !this.isOpen) return;
+    const h = layer.clientHeight;
+    const top = 10 + Math.max(0, h - 360) / 2;
+    const room = h - 22 - top;
+    const need = frame.offsetHeight;
+    frame.style.scale = need > room ? String(Math.max(0.6, room / need)) : '';
   }
 
   nav(n: Nav): void {
