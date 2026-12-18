@@ -92,7 +92,33 @@ screenDim.className = 'screen-dim';
 app.appendChild(screenDim);
 /** Kursor chowamy w grze; ruch myszą pokazuje go na chwilę. */
 let lastMouseMove = 0;
-window.addEventListener('mousemove', () => (lastMouseMove = performance.now()), { passive: true });
+/**
+ * Kursor (0.4.50, autor 2026-12-18): znika przy sterowaniu klawiaturą, padem albo gitarą (wszędzie, nie tylko w grze),
+ * wraca od razu przy ruchu, kliknięciu albo kółku myszy. W grze dodatkowo chowa się po 1,5 s bez ruchu myszą.
+ */
+let lastKeyInput = 0;
+let mouseX = -1;
+let mouseY = -1;
+function mouseTouched(e: Event): void {
+  // Chrome wysyła sztuczny mousemove po przerysowaniu pod kursorem (w tym samym miejscu): ten nie przywraca kursora.
+  if (e.type === 'mousemove') {
+    const m = e as MouseEvent;
+    if (m.clientX === mouseX && m.clientY === mouseY) return;
+    mouseX = m.clientX;
+    mouseY = m.clientY;
+  }
+  lastMouseMove = performance.now();
+  document.body.classList.remove('hide-cursor');
+}
+for (const ev of ['mousemove', 'mousedown', 'wheel'] as const) window.addEventListener(ev, mouseTouched, { passive: true, capture: true });
+window.addEventListener(
+  'keydown',
+  () => {
+    lastKeyInput = performance.now();
+    document.body.classList.add('hide-cursor');
+  },
+  { capture: true, passive: true },
+);
 // HUD torów gry wieloosobowej pod ekranami menu (warstwa na cały ekran: tory wychodzą poza 16:9).
 const laneLayer = new LaneLayer(app);
 laneLayer.visible = false;
@@ -2959,6 +2985,7 @@ function startNavRepeat(nav: Nav, source: string): void {
 }
 
 function onAction(e: InputEvent): void {
+  if (e.pressed) lastKeyInput = performance.now();
   if (!e.pressed && navRepeat?.source === e.action) stopNavRepeat();
   if (e.pressed && e.source === 'gamepad') {
     const guitar = GUITAR_ID.test(input.padId);
@@ -3450,7 +3477,7 @@ function frame(now: number): void {
   const sc = top();
   screenDim.classList.toggle('on', !!sc);
   screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);
-  document.body.classList.toggle('hide-cursor', mode === 'play' && !sc && now - lastMouseMove > 1500);
+  document.body.classList.toggle('hide-cursor', lastKeyInput > lastMouseMove || (mode === 'play' && !sc && now - lastMouseMove > 1500));
   // Automatyczne Ultra (domyślnie, wyłączane w ustawieniach): pełny pasek od razu je włącza.
   if (mode === 'play' && !mp && prefs.autoUltra(soloOwner()) && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive) handleJudgeEvents(judge.activateUltra());
   // Napis tylko przy pełnym pasku (autor); włączyć Ultra można już od połowy (znacznik na pasku).

@@ -6409,3 +6409,31 @@ body.calib-video .banner-title {
 .hx-dbody .hx-dsech {
   margin-top: 5px;
 }
+
+/* Dymek przy paskach trudności w wyborze utworu (0.4.50). */
+.songselect .ss-tip {
+  position: absolute;
+  z-index: 20;
+  max-width: 190px;
+  padding: 4px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgba(10, 8, 28, 0.96);
+  border: 1px solid rgba(122, 140, 255, 0.85);
+  border-radius: 4px;
+  box-shadow: 0 0 8px rgba(122, 140, 255, 0.4);
+  pointer-events: none;
+  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.05;
+  color: #d8d2ff;
+}
+.songselect .ss-tip[hidden] {
+  display: none;
+}
+.songselect .ss-tip b {
+  font-weight: 400;
+  font-size: 11px;
+  color: #ffd23f;
+}

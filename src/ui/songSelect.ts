@@ -54,12 +54,24 @@ function mb(bytes: number): string {
 }
 
 /** Trudność utworu (0–6) jako pasek z segmentami (autor 2026-12-16: gwiazdki na liście są teraz wynikiem gracza). */
-function difficultyBar(v: number | undefined, tip = ''): string {
-  if (v === undefined || v < 0) return `<span class="ss-dbar none"${tip ? ` title="${esc(tip)}"` : ''}>?</span>`;
+function difficultyBar(v: number | undefined): string {
+  if (v === undefined || v < 0) return `<span class="ss-dbar none">?</span>`;
   const n = Math.max(0, Math.min(6, Math.round(v)));
   let seg = '';
   for (let i = 0; i < 6; i++) seg += `<i class="${i < n ? `on d${n}` : ''}"></i>`;
-  return `<span class="ss-dbar" title="${esc(tip ? `${tip}: ${n} / 6` : `${n} / 6`)}">${seg}</span>`;
+  return `<span class="ss-dbar">${seg}</span>`;
+}
+
+/** Dymek po najechaniu myszą (0.4.50, autor 2026-12-18): tytuł i opis w atrybutach, rysuje go `SongSelect.showTip`. */
+function tipAttrs(title: string, text: string): string {
+  return ` data-tip="${esc(title)}" data-tip-text="${esc(text)}"`;
+}
+
+/** Pasek trudności z pliku utworu (song.ini) z dymkiem. */
+function fileDifficulty(v: number | undefined): string {
+  const known = v !== undefined && v >= 0;
+  const text = known ? t('ss.diffFileText', { n: Math.max(0, Math.min(6, Math.round(v!))) }) : t('ss.diffFileNone');
+  return `<span class="ss-dfile"${tipAttrs(t('ss.diffFile'), text)}>${difficultyBar(v)}</span>`;
 }
 
 /**
@@ -69,8 +81,10 @@ function difficultyBar(v: number | undefined, tip = ''): string {
 function gameDifficulty(e: LibraryEntry, instrument: string): string {
   const ratings = e.parts.filter((p) => p.instrument === instrument && !p.generated && p.rating !== undefined).map((p) => p.rating!);
   if (!ratings.length) return '';
-  const tip = t('ss.diffGame');
-  return `<span class="ss-dgame" title="${esc(tip)}">${gaugeIcon()}${difficultyBar(ratingLevel(Math.max(...ratings)), tip)}</span>`;
+  const best = Math.max(...ratings);
+  const level = ratingLevel(best) ?? 0;
+  const text = t('ss.diffGameText', { n: level, r: best.toFixed(1) });
+  return `<span class="ss-dgame"${tipAttrs(t('ss.diffGame'), text)}>${gaugeIcon()}${difficultyBar(level)}</span>`;
 }
 
 /**
@@ -107,6 +121,8 @@ export class SongSelect extends Screen {
   private list!: HTMLDivElement;
   private search!: HTMLInputElement;
   private details!: HTMLDivElement;
+  private tip!: HTMLDivElement;
+  private tipFor: HTMLElement | null = null;
   private footer!: HTMLDivElement;
   /** Ramka postępu skanu na środku ekranu (autor 2026-12-10: napis w stopce przesuwał przyciski). */
   private busyBox!: HTMLDivElement;
@@ -194,6 +210,7 @@ export class SongSelect extends Screen {
       <div class="ss-footer"></div>
       <div class="ss-sortbox" hidden></div>
       <div class="ss-jump"></div>
+      <div class="ss-tip" hidden></div>
       <div class="ss-busybox" hidden><span class="ss-busy-spin"></span><span class="ss-busy-text"></span></div>
       <input class="ss-file" type="file" multiple hidden accept=".zip,.sng,.chart,.mid,.ini,.ogg,.opus,.mp3,.wav,.png,.jpg,.jpeg">
       <input class="ss-dir" type="file" hidden webkitdirectory>`;
@@ -203,6 +220,9 @@ export class SongSelect extends Screen {
     this.list.addEventListener('scroll', () => this.renderRows(), { passive: true });
     this.search = this.el.querySelector('.ss-search')!;
     this.details = this.el.querySelector('.ss-details')!;
+    this.tip = this.el.querySelector('.ss-tip')!;
+    this.details.addEventListener('mouseover', (e) => this.showTip((e.target as HTMLElement).closest<HTMLElement>('[data-tip]')));
+    this.details.addEventListener('mouseleave', () => this.showTip(null));
     this.footer = this.el.querySelector('.ss-footer')!;
     this.busyBox = this.el.querySelector('.ss-busybox')!;
     this.sortBox = this.el.querySelector('.ss-sortbox')!;
@@ -591,6 +611,29 @@ export class SongSelect extends Screen {
     this.renderSortMenu();
   }
 
+  /** Dymek nad elementem z `data-tip` (pozycja w pikselach warstwy UI, nad paskiem; przy krawędzi przesuwany). */
+  private showTip(el: HTMLElement | null): void {
+    if (el === this.tipFor) return;
+    this.tipFor = el;
+    if (!el) {
+      this.tip.hidden = true;
+      return;
+    }
+    this.tip.innerHTML = `<b>${esc(el.dataset.tip ?? '')}</b><span>${esc(el.dataset.tipText ?? '')}</span>`;
+    this.tip.hidden = false;
+    const root = this.el.getBoundingClientRect();
+    const scale = root.width / this.el.offsetWidth || 1;
+    const r = el.getBoundingClientRect();
+    const w = this.tip.offsetWidth;
+    const h = this.tip.offsetHeight;
+    const cx = (r.left + r.width / 2 - root.left) / scale;
+    const left = Math.max(4, Math.min(this.el.offsetWidth - w - 4, cx - w / 2));
+    let top = (r.top - root.top) / scale - h - 4;
+    if (top < 4) top = (r.bottom - root.top) / scale + 4;
+    this.tip.style.left = `${left}px`;
+    this.tip.style.top = `${top}px`;
+  }
+
   private closeSortMenu(): void {
     this.sortMenu = null;
     this.actions.sfx('back');
@@ -842,11 +885,13 @@ export class SongSelect extends Screen {
       this.confirmDelete === e.id
         ? `<div class="ss-confirm">${esc(t('lib.deleteConfirm', { title: e.title }))}<br><button data-act="delete-yes">${esc(t('lib.delete'))}</button> <button data-act="delete-no">${esc(t('lib.cancel'))}</button></div>`
         : '';
+    // Przerysowany panel = stary element dymka zniknął (dymek wróci przy ruchu myszą).
+    this.showTip(null);
     this.details.innerHTML =
       `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}${e.lyrics ? `<span class="ss-kar" title="${esc(t('ss.karaoke'))}">${micIcon()}</span>` : ''}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
-      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${difficultyBar(e.intensity[part.instrument], t('ss.diffFile'))}${gameDifficulty(e, part.instrument)}</div><div class="ss-diffs">${diffs}</div></div>` +
+      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${fileDifficulty(e.intensity[part.instrument])}${gameDifficulty(e, part.instrument)}</div><div class="ss-diffs">${diffs}</div></div>` +
       `<div class="ss-playrow"><button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
       `<button class="ss-play ss-practice ss-setlist${on(4)}" data-act="setlist" title="${esc(t('sl.title'))}">${esc(t('ss.setlist', { n: this.actions.setlistCount() }))}</button>` +
