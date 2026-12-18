@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.68
+
+- /stats, profile editing: the About me field fills the height of its card.
+
 ## 0.4.67
 
 - Campaign: below expert, the last offer after the final stage is now drawn from the easier songs of the higher level (it used to come from the harder half). On expert it is still one of the hardest songs.
@@ -848,6 +852,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.68
+
+- /stats, edycja profilu: pole „O mnie” wypełnia wysokość swojego kafelka.
 
 ## 0.4.67
 

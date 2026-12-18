@@ -109,7 +109,7 @@ export function meHtml(): string {
     </section>
     ${me.note ? `<p class="me-note">${esc(me.note)}</p>` : ''}
     <div class="grid g2">
-      <section class="card"><h2>${tr('O mnie', 'About me')}</h2>
+      <section class="card me-about"><h2>${tr('O mnie', 'About me')}</h2>
         <form id="me-look" class="me-form">
           <textarea name="bio" maxlength="${BIO_MAX}" rows="4" placeholder="${tr('Kilka słów o sobie (zwykły tekst)', 'A few words about you (plain text)')}">${esc(l.bio)}</textarea>
           <p class="hint me-count">${l.bio.length}/${BIO_MAX}</p>

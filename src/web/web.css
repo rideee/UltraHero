@@ -1928,5 +1928,18 @@ table.compact.recent-t th {
 .me-stack {
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 24px;
+}
+.me-stack > .card {
+  margin-top: 0;
+}
+/* Pole opisu rośnie razem z kafelkiem (autor 2026-12-18, 0.4.68). */
+.me-about,
+.me-about .me-form {
+  display: flex;
+  flex-direction: column;
+}
+.me-about .me-form,
+.me-about textarea {
+  flex: 1 0 auto;
 }
