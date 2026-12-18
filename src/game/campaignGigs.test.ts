@@ -45,7 +45,7 @@ describe('występy między etapami', () => {
       expect(f.rating).toBeGreaterThanOrEqual(70);
       expect(used.has(f.id)).toBe(false);
       const mid = pickFinaleSong(pool, false, used, rand)!.rating;
-      expect(mid >= 40 && mid < 70).toBe(true);
+      expect(mid).toBeLessThan(30);
     }
     expect(pickEventSong(pool, 8, 3, used, new Set(['s33', 's70']), rand)!.id).toBe('s33');
     // Rywal tylko na za trudnym utworze: zwykły wybór.

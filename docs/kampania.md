@@ -64,7 +64,7 @@ Po zaliczeniu etapu sekwencja ekranów z tekstem i grafiką obok:
    - **Koncert charytatywny**: bez wypłaty, ale „sława” (wyższa przedpłata następnego sponsora).
 4. **Nowe miejsce**: nazwa i grafika miejsca następnego etapu.
 
-Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom trudniejszy niż kampania (ekspert: najtrudniejsza część puli, spoza kampanii) za dużą wypłatę; potem ekran końca trasy ze statystykami całej kampanii. Ukończoną kampanię można dalej przeglądać i poprawiać gwiazdki.
+Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom trudniejszy niż kampania (z łatwiejszych utworów tego poziomu, bo sam poziom jest wyzwaniem, autor 2026-12-18; ekspert: najtrudniejsza część puli; zawsze spoza kampanii) za dużą wypłatę; potem ekran końca trasy ze statystykami całej kampanii. Ukończoną kampanię można dalej przeglądać i poprawiać gwiazdki.
 
 ## Ultcoiny (propozycja do strojenia)
 

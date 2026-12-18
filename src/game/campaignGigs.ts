@@ -36,7 +36,7 @@ export const GIG_TEXT: Record<GigKind, readonly Bilingual[]> = {
     n('Szkoła muzyczna zbiera na instrumenty i prosi o „{song}”. Nikt tu nie zapłaci, ale wieść o dobrym koncercie dojedzie na miejsce przed busem.', 'A music school is collecting money for instruments and asks for “{song}”. Nobody will pay here, but word of a good show will arrive before the van does.'),
   ],
   finale: [
-    n('Światła już gasły, gdy do garderoby weszła osoba z walizką. Jeden utwór: „{song}”. Trudniejszy niż wszystko na tej trasie i płatny jak pół trasy. Walizka jest otwarta.', 'The lights were going down when someone walked into the dressing room with a briefcase. One song: “{song}”. Harder than anything on this tour, and paid like half of it. The briefcase is open.'),
+    n('Światła już gasły, gdy do garderoby weszła osoba z walizką. Jeden utwór: „{song}”. Takiego wyzwania na tej trasie jeszcze nie było, a płacą jak za pół trasy. Walizka jest otwarta.', 'The lights were going down when someone walked into the dressing room with a briefcase. One song: “{song}”. This tour has not seen a challenge like that yet, and it pays like half of it. The briefcase is open.'),
     n('Trasa skończona, bus spakowany, a telefon dzwoni jeszcze raz. Ktoś chce „{song}”, dziś, w wersji, której rozsądni ludzie nie grają. Suma brzmi nierozsądnie.', 'The tour is over, the van is packed, and the phone rings once more. Somebody wants “{song}”, tonight, in the version sensible people do not play. The sum is not sensible either.'),
   ],
 };
@@ -68,11 +68,11 @@ export function pickEventSong(pool: TourCandidate[], stages: number, after: numb
 }
 
 /**
- * Propozycja na koniec trasy: `pool` z poziomu o jeden trudniejszego (górna połowa bez najtrudniejszej ósmej części),
- * a przy ekspercie najtrudniejsza ósma część puli.
+ * Propozycja na koniec trasy: `pool` z poziomu o jeden trudniejszego, ale z łatwiejszych utworów (trzy najłatwiejsze
+ * ósme części; autor 2026-12-18: sam wyższy poziom jest wyzwaniem), a przy ekspercie najtrudniejsza ósma część puli.
  */
 export function pickFinaleSong(pool: TourCandidate[], expert: boolean, used: Set<string>, rand: () => number = Math.random): TourCandidate | null {
-  const part = (expert ? [7] : [4, 5, 6]).flatMap((s) => stageSlice(pool, 8, s)).filter((c) => !used.has(c.id));
+  const part = (expert ? [7] : [0, 1, 2]).flatMap((s) => stageSlice(pool, 8, s)).filter((c) => !used.has(c.id));
   const list = part.length ? part : pool.filter((c) => !used.has(c.id));
   return list[Math.floor(rand() * list.length)] ?? null;
 }

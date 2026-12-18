@@ -1694,11 +1694,6 @@ dialog.score-detail {
   margin: -9px 0 0;
   text-align: right;
 }
-.me-avatar {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
 .me-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -1924,4 +1919,14 @@ table.compact.recent-t th {
 }
 .pl-facts .uc-w {
   font-size: 24px;
+}
+/* Grafika profilu przy nicku w tabelach (autor 2026-12-18, 0.4.67). */
+.nick-cell {
+  display: inline-flex;
+  align-items: center;
+}
+.me-stack {
+  display: grid;
+  align-content: start;
+  gap: 18px;
 }

@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.67
+
+- Campaign: below expert, the last offer after the final stage is now drawn from the easier songs of the higher level (it used to come from the harder half). On expert it is still one of the hardest songs.
+- /stats: "My profile" opens your player page; editing is one click away there. The profile picture is changed in the first card of the edit page, so the separate picture card is gone.
+- /stats: profile pictures next to nicks in Scores, Best scores and the other tables; the player search is in one line with the heading.
+
 ## 0.4.66
 
 - Campaign: a STATS tab after the stages (left / right). It shows the whole tour: earnings and where the money came from, stars, total score, accuracy, best combo, full combos, attempts, fails, play time, crowd mood, rivals beaten and the progress of each stage. Crowd mood is recorded from this version on.
@@ -842,6 +848,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.67
+
+- Kampania: poniżej eksperta ostatnia propozycja po finałowym etapie jest losowana z łatwiejszych utworów wyższego poziomu (wcześniej z trudniejszej połowy). Na ekspercie to dalej jeden z najtrudniejszych utworów.
+- /stats: „Mój profil” otwiera Twoją stronę gracza, a edycja jest tam pod jednym przyciskiem. Grafikę zmienia się w pierwszym kafelku edycji, więc osobny kafelek z grafiką zniknął.
+- /stats: grafiki profilu przy nickach w Wynikach, Najlepszych wynikach i pozostałych tabelach; szukanie graczy jest w jednej linii z tytułem.
 
 ## 0.4.66
 

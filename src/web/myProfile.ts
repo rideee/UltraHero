@@ -102,17 +102,13 @@ export function meHtml(): string {
   const songs = me.songs ?? [];
   return `<section class="card me-head">
       ${avatarHtml(me.nick, l.avatar, 'big')}
-      <div><h2>${esc(me.nick)}</h2><p class="hint">${tr('Twój profil. Inni widzą grafikę, opis i ulubiony utwór na Twojej stronie gracza.', 'Your profile. Others see the picture, description and favourite song on your player page.')}</p>
-        <p><a class="btn" href="#player=${encodeURIComponent(me.nick)}">${tr('Zobacz, jak widzą Cię inni', 'See how others see you')}</a></p></div>
+      <div><h2>${esc(me.nick)}</h2><p class="hint">${tr('Twój profil. Inni widzą grafikę, opis i ulubiony utwór. Grafikę przytniemy do kwadratu.', 'Your profile. Others see the picture, description and favourite song. The picture is cropped to a square.')}</p>
+        <div class="me-buttons"><label class="btn primary">${l.avatar ? tr('Zmień grafikę', 'Change picture') : tr('Dodaj grafikę', 'Add a picture')}<input type="file" id="me-file" accept="image/*" hidden></label>
+          ${l.avatar ? `<button class="btn danger" data-me="avatar-off">${tr('Usuń grafikę', 'Remove picture')}</button>` : ''}
+          <a class="btn" href="#player=${encodeURIComponent(me.nick)}">${tr('Zobacz swój profil', 'See your profile')}</a></div></div>
     </section>
     ${me.note ? `<p class="me-note">${esc(me.note)}</p>` : ''}
     <div class="grid g2">
-      <section class="card"><h2>${tr('Grafika profilu', 'Profile picture')}</h2>
-        <p class="hint">${tr('Obrazek z komputera; przytniemy go do kwadratu i zmniejszymy do 128 px. Widać go na /stats i w grze przy nicku.', 'An image from your computer; it is cropped to a square and scaled to 128 px. It shows on /stats and next to your nick in the game.')}</p>
-        <div class="me-avatar">${avatarHtml(me.nick, l.avatar, 'big')}
-          <div class="me-buttons"><label class="btn primary">${tr('Wybierz obrazek', 'Choose an image')}<input type="file" id="me-file" accept="image/*" hidden></label>
-          ${l.avatar ? `<button class="btn danger" data-me="avatar-off">${tr('Usuń grafikę', 'Remove picture')}</button>` : ''}</div></div>
-      </section>
       <section class="card"><h2>${tr('O mnie', 'About me')}</h2>
         <form id="me-look" class="me-form">
           <textarea name="bio" maxlength="${BIO_MAX}" rows="4" placeholder="${tr('Kilka słów o sobie (zwykły tekst)', 'A few words about you (plain text)')}">${esc(l.bio)}</textarea>
@@ -123,7 +119,7 @@ export function meHtml(): string {
           <button class="btn primary" type="submit">${tr('Zapisz', 'Save')}</button>
         </form>
       </section>
-      <section class="card"><h2>${tr('Hasło', 'Password')}</h2>
+      <div class="me-stack"><section class="card"><h2>${tr('Hasło', 'Password')}</h2>
         <form id="me-password" class="me-form">
           <input type="password" name="old" autocomplete="current-password" placeholder="${tr('Obecne hasło', 'Current password')}" required>
           <input type="password" name="password" autocomplete="new-password" placeholder="${tr('Nowe hasło (min. 4 znaki)', 'New password (min. 4 characters)')}" required minlength="4">
@@ -137,7 +133,7 @@ export function meHtml(): string {
         <div class="me-buttons"><button class="btn" data-me="sessions"${me.sessions > 1 ? '' : ' disabled'}>${tr('Wyloguj inne urządzenia', 'Log out other devices')}</button>
         <button class="btn" data-me="logout">${tr('Wyloguj się', 'Log out')}</button></div>
         <p class="hint">${tr('Wygląd za Ultcoiny (baner, kolory, ramki, naklejki) pojawi się tutaj razem ze sklepem w grze.', 'Looks for Ultcoins (banner, colours, frames, stickers) will show up here together with the in-game shop.')}</p>
-      </section>
+      </section></div>
     </div>`;
 }
 

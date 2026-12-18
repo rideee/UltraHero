@@ -276,6 +276,14 @@ function nickLink(nick: string | null | undefined, plain = (n: string) => esc(n)
   return known ? `<a class="nick-link" href="#player=${encodeURIComponent(nick)}">${esc(nick)}</a>` : plain(nick);
 }
 
+/** Nick z grafiką profilu, do tabel (autor 2026-12-18, 0.4.67); własna grafika od razu po zmianie. */
+function nickCell(nick: string | null | undefined): string {
+  if (!nick) return nickLink(nick);
+  const mine = loggedIn() && me.look && me.nick.toLowerCase() === nick.toLowerCase();
+  const v = mine ? me.look!.avatar : data?.players.find((p) => p.nick === nick)?.avatar;
+  return `<span class="nick-cell">${avatarHtml(nick, v, 'tiny')}<span>${nickLink(nick)}</span></span>`;
+}
+
 /** Szukanie gracza po nicku w zakładce Gracze (autor 2026-12-18). */
 let playerQuery = '';
 
@@ -304,7 +312,7 @@ function playersTable(players: Player[]): string {
     .map((c) => `<th class="sortable ${c.n ? 'n' : ''} ${sortKey === c.k ? `sorted ${sortAsc ? 'asc' : ''}` : ''}" data-sort="${c.k}">${esc(c.label)}</th>`)
     .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
     .map(
-      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${avatarHtml(p.nick, p.avatar, 'tiny')}${nickLink(p.nick)}</td>
+      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${nickCell(p.nick)}</td>
       <td class="n">${p.level ?? '–'}</td><td class="n">${p.achievements != null ? `${p.achievements}/${ACHIEVEMENTS.length}` : '–'}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
       <td class="n">${num(p.plays)}</td><td class="n">${num(p.finished)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
       <td class="muted">${p.lastPlay ? ago(p.lastPlay) : '–'}</td><td class="muted">${date(p.joined)}</td>
@@ -341,7 +349,7 @@ function boardHtml(d: Stats): string {
         const id = `${cur!.key}|${s.date}|${s.nick}`;
         const open = openSecs === id && !!s.sections?.length;
         const attr = detailAttr({ ...s, title: cur!.title, artist: cur!.artist, instrument: cur!.instrument, difficulty: cur!.difficulty, place: i + 1 });
-        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}${tourMark(s.tour)}</td><td class="n">${num(s.score)}</td>
+        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickCell(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}${tourMark(s.tour)}</td><td class="n">${num(s.score)}</td>
           <td class="nowrap"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span> ${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td>
           <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
@@ -485,7 +493,7 @@ function setRunHtml(r: SetRun, id: string): string {
         .join('')}</tbody></table></td></tr>`
     : '';
   return `<tr class="row-link${open ? ' sec-open' : ''}" data-setrun="${esc(id)}"><td class="muted two">${esc(new Date(r.date).toLocaleDateString())}<br>${esc(new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td>
-    <td class="nick">${nickLink(r.nick)}</td><td class="n gold">${num(r.score)}</td><td class="n">${r.done}/${r.total}</td><td>${stars(Math.min(5, Math.round(r.stars / Math.max(1, r.total))))} <span class="muted">${num(r.stars)}</span></td>
+    <td class="nick">${nickCell(r.nick)}</td><td class="n gold">${num(r.score)}</td><td class="n">${r.done}/${r.total}</td><td>${stars(Math.min(5, Math.round(r.stars / Math.max(1, r.total))))} <span class="muted">${num(r.stars)}</span></td>
     <td class="n">${pct(r.accuracy)}</td><td class="n">${clock(r.duration)}<br><span class="muted">${r.breakS ? `${r.breakS} s` : tr('bez przerw', 'no breaks')}</span></td><td>${playIconsWeb(r.device, tblStrum(r.table), tblMods(r.table))}</td><td class="sl-strip">${strip}</td></tr>${detail}`;
 }
 
@@ -514,7 +522,7 @@ function setlistsHtml(): string {
             }
             detail = `<tr class="sec-tr"><td colspan="7"><div class="sl-detail"><div><h4>${tr('Utwory', 'Songs')}</h4>${songs}</div><div>${boards}</div></div></td></tr>`;
           }
-          return `<tr class="row-link${open ? ' sec-open' : ''}" data-setlist="${esc(s.key)}"><td><b>${esc(s.name)}</b><br><span class="muted">${s.items.length} ${tr('utw.', 'songs')}</span></td><td class="nick">${nickLink(s.author)}</td>
+          return `<tr class="row-link${open ? ' sec-open' : ''}" data-setlist="${esc(s.key)}"><td><b>${esc(s.name)}</b><br><span class="muted">${s.items.length} ${tr('utw.', 'songs')}</span></td><td class="nick">${nickCell(s.author)}</td>
             <td class="n">${num(s.plays)}</td><td class="n">${num(s.players)}</td><td class="n gold">${num(s.best)}<br><span class="muted">${esc(s.bestNick)}</span></td>
             <td class="muted two">${esc(ago(s.last))}</td><td class="muted">${esc(date(s.first))}</td></tr>${detail}`;
         })
@@ -587,7 +595,7 @@ function campaignsTable(list: PublicCampaign[], who: boolean): string {
       const key = campKey(c);
       const open = openCamp === key;
       const at = c.finished ? c.stages : c.stage;
-      return `<tr class="row-link${open ? ' sec-open' : ''}" data-camp="${esc(key)}"><td><b>${esc(c.name)}</b></td>${who ? `<td class="nick">${nickLink(c.nick)}</td>` : ''}<td class="muted">${esc(INSTR(c.instrument))} · ${esc(DIFF(c.difficulty))}</td>
+      return `<tr class="row-link${open ? ' sec-open' : ''}" data-camp="${esc(key)}"><td><b>${esc(c.name)}</b></td>${who ? `<td class="nick">${nickCell(c.nick)}</td>` : ''}<td class="muted">${esc(INSTR(c.instrument))} · ${esc(DIFF(c.difficulty))}</td>
         <td><span class="tour-prog" role="img" aria-label="${at}/${c.stages}">${Array.from({ length: c.stages }, (_, i) => `<i class="${i < at ? 'on' : ''}"></i>`).join('')}</span> <span class="muted">${c.finished ? tr('ukończona', 'finished') : tr(`etap ${c.stage + 1} z ${c.stages}`, `stage ${c.stage + 1} of ${c.stages}`)}</span></td>
         <td class="n">${num(c.stars)} / ${num(c.songs * 5)}</td><td class="n">${num(c.passed)} / ${num(c.songs)}</td><td class="n">${ucWeb(c.ultcoins)}</td><td class="muted">${esc(ago(c.lastPlay))}</td></tr>${
           open ? `<tr class="sec-tr"><td colspan="${span}">${campDetailHtml(c)}</td></tr>` : ''
@@ -601,7 +609,7 @@ function campaignsHtml(): string {
   if (!d) return `<section class="card"><p class="muted">${tr('Wczytywanie…', 'Loading…')}</p></section>`;
   const rank = d.players.length
     ? `<div class="table-wrap"><table class="compact"><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th class="n">${tr('Zarobił(a) łącznie', 'Earned in total')}</th><th class="n">${tr('Na koncie', 'Balance')}</th><th class="n">${tr('Kampanie', 'Campaigns')}</th><th class="n">${tr('Ukończone', 'Finished')}</th></tr></thead><tbody>${d.players
-        .map((p, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(p.nick)}</td><td class="n">${ucWeb(p.earned)}</td><td class="n">${ucWeb(p.bank)}</td><td class="n">${num(p.campaigns)}</td><td class="n">${num(p.finished)}</td></tr>`)
+        .map((p, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickCell(p.nick)}</td><td class="n">${ucWeb(p.earned)}</td><td class="n">${ucWeb(p.bank)}</td><td class="n">${num(p.campaigns)}</td><td class="n">${num(p.finished)}</td></tr>`)
         .join('')}</tbody></table></div>`
     : `<p class="empty">${tr('Nikt jeszcze nic nie zarobił.', 'Nobody has earned anything yet.')}</p>`;
   return `<section class="card"><h2>${tr('Ranking Ultcoinów', 'Ultcoin ranking')}</h2><p class="hint">${tr('Zarobek ze wszystkich kampanii gracza', "Earnings from all of a player's campaigns")}</p>${rank}</section>
@@ -663,7 +671,7 @@ function recentHtml(list: ResultRow[]): string {
   return `<div class="table-wrap"><table class="compact recent-t"><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
     <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${list
     .map(
-      (s) => `<tr class="row-link"${detailAttr(s)}><td class="muted nowrap" title="${esc(dateTime(s.date))}">${ago(s.date)}</td><td class="nick">${nickLink(s.nick)}</td>
+      (s) => `<tr class="row-link"${detailAttr(s)}><td class="muted nowrap" title="${esc(dateTime(s.date))}">${ago(s.date)}</td><td class="nick">${nickCell(s.nick)}</td>
       <td><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span>${tourMark(s.tour)}</td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))} ${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="nowrap"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span> ${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td></tr>`,
     )
@@ -683,7 +691,7 @@ function resultsHtml(): string {
           // Kolumny ściśnięte, żeby tabela mieściła się bez przewijania w poziomie (autor 2026-12-16, 0.3.39):
           // data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami.
           const when = new Date(s.date);
-          return `<tr class="row-link${open ? ' sec-open' : ''}"${detailAttr(s)}><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${nickLink(s.nick)}</td>
+          return `<tr class="row-link${open ? ' sec-open' : ''}"${detailAttr(s)}><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${nickCell(s.nick)}</td>
       <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span>${tourMark(s.tour)}</td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="two"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span><br>${stars(Math.min(5, s.stars))}</td>
       <td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
@@ -784,7 +792,7 @@ function render(): void {
     tr('Statystyki', 'Statistics'),
     [{ href: '/', label: tr('Zagraj', 'Play') }],
     loggedIn()
-      ? `<a class="me-link${meView ? ' on' : ''}" href="#me">${avatarHtml(me.nick, me.look?.avatar, 'tiny')}${tr('Mój profil', 'My profile')}</a>`
+      ? `<a class="me-link${meView || playerNick?.toLowerCase() === me.nick.toLowerCase() ? ' on' : ''}" href="#player=${encodeURIComponent(me.nick)}">${avatarHtml(me.nick, me.look?.avatar, 'tiny')}${tr('Mój profil', 'My profile')}</a>`
       : `<a class="me-link${meView ? ' on' : ''}" href="#me">${tr('Zaloguj', 'Log in')}</a>`,
   );
   if (!d) {
@@ -822,8 +830,8 @@ function render(): void {
     root.innerHTML = `${head}${tabsLine}
   <section class="card"><h2>${tr('Teraz gra', 'Playing now')}</h2><p class="hint">${tr('Na żywo: od startu utworu do ekranu wyników albo wyjścia', 'Live: from the song start to the results screen or quitting')}</p>
     ${nowPlayingHtml(d)}</section>
-  <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować, a nick, żeby otworzyć stronę gracza', 'Click a header to sort, a nick to open the player page')}</p>
-    <div class="toolbar"><input type="search" id="player-q" value="${esc(playerQuery)}" placeholder="${tr('Szukaj gracza po nicku…', 'Search players by nick…')}" style="min-width:420px"></div>
+  <section class="card"><div class="card-top"><div><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować, a nick, żeby otworzyć stronę gracza', 'Click a header to sort, a nick to open the player page')}</p></div>
+    <div class="toolbar"><input type="search" id="player-q" value="${esc(playerQuery)}" placeholder="${tr('Szukaj gracza po nicku…', 'Search players by nick…')}"></div></div>
     ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
 ${foot}`;
     return;
@@ -1070,8 +1078,10 @@ if (typeof EventSource !== 'undefined') {
 render();
 void load();
 bindMe(root, render, () => {
-  if (location.hash === '#me') render();
-  else location.hash = 'me';
+  // Po zalogowaniu strona gracza (autor 2026-12-18), po wylogowaniu formularz.
+  const to = loggedIn() ? `#player=${encodeURIComponent(me.nick)}` : '#me';
+  if (location.hash === to) render();
+  else location.hash = to;
 });
 if (loggedIn()) void loadMe().then(render);
 
