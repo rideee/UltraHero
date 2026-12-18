@@ -368,7 +368,7 @@ input[type='range']::-moz-range-thumb {
   text-shadow: 1px 1px 0 #000;
 }
 .hud-mult.ultra {
-  color: #8ff0ff;
+  color: var(--ultra, #8ff0ff);
 }
 
 /* Gwiazdki z grafik autora (pixel art): złota i szara; rozmiar = font-size rodzica. */
@@ -2110,7 +2110,7 @@ body.game-paused .hud-hint {
   text-shadow: 1px 1px 0 #000;
 }
 .lh-mult.ultra {
-  color: #8ff0ff;
+  color: var(--ultra, #8ff0ff);
 }
 /* Wspólne Ultra w kooperacji: mnożnik złoty z błękitną poświatą, lekko pulsuje. */
 .lh-mult.ultra.team {
@@ -7433,9 +7433,4 @@ body.calib-video .banner-title {
   font-size: 9px;
   line-height: 1.35;
   color: #a99de0;
-}
-.mp-title {
-  font-style: normal;
-  color: #ffd76a;
-  opacity: 0.85;
 }

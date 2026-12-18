@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SHOP_ITEMS, SHOP_KINDS } from './shop.mjs';
-import { SPARK_LOOKS, TRACK_LOOKS, ULTRA_LOOKS } from '../src/game/shopLook';
+import { rollWorn, SPARK_LOOKS, TRACK_LOOKS, ULTRA_LOOKS } from '../src/game/shopLook';
 import { setLanguage, t } from '../src/i18n';
 
 describe('sklep', () => {
@@ -20,5 +20,19 @@ describe('sklep', () => {
       if (x.kind === 'nick') expect(css).toContain(`.nk-${x.id}`);
       else if (x.kind !== 'title') expect(looks[x.kind]).toHaveProperty(x.id);
     }
+  });
+
+  it('losowy wygląd: tylko kupione, bez powtórki pod rząd', () => {
+    const owned = ['trackLava', 'trackNeon', 'trackIce', 'ultraGold'];
+    const worn = { track: 'random', ultra: 'ultraGold', nick: 'nickRed' };
+    let last = {};
+    for (let i = 0; i < 50; i++) {
+      const now = rollWorn(worn, owned, last);
+      expect(owned).toContain(now.track);
+      expect(now.track).not.toBe(last.track);
+      expect(now).toMatchObject({ ultra: 'ultraGold', nick: 'nickRed' });
+      last = now;
+    }
+    expect(rollWorn(worn, []).track).toBeUndefined();
   });
 });

@@ -98,6 +98,7 @@ export class LaneHud {
   /** Kolory Ultra gracza ze sklepu (0.4.70). */
   setUltraColors(light: string, fill: string): void {
     this.el.style.setProperty('--ultra', light);
+    this.info.style.setProperty('--ultra', light);
     this.el.style.setProperty('--ultra-d', fill);
   }
 

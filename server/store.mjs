@@ -9,7 +9,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'no
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { shopItem } from './shop.mjs';
+import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
 import { CAMPAIGNS_DONE, progressOf, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
 import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, harderLevel, payImprovement, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
@@ -1261,7 +1261,9 @@ Object.assign(Store.prototype, {
       this.db.prepare('DELETE FROM shop_worn WHERE profile_id = ? AND kind = ?').run(pid, kind);
       return true;
     }
-    if (shopItem(id)?.kind !== kind || !this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return false;
+    if (id === RANDOM) {
+      if (!RANDOM_KINDS.includes(kind) || ownedOf(this.shop(pid).owned, kind).length < RANDOM_MIN) return false;
+    } else if (shopItem(id)?.kind !== kind || !this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return false;
     this.db.prepare('INSERT OR REPLACE INTO shop_worn (profile_id, kind, item) VALUES (?, ?, ?)').run(pid, kind, id);
     return true;
   },

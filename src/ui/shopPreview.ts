@@ -1,5 +1,5 @@
 /** Podgląd toru w sklepie (0.4.70): mały tor rysowany na canvasie z nutami, trafieniami i przełączaniem Ultra. */
-import { cssHex, drawSpark, rainbowHue, sparkLook, trackLook, ultraLook, type Worn } from '../game/shopLook';
+import { cssHex, cycleWorn, drawSpark, sparkLook, trackLook, trackTile, ultraAt, ultraLook, type Worn } from '../game/shopLook';
 
 const LANES = ['#3ddc5a', '#ff4a4a', '#ffd23f', '#3fa9ff', '#ff9a2e'];
 /** Nuty w pętli: [chwila w s, próg, fraza Ultra]. */
@@ -8,6 +8,7 @@ const NOTES: [number, number, boolean][] = [
 ];
 const LOOP = 3.2;
 const AHEAD = 1.6;
+const PREVIEW_TILES = 3;
 
 interface Spark {
   x: number;
@@ -25,6 +26,7 @@ export class ShopPreview {
   private time = 0;
   private sparks: Spark[] = [];
   private worn: Worn = {};
+  private owned: string[] = [];
   private ultraOnly = false;
 
   constructor() {
@@ -34,8 +36,9 @@ export class ShopPreview {
   }
 
   /** `ultra` = zawsze pokazuj tryb Ultra (zakładka Ultra). */
-  show(worn: Worn, ultra: boolean): void {
+  show(worn: Worn, ultra: boolean, owned: string[] = []): void {
     this.worn = worn;
+    this.owned = owned;
     this.ultraOnly = ultra;
     if (!this.raf) {
       this.last = performance.now();
@@ -61,11 +64,11 @@ export class ShopPreview {
   private draw(now: number, dt: number, from: number): void {
     const g = this.canvas.getContext('2d')!;
     const { width: W, height: H } = this.canvas;
-    const tr = trackLook(this.worn);
-    const ul = ultraLook(this.worn);
-    const sp = sparkLook(this.worn);
-    const rainbow = `hsl(${Math.round(rainbowHue(now) * 360)} 100% 72%)`;
-    const light = ul.rainbow ? rainbow : cssHex(ul.light);
+    const worn = cycleWorn(this.worn, this.owned, now);
+    const tr = trackLook(worn);
+    const ul = ultraLook(worn);
+    const sp = sparkLook(worn);
+    const light = `rgb(${ultraAt(ul, now).map((v) => Math.round(v * 255)).join(' ')})`;
     const hitY = H - 46;
     const topY = 16;
     // `d` = 0 na linii trafień, 1 na końcu toru; zbieżność jak w perspektywie.
@@ -86,12 +89,19 @@ export class ShopPreview {
     g.closePath();
     g.fillStyle = this.ultraOnly ? cssHex(ul.board) : cssHex(tr.board);
     g.fill();
-    if (tr.scan) {
-      g.save();
-      g.clip();
-      g.fillStyle = 'rgba(0,0,0,0.35)';
-      for (let y = topY; y < H; y += 8) g.fillRect(0, y, W, 4);
-      g.restore();
+    if (tr.pattern) {
+      // Kafel kładziony wiersz po wierszu: szerokość i miejsce na kaflu z tej samej perspektywy co nuty.
+      const tile = trackTile(tr.pattern);
+      const S = tile.width;
+      g.globalCompositeOperation = 'multiply';
+      for (let y = Math.ceil(far.y); y < near.y; y += 2) {
+        const k = 0.3125 + (0.6875 * (y - topY)) / (hitY - topY);
+        const d = (1 / k - 1) / 2.2;
+        const v = d * PREVIEW_TILES + (tr.still ? 0 : (this.time * PREVIEW_TILES) / AHEAD);
+        const row = Math.floor((1 - (v - Math.floor(v))) * S) % S;
+        g.drawImage(tile, 0, row, S, 1, W / 2 - half * k, y, half * 2 * k, 2);
+      }
+      g.globalCompositeOperation = 'source-over';
     }
     for (let lane = 0; lane < 5; lane++) {
       g.strokeStyle = cssHex(tr.lines);

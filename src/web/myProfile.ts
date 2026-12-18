@@ -1,6 +1,6 @@
 // „Mój profil” na /stats (autor 2026-12-17/18, 0.4.45): gracz loguje się tym samym nickiem i hasłem co w grze
 // i zarządza swoim profilem. Za darmo: grafika profilu, opis „o mnie”, ulubiony utwór, hasło, inne urządzenia.
-// Płatne style (baner, akcent, ramki…) dojdą razem ze sklepem za Ultcoiny (docs/kampania.md).
+// Rzeczy za Ultcoiny: zakładka Sklep (`shop.ts`).
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { api, esc, tr } from './common';
 
@@ -132,7 +132,7 @@ export function meHtml(): string {
         <p class="hint">${tr('Zalogowane sesje tego profilu (gra i /stats):', 'Logged-in sessions of this profile (game and /stats):')} <b>${me.sessions}</b></p>
         <div class="me-buttons"><button class="btn" data-me="sessions"${me.sessions > 1 ? '' : ' disabled'}>${tr('Wyloguj inne urządzenia', 'Log out other devices')}</button>
         <button class="btn" data-me="logout">${tr('Wyloguj się', 'Log out')}</button></div>
-        <p class="hint">${tr('Wygląd za Ultcoiny (baner, kolory, ramki, naklejki) pojawi się tutaj razem ze sklepem w grze.', 'Looks for Ultcoins (banner, colours, frames, stickers) will show up here together with the in-game shop.')}</p>
+        <p class="hint">${tr('Kolor nicku, tytuł i wygląd toru kupisz i zmienisz w', 'Buy and change your nick colour, title and track look in the')} <a href="#shop" data-tab="shop">${tr('sklepie', 'shop')}</a>.</p>
       </section></div>
     </div>`;
 }

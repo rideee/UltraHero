@@ -48,7 +48,8 @@ import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, S
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
 import { ShopScreen } from './ui/shopScreen';
-import { cssHex, ultraLook, type Worn } from './game/shopLook';
+import { cssHex, rollWorn, type UltraLook, type Worn } from './game/shopLook';
+import { RANDOM, RANDOM_KINDS } from '../server/shop.mjs';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
 import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, type TourCandidate } from './game/campaign';
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
@@ -506,17 +507,38 @@ function applyPlayerPrefs(): void {
     hw.mirror = prefs.mirror(owner);
     hw.setLook(wornBy(owner));
   }
+  for (const L of mp?.lanes ?? []) L.hud.setUltraColors(cssHex(L.highway.ultraColors.light), cssHex(L.highway.ultraColors.fill));
   setColorblind(prefs.colorblind(lanes[0].owner));
   // Pasek Ultra w kolorze gracza (sklep, 0.4.70).
-  const look = ultraLook(wornBy(soloOwner()));
+  const look = highway.ultraColors;
   hud.element.style.setProperty('--ultra', cssHex(look.light));
   hud.element.style.setProperty('--ultra-d', cssHex(look.fill));
   if (!mp) highway.place(0.5, prefs.highwayScale(soloOwner()));
 }
 
+/** Kolory Ultra sceny: gracza, który je włączył; gdy ma je kilku naraz, zmieniają się co 2 s. */
+function ultraStageLook(): UltraLook {
+  const on = mp ? mp.lanes.filter((L) => L.judge.ultraActive) : [];
+  return (on[Math.floor(performance.now() / 2000) % (on.length || 1)]?.highway ?? highway).ultraColors;
+}
+
+/** Wylosowane rzeczy graczy z założonym „losowym” (losuje `restartSong`). */
+const rolled = new Map<string, Worn>();
+const lastRolled = new Map<string, Worn>();
+
 /** Założone rzeczy ze sklepu gracza (gość / przeglądarka = zwykły wygląd). */
 function wornBy(owner: string | null): Worn {
-  return (owner ? profiles.session(owner)?.shop?.worn : undefined) ?? {};
+  const shop = owner ? profiles.session(owner)?.shop : undefined;
+  if (!owner || !shop) return {};
+  const last = rolled.get(owner) ?? {};
+  const out = { ...shop.worn };
+  for (const k of RANDOM_KINDS) {
+    if (out[k] !== RANDOM) continue;
+    // Nowe losowanie tylko, gdy `restartSong` je zażądał albo rzecz nie była jeszcze losowana.
+    out[k] = last[k] ?? rollWorn(shop.worn, shop.owned, lastRolled.get(owner))[k];
+    rolled.set(owner, { ...rolled.get(owner), [k]: out[k] });
+  }
+  return out;
 }
 
 /** Kalibracja toru (ms): gracz na tym urządzeniu. */
@@ -841,6 +863,12 @@ function updateWhammyAudio(): void {
 }
 
 function restartSong(): void {
+  // Losowy wygląd: inny na każde podejście (powtórki fragmentu w ćwiczeniach bez zmian).
+  if (!(practice && playTimer.kind === 'practice') && rolled.size) {
+    for (const [id, w] of rolled) lastRolled.set(id, w);
+    rolled.clear();
+    applyPlayerPrefs();
+  }
   // Nowe podejście; powtórki fragmentu w ćwiczeniach to jedno.
   if (!(practice && playTimer.kind === 'practice')) void playTimer.end('quit');
   input.resetUsage();
@@ -940,7 +968,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       h.flashUltra();
     } else if (e.kind === 'ultraOn') {
       h.flashUltra();
-      stage.ultraBurst();
+      stage.ultraBurst(hw.ultraColors);
       club.ultraBurst();
       // Kooperacja: Ultra gracza w grze wskrzesza tych, którzy odpadli (autor 2026-12-17).
       if (mp?.mode === 'coop') {
@@ -2949,8 +2977,6 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
     const color = laneColor(i, p.playerId);
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
-    const ultra = ultraLook(wornBy(owner));
-    laneHud.setUltraColors(cssHex(ultra.light), cssHex(ultra.fill));
     laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
     return { slot: i, part: partNear(entry, p.instrument, p.difficulty, setPart), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), analysis: new AnalysisRecorder(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
   });
@@ -3192,6 +3218,11 @@ const shopScreen = new ShopScreen(ui.root, {
     return s ? { nick: s.profile.nick, color: playerColor(s.profile.id) } : null;
   },
   state: () => ({ ...(profiles.sessions[0]?.shop ?? { owned: [], worn: {} }), ultcoins: profiles.sessions[0]?.ultcoins ?? 0 }),
+  refresh: async () => {
+    const s = profiles.sessions[0];
+    if (s) await profiles.refreshShop(s.profile.id);
+    applyPlayerPrefs();
+  },
   buy: async (item) => {
     await profiles.buyItem(profiles.sessions[0]!.profile.id, item);
     applyPlayerPrefs();
@@ -4043,7 +4074,8 @@ function frame(now: number): void {
     const st = {
       beat: playing ? beatClock.pos(songTime) : freeBeat,
       energy: sceneEnergy,
-      ultra: mode === 'play' && judge.ultraActive,
+      ultra: mode === 'play' && (mp ? mp.lanes.some((L) => L.judge.ultraActive) : judge.ultraActive),
+      ultraLook: ultraStageLook(),
     };
     if (isClub(settings.background)) {
       // KLUB DYNAMICZNIE (0.3.57): pusta sala w menu, cała sala w grze (także w pauzie i na wynikach).

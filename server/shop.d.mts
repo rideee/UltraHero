@@ -5,11 +5,15 @@ export interface ShopItem {
   kind: ShopKind;
   price: number;
 }
-/** Kupione rzeczy i założone (najwyżej jedna z rodzaju). */
+/** Kupione rzeczy i założone (najwyżej jedna z rodzaju albo `RANDOM`). */
 export interface ShopState {
   owned: string[];
   worn: Partial<Record<ShopKind, string>>;
 }
 export const SHOP_KINDS: ShopKind[];
+export const RANDOM: 'random';
+export const RANDOM_KINDS: ShopKind[];
+export const RANDOM_MIN: number;
+export function ownedOf(owned: string[], kind: ShopKind): string[];
 export const SHOP_ITEMS: ShopItem[];
 export function shopItem(id: string): ShopItem | null;

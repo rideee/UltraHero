@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ULTRA_DEFAULT, ultraBeam, type UltraLook } from '../game/shopLook';
 import { verticalFovFor } from '../render/viewport';
 import { Particles } from './particles';
 
@@ -9,6 +10,8 @@ export interface StageState {
   /** Zapał publiczności 0–1 (rośnie z combo, spada przy pudłach). */
   energy: number;
   ultra: boolean;
+  /** Kolory Ultra gracza, który je włączył (sklep). */
+  ultraLook: UltraLook;
 }
 
 /**
@@ -70,6 +73,14 @@ export class Stage {
   private rainUntil = 0;
   private time = 0;
   private tmpColor = new THREE.Color();
+  private beam = new THREE.Color();
+
+  /** Kolor światła `i` w Ultra; kolory z `cycle` płyną od lampy do lampy. */
+  private ultraLight(u: UltraLook, i: number): THREE.Color {
+    if (u === ULTRA_DEFAULT) return ULTRA_LIGHT;
+    const [r, g, b] = ultraBeam(u, performance.now() + i * 450);
+    return this.beam.setRGB(r, g, b, THREE.SRGBColorSpace);
+  }
 
   constructor() {
     this.scene.background = new THREE.Color(0x0b0a1a);
@@ -109,10 +120,10 @@ export class Stage {
   }
 
   /** Wybuch Ultra: stroboskop, chmura dymu, konfetti. */
-  ultraBurst(): void {
+  ultraBurst(look: UltraLook): void {
     this.strobe = 1;
     for (let i = 0; i < 400; i++) this.emitConfetti(true);
-    for (let i = 0; i < 40; i++) this.emitSmoke(0, ULTRA_LIGHT);
+    for (let i = 0; i < 40; i++) this.emitSmoke(0, this.ultraLight(look, i));
   }
 
   /** Okrzyk publiczności (np. co 50 combo): garść konfetti. */
@@ -141,7 +152,7 @@ export class Stage {
       s.mesh.rotation.z = Math.sin(t * 0.6 * sweep + i * 1.3) * (st.ultra ? 0.5 : 0.35);
       s.mesh.rotation.x = Math.cos(t * 0.45 * sweep + i * 0.7) * 0.2;
       const mat = s.mesh.material as THREE.MeshBasicMaterial;
-      mat.color.copy(s.color).lerp(ULTRA_LIGHT, st.ultra ? 0.75 : 0);
+      mat.color.copy(s.color).lerp(this.ultraLight(st.ultraLook, i), st.ultra ? 0.75 : 0);
       // Co drugi reflektor błyska na parzyste, reszta na nieparzyste bity.
       const own = (Math.floor(st.beat) + i) % 2 === 0 ? pulse : pulse * 0.35;
       mat.opacity = 0.08 + own * 0.14 + this.strobe * 0.3;

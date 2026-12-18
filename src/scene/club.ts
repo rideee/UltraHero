@@ -5,6 +5,7 @@ import drumsUrl from '../../assets/stage/club/drums.webp';
 import guitarUrl from '../../assets/stage/club/guitar.webp';
 import stageUrl from '../../assets/stage/club/stage.webp';
 import vocalUrl from '../../assets/stage/club/vocal.webp';
+import { ULTRA_DEFAULT, ultraAt, ultraBeam } from '../game/shopLook';
 import { LANE_COLORS } from './highway';
 import type { StageState } from './stage';
 
@@ -12,7 +13,8 @@ import type { StageState } from './stage';
  * Scena KLUB (0.4, test): grafiki autora (Gemini + Upscayl) rysowane gładko w rozdzielczości ekranu,
  * pod torem gry. Układ w jednostkach sztuki: środek obszaru 16:9 to (0, 0), obszar 16:9 ma 640×360,
  * tło 32:9 ma 1280×360. Ludzie są osobnymi warstwami i ruszają się w bitach utworu; światło
- * (snopy z reflektorów na kratownicy, ekran LED) rysuje kod, w kolorach nut, w Ultra niebieskie.
+ * (snopy z reflektorów na kratownicy, ekran LED) rysuje kod, w kolorach nut, w Ultra w kolorze Ultra gracza
+ * (sklep, 0.4.71; bez zakupu niebieskie).
  */
 
 /** Kolor snopów w Ultra (autor: reflektory na niebiesko) i lekkie zabarwienie całej sceny. */
@@ -286,6 +288,16 @@ export class ClubStage {
   private tinted: { mat: { color: THREE.Color }; shade: number }[] = [];
   private wash!: THREE.MeshBasicMaterial;
   private ultraMix = 0;
+  private ultraStyle = ULTRA_DEFAULT;
+  private ultraTint = ULTRA_TINT.clone();
+  private beam = new THREE.Color();
+
+  /** Kolor snopu `i` w Ultra; kolory z `cycle` płyną od lampy do lampy. */
+  private ultraLight(i: number): THREE.Color {
+    if (this.ultraStyle === ULTRA_DEFAULT) return ULTRA;
+    const [r, g, b] = ultraBeam(this.ultraStyle, performance.now() + i * 450);
+    return this.beam.setRGB(r, g, b, THREE.SRGBColorSpace);
+  }
   private fans: Fan[] = [];
   private fanMats: { mat: THREE.ShaderMaterial; shade: number }[] = [];
   private lamps: Lamp[] = [];
@@ -512,10 +524,11 @@ export class ClubStage {
     this.warm.fade.group.scale.setScalar(1e-4);
   }
 
-  /** Kolor materiału: jasność `v`, w Ultra przesunięta w stronę niebieskiego. */
+  /** Kolor materiału: jasność `v`, w Ultra przesunięta w stronę koloru Ultra. */
   private tint(mat: { color: THREE.Color }, v: number): void {
     const u = this.ultraMix;
-    mat.color.setRGB(v * (1 + (ULTRA_TINT.r - 1) * u), v * (1 + (ULTRA_TINT.g - 1) * u), v * (1 + (ULTRA_TINT.b - 1) * u));
+    const c = this.ultraTint;
+    mat.color.setRGB(v * (1 + (c.r - 1) * u), v * (1 + (c.g - 1) * u), v * (1 + (c.b - 1) * u));
   }
 
   /** Rozmiar obrazu w jednostkach sztuki (jak bufor pikselowy: 640–1280 × 360–480). */
@@ -588,8 +601,20 @@ export class ClubStage {
 
     // Ultra: płynne przejście kolorów (ok. 0,3 s).
     this.ultraMix += ((st.ultra ? 1 : 0) - this.ultraMix) * Math.min(1, dt * 6);
+    // Kolory zostają z ostatniego Ultra, więc gasną w swoim kolorze.
+    if (st.ultra) this.ultraStyle = st.ultraLook;
+    const own = this.ultraStyle !== ULTRA_DEFAULT;
+    if (own) {
+      const [r, g, b] = ultraBeam(this.ultraStyle, performance.now());
+      this.ultraTint.setRGB(0.8 + 0.32 * r, 0.8 + 0.32 * g, 0.8 + 0.32 * b);
+      this.wash.color.setRGB(r, g, b, THREE.SRGBColorSpace);
+    } else {
+      this.ultraTint.copy(ULTRA_TINT);
+      this.wash.color.setHex(ULTRA_WASH);
+    }
     for (const x of this.tinted) this.tint(x.mat, x.shade);
-    this.wash.opacity = this.ultraMix * (0.06 + pulse * 0.04);
+    // Włączenie Ultra w kolorze ze sklepu rozświetla na chwilę całą scenę.
+    this.wash.opacity = this.ultraMix * (0.06 + pulse * 0.04 + (own ? this.strobe * 0.14 : 0));
 
     // Muzycy: cała pętla klatek trwa LOOP_BEATS bitów utworu, z przejściami; kiwanie w dół na bit, kołysanie co 2 bity.
     const nod = (0.5 + 0.5 * Math.cos(frac * Math.PI * 2)) * (0.5 + hype * 0.7);
@@ -629,12 +654,12 @@ export class ClubStage {
       f.fade.group.position.y = f.y + sway + (hop - sway) * f.live;
     }
 
-    // Światła: wahają się w rytm (pełne wahnięcie co 8 bitów), błyskają na zmianę na bity; w Ultra niebieskie i szybsze.
+    // Światła: wahają się w rytm (pełne wahnięcie co 8 bitów), błyskają na zmianę na bity; w Ultra w jego kolorze i szybsze.
     const sweep = st.ultra ? 2 : 1;
     for (const l of this.lamps) {
       const i = l.base;
       l.beam.rotation.z = Math.sin((beat * Math.PI * sweep) / 4 + i * 1.3) * (st.ultra ? 0.5 : 0.38);
-      const c = (l.beamMat.uniforms.color.value as THREE.Color).setHex(LANE_COLORS[i % LANE_COLORS.length]).lerp(ULTRA, this.ultraMix);
+      const c = (l.beamMat.uniforms.color.value as THREE.Color).setHex(LANE_COLORS[i % LANE_COLORS.length]).lerp(this.ultraLight(i), this.ultraMix);
       (l.glowMat.uniforms.color.value as THREE.Color).copy(c).lerp(WHITE, 0.35);
       const own = (whole + i) % 2 === 0 ? pulse : pulse * 0.35;
       l.beamMat.uniforms.opacity.value = 0.1 + own * 0.22 + this.strobe * 0.35 + this.ultraMix * 0.06;
@@ -645,7 +670,13 @@ export class ClubStage {
     u.time.value = t;
     u.pulse.value = pulse + this.strobe;
     u.energy.value = hype;
-    (u.colA.value as THREE.Color).setHex(st.ultra ? 0x2a7dff : 0x6b3cff);
-    (u.colB.value as THREE.Color).setHex(st.ultra ? 0x8ff0ff : 0xff7a2e);
+    const [colA, colB] = [u.colA.value as THREE.Color, u.colB.value as THREE.Color];
+    if (st.ultra && own) {
+      colA.copy(this.ultraLight(0));
+      colB.setRGB(...ultraAt(this.ultraStyle, performance.now() + 900), THREE.SRGBColorSpace);
+    } else {
+      colA.setHex(st.ultra ? 0x2a7dff : 0x6b3cff);
+      colB.setHex(st.ultra ? 0x8ff0ff : 0xff7a2e);
+    }
   }
 }

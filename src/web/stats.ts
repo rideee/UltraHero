@@ -6,6 +6,7 @@ import { nickTitle, paintNickOf, setNickLooks } from '../nickLook';
 import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
 import { ACHIEVEMENTS } from '../../server/progress.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
+import { bindShop, loadShop, mountShop, shopHtml, stopShop, takeShopReturn } from './shop';
 import { avatarHtml, bindMe, loadMe, loggedIn, me, meHtml } from './myProfile';
 import { ucIcon } from '../ui/icons';
 import { tourIcon } from '../ui/playIcons';
@@ -422,8 +423,8 @@ setInterval(() => {
 }, 10e3);
 
 // Zakładki (autor 2026-12-10): przegląd mieści się na jednym ekranie, reszta osobno; adres #players / #scores.
-type Tab = 'overview' | 'players' | 'scores' | 'results' | 'setlists' | 'campaigns';
-const TABS: Tab[] = ['overview', 'players', 'scores', 'results', 'setlists', 'campaigns'];
+type Tab = 'overview' | 'players' | 'scores' | 'results' | 'setlists' | 'campaigns' | 'shop';
+const TABS: Tab[] = ['overview', 'players', 'scores', 'results', 'setlists', 'campaigns', 'shop'];
 
 // --- Setlisty (autor 2026-12-17, 0.4.32): rozegrane setlisty, ich tabele i każdy przebieg ze szczegółami. ---
 interface SetItem {
@@ -788,6 +789,7 @@ function playerHtml(): string {
 
 function render(): void {
   details.clear();
+  stopShop();
   const d = data;
   const head = header(
     tr('Statystyki', 'Statistics'),
@@ -813,6 +815,7 @@ function render(): void {
     { id: 'results', label: tr('Wyniki', 'Scores'), count: t.scores },
     { id: 'setlists', label: tr('Setlisty', 'Setlists'), count: t.setlists ?? 0 },
     { id: 'campaigns', label: tr('Kampanie', 'Campaigns'), count: t.campaigns ?? 0 },
+    { id: 'shop', label: tr('Sklep', 'Shop') },
   ];
   const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
   const tabsLine = `<div class="tabs">${tabs
@@ -835,6 +838,11 @@ function render(): void {
     <div class="toolbar"><input type="search" id="player-q" value="${esc(playerQuery)}" placeholder="${tr('Szukaj gracza po nicku…', 'Search players by nick…')}"></div></div>
     ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
 ${foot}`;
+    return;
+  }
+  if (tab === 'shop') {
+    root.innerHTML = `${head}${tabsLine}${shopHtml()}${foot}`;
+    mountShop(root);
     return;
   }
   if (tab === 'results') {
@@ -964,6 +972,7 @@ root.addEventListener('click', (e) => {
     history.replaceState(null, '', tab === 'overview' ? location.pathname : `#${tab}`);
     render();
     // Wyniki zawsze świeże przy wejściu na zakładkę (mogły dojść nowe gry).
+    if (tab === 'shop') void loadShop().then(render);
     if (tab === 'results' && results) void loadResults().then(render, () => undefined);
     if (tab === 'setlists' && setlistsData) void loadSetlists().then(render, () => undefined);
     scrollTo(0, 0);
@@ -1079,13 +1088,16 @@ if (typeof EventSource !== 'undefined') {
 }
 render();
 void load();
+bindShop(root, render);
 bindMe(root, render, () => {
   // Po zalogowaniu strona gracza (autor 2026-12-18), po wylogowaniu formularz.
-  const to = loggedIn() ? `#player=${encodeURIComponent(me.nick)}` : '#me';
+  // Logowanie ze sklepu wraca do sklepu.
+  const to = loggedIn() ? (takeShopReturn() ? '#shop' : `#player=${encodeURIComponent(me.nick)}`) : '#me';
   if (location.hash === to) render();
   else location.hash = to;
 });
 if (loggedIn()) void loadMe().then(render);
+if (tab === 'shop') void loadShop().then(render);
 
 window.addEventListener('hashchange', () => {
   // Okno szczegółów wyniku leży poza `root`: klik w nick w nim zmienia tylko adres, więc zamykamy je tutaj.
@@ -1109,6 +1121,7 @@ window.addEventListener('hashchange', () => {
   const h = location.hash.slice(1) as Tab;
   tab = TABS.includes(h) ? h : 'overview';
   render();
+  if (tab === 'shop') void loadShop().then(render);
 });
 if (playerNick) void loadPlayer(playerNick).then(render);
 

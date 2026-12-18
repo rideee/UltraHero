@@ -2,18 +2,28 @@
    zniknąć (rysowałby się na wierzchu). */
 .nk { color: var(--nk); }
 .nk-nickRed { --nk: #ff6b6b; }
+.nk-nickCoral { --nk: #ff8f7a; }
 .nk-nickOrange { --nk: #ff9f4a; }
 .nk-nickYellow { --nk: #ffe04a; }
 .nk-nickLime { --nk: #a8f04a; }
-.nk-nickMint { --nk: #5af0c0; }
+.nk-nickGreen { --nk: #4fe08a; }
+.nk-nickMint { --nk: #8ff5d0; }
+.nk-nickTurquoise { --nk: #3fe0e0; }
 .nk-nickSky { --nk: #62c4ff; }
 .nk-nickViolet { --nk: #c09aff; }
 .nk-nickPink { --nk: #ff8ad8; }
+.nk-nickSilver { --nk: #cfd8e6; }
 .nk-nickSunset,
 .nk-nickNeon,
 .nk-nickIce,
 .nk-nickFire,
+.nk-nickOcean,
+.nk-nickCandy,
+.nk-nickToxic,
+.nk-nickGalaxy,
+.nk-nickChrome,
 .nk-nickGold,
+.nk-nickFlames,
 .nk-nickRainbow {
   background: var(--nkg);
   -webkit-background-clip: text;
@@ -25,15 +35,36 @@
 .nk-nickNeon { --nkg: linear-gradient(90deg, #4af6ff, #b58bff 50%, #ff5af0); }
 .nk-nickIce { --nkg: linear-gradient(180deg, #ffffff 20%, #9be7ff 55%, #5aa9ff); }
 .nk-nickFire { --nkg: linear-gradient(180deg, #fff3a0 15%, #ffa62e 50%, #ff4a2a); }
-.nk-nickGlow {
-  --nk: #e8fbff;
-  text-shadow: 0 0 3px #37d5ff, 0 0 7px #37d5ff;
+.nk-nickOcean { --nkg: linear-gradient(90deg, #5affd2, #4ab8ff 55%, #7a8cff); }
+.nk-nickCandy { --nkg: linear-gradient(90deg, #ff9ad5, #fff0fa 50%, #8fd8ff); }
+.nk-nickToxic { --nkg: linear-gradient(180deg, #f4ff8a 15%, #a8f02a 55%, #3fc24a); }
+.nk-nickGalaxy { --nkg: linear-gradient(90deg, #8f9bff, #d58aff 45%, #ff8ac0 75%, #ffd9a0); }
+.nk-nickGlow { --nk: #e8fbff; --nks: #37d5ff; }
+.nk-nickGlowRed { --nk: #ffeaea; --nks: #ff3b4a; }
+.nk-nickGlowGreen { --nk: #efffe8; --nks: #4aff6a; }
+.nk-nickGlow,
+.nk-nickGlowRed,
+.nk-nickGlowGreen {
   animation: nk-glow 2.4s ease-in-out infinite alternate;
 }
-.nk-nickGold {
-  --nkg: linear-gradient(100deg, #ffcf4a 0 40%, #fffbe0 50%, #ffcf4a 60% 100%);
+/* Przygasa na chwilę co kilka sekund, bez szybkiego migania. */
+.nk-nickBroken {
+  --nk: #ffd0f4;
+  --nks: #ff3df0;
+  text-shadow: 0 0 4px var(--nks), 0 0 9px var(--nks);
+  animation: nk-broken 5s linear infinite;
+}
+.nk-nickGold,
+.nk-nickChrome {
   background-size: 300% 100%;
-  animation: nk-slide 3.5s linear infinite;
+  animation: nk-shine 3.5s linear infinite;
+}
+.nk-nickGold { --nkg: linear-gradient(100deg, #ffcf4a 0 40%, #fffbe0 50%, #ffcf4a 60% 100%); }
+.nk-nickChrome { --nkg: linear-gradient(100deg, #a9b8cc 0 40%, #ffffff 50%, #a9b8cc 60% 100%); }
+.nk-nickFlames {
+  --nkg: linear-gradient(0deg, #ff3a1a, #ff8a1f 25%, #ffe97a 50%, #ff8a1f 75%, #ff3a1a);
+  background-size: 100% 300%;
+  animation: nk-flames 1.8s linear infinite;
 }
 .nk-nickRainbow {
   --nkg: linear-gradient(90deg, #ff6b6b, #ffd166, #7dff8a, #5ad8ff, #c08aff, #ff6b6b);
@@ -41,18 +72,26 @@
   animation: nk-slide 5s linear infinite;
 }
 @keyframes nk-glow {
-  from { text-shadow: 0 0 2px #37d5ff, 0 0 4px #37d5ff; }
-  to { text-shadow: 0 0 4px #37d5ff, 0 0 10px #37d5ff; }
+  from { text-shadow: 0 0 2px var(--nks), 0 0 4px var(--nks); }
+  to { text-shadow: 0 0 4px var(--nks), 0 0 10px var(--nks); }
 }
-/* Przesunięcie o cały okres tła (200% → 2 szerokości przy rozmiarze 200%, 3 przy 300%), więc pętla nie skacze. */
+@keyframes nk-broken {
+  0%, 60%, 70%, 82%, 100% { opacity: 1; }
+  64%, 66% { opacity: 0.45; }
+  76% { opacity: 0.6; }
+}
+/* Przesunięcie o cały okres tła (przy rozmiarze 200% to 200%, przy 300% to 150%), więc pętla nie skacze. */
 @keyframes nk-slide {
   from { background-position: 200% 0; }
   to { background-position: 0 0; }
 }
-.nk-nickGold { animation-name: nk-shine; }
 @keyframes nk-shine {
   from { background-position: 150% 0; }
   to { background-position: 0 0; }
+}
+@keyframes nk-flames {
+  from { background-position: 0 0; }
+  to { background-position: 0 150%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nk { animation: none !important; }

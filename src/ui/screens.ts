@@ -1,7 +1,7 @@
-import { nickTitle, paintNickOf } from '../nickLook';
+import { paintNickOf } from '../nickLook';
 import { iconize } from './buttonIcons';
 import type { NavAction } from '../input/input';
-import { btn, language, t, type Key, type TKey } from '../i18n';
+import { btn, language, t, type Key } from '../i18n';
 /** `t` dla kluczy składanych w locie (nazwy tabel i modyfikatorów). */
 const tAny = t as (key: string, vars?: Record<string, string | number>) => string;
 import logoUrl from '../../assets/ui/logo.webp';
@@ -232,7 +232,7 @@ export class ListMenu extends Screen {
   private playersHtml(): string {
     const list = this.players?.() ?? [];
     if (!list.length) return '';
-    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${nickHtml(p.nick)}${nickTitle(p.nick) ? ` <i class="mp-title">${esc(t(`shop.${nickTitle(p.nick)}` as TKey))}</i>` : ''}</span>`).join('  ')}</div>`;
+    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${nickHtml(p.nick)}</span>`).join('  ')}</div>`;
   }
 
   render(): void {

@@ -1951,3 +1951,81 @@ table.compact.recent-t th {
 .pl-main h2 .nk {
   display: inline-block;
 }
+
+/* Sklep (0.4.71): karty rzeczy z lewej, przyklejony podgląd z prawej; na wąskim ekranie podgląd na górze. */
+.shop-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.shop-w {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 20px;
+  align-items: start;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(143, 107, 255, 0.28);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.shop-item.sel {
+  border-color: #8fe3ff;
+  background: rgba(143, 227, 255, 0.07);
+}
+.shop-item.worn {
+  border-color: #7dff9a;
+}
+.shop-item b {
+  font-size: 1.1em;
+}
+.shop-item .btn {
+  margin-top: auto;
+}
+.shop-item .state {
+  color: #7dff9a;
+}
+.shop-prev {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(143, 107, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(6, 4, 18, 0.5);
+  text-align: center;
+}
+.shop-prev canvas {
+  width: 100%;
+  height: auto;
+}
+.shop-prev .big {
+  font-size: 2.4em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+  .shop-w {
+    grid-template-columns: 1fr;
+  }
+  .shop-prev {
+    order: -1;
+    position: static;
+  }
+  .shop-prev canvas {
+    max-width: 360px;
+  }
+}

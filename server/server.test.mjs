@@ -916,20 +916,28 @@ describe('Kampania (0.4.52)', () => {
       expect((await send('POST', '/api/shop/buy', { item: 'nickRed' }, tok)).error).toBe('money');
       const db = new DatabaseSync(join(root, 'data', 'ultrahero.db'));
       const pid = db.prepare('SELECT id FROM profiles').get().id;
-      db.prepare('INSERT INTO ultcoin_log (profile_id, amount, reason, t) VALUES (?, ?, ?, ?)').run(pid, 3000, 'song', 1);
+      db.prepare('INSERT INTO ultcoin_log (profile_id, amount, reason, t) VALUES (?, ?, ?, ?)').run(pid, 100000, 'song', 1);
       db.close();
       expect((await send('POST', '/api/shop/buy', { item: 'nic' }, tok)).status).toBe(404);
-      expect(await send('POST', '/api/shop/buy', { item: 'nickRed' }, tok)).toMatchObject({ status: 200, ultcoins: 2000, shop: { owned: ['nickRed'], worn: { nick: 'nickRed' } } });
+      expect(await send('POST', '/api/shop/buy', { item: 'nickRed' }, tok)).toMatchObject({ status: 200, ultcoins: 90000, shop: { owned: ['nickRed'], worn: { nick: 'nickRed' } } });
       expect((await send('POST', '/api/shop/buy', { item: 'nickRed' }, tok)).error).toBe('owned');
-      expect((await send('POST', '/api/shop/buy', { item: 'trackLava' }, tok)).error).toBe('money');
+      expect((await send('POST', '/api/shop/buy', { item: 'trackGold' }, tok)).error).toBe('money');
+      // Losowy tor dopiero od dwóch kupionych, nick nigdy.
+      const random = (kind) => send('PUT', '/api/shop/wear', { kind, item: 'random' }, tok);
+      await send('POST', '/api/shop/buy', { item: 'trackChrome' }, tok);
+      expect((await random('track')).status).toBe(400);
+      await send('POST', '/api/shop/buy', { item: 'trackForest' }, tok);
+      expect((await random('track')).shop.worn.track).toBe('random');
+      expect((await random('nick')).status).toBe(400);
+      await send('PUT', '/api/shop/wear', { kind: 'track', item: null }, tok);
       expect((await send('PUT', '/api/shop/wear', { kind: 'nick', item: 'nickPink' }, tok)).status).toBe(400);
       expect((await send('PUT', '/api/shop/wear', { kind: 'track', item: 'nickRed' }, tok)).status).toBe(400);
       expect((await send('GET', '/api/looks')).looks).toEqual({ Ola: { nick: 'nickRed' } });
       expect((await send('PUT', '/api/shop/wear', { kind: 'nick', item: null }, tok)).shop.worn).toEqual({});
-      expect((await send('GET', '/api/me', undefined, tok)).shop.owned).toEqual(['nickRed']);
+      expect((await send('GET', '/api/me', undefined, tok)).shop.owned).toEqual(['nickRed', 'trackChrome', 'trackForest']);
       expect((await send('GET', '/api/stats')).looks).toEqual({});
       // Wydatki nie obniżają zarobku w rankingu.
-      expect((await send('GET', '/api/stats/campaigns')).players[0]).toMatchObject({ earned: 3000, bank: 2000 });
+      expect((await send('GET', '/api/stats/campaigns')).players[0]).toMatchObject({ earned: 100000, bank: 30000 });
     } finally {
       await srv.close();
     }

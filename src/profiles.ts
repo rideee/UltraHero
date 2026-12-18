@@ -469,7 +469,10 @@ export class ProfileClient {
   async wearItem(profileId: string, kind: ShopKind, item: string | null): Promise<void> {
     await this.shopCall(profileId, 'PUT', '/api/shop/wear', { kind, item });
   }
-  private async shopCall(profileId: string, method: string, path: string, body: unknown): Promise<void> {
+  async refreshShop(profileId: string): Promise<void> {
+    await this.shopCall(profileId, 'GET', '/api/shop');
+  }
+  private async shopCall(profileId: string, method: string, path: string, body?: unknown): Promise<void> {
     const s = this.session(profileId);
     if (!s) throw new Error('session');
     const r = await this.call<{ shop: ShopState; ultcoins: number }>(method, path, body, s.token);

@@ -741,6 +741,10 @@ export function startServer(opts) {
     }
     // Sklep (0.4.70): zakup, zakładanie, publiczne kolory nicków i tytuły.
     if (path === '/api/looks' && method === 'GET') return sendJson(res, 200, { looks: store.nickLooks() });
+    if (path === '/api/shop' && method === 'GET') {
+      const p = store.session(bearer(req));
+      return p ? sendJson(res, 200, { shop: store.shop(p.id), ultcoins: store.ultcoins(p.id) }) : sendJson(res, 401, { error: 'session' });
+    }
     if ((path === '/api/shop/buy' && method === 'POST') || (path === '/api/shop/wear' && method === 'PUT')) {
       const p = store.session(bearer(req));
       if (!p) return sendJson(res, 401, { error: 'session' });

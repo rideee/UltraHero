@@ -2,7 +2,7 @@
  * SKLEP (0.4.70, docs/kampania.md krok 7): rzeczy za Ultcoiny, tylko wygląd. ← → rodzaj, ↑ ↓ rzecz, Enter kupuje
  * (z pytaniem) albo zakłada; pierwszy wiersz każdej zakładki = zwykły wygląd za darmo. Po prawej podgląd na żywo.
  */
-import { SHOP_ITEMS, SHOP_KINDS, type ShopItem, type ShopKind, type ShopState } from '../../server/shop.mjs';
+import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopItem, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { t, type TKey } from '../i18n';
 import { paintNick } from '../nickLook';
 import { ucHtml } from './campaignScreen';
@@ -12,6 +12,8 @@ import { ShopPreview } from './shopPreview';
 export interface ShopActions {
   owner(): { nick: string; color: string } | null;
   state(): ShopState & { ultcoins: number };
+  /** Świeży stan z serwera (zakupy mogły być na /stats). */
+  refresh(): Promise<void>;
   buy(item: string): Promise<void>;
   wear(kind: ShopKind, item: string | null): Promise<void>;
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
@@ -58,6 +60,7 @@ export class ShopScreen extends Screen {
     this.kind = 'nick';
     this.sel = 0;
     super.show();
+    void this.actions.refresh().then(() => this.isOpen && !this.busy && this.render(), () => undefined);
   }
 
   hide(): void {
@@ -65,9 +68,14 @@ export class ShopScreen extends Screen {
     this.preview.stop();
   }
 
-  /** null = zwykły wygląd. */
+  /** null = zwykły wygląd, `RANDOM` = losowy z kupionych. */
   private items(): (ShopItem | null)[] {
-    return [null, ...SHOP_ITEMS.filter((x) => x.kind === this.kind)];
+    const random = RANDOM_KINDS.includes(this.kind) ? [{ id: RANDOM, kind: this.kind, price: 0 }] : [];
+    return [null, ...random, ...SHOP_ITEMS.filter((x) => x.kind === this.kind)];
+  }
+
+  private owns(x: ShopItem | null, owned: string[]): boolean {
+    return !x || (x.id === RANDOM ? ownedOf(owned, this.kind).length >= RANDOM_MIN : owned.includes(x.id));
   }
 
   private setKind(k: ShopKind): void {
@@ -89,14 +97,14 @@ export class ShopScreen extends Screen {
     const rows = list
       .map((x, i) => {
         const on = (st.worn[this.kind] ?? null) === (x?.id ?? null);
-        const own = !x || st.owned.includes(x.id);
-        const state = on ? `<span class="shop-on">✔ ${esc(t('shop.worn'))}</span>` : own ? `<span class="shop-own">${esc(t(x ? 'shop.owned' : 'shop.free'))}</span>` : ucHtml(x.price, x.price > st.ultcoins ? 'shop-poor' : '');
+        const own = this.owns(x, st.owned);
+        const state = x?.id === RANDOM && !on ? `<span class="shop-own">${own ? '' : esc(t('shop.randomNeed'))}</span>` : on ? `<span class="shop-on">✔ ${esc(t('shop.worn'))}</span>` : own ? `<span class="shop-own">${esc(t(x ? 'shop.owned' : 'shop.free'))}</span>` : ucHtml(x!.price, x!.price > st.ultcoins ? 'shop-poor' : '');
         const label = this.kind === 'nick' && x ? paintNick(esc(name(x)), x.id) : esc(name(x));
         return `<div class="cmp-row shop-row${i === this.sel ? ' sel' : ''}" data-i="${i}"><span class="shop-n">${label}</span>${state}</div>`;
       })
       .join('');
     const cur = list[this.sel] ?? null;
-    const own = !cur || st.owned.includes(cur.id);
+    const own = cur?.id === RANDOM || this.owns(cur, st.owned);
     const worn = { ...st.worn, [this.kind]: cur?.id };
     const track = this.kind === 'track' || this.kind === 'ultra' || this.kind === 'sparks';
     const title = worn.title ? `<div class="shop-title">${esc(t(`shop.${worn.title}` as TKey))}</div>` : '';
@@ -106,7 +114,7 @@ export class ShopScreen extends Screen {
       `<div class="cmp-top"><div class="cmp-tabs shop-tabs">${SHOP_KINDS.map((k) => `<span data-kind="${k}" class="${k === this.kind ? 'on' : ''}">${esc(t(`shop.k.${k}`))}</span>`).join('')}</div>${ucHtml(st.ultcoins, 'cmp-bank')}</div>` +
       `<div class="shop-main"><div class="shop-list" data-of="${this.kind}">${rows}</div>` +
       `<div class="shop-view">${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick)}</div>${title}`}` +
-      `<div class="shop-desc">${esc(t(`shop.d.${this.kind}`))}</div>${this.error ? `<div class="cmp-swerr">${esc(this.error)}</div>` : ''}</div></div></div>` +
+      `<div class="shop-desc">${esc(t(cur?.id === RANDOM ? 'shop.d.random' : `shop.d.${this.kind}`))}</div>${this.error ? `<div class="cmp-swerr">${esc(this.error)}</div>` : ''}</div></div></div>` +
       `<div class="screen-hint">${esc(t('shop.hint', { act }))}</div>` +
       this.askHtml(st.ultcoins);
     const box = this.el.querySelector<HTMLElement>('.shop-list')!;
@@ -114,7 +122,7 @@ export class ShopScreen extends Screen {
     box.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     if (track) {
       this.el.querySelector('.shop-view')!.prepend(this.preview.canvas);
-      this.preview.show(worn, this.kind === 'ultra');
+      this.preview.show(worn, this.kind === 'ultra', st.owned);
     } else this.preview.stop();
   }
 
@@ -178,10 +186,16 @@ export class ShopScreen extends Screen {
     if (n !== 'confirm') return;
     const st = this.actions.state();
     const x = list[this.sel] ?? null;
-    if (!x || st.owned.includes(x.id)) {
+    if (x?.id === RANDOM && !this.owns(x, st.owned)) {
+      this.error = t('shop.randomNeed');
+      this.actions.sfx('error');
+      return this.render();
+    }
+    if (this.owns(x, st.owned)) {
       const off = !x || st.worn[this.kind] === x.id;
       return void this.run(() => this.actions.wear(this.kind, off ? null : x.id));
     }
+    if (!x) return;
     const error = st.ultcoins < x.price ? t('shop.poor', { n: formatScore(x.price - st.ultcoins) }) : '';
     this.ask = { item: x, error };
     this.actions.sfx(error ? 'error' : 'confirm');

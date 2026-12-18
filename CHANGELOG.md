@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.71
+
+- Bigger shop: 90 items instead of 34. New tracks with patterns (stage planks, checkerboard, hazard tape, 80s grid, waves, cracked ice, space), more Ultra colours, spark shapes, nick effects and titles. All prices are higher, to match what a campaign really pays.
+- Track, Ultra and sparks can be set to random: a different owned one in every song (from two owned).
+- A bought Ultra colour also changes the stage lights, the screen, the glow over the stage and the hit flashes. In multiplayer the stage takes the colour of the player who turned Ultra on.
+- The shop is also on /stats: anyone can look, buying needs logging in. The title no longer shows in the main menu, only on the player page.
+
 ## 0.4.70
 
 - SHOP in the main menu: spend Ultcoins from the campaign on 15 nick colours, 5 track themes, 4 Ultra colours, 4 kinds of hit sparks and 6 titles, with a live preview. Looks only, never an advantage; what was free stays free.
@@ -862,6 +869,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.71
+
+- Większy sklep: 90 rzeczy zamiast 34. Nowe tory ze wzorami (deski sceny, szachownica, taśma ostrzegawcza, siatka z lat 80., fale, pęknięty lód, kosmos), więcej kolorów Ultra, kształtów iskier, efektów nicku i tytułów. Wszystkie ceny wyższe, dopasowane do tego, ile naprawdę płaci kampania.
+- Tor, Ultra i iskry można ustawić na losowe: w każdym utworze inne z kupionych (od dwóch kupionych).
+- Kupiony kolor Ultra zmienia też światła sceny, ekran, poświatę na scenie i rozbłyski trafień. W grze wieloosobowej scena świeci w kolorze gracza, który włączył Ultra.
+- Sklep jest też na /stats: oglądać może każdy, kupowanie wymaga zalogowania. Tytuł nie pokazuje się już w menu głównym, tylko na stronie gracza.
 
 ## 0.4.70
 
