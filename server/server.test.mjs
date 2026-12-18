@@ -764,3 +764,84 @@ describe('Mój profil na /stats (0.4.45)', () => {
     }
   });
 });
+
+describe('Kampania (0.4.52)', () => {
+  it('tworzy kampanię, płaci tylko za poprawę, otwiera etapy z przedpłatą sponsora, kończy trasę i liczy konto', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-camp-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const tok = (await (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).json()).token;
+      const other = (await (await send('POST', '/api/profiles', { nick: 'Obcy', password: 'haslo1' })).json()).token;
+      const song = (s, i) => ({ id: `song-${s}-${i}`, title: `T${s}${i}`, artist: 'A' });
+      const stages = [0, 1, 2].map((s) => [0, 1, 2, 3, 4].map((i) => song(s, i)));
+      expect((await send('GET', '/api/campaigns')).status).toBe(401);
+      // Złe dane: powtórzony utwór, zły poziom.
+      expect((await send('POST', '/api/campaigns', { name: 'X', instrument: 'guitar', difficulty: 'expert', seed: 1, stages: [[song(0, 0), song(0, 0)]] }, tok)).status).toBe(400);
+      expect((await send('POST', '/api/campaigns', { name: 'X', instrument: 'guitar', difficulty: 'god', seed: 1, stages }, tok)).status).toBe(400);
+      const made = await (await send('POST', '/api/campaigns', { name: '  Neon   Voltage Tour ', instrument: 'guitar', difficulty: 'expert', seed: 42, stages }, tok)).json();
+      const id = made.id;
+      expect(made.campaign).toMatchObject({ name: 'Neon Voltage Tour', stage: 0, stages: 3, ultcoins: 0, finished: null });
+      expect(made.campaign.songs).toHaveLength(15);
+      // Cudza kampania niewidoczna.
+      expect((await send('GET', `/api/campaigns/${id}`, undefined, other)).status).toBe(404);
+      const result = (songId, body) => send('POST', `/api/campaigns/${id}/result`, { songId, ...body }, tok);
+      // Etap 2 jeszcze zamknięty.
+      expect((await result('song-1-0', { stars: 5, score: 1000, accuracy: 1 })).status).toBe(409);
+      // Przegrana nic nie płaci.
+      let r = await (await result('song-0-0', { failed: true })).json();
+      expect(r.paid).toBe(0);
+      // 3★ = 120 × 1,5 = 180 UC; powtórka 3★ nic; poprawa do 4★ = 450 − 180 = 270.
+      expect((await (await result('song-0-0', { stars: 3, score: 100, accuracy: 0.9 })).json()).paid).toBe(180);
+      expect((await (await result('song-0-0', { stars: 3, score: 120, accuracy: 0.9 })).json()).paid).toBe(0);
+      expect((await (await result('song-0-0', { stars: 4, score: 150, accuracy: 0.95 })).json()).paid).toBe(270);
+      // Jeszcze dwa po 4★ = 12 gwiazdek: etap zaliczony, sponsor 200 × 1 × 1 (dobrze).
+      await result('song-0-1', { stars: 4, score: 150, accuracy: 0.95 });
+      r = await (await result('song-0-2', { stars: 4, score: 150, accuracy: 0.95 })).json();
+      expect(r).toMatchObject({ paid: 450, cleared: 1, grade: 'good', sponsor: 200, finished: false });
+      expect(r.campaign.stage).toBe(1);
+      expect(r.ultcoins).toBe(450 * 3 + 200);
+      // Etap 2: wszystkie pięć na 1★ (słabo) = też dalej (zabezpieczenie), sponsor 200 × 2 × 0,6.
+      for (let i = 0; i < 4; i++) await result(`song-1-${i}`, { stars: 1, score: 10, accuracy: 0.5 });
+      r = await (await result('song-1-4', { stars: 1, score: 10, accuracy: 0.5 })).json();
+      expect(r).toMatchObject({ cleared: 2, grade: 'barely', sponsor: 240 });
+      // Ostatni etap: zaliczenie kończy kampanię bez przedpłaty.
+      for (let i = 0; i < 2; i++) await result(`song-2-${i}`, { stars: 5, score: 999, accuracy: 1 });
+      r = await (await result('song-2-2', { stars: 5, score: 999, accuracy: 1 })).json();
+      expect(r).toMatchObject({ cleared: 3, finished: true, sponsor: 0 });
+      expect(r.campaign.finished).toBeGreaterThan(0);
+      // Po końcu dalej można poprawiać gwiazdki (dopłata).
+      expect((await (await result('song-1-0', { stars: 2, score: 20, accuracy: 0.6 })).json()).paid).toBe(songPayFor(2, 2) - songPayFor(1, 2));
+      const list = await (await send('GET', '/api/campaigns', undefined, tok)).json();
+      expect(list.campaigns).toHaveLength(1);
+      expect(list.ultcoins).toBe(list.campaigns[0].ultcoins);
+      expect((await (await send('GET', '/api/me', undefined, tok)).json()).ultcoins).toBe(list.ultcoins);
+      // Zmiana nazwy i zamiana utworu (stan od zera); powtórzony utwór odrzucony.
+      await send('PATCH', `/api/campaigns/${id}`, { name: 'Rdza i Decybele' }, tok);
+      const sw = await (await send('PATCH', `/api/campaigns/${id}`, { swap: { old: 'song-2-4', song: { id: 'nowy', title: 'Nowy', artist: 'B' } } }, tok)).json();
+      expect(sw.campaign.name).toBe('Rdza i Decybele');
+      expect(sw.campaign.songs.find((s) => s.id === 'nowy')).toMatchObject({ stage: 2, pos: 4, stars: 0, plays: 0 });
+      expect((await send('PATCH', `/api/campaigns/${id}`, { swap: { old: 'nowy', song: { id: 'song-0-0', title: 'x', artist: 'y' } } }, tok)).status).toBe(400);
+      // Usunięcie: kampania znika, zarobione Ultcoiny zostają.
+      const before = list.ultcoins;
+      await send('DELETE', `/api/campaigns/${id}`, undefined, tok);
+      const after = await (await send('GET', '/api/campaigns', undefined, tok)).json();
+      expect(after.campaigns).toHaveLength(0);
+      expect(after.ultcoins).toBeGreaterThanOrEqual(before);
+      const admin = (await (await send('POST', '/api/admin/login', { password: 'admin123' })).json()).token;
+      const types = (await (await send('GET', '/api/admin/log', undefined, admin)).json()).entries.map((e) => e.type);
+      expect(types).toEqual(expect.arrayContaining(['campaignStart', 'campaignStage', 'campaignFinish', 'campaignDelete']));
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+/** Wypłata na poziomie eksperta (pomocnik testu, te same liczby co `songPay`). */
+function songPayFor(stars, stage) {
+  const base = [0, 25, 60, 120, 300, 600][stars];
+  return Math.round((base * 1.5 * (1 + 0.25 * (stage - 1))) / 5) * 5;
+}

@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { progressOf } from './progress.mjs';
+import { payImprovement, sponsorAdvance, stageGrade, stagePassed } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -69,6 +70,23 @@ CREATE TABLE IF NOT EXISTS setlists (
   id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), name TEXT NOT NULL, key TEXT NOT NULL,
   items TEXT NOT NULL, public INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS setlists_owner ON setlists(profile_id);
+CREATE TABLE IF NOT EXISTS campaigns (
+  id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), name TEXT NOT NULL,
+  instrument TEXT NOT NULL, difficulty TEXT NOT NULL, seed INTEGER NOT NULL, stages INTEGER NOT NULL,
+  stage INTEGER NOT NULL DEFAULT 0, events TEXT NOT NULL DEFAULT '[]', ultcoins INTEGER NOT NULL DEFAULT 0,
+  created INTEGER NOT NULL, last_play INTEGER NOT NULL, finished INTEGER);
+CREATE INDEX IF NOT EXISTS campaigns_owner ON campaigns(profile_id);
+CREATE TABLE IF NOT EXISTS campaign_songs (
+  campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE, song_id TEXT NOT NULL,
+  stage INTEGER NOT NULL, pos INTEGER NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL,
+  stars INTEGER NOT NULL DEFAULT 0, score INTEGER NOT NULL DEFAULT 0, accuracy REAL NOT NULL DEFAULT 0,
+  passed INTEGER NOT NULL DEFAULT 0, plays INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0,
+  paid INTEGER NOT NULL DEFAULT 0, rival INTEGER NOT NULL DEFAULT 0, last INTEGER,
+  PRIMARY KEY (campaign_id, song_id));
+CREATE TABLE IF NOT EXISTS ultcoin_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, campaign_id TEXT, amount INTEGER NOT NULL,
+  reason TEXT NOT NULL, song_id TEXT, t INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS ultcoin_owner ON ultcoin_log(profile_id);
 CREATE TABLE IF NOT EXISTS profile_look (
   profile_id TEXT PRIMARY KEY REFERENCES profiles(id), avatar BLOB, avatar_type TEXT, avatar_v INTEGER NOT NULL DEFAULT 0,
   bio TEXT NOT NULL DEFAULT '', fav TEXT, updated INTEGER NOT NULL);
@@ -162,6 +180,10 @@ export class Store {
     // 0.4.32: wynik zagrany w setliście (autor 2026-12-17: zbierać wszystko do /stats), klucz setlisty; dawne bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'setlist')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN setlist TEXT');
+    }
+    // 0.4.52: wynik zagrany w kampanii (id kampanii); dawne bez.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'campaign')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN campaign TEXT');
     }
     // 0.4.43: wyczyny wyniku do osiągnięć (pełne combo, frazy Ultra, solówka, duch, długość gry), JSON; dawne bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'feats')) {
@@ -271,8 +293,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist, feats) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null, r.feats ? JSON.stringify(r.feats) : null).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist, feats, campaign) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null, r.feats ? JSON.stringify(r.feats) : null, typeof r.campaign === 'string' && r.campaign ? r.campaign : null).lastInsertRowid,
     );
   }
 
@@ -344,6 +366,7 @@ export class Store {
       this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM player_prefs WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM profile_look WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM campaigns WHERE profile_id = ?').run(id);
       this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
   }
@@ -741,6 +764,170 @@ export class Store {
 }
 
 /** Błąd po stronie gracza (zła nazwa, hasło…): kod trafia do gry, która pokazuje tekst w jego języku. */
+
+// --- Kampania (0.4.52, docs/kampania.md krok 2) --------------------------------------------------------------
+// Metody dopięte do `Store` (poniżej), żeby nie rozdmuchiwać klasy: lista, tworzenie, wynik utworu z wypłatą,
+// zmiana nazwy, zamiana utworu, usuwanie, konto Ultcoinów.
+
+/** Najwięcej kampanii na profil (plan: do 20). */
+export const MAX_CAMPAIGNS = 20;
+
+function campaignRow(c) {
+  return {
+    id: c.id,
+    name: c.name,
+    instrument: c.instrument,
+    difficulty: c.difficulty,
+    seed: Number(c.seed),
+    stages: Number(c.stages),
+    stage: Number(c.stage),
+    ultcoins: Number(c.ultcoins),
+    created: Number(c.created),
+    lastPlay: Number(c.last_play),
+    finished: c.finished == null ? null : Number(c.finished),
+  };
+}
+
+function campaignSong(r) {
+  return {
+    id: r.song_id,
+    stage: Number(r.stage),
+    pos: Number(r.pos),
+    title: r.title,
+    artist: r.artist,
+    stars: Number(r.stars),
+    score: Number(r.score),
+    accuracy: Number(r.accuracy),
+    passed: !!r.passed,
+    plays: Number(r.plays),
+    fails: Number(r.fails),
+    paid: Number(r.paid),
+    rival: !!r.rival,
+    last: r.last == null ? null : Number(r.last),
+  };
+}
+
+Object.assign(Store.prototype, {
+  /** Kampanie gracza z podsumowaniem (gwiazdki, zagrane utwory). */
+  campaigns(pid) {
+    return this.db
+      .prepare(
+        `SELECT c.*, (SELECT COALESCE(SUM(CASE WHEN s.passed THEN s.stars ELSE 0 END), 0) FROM campaign_songs s WHERE s.campaign_id = c.id) AS star_sum,
+                (SELECT COUNT(*) FROM campaign_songs s WHERE s.campaign_id = c.id) AS songs
+         FROM campaigns c WHERE c.profile_id = ? ORDER BY c.last_play DESC`,
+      )
+      .all(pid)
+      .map((c) => ({ ...campaignRow(c), stars: Number(c.star_sum), songs: Number(c.songs) }));
+  },
+
+  /** Pełny stan kampanii (utwory po etapach) albo null, gdy nie należy do gracza. */
+  campaign(pid, id) {
+    const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+    if (!c) return null;
+    const songs = this.db.prepare('SELECT * FROM campaign_songs WHERE campaign_id = ? ORDER BY stage, pos').all(id).map(campaignSong);
+    return { ...campaignRow(c), events: JSON.parse(c.events || '[]'), songs };
+  },
+
+  /** Nowa kampania (trasa z gry, po `cleanCampaign`). Zwraca id. */
+  createCampaign(pid, c) {
+    if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM campaigns WHERE profile_id = ?').get(pid).n) >= MAX_CAMPAIGNS) throw new UserError('campaignsFull');
+    const id = randomUUID();
+    const now = Date.now();
+    this.tx(() => {
+      this.db
+        .prepare('INSERT INTO campaigns (id, profile_id, name, instrument, difficulty, seed, stages, created, last_play) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, pid, c.name, c.instrument, c.difficulty, c.seed, c.stages.length, now, now);
+      const ins = this.db.prepare('INSERT INTO campaign_songs (campaign_id, song_id, stage, pos, title, artist) VALUES (?, ?, ?, ?, ?, ?)');
+      c.stages.forEach((songs, stage) => songs.forEach((s, pos) => ins.run(id, s.id, stage, pos, s.title, s.artist)));
+    });
+    return id;
+  },
+
+  /**
+   * Wynik utworu w kampanii. Serwer sam liczy wypłatę (tylko poprawa gwiazdek, przegrana nic nie płaci),
+   * a po zaliczeniu bieżącego etapu otwiera następny z przedpłatą sponsora; po ostatnim kończy kampanię.
+   * null = brak kampanii albo utworu; 'locked' = utwór z etapu, który jeszcze nie jest otwarty.
+   */
+  campaignResult(pid, id, r) {
+    return this.tx(() => {
+      const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+      if (!c) return null;
+      const s = this.db.prepare('SELECT * FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, r.songId);
+      if (!s) return null;
+      const stage = Number(s.stage);
+      if (stage > Number(c.stage) && c.finished == null) return 'locked';
+      const now = Date.now();
+      const out = { paid: 0, sponsor: 0, grade: null, cleared: null, finished: false };
+      if (r.failed) {
+        this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + 1, last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
+      } else {
+        const old = s.passed ? Number(s.stars) : 0;
+        out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1);
+        this.db
+          .prepare(
+            `UPDATE campaign_songs SET plays = plays + 1, passed = 1, stars = MAX(stars, ?), score = MAX(score, ?), accuracy = MAX(accuracy, ?),
+             paid = paid + ?, last = ? WHERE campaign_id = ? AND song_id = ?`,
+          )
+          .run(r.stars, r.score, r.accuracy, out.paid, now, id, r.songId);
+        if (out.paid) this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.paid, 'song', r.songId, now);
+      }
+      let ultcoins = Number(c.ultcoins) + out.paid;
+      let cur = Number(c.stage);
+      let finished = c.finished;
+      if (stage === cur && finished == null) {
+        const songs = this.db.prepare('SELECT stars, passed FROM campaign_songs WHERE campaign_id = ? AND stage = ?').all(id, stage).map((x) => ({ stars: Number(x.stars), passed: !!x.passed }));
+        if (stagePassed(songs)) {
+          out.grade = stageGrade(songs);
+          out.cleared = stage + 1;
+          if (stage + 1 >= Number(c.stages)) {
+            finished = now;
+            out.finished = true;
+          } else {
+            out.sponsor = sponsorAdvance(stage + 1, out.grade);
+            cur = stage + 1;
+            ultcoins += out.sponsor;
+            this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.sponsor, 'sponsor', null, now);
+          }
+        }
+      }
+      this.db.prepare('UPDATE campaigns SET ultcoins = ?, stage = ?, finished = ?, last_play = ? WHERE id = ?').run(ultcoins, cur, finished ?? null, now, id);
+      return out;
+    });
+  },
+
+  renameCampaign(pid, id, name) {
+    return this.db.prepare('UPDATE campaigns SET name = ? WHERE id = ? AND profile_id = ?').run(name, id, pid).changes > 0;
+  },
+
+  /** Zamiana utworu, którego nie ma już w bibliotece (stan utworu od zera; zarobione Ultcoiny zostają). */
+  swapCampaignSong(pid, id, oldId, song) {
+    return this.tx(() => {
+      if (!this.db.prepare('SELECT 1 FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid)) return false;
+      if (this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return false;
+      return (
+        this.db
+          .prepare('UPDATE campaign_songs SET song_id = ?, title = ?, artist = ?, stars = 0, score = 0, accuracy = 0, passed = 0, plays = 0, fails = 0, paid = 0, rival = 0, last = NULL WHERE campaign_id = ? AND song_id = ?')
+          .run(song.id, song.title, song.artist, id, oldId).changes > 0
+      );
+    });
+  },
+
+  /** Usunięcie kampanii (wyniki w `scores` i zarobione Ultcoiny zostają). */
+  deleteCampaign(pid, id) {
+    return this.tx(() => {
+      if (!this.db.prepare('SELECT 1 FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid)) return false;
+      this.db.prepare('DELETE FROM campaign_songs WHERE campaign_id = ?').run(id);
+      this.db.prepare('DELETE FROM campaigns WHERE id = ?').run(id);
+      return true;
+    });
+  },
+
+  /** Konto Ultcoinów gracza: suma wszystkich wypłat (wydatki dojdą ze sklepem). */
+  ultcoins(pid) {
+    return Number(this.db.prepare('SELECT COALESCE(SUM(amount), 0) AS n FROM ultcoin_log WHERE profile_id = ?').get(pid).n);
+  },
+});
+
 export class UserError extends Error {
   constructor(code) {
     super(code);

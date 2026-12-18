@@ -1,7 +1,9 @@
 // Kampania (autor 2026-12-17, docs/kampania.md, krok 1): trasa koncertowa z biblioteki, wypłaty w Ultcoinach,
 // próg etapu. Same czyste funkcje (bez gry i serwera), żeby dało się je sprawdzić testami i użyć po obu stronach.
 // SPDX-License-Identifier: GPL-3.0-or-later
-import type { Difficulty } from '../formats/model';
+// Wypłaty, próg etapu i sponsor są we wspólnym module serwera (0.4.52): serwer liczy Ultcoiny tym samym kodem.
+import { PER_STAGE, STAGES } from '../../server/campaignRules.mjs';
+export * from '../../server/campaignRules.mjs';
 
 /** Utwór, który może trafić na trasę: id z biblioteki i trudność wybranej partii (`chartRating`). */
 export interface TourCandidate {
@@ -17,29 +19,10 @@ export interface Tour {
   seed: number;
 }
 
-export const STAGES = 8;
-export const PER_STAGE = 5;
 /** Poniżej tylu utworów kampanii nie da się zacząć. */
 export const MIN_SONGS = 15;
 /** Najmniej etapów przy małej bibliotece. */
 const MIN_STAGES = 3;
-
-/** Etap zaliczony od tylu gwiazdek (3 × 4★ albo 4 × 3★), niezależnie od tego przejście wszystkich utworów etapu. */
-export const STAGE_STARS = 12;
-/** Wynik etapu do historyjki i przedpłaty sponsora. */
-export type StageGrade = 'great' | 'good' | 'barely';
-export const GREAT_STARS = 20;
-
-/** Wypłata za gwiazdki (UC), poziom trudności, etap (propozycja z planu, do strojenia). */
-export const PAY_STARS = [0, 25, 60, 120, 300, 600];
-export const PAY_DIFFICULTY: Record<Difficulty, number> = { easy: 0.5, medium: 0.75, hard: 1, expert: 1.5 };
-export const PAY_STAGE_STEP = 0.25;
-export const SPONSOR_BASE = 200;
-export const SPONSOR_GRADE: Record<StageGrade, number> = { great: 1.5, good: 1, barely: 0.6 };
-/** Premia za pokonanie rywala-ducha (część wypłaty utworu, raz na utwór). */
-export const RIVAL_BONUS = 0.5;
-/** Mnożnik propozycji na koniec trasy. */
-export const FINALE_MULT = 3;
 
 /** Prosty generator liczb z ziarnem (mulberry32): ta sama kampania = ta sama trasa. */
 export function rng(seed: number): () => number {
@@ -123,44 +106,6 @@ export function repairTour(tour: Tour, pool: TourCandidate[]): { tour: Tour; swa
   );
   return { tour: { stages, seed: tour.seed }, swaps };
 }
-
-/** Wypłata za utwór (UC): gwiazdki × poziom trudności × etap (1-based), zaokrąglona do 5. */
-export function songPay(stars: number, difficulty: Difficulty, stage: number): number {
-  const base = PAY_STARS[Math.max(0, Math.min(5, Math.floor(stars)))];
-  const v = base * PAY_DIFFICULTY[difficulty] * (1 + PAY_STAGE_STEP * (Math.max(1, stage) - 1));
-  return Math.round(v / 5) * 5;
-}
-
-/** Ile dopłacić po nowym przejściu: płaci tylko poprawa gwiazdek (różnica wypłat), jak w GH3. */
-export function payImprovement(oldStars: number, newStars: number, difficulty: Difficulty, stage: number): number {
-  return newStars > oldStars ? songPay(newStars, difficulty, stage) - songPay(oldStars, difficulty, stage) : 0;
-}
-
-/** Stan utworu w etapie: najlepsze gwiazdki z przejść bez przegranej; `passed` = przeszedł choć raz. */
-export interface StageSong {
-  stars: number;
-  passed: boolean;
-}
-
-export const stageStars = (songs: StageSong[]): number => songs.reduce((a, s) => a + (s.passed ? s.stars : 0), 0);
-
-/** Etap zaliczony: próg gwiazdek albo przejście wszystkich utworów (zabezpieczenie przed zablokowaniem). */
-export function stagePassed(songs: StageSong[]): boolean {
-  return songs.length > 0 && (stageStars(songs) >= STAGE_STARS || songs.every((s) => s.passed));
-}
-
-export function stageGrade(songs: StageSong[]): StageGrade {
-  const st = stageStars(songs);
-  return st >= GREAT_STARS ? 'great' : st >= STAGE_STARS ? 'good' : 'barely';
-}
-
-/** Przedpłata sponsora po zaliczeniu etapu `stage` (1-based). */
-export function sponsorAdvance(stage: number, grade: StageGrade): number {
-  return Math.round((SPONSOR_BASE * stage * SPONSOR_GRADE[grade]) / 5) * 5;
-}
-
-/** Premia za pokonanie rywala-ducha w utworze. */
-export const rivalPay = (stars: number, difficulty: Difficulty, stage: number): number => Math.round((songPay(stars, difficulty, stage) * RIVAL_BONUS) / 5) * 5;
 
 /** Losuje element listy, którego jeszcze nie było (`used` = indeksy); gdy wszystkie były, z całej listy. */
 export function pickUnused<T>(list: readonly T[], used: Iterable<number>, rand: () => number = Math.random): { item: T; index: number } {

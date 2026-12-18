@@ -34,6 +34,13 @@ interface LogEntry {
   name?: string;
   done?: number;
   total?: number;
+  /** Kampania (0.4.52). */
+  stage?: number;
+  grade?: string;
+  sponsor?: number;
+  ultcoins?: number;
+  songs?: number;
+  instrument?: string;
 }
 interface Page<T> {
   entries: T[];
@@ -246,6 +253,7 @@ const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
   { id: 'profile', label: () => tr('Mój profil', 'My profile'), types: ['profileLook', 'profilePassword', 'profileSessions', 'adminLook'] },
   { id: 'fail', label: () => tr('Nieudane logowania', 'Failed logins'), types: ['loginFail', 'adminFail'] },
   { id: 'play', label: () => tr('Gry', 'Games'), types: ['play', 'setlist'] },
+  { id: 'campaign', label: () => tr('Kampania', 'Campaign'), types: ['campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignDelete'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
   { id: 'admin', label: () => tr('Administrator', 'Administrator'), types: ['admin', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup'] },
   { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'] },
@@ -282,6 +290,16 @@ function logLine(e: LogEntry): { cls: string; html: string } {
     }
     case 'setlist':
       return { cls: 'play', html: `${n} ${tr('zagrał(a) setlistę', 'played the setlist')} <b>${esc(e.name)}</b>: ${num(e.score ?? 0)} (${e.done ?? 0}/${e.total ?? 0})` };
+    case 'campaignStart':
+      return { cls: 'good', html: `${n} ${tr('zaczął(ęła) kampanię', 'started the campaign')} <b>${esc(e.name)}</b> (${esc(e.difficulty ?? '')}, ${e.songs ?? 0} ${tr('utw.', 'songs')})` };
+    case 'campaignPlay':
+      return { cls: 'play', html: `${n} ${tr('gra w kampanii', 'plays in the campaign')} <b>${esc(e.name)}</b>, ${tr('etap', 'stage')} ${e.stage ?? '?'}: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}` };
+    case 'campaignStage':
+      return { cls: 'good', html: `${n} ${tr('zaliczył(a) etap', 'cleared stage')} ${e.stage ?? '?'} ${tr('kampanii', 'of')} <b>${esc(e.name)}</b>${e.sponsor ? ` · ${tr('sponsor', 'sponsor')} +${num(e.sponsor)} UC` : ''}` };
+    case 'campaignFinish':
+      return { cls: 'good', html: `${n} ${tr('ukończył(a) kampanię', 'finished the campaign')} <b>${esc(e.name)}</b> (${num(e.ultcoins ?? 0)} UC)` };
+    case 'campaignDelete':
+      return { cls: 'plain', html: `${n} ${tr('usunął(ęła) kampanię', 'deleted the campaign')} <b>${esc(e.name)}</b>` };
     case 'library':
       return { cls: 'lib', html: `${tr('Problem w bibliotece', 'Library problem')}: <b>${esc(e.path)}</b>: ${esc(e.message)}` };
     case 'admin':

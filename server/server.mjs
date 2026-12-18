@@ -248,6 +248,47 @@ export function cleanSetlistRun(body) {
 }
 
 /** Zapisana setlista z gry (0.4.33): nazwa, utwory z tytułami, publiczna. */
+// --- Kampania (0.4.52, docs/kampania.md krok 2) ---
+const CAMPAIGN_ID = /^[0-9a-f-]{36}$/;
+const CAMPAIGN_INSTRUMENTS = ['guitar', 'bass', 'rhythm', 'keys'];
+const CAMPAIGN_DIFFICULTIES = ['easy', 'medium', 'hard', 'expert'];
+const campaignName = (v) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 48) : '');
+const songRef = (s) =>
+  s && typeof s === 'object' && str(s.id, 600) && s.id && str(s.title ?? '', 300) && str(s.artist ?? '', 300)
+    ? { id: s.id, title: String(s.title ?? ''), artist: String(s.artist ?? '') }
+    : null;
+
+/** Nowa kampania z gry: nazwa, instrument, poziom, ziarno, trasa (3–8 etapów po 1–5 utworów, bez powtórzeń). */
+export function cleanCampaign(body) {
+  if (!body || typeof body !== 'object') return null;
+  const name = campaignName(body.name);
+  if (!name || !CAMPAIGN_INSTRUMENTS.includes(body.instrument) || !CAMPAIGN_DIFFICULTIES.includes(body.difficulty)) return null;
+  if (!Number.isInteger(body.seed) || body.seed < 0 || body.seed > 2 ** 32) return null;
+  if (!Array.isArray(body.stages) || body.stages.length < 1 || body.stages.length > 8) return null;
+  const seen = new Set();
+  const stages = [];
+  for (const st of body.stages) {
+    if (!Array.isArray(st) || st.length < 1 || st.length > 5) return null;
+    const songs = [];
+    for (const raw of st) {
+      const s = songRef(raw);
+      if (!s || seen.has(s.id)) return null;
+      seen.add(s.id);
+      songs.push(s);
+    }
+    stages.push(songs);
+  }
+  return { name, instrument: body.instrument, difficulty: body.difficulty, seed: body.seed, stages };
+}
+
+/** Wynik utworu w kampanii: gwiazdki i wynik z gry; wypłatę liczy serwer. */
+export function cleanCampaignResult(body) {
+  if (!body || typeof body !== 'object' || !str(body.songId, 600) || !body.songId) return null;
+  if (body.failed) return { songId: body.songId, failed: true, stars: 0, score: 0, accuracy: 0 };
+  if (!num(body.stars, 0, 5) || !num(body.score, 0, 1e9) || !num(body.accuracy, 0, 1)) return null;
+  return { songId: body.songId, failed: false, stars: Math.floor(body.stars), score: Math.floor(body.score), accuracy: body.accuracy };
+}
+
 export function cleanSavedSetlist(body) {
   const b = body ?? {};
   if (b.id !== undefined && (typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/.test(b.id))) return null;
@@ -269,7 +310,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats) },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined },
   };
 }
 
@@ -664,7 +705,7 @@ export function startServer(opts) {
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
       return p
-        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id), look: store.look(p.id) })
+        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id), look: store.look(p.id), ultcoins: store.ultcoins(p.id) })
         : sendJson(res, 401, { error: 'session' });
     }
     // Mój profil (0.4.45, /stats po zalogowaniu): wygląd, grafika, hasło, inne urządzenia.
@@ -786,6 +827,61 @@ export function startServer(opts) {
     if (path === '/api/setlists' && method === 'GET') {
       const q = new URL(req.url, 'http://x').searchParams.get('q') ?? '';
       return sendJson(res, 200, { setlists: store.setlistsPlayed(q.slice(0, 100)) });
+    }
+    // Kampanie (0.4.52): tylko własne, z tokenem profilu.
+    if (path === '/api/campaigns' || path.startsWith('/api/campaigns/')) {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      if (path === '/api/campaigns' && method === 'GET') return sendJson(res, 200, { campaigns: store.campaigns(p.id), ultcoins: store.ultcoins(p.id) });
+      if (path === '/api/campaigns' && method === 'POST') {
+        const c = cleanCampaign(await readJson(req));
+        if (!c) return sendJson(res, 400, { error: 'campaign' });
+        const id = store.createCampaign(p.id, c);
+        log.add({ type: 'campaignStart', nick: p.nick, name: c.name, instrument: c.instrument, difficulty: c.difficulty, songs: c.stages.flat().length });
+        return sendJson(res, 200, { id, campaign: store.campaign(p.id, id) });
+      }
+      const m = path.match(/^\/api\/campaigns\/([0-9a-f-]{36})(\/play|\/result)?$/);
+      if (!m || !CAMPAIGN_ID.test(m[1])) return sendJson(res, 404, { error: 'not-found' });
+      const id = m[1];
+      const c = store.campaign(p.id, id);
+      if (!c) return sendJson(res, 404, { error: 'missing' });
+      if (!m[2] && method === 'GET') return sendJson(res, 200, { campaign: c, ultcoins: store.ultcoins(p.id) });
+      if (m[2] === '/play' && method === 'POST') {
+        const { songId } = await readJson(req);
+        const s = c.songs.find((x) => x.id === songId);
+        if (!s) return sendJson(res, 404, { error: 'song' });
+        log.add({ type: 'campaignPlay', nick: p.nick, name: c.name, stage: s.stage + 1, title: s.title, artist: s.artist });
+        return sendJson(res, 200, { ok: true });
+      }
+      if (m[2] === '/result' && method === 'POST') {
+        const r = cleanCampaignResult(await readJson(req));
+        if (!r) return sendJson(res, 400, { error: 'result' });
+        const out = store.campaignResult(p.id, id, r);
+        if (out === 'locked') return sendJson(res, 409, { error: 'locked' });
+        if (!out) return sendJson(res, 404, { error: 'song' });
+        if (out.cleared) log.add({ type: 'campaignStage', nick: p.nick, name: c.name, stage: out.cleared, grade: out.grade, sponsor: out.sponsor });
+        if (out.finished) log.add({ type: 'campaignFinish', nick: p.nick, name: c.name, ultcoins: c.ultcoins + out.paid });
+        return sendJson(res, 200, { ...out, campaign: store.campaign(p.id, id), ultcoins: store.ultcoins(p.id) });
+      }
+      if (!m[2] && method === 'PATCH') {
+        const body = await readJson(req);
+        if (body.name !== undefined) {
+          const name = campaignName(body.name);
+          if (!name) return sendJson(res, 400, { error: 'name' });
+          store.renameCampaign(p.id, id, name);
+        }
+        if (body.swap !== undefined) {
+          const song = songRef(body.swap?.song);
+          if (!song || !str(body.swap?.old, 600) || !store.swapCampaignSong(p.id, id, body.swap.old, song)) return sendJson(res, 400, { error: 'swap' });
+        }
+        return sendJson(res, 200, { campaign: store.campaign(p.id, id) });
+      }
+      if (!m[2] && method === 'DELETE') {
+        store.deleteCampaign(p.id, id);
+        log.add({ type: 'campaignDelete', nick: p.nick, name: c.name });
+        return sendJson(res, 200, { ok: true });
+      }
+      return sendJson(res, 405, { error: 'method' });
     }
     // Rywale do pojedynku z duchem (0.4.27): publiczne jak tabele wyników.
     if (path === '/api/ghosts' && method === 'GET') {

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.52 (2026-12-18)
+
+- Campaign, step 2 (server, nothing visible in the game yet): campaigns are stored on the server per profile (up to 20), with their tour, current stage and every song's best stars, score, plays and failures. The server computes Ultcoin payouts itself (only improvements pay, a failed attempt pays nothing), opens the next stage after 12 stars or all songs passed with a sponsor advance, and finishes the campaign after the last stage. Every payout goes to an Ultcoin ledger; the balance is in the profile (/api/me). Renaming, replacing a song that left the library, and deleting a campaign (earned Ultcoins stay). New log entries: campaign started, song played, stage cleared, campaign finished, campaign deleted (in /admin under Campaign and in the in-game log). The payout and stage rules are one module shared by the game and the server.
+
 ## 0.4.51 (2026-12-18)
 
 - Admin panel, Library: the songs built into the game (Rock Theme Song and the 120 BPM metronome) are now on the list, at the top, marked "built into the game", and can be hidden (they have no file on the server, so there is no Delete). A hidden one disappears from song select on that server; calibration still uses the metronome.
@@ -765,6 +769,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.52 (2026-12-18)
+
+- Kampania, krok 2 (serwer, w grze jeszcze niewidoczne): kampanie zapisują się na serwerze przy profilu (do 20), z trasą, bieżącym etapem i dla każdego utworu najlepszymi gwiazdkami, wynikiem, liczbą gier i przegranych. Serwer sam liczy wypłaty Ultcoinów (płaci tylko poprawa, przegrana nic), otwiera następny etap po 12 gwiazdkach albo zaliczeniu wszystkich utworów, z przedpłatą sponsora, i kończy kampanię po ostatnim etapie. Każda wypłata trafia do dziennika Ultcoinów; stan konta jest w profilu (/api/me). Zmiana nazwy, zamiana utworu, którego nie ma już w bibliotece, i usuwanie kampanii (zarobione Ultcoiny zostają). Nowe wpisy w dzienniku: start kampanii, utwór w kampanii, zaliczony etap, koniec kampanii, usunięcie (w /admin w grupie Kampania i w dzienniku w grze). Zasady wypłat i etapów to jeden moduł wspólny dla gry i serwera.
 
 ## 0.4.51 (2026-12-18)
 

@@ -61,7 +61,12 @@ export interface LogEntry {
     | 'adminSongDelete'
     | 'adminSongRestore'
     | 'adminTrash'
-    | 'library';
+    | 'library'
+    | 'campaignStart'
+    | 'campaignPlay'
+    | 'campaignStage'
+    | 'campaignFinish'
+    | 'campaignDelete';
   nick?: string;
   nicks?: string[];
   title?: string;
@@ -76,6 +81,10 @@ export interface LogEntry {
   name?: string;
   done?: number;
   total?: number;
+  /** Kampania (0.4.52): etap, przedpłata sponsora, zarobek. */
+  stage?: number;
+  sponsor?: number;
+  ultcoins?: number;
 }
 
 /** Strona dziennika: wpisy, numer strony (od 0), liczba stron i wszystkich wpisów. */
@@ -102,6 +111,64 @@ const MAIN_KEY = 'ultrahero.mainProfile';
 const OLD_SESSION_KEY = 'ultrahero.session';
 
 /** Zalogowany na tym urządzeniu profil: token sesji, profil i jego wyniki. */
+/** Utwór na trasie kampanii (0.4.52). */
+export interface CampaignSongRef {
+  id: string;
+  title: string;
+  artist: string;
+}
+export interface CampaignCreate {
+  name: string;
+  instrument: string;
+  difficulty: string;
+  seed: number;
+  stages: CampaignSongRef[][];
+}
+export interface CampaignSummary {
+  id: string;
+  name: string;
+  instrument: string;
+  difficulty: string;
+  seed: number;
+  /** Liczba etapów. */
+  stages: number;
+  /** Bieżący (otwarty) etap, od 0. */
+  stage: number;
+  ultcoins: number;
+  created: number;
+  lastPlay: number;
+  finished: number | null;
+  /** Suma najlepszych gwiazdek (tylko na liście). */
+  stars?: number;
+}
+export interface CampaignSongState extends CampaignSongRef {
+  stage: number;
+  pos: number;
+  stars: number;
+  score: number;
+  accuracy: number;
+  passed: boolean;
+  plays: number;
+  fails: number;
+  paid: number;
+  rival: boolean;
+  last: number | null;
+}
+export interface CampaignState extends CampaignSummary {
+  events: unknown[];
+  songs: CampaignSongState[];
+}
+export interface CampaignResult {
+  paid: number;
+  sponsor: number;
+  grade: 'great' | 'good' | 'barely' | null;
+  /** Zaliczony etap (1-based) albo null. */
+  cleared: number | null;
+  finished: boolean;
+  campaign: CampaignState;
+  ultcoins: number;
+}
+
 export interface Session {
   token: string;
   profile: Profile;
@@ -338,6 +405,34 @@ export class ProfileClient {
     const s = this.session(profileId);
     if (!s) return;
     await this.call('DELETE', `/api/setlists/saved/${encodeURIComponent(id)}`, undefined, s.token);
+  }
+
+  // --- Kampania (0.4.52, docs/kampania.md krok 2): tylko z serwerem i zalogowanym profilem ---
+  private campaignToken(profileId: string): string {
+    const s = this.session(profileId);
+    if (!s) throw new ProfileError('session');
+    return s.token;
+  }
+  async campaigns(profileId: string): Promise<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number }> {
+    return this.call('GET', '/api/campaigns', undefined, this.campaignToken(profileId));
+  }
+  async campaign(profileId: string, id: string): Promise<CampaignState> {
+    return (await this.call<{ campaign: CampaignState }>('GET', `/api/campaigns/${encodeURIComponent(id)}`, undefined, this.campaignToken(profileId))).campaign;
+  }
+  async createCampaign(profileId: string, body: CampaignCreate): Promise<CampaignState> {
+    return (await this.call<{ campaign: CampaignState }>('POST', '/api/campaigns', body, this.campaignToken(profileId))).campaign;
+  }
+  async campaignPlay(profileId: string, id: string, songId: string): Promise<void> {
+    await this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/play`, { songId }, this.campaignToken(profileId)).catch(() => undefined);
+  }
+  async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number }): Promise<CampaignResult> {
+    return this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
+  }
+  async updateCampaign(profileId: string, id: string, body: { name?: string; swap?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
+    return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;
+  }
+  async deleteCampaign(profileId: string, id: string): Promise<void> {
+    await this.call('DELETE', `/api/campaigns/${encodeURIComponent(id)}`, undefined, this.campaignToken(profileId));
   }
 
   async setlistsPlayed(q = ''): Promise<PlayedSetlist[]> {
