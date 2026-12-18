@@ -193,7 +193,8 @@ Gracz loguje się na /stats tym samym nickiem i hasłem co w grze i zarządza **
   - podgląd, jak profil widzą inni.
 - **Mój profil, za Ultcoiny z gry** (sklep, sekcja wyżej): baner, kolor akcentu, ramka i efekt awatara, naklejki, gablota, style opisu (kolor, czcionka, ramka tekstu), kolor nicku, tytuł. Na /stats pokazujemy kupione rzeczy do założenia i resztę jako podgląd z ceną; kupuje się w grze (albo na /stats, jeśli sklep dostanie stronę WWW, do decyzji).
 - **Bezpieczeństwo i porządek**: tylko obrazki (sprawdzany nagłówek pliku, ponowne kodowanie w przeglądarce i limit rozmiaru na serwerze), opis jako zwykły tekst; administrator w /admin może usunąć awatar albo opis gracza (wpis w dzienniku). Dziennik: `profileLook` (zmiana wyglądu), `statsLogin`.
-- **Kolejność**: najpierw logowanie, awatar, opis i ulubiony utwór (osobna wersja 0.4.x, może być przed kampanią), potem płatne style razem ze sklepem.
+- **Nick zawsze prowadzi do profilu** (autor 2026-12-18): każde miejsce na /stats, które pokazuje nazwę gracza (Wyniki, Najlepsze wyniki, Ostatnio grane, Teraz gra, Kooperacja, Setlisty i ich przebiegi, okno szczegółów wyniku, później kampanie i rankingi Ultcoinów), ma nick jako link do strony gracza `#player=<nick>`. Wyjątki: goście bez profilu i profile usunięte (zwykły tekst). Jedna funkcja w `src/web/stats.ts` (np. `nickLink(nick)`) używana wszędzie, żeby nowe widoki dostawały link same; w /admin nick prowadzi do szczegółów profilu w panelu.
+- **Kolejność**: najpierw logowanie, awatar, opis i ulubiony utwór (osobna wersja 0.4.x, może być przed kampanią), potem płatne style razem ze sklepem. Linki nicków do profilu można zrobić od razu (strona gracza już jest od 0.4.43).
 
 ## Otwarte pytania (na później)
 
