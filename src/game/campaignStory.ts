@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { rng, type StageGrade } from './campaign';
-import { SPONSORS, type Bilingual, type Sponsor } from './campaignContent';
+import { SPONSORS, VENUES, type Bilingual, type Sponsor } from './campaignContent';
 
 const n = (pl: string, en: string): Bilingual => ({ pl, en });
 
@@ -115,6 +115,12 @@ export const STORY_FINALE: Record<StageGrade, readonly Bilingual[]> = {
 
 /** Poziom miejsc (0–7) dla etapu: krótsza trasa przeskakuje poziomy (tak samo wybiera miejsce `venueOf`). */
 export const venueTier = (stage: number, stages: number): number => Math.min(STORY_SCENE.length - 1, Math.floor((stage * STORY_SCENE.length) / Math.max(1, stages)));
+
+/** Nazwa miejsca koncertu na etapie (od 0), stała dla ziarna kampanii. */
+export function tourVenue(c: { seed: number; stages: number }, stage: number, lang: Lang): string {
+  const tier = VENUES[Math.min(VENUES.length - 1, Math.floor((stage * VENUES.length) / Math.max(1, c.stages)))]!;
+  return tier[Math.floor(rng(c.seed + stage * 7919)() * tier.length)]![lang];
+}
 
 const pick = <T>(list: readonly T[], seed: number, salt: number): T => list[Math.floor(rng((seed ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0)() * list.length)]!;
 

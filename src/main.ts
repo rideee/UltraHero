@@ -48,9 +48,10 @@ import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, S
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
-import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, type TourCandidate } from './game/campaign';
+import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, type TourCandidate } from './game/campaign';
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
-import { CAMPAIGN_NAMES, VENUES } from './game/campaignContent';
+import { CAMPAIGN_NAMES } from './game/campaignContent';
+import { tourVenue } from './game/campaignStory';
 import type { CampaignGig, CampaignSongRef, CampaignSongState, CampaignStageEvent, CampaignState } from './profiles';
 import { INSTRUMENTS, type Difficulty, type Instrument } from './formats/model';
 import { SetlistSummaryScreen, type SetlistMpPlayer } from './ui/setlistSummary';
@@ -2144,9 +2145,7 @@ function campaignPool(instrument: string, difficulty: string): TourCandidate[] {
 
 /** Miejsce koncertu etapu: poziom miejsc według etapu, wybór z ziarna kampanii (zawsze to samo). */
 function venueOf(c: { seed: number; stages: number }, stage: number): string {
-  const tier = VENUES[Math.min(VENUES.length - 1, Math.floor((stage * VENUES.length) / Math.max(1, c.stages)))]!;
-  const v = tier[Math.floor(rng(c.seed + stage * 7919)() * tier.length)]!;
-  return settings.language === 'pl' ? v.pl : v.en;
+  return tourVenue(c, stage, settings.language === 'pl' ? 'pl' : 'en');
 }
 
 /** Stan kampanii z serwera; utwory, których nie ma już w bibliotece, zamienia na podobne z tej samej części puli. */
@@ -2310,13 +2309,22 @@ function showPendingStory(c: CampaignState): void {
   if (top() !== campaignScreen || campaignScreen.view !== 'stage') return;
   const todo = c.events.filter((e): e is CampaignStageEvent => e.type === 'stage' && !e.seen && !storySeen.has(`${c.id}:${e.stage}`));
   const last = todo[todo.length - 1];
-  if (!last) return;
+  if (!last) return void showMissingGig(c);
   const who = campProfile();
   for (const e of todo) {
     storySeen.add(`${c.id}:${e.stage}`);
     if (who) void profiles.updateCampaign(who.profile.id, c.id, { seen: e.stage }).catch(() => undefined);
   }
   openStory(c, last.stage);
+}
+
+/** Historyjka obejrzana, ale propozycji po niej nie było (kampanie sprzed 0.4.63, chwilowy brak sieci): przychodzi teraz sama. */
+async function showMissingGig(c: CampaignState): Promise<void> {
+  const after = c.finished ? c.stages : c.stage;
+  const fresh = await offerGig(c, after);
+  if (!fresh || top() !== campaignScreen || campaignScreen.view !== 'stage' || campaignScreen.camp?.id !== c.id) return;
+  campaignScreen.update(fresh);
+  openStory(fresh, after, 'gig');
 }
 
 /** Tabela wyników kampanii: tryb strumu gracza, zawsze bez modyfikatorów. */

@@ -4,6 +4,31 @@ import type { Analysis } from '../game/analysis';
 
 import { date } from './common';
 
+/** Trasa koncertowa, w której padł wynik (0.4.64): stan kampanii teraz. `deleted` = kampania już usunięta. */
+export interface ScoreTour {
+  deleted?: boolean;
+  name?: string;
+  instrument?: string;
+  difficulty?: string;
+  seed?: number;
+  stages?: number;
+  /** Otwarty etap od 0. */
+  stage?: number;
+  ultcoins?: number;
+  created?: number;
+  lastPlay?: number;
+  finished?: number | null;
+  stars?: number;
+  songs?: number;
+  passed?: number;
+  plays?: number;
+  fails?: number;
+  /** Etap tego utworu od 0 (występ: etap, po którym był); brak = utwór już wymieniony. */
+  songStage?: number;
+  songPaid?: number;
+  gig?: string;
+}
+
 export interface Score {
   nick: string;
   score: number;
@@ -18,6 +43,7 @@ export interface Score {
   mods?: string;
   /** Trafienia w sekcjach (autor 2026-12-11, od 0.3.7; dawne wyniki bez). */
   sections?: { name: string | null; hit: number; total: number }[];
+  tour?: ScoreTour;
   /** Analiza gry (0.4.24); wyniki sprzed niej bez. */
   analysis?: Analysis;
 }
@@ -60,6 +86,7 @@ export interface PlayerScore {
   device: 'keyboard' | 'gamepad' | 'guitar';
   strum: boolean;
   mods?: string;
+  tour?: ScoreTour;
   title: string;
   artist: string;
   instrument: string;

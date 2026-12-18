@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.64
+
+- /stats: scores played in a campaign have a tour bus icon (name and stage on hover). Score details show the concert tour: its name, the stage and venue of the song, what the song paid, and the whole tour so far (earnings, stars, songs cleared, attempts).
+- Campaign: if the last cleared stage has no offer yet (campaigns played before 0.4.63), it now appears by itself when you open the campaign.
+
 ## 0.4.63
 
 - Campaign: something can happen between stages. After a cleared stage you may get an offer, to accept, decline or leave for later: a song the crowd demands (bonus for a happy crowd), a song for the sponsor (×1.5 to ×2), live radio (Precision, bonus for accuracy), a bet with a rival's ghost (stake ×3 or half of it back), a sound failure (110% tempo, bonus for finishing) or a charity concert (no pay, but a higher next sponsor advance).
@@ -826,6 +831,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.64
+
+- /stats: wyniki zagrane w kampanii mają ikonę busa (nazwa trasy i etap po najechaniu). Szczegóły wyniku pokazują trasę koncertową: nazwę, etap i miejsce koncertu, zarobek z utworu oraz stan całej trasy (zarobek, gwiazdki, zaliczone utwory, podejścia).
+- Kampania: jeśli po ostatnio zaliczonym etapie nie było jeszcze propozycji (kampanie grane przed 0.4.63), pojawia się sama po otwarciu kampanii.
 
 ## 0.4.63
 

@@ -101,7 +101,7 @@ export function publicStats(store, now = Date.now()) {
   const topSongs = [...songs.values()].sort((a, b) => b.plays - a.plays || b.last - a.last).slice(0, 10);
 
   // Ostatnio grane (0.4.57): ostatnie ukończone gry, te same dane co zakładka Wyniki, bez id.
-  const recent = scoreList(db, { size: 8, sections: true }).entries.map(({ id: _i, deleted: _d, ...r }) => r);
+  const recent = scoreList(db, { size: 8, sections: true, store }).entries.map(({ id: _i, deleted: _d, ...r }) => r);
 
   const modes = { solo: 0, versus: 0, coop: 0 };
   for (const e of plays) if (e.mode in modes) modes[e.mode]++;
@@ -221,7 +221,7 @@ export function filteredLog(db, { types = [], nick = '', q = '', from = 0, to = 
 }
 
 /** Pojedyncze wyniki (wszystkie zapisane, nie tylko rekordy) do przeglądania i usuwania. */
-export function scoreList(db, { q = '', page = 0, size = 50, sections = false } = {}) {
+export function scoreList(db, { q = '', page = 0, size = 50, sections = false, store = null } = {}) {
   const args = [];
   let w = '';
   if (q) {
@@ -232,9 +232,10 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false } 
   const total = Number(db.prepare(`SELECT COUNT(*) AS n ${from}`).get(...args).n);
   const pages = Math.max(1, Math.ceil(total / size));
   const pg = Math.min(Math.max(0, Math.floor(page) || 0), pages - 1);
+  const tours = new Map();
   const entries = db
     .prepare(
-      `SELECT s.id, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, s.sections, s.analysis, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
+      `SELECT s.id, s.profile_id, s.key, s.campaign, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, s.sections, s.analysis, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
        ${from} ORDER BY s.date DESC, s.id DESC LIMIT ? OFFSET ?`,
     )
     .all(...args, size, pg * size)
@@ -255,6 +256,7 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false } 
       artist: r.artist,
       instrument: r.instrument,
       difficulty: r.difficulty,
+      ...(store && r.campaign ? { tour: store.scoreTour(r, tours) } : {}),
       ...(sections && r.sections ? { sections: parseSections(r.sections) } : {}),
       ...(sections && r.analysis ? { analysis: parseAnalysis(r.analysis) } : {}),
     }));
@@ -283,8 +285,10 @@ export function playerPage(store, nick) {
     artist: r.artist,
     instrument: r.instrument,
     difficulty: r.difficulty,
+    ...(r.campaign ? { tour: store.scoreTour(r, tours) } : {}),
   });
-  const cols = 's.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, pt.title, pt.artist, pt.instrument, pt.difficulty';
+  const tours = new Map();
+  const cols = 's.profile_id, s.key, s.campaign, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, pt.title, pt.artist, pt.instrument, pt.difficulty';
   const join = 'JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key';
   const recent = db.prepare(`SELECT ${cols} FROM scores s ${join} WHERE s.profile_id = ? ORDER BY s.date DESC, s.id DESC LIMIT 20`).all(p.id).map(row);
   const records = db

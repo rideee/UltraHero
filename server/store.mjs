@@ -700,9 +700,10 @@ export class Store {
       )
       .all();
     const parts = new Map();
+    const tours = new Map();
     for (const r of rows) {
       const part = parts.get(r.key) ?? { key: r.key, title: r.title, artist: r.artist, instrument: r.instrument, difficulty: r.difficulty, best: [] };
-      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r), ...(withSections && r.sections ? { sections: parseSections(r.sections) } : {}), ...(withSections && r.analysis ? { analysis: parseAnalysis(r.analysis) } : {}) });
+      if (part.best.length < perPart) part.best.push({ nick: r.nick, ...scoreRec(r), ...(withSections && r.sections ? { sections: parseSections(r.sections) } : {}), ...(withSections && r.analysis ? { analysis: parseAnalysis(r.analysis) } : {}), ...(withSections && r.campaign ? { tour: this.scoreTour(r, tours) } : {}) });
       parts.set(r.key, part);
     }
     return [...parts.values()];
@@ -1037,6 +1038,32 @@ Object.assign(Store.prototype, {
     const row = this.db.prepare('SELECT data FROM song_index WHERE key = ?').get(String(songId).slice(7));
     const ms = row ? Number(JSON.parse(row.data).meta?.songLengthMs) : 0;
     return ms > 0 ? ms : null;
+  },
+
+  /** Trasa koncertowa przy wyniku na /stats (autor 2026-12-18, 0.4.64): stan kampanii teraz, etap i wypłata tego utworu; bez id. */
+  scoreTour(r, cache = new Map()) {
+    const k = `${r.profile_id}|${r.campaign}`;
+    let c = cache.get(k);
+    if (!c) {
+      const row = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(r.campaign, r.profile_id);
+      if (row) {
+        const songs = this.db.prepare('SELECT * FROM campaign_songs WHERE campaign_id = ?').all(r.campaign).map(campaignSong);
+        const passed = songs.filter((s) => s.passed);
+        const { id: _id, ...info } = campaignRow(row);
+        c = {
+          info: { ...info, stars: passed.reduce((a, s) => a + s.stars, 0), songs: songs.length, passed: passed.length, plays: songs.reduce((a, s) => a + s.plays, 0), fails: songs.reduce((a, s) => a + s.fails, 0) },
+          songs: new Map(songs.map((s) => [s.id, s])),
+          gigs: JSON.parse(row.events || '[]').filter((e) => e.type === 'gig'),
+        };
+      } else c = { info: null };
+      cache.set(k, c);
+    }
+    if (!c.info) return { deleted: true };
+    // Klucz partii = `id|instrument|poziom`.
+    const songId = String(r.key).split('|').slice(0, -2).join('|');
+    const song = c.songs.get(songId);
+    const gig = song ? null : c.gigs.find((g) => g.song?.id === songId);
+    return { ...c.info, ...(song ? { songStage: song.stage, songPaid: song.paid } : gig ? { songStage: gig.stage - 1, songPaid: gig.paid ?? 0, gig: gig.kind } : {}) };
   },
 
   /** Historyjka po etapie `stage` (od 1) obejrzana: gra nie pokaże jej sama drugi raz. */

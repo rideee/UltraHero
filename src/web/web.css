@@ -1756,3 +1756,76 @@ table.compact.recent-t td {
 table.compact.recent-t th {
   font-size: 14px;
 }
+
+/* Trasa koncertowa przy wyniku (0.4.64) */
+.tour-mark {
+  margin-left: 6px;
+  cursor: help;
+}
+.dt-tour {
+  margin-bottom: 16px;
+  border-color: rgba(255, 181, 46, 0.55);
+}
+.dt-tour header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.dt-tour header .play-icons svg {
+  height: 40px;
+}
+.dt-tour header div {
+  flex: 1;
+  min-width: 0;
+}
+.dt-tour header div span,
+.tour-cells span {
+  display: block;
+  font-size: 15px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.dt-tour header b {
+  font: 400 30px/1.1 'New Rocker', 'Exo 2', serif;
+  color: var(--gold);
+}
+.tour-state {
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 17px;
+}
+.tour-state.done {
+  color: #7ce38f;
+  border-color: rgba(124, 227, 143, 0.5);
+}
+.tour-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px 24px;
+}
+.tour-cells b {
+  display: block;
+  font-size: 21px;
+}
+.tour-cells small,
+.tour-cells em {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 17px;
+}
+.tour-cells .uc-w {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: inherit;
+  letter-spacing: 0;
+  color: var(--gold);
+}
+.uc-w svg {
+  width: 20px;
+  height: 20px;
+}

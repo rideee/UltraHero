@@ -30,6 +30,12 @@ const NO_STRUM: Art = {
   colors: { ...STRUM.colors, X: '#ff3b4a' },
 };
 
+// Trasa koncertowa (kampania, 0.4.64): bus zespołu.
+const TOUR: Art = {
+  map: ['.OOOOOOOOOOO.', 'OyyyyyyyyyyyO', 'OyWWyWWyWWWyO', 'OyWWyWWyWWWyO', 'OrrrrrrrrrrrO', 'OyyyyyyyyyylO', 'OOkkOOOOOkkOO', '..kk.....kk..'],
+  colors: { O, y: '#ffb52e', W: '#a6ecff', r: '#d8402a', l: '#fff6c8', k: '#5b5378' },
+};
+
 const cache = new Map<Art, string>();
 function draw(art: Art): string {
   let out = cache.get(art);
@@ -74,3 +80,6 @@ export function deviceIcon(device: PlayDevice): string {
 export function strumIcon(strum: boolean): string {
   return `<span class="pi">${draw(strum ? STRUM : NO_STRUM)}</span>`;
 }
+
+/** Bus = wynik z trasy koncertowej (kampanii). */
+export const tourIcon = (): string => draw(TOUR);

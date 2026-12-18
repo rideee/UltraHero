@@ -6,8 +6,11 @@ import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang
 import { ACHIEVEMENTS } from '../../server/progress.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
 import { avatarHtml, bindMe, loadMe, loggedIn, me, meHtml } from './myProfile';
+import { ucIcon } from '../ui/icons';
+import { tourIcon } from '../ui/playIcons';
+import { tourVenue } from '../game/campaignStory';
 import { SERIES, bindTips, columns, hbars } from './charts';
-import { dayBars, type Player, type PlayerPage, type PlayerScore, type Score, type Stats } from './stats-shared';
+import { dayBars, type Player, type PlayerPage, type PlayerScore, type Score, type ScoreTour, type Stats } from './stats-shared';
 
 const root = document.getElementById('root')!;
 let data: Stats | null = null;
@@ -73,6 +76,7 @@ interface DetailData {
   analysis?: Score['analysis'];
   /** Miejsce w tabeli partii (tylko z Najlepszych wyników). */
   place?: number;
+  tour?: ScoreTour;
 }
 /** Dane wierszy z bieżącego widoku (klucz = `data-detail`). */
 const details = new Map<string, DetailData>();
@@ -175,6 +179,45 @@ function notesCard(a: NonNullable<Score['analysis']>): string {
     <h4 class="dt-h2">${tr('Rodzaje nut', 'Note types')}</h4><div class="dt-types">${types}</div></section>`;
 }
 
+/** „Etap 3 z 8” albo nazwa występu między etapami. */
+function tourStage(c: ScoreTour): string {
+  if (c.songStage == null) return '';
+  if (c.gig) {
+    setLanguage(lang);
+    const name = tGame(`gig.k.${c.gig}` as TKey);
+    return c.gig === 'finale' ? name : `${name} (${tr(`po etapie ${c.songStage + 1}`, `after stage ${c.songStage + 1}`)})`;
+  }
+  return tr(`Etap ${c.songStage + 1} z ${c.stages}`, `Stage ${c.songStage + 1} of ${c.stages}`);
+}
+
+/** Bus przy wyniku z trasy koncertowej (autor 2026-12-18, 0.4.64); nazwa i etap w podpowiedzi. */
+function tourMark(c?: ScoreTour): string {
+  if (!c) return '';
+  const tip = c.deleted ? tr('Trasa koncertowa (usunięta)', 'Concert tour (deleted)') : [`${tr('Trasa koncertowa', 'Concert tour')}: ${c.name}`, tourStage(c)].filter(Boolean).join(' · ');
+  return ` <span class="play-icons tour-mark" role="img" aria-label="${esc(tip)}" title="${esc(tip)}">${tourIcon()}</span>`;
+}
+
+/** Trasa w szczegółach wyniku: nazwa, etap, miejsce i stan całej kampanii na teraz. */
+function tourCard(c: ScoreTour): string {
+  const head = (name: string, state: string) =>
+    `<header><span class="play-icons">${tourIcon()}</span><div><span>${tr('Trasa koncertowa', 'Concert tour')}</span><b>${name}</b></div>${state}</header>`;
+  if (c.deleted) return `<section class="dt-card dt-tour">${head(tr('Trasa usunięta', 'Deleted tour'), '')}<p class="faint">${tr('Gracz usunął tę kampanię, został sam wynik.', 'The player deleted this campaign; only the score is left.')}</p></section>`;
+  const uc = (n: number) => `<span class="uc-w">${ucIcon}${num(n)}</span>`;
+  const cell = (label: string, value: string, sub = '') => `<div><span>${esc(label)}</span><b>${value}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  const state = c.finished
+    ? `<span class="tour-state done">${tr('ukończona', 'finished')} ${esc(date(c.finished))}</span>`
+    : `<span class="tour-state">${tr(`w trasie, etap ${c.stage! + 1} z ${c.stages}`, `on tour, stage ${c.stage! + 1} of ${c.stages}`)}</span>`;
+  return `<section class="dt-card dt-tour">${head(esc(c.name ?? ''), state)}<div class="tour-cells">
+    ${c.songStage != null ? cell(tr('Ten utwór', 'This song'), esc(tourStage(c)), c.gig ? '' : esc(tourVenue({ seed: c.seed!, stages: c.stages! }, c.songStage, lang))) + cell(tr('Zarobek z tego utworu', 'Earned on this song'), uc(c.songPaid ?? 0)) : cell(tr('Ten utwór', 'This song'), tr('wymieniony na inny', 'swapped for another'))}
+    ${cell(tr('Zarobek całej trasy', 'Earned on the tour'), uc(c.ultcoins ?? 0))}
+    ${cell(tr('Gwiazdki trasy', 'Tour stars'), `${num(c.stars ?? 0)}<small> / ${num((c.songs ?? 0) * 5)}</small>`)}
+    ${cell(tr('Zaliczone utwory', 'Songs cleared'), `${num(c.passed ?? 0)}<small> / ${num(c.songs ?? 0)}</small>`)}
+    ${cell(tr('Podejścia', 'Attempts'), num(c.plays ?? 0), `${tr('przegrane', 'failed')}: ${num(c.fails ?? 0)}`)}
+    ${cell(tr('Partia trasy', 'Tour part'), `${esc(INSTR(c.instrument ?? ''))} · ${esc(DIFF(c.difficulty ?? ''))}`)}
+    ${cell(tr('Początek trasy', 'Tour started'), esc(date(c.created ?? 0)))}
+  </div></section>`;
+}
+
 function openDetail(d: DetailData): void {
   const secs = d.sections?.length ? d.sections : null;
   const notes = secs ? secs.reduce((a, s) => a + s.total, 0) : null;
@@ -206,6 +249,7 @@ function openDetail(d: DetailData): void {
     `<div class="dt-score"><span class="dt-rank rank-${esc(d.rank)}">${esc(d.rank)}</span><div><b>${num(d.score)}</b>${stars(Math.min(5, d.stars), 5)}</div></div>` +
     `<button class="dt-x" value="close" title="${tr('Zamknij', 'Close')}">✕</button></header>` +
     `<div class="dt-chips">${chips}</div><div class="dt-tiles">${tiles}</div>` +
+    (d.tour ? tourCard(d.tour) : '') +
     (a
       ? calibCard(a) + `<div class="dt-grid">${timingCard(a)}${notesCard(a)}</div>`
       : `<div class="dt-calib info"><b>${tr('Analiza', 'Analysis')}</b><span>${tr('Brak analizy (wyniki sprzed wersji 0.4.24).', 'No analysis (scores from before version 0.4.24).')}</span></div>`) +
@@ -299,7 +343,7 @@ function boardHtml(d: Stats): string {
         const id = `${cur!.key}|${s.date}|${s.nick}`;
         const open = openSecs === id && !!s.sections?.length;
         const attr = detailAttr({ ...s, title: cur!.title, artist: cur!.artist, instrument: cur!.instrument, difficulty: cur!.difficulty, place: i + 1 });
-        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
+        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}${tourMark(s.tour)}</td><td class="n">${num(s.score)}</td>
           <td class="nowrap"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span> ${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td>
           <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
@@ -501,6 +545,7 @@ interface ResultRow {
   maxCombo?: number;
   sections?: Score['sections'];
   analysis?: Score['analysis'];
+  tour?: ScoreTour;
 }
 interface ResultPage {
   entries: ResultRow[];
@@ -536,7 +581,7 @@ function recentHtml(list: ResultRow[]): string {
     <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${list
     .map(
       (s) => `<tr class="row-link"${detailAttr(s)}><td class="muted nowrap" title="${esc(dateTime(s.date))}">${ago(s.date)}</td><td class="nick">${nickLink(s.nick)}</td>
-      <td><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))} ${playIconsWeb(s.device, s.strum, s.mods)}</td>
+      <td><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span>${tourMark(s.tour)}</td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))} ${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="nowrap"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span> ${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td></tr>`,
     )
     .join('')}</tbody></table></div>`;
@@ -556,7 +601,7 @@ function resultsHtml(): string {
           // data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami.
           const when = new Date(s.date);
           return `<tr class="row-link${open ? ' sec-open' : ''}"${detailAttr(s)}><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${nickLink(s.nick)}</td>
-      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum, s.mods)}</td>
+      <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span>${tourMark(s.tour)}</td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="two"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span><br>${stars(Math.min(5, s.stars))}</td>
       <td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
       <td class="n${misses ? ' miss' : ''}">${misses == null ? '<span class="faint">–</span>' : num(misses)}</td>
@@ -602,7 +647,7 @@ function playerScoresTable(list: PlayerScore[], when: boolean): string {
   return `<div class="table-wrap"><table class="compact"><thead><tr>${when ? `<th>${tr('Kiedy', 'When')}</th>` : ''}<th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
     <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${list
     .map(
-      (r) => `<tr>${when ? `<td class="muted" title="${esc(dateTime(r.date))}">${ago(r.date)}</td>` : ''}<td><b>${esc(r.title)}</b> <span class="faint">${esc(r.artist)}</span></td>
+      (r) => `<tr>${when ? `<td class="muted" title="${esc(dateTime(r.date))}">${ago(r.date)}</td>` : ''}<td><b>${esc(r.title)}</b> <span class="faint">${esc(r.artist)}</span>${tourMark(r.tour)}</td>
       <td>${esc(INSTR(r.instrument))} · ${esc(DIFF(r.difficulty))} ${playIconsWeb(r.device, r.strum, r.mods)}</td><td class="n">${num(r.score)}</td>
       <td><span class="rank rank-${esc(r.rank)}">${esc(r.rank)}</span> ${stars(r.stars)}</td><td class="n">${pct(r.accuracy)}</td></tr>`,
     )
