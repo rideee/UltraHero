@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.59 (2026-12-18)
+
+- Campaign: recordings longer than 12 minutes (whole albums in one file) are no longer picked. In existing campaigns, one you have not passed yet is replaced with a similar song when you open the campaign.
+- Campaign: the length is shown next to each song. Impossible lengths from song.ini (over 3 hours) are ignored.
+
 ## 0.4.58 (2026-12-18)
 
 - Campaign: a story between the stages. After a cleared stage you see how the show went (depending on your stars), a contract from a made-up sponsor with the advance, and the next venue with its songs. A new tour starts with its own opening, and the last stage ends with a finale and the whole tour in numbers.
@@ -798,6 +803,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.59 (2026-12-18)
+
+- Kampania: nagrania dłuższe niż 12 minut (całe albumy w jednym pliku) nie trafiają już na trasę. W istniejących kampaniach niezaliczony album zamienia się na podobny utwór przy otwarciu kampanii.
+- Kampania: przy każdym utworze widać czas trwania. Niemożliwe długości z song.ini (ponad 3 godziny) są pomijane.
 
 ## 0.4.58 (2026-12-18)
 

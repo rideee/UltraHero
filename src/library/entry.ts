@@ -93,13 +93,16 @@ export function entryFromPackage(id: string, origin: Origin, pkg: SongPackage, p
 const INTENSITY_KEYS: Record<string, string> = { guitar: 'diff_guitar', bass: 'diff_bass', rhythm: 'diff_rhythm', coop: 'diff_guitar_coop', keys: 'diff_keys' };
 
 /** Podgląd, długość i trudności z metadanych utworu. */
+/** Długość z song.ini bywa błędna (np. 425 minut zamiast 7): powyżej 3 godzin traktujemy ją jak brak. */
+export const saneLength = (ms: number | undefined): number | undefined => (ms && ms > 0 && ms <= 3 * 3600e3 ? ms : undefined);
+
 export function metaExtras(m: SongMeta): Pick<LibraryEntry, 'previewMs' | 'lengthMs' | 'intensity'> {
   const intensity: Record<string, number> = {};
   for (const [inst, key] of Object.entries(INTENSITY_KEYS)) {
     const v = Number(m.raw[key]);
     if (Number.isFinite(v) && v >= 0) intensity[inst] = Math.min(6, Math.round(v));
   }
-  return { previewMs: m.previewStartMs > 0 ? m.previewStartMs : -1, lengthMs: m.songLengthMs, intensity };
+  return { previewMs: m.previewStartMs > 0 ? m.previewStartMs : -1, lengthMs: saneLength(m.songLengthMs), intensity };
 }
 
 /** Dokłada brakujące łatwiejsze poziomy (wygenerowane z najtrudniejszego) do listy partii. */

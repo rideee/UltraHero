@@ -5,7 +5,7 @@
 import { t, type TKey } from '../i18n';
 import type { CampaignState, CampaignSummary, CampaignSongState } from '../profiles';
 import { PER_STAGE, STAGE_STARS, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
-import { esc, formatScore, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
 
@@ -21,6 +21,8 @@ export interface CampaignActions {
   has(songId: string): boolean;
   /** Nazwa miejsca koncertu etapu (od 0). */
   venue(c: CampaignSummary, stage: number): string;
+  /** Długość utworu (ms), jeśli znana. */
+  length(songId: string): number | undefined;
   /** Nick gracza, do którego należą kampanie. */
   owner(): string;
   back(): void;
@@ -304,6 +306,7 @@ export class CampaignScreen extends Screen {
     const list = songs
       .map((s, i) => {
         const missing = !this.actions.has(s.id);
+        const len = this.actions.length(s.id);
         this.loadArt(c, s.id);
         const art = this.arts.get(s.id);
         const best = s.passed ? s.stars : 0;
@@ -314,7 +317,7 @@ export class CampaignScreen extends Screen {
         return (
           `<div class="cmp-song${missing ? ' missing' : ''}" data-i="${i}"><span class="cmp-mark"></span>` +
           `<span class="cmp-art" data-art="${esc(s.id)}">${art ? `<img src="${art}" alt="">` : ''}</span>` +
-          `<span class="cmp-n"><b>${esc(s.title)}</b><i>${esc(s.artist)}</i></span>` +
+          `<span class="cmp-n"><b>${esc(s.title)}</b><i>${esc(s.artist)}${len ? ` · ${formatTime(len / 1000)}` : ''}</i></span>` +
           `<span class="cmp-stars">${starsHtml(best)}</span>` +
           `<span class="cmp-info"><em>${esc(hint)}</em><i>${esc(tried)}${s.score ? ` · ${formatScore(s.score)}` : ''}</i></span>${pay}</div>`
         );

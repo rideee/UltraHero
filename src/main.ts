@@ -47,7 +47,7 @@ import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, S
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
-import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, tourShape, type TourCandidate } from './game/campaign';
+import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, tooLong, tourShape, type TourCandidate } from './game/campaign';
 import { CAMPAIGN_NAMES, VENUES } from './game/campaignContent';
 import type { CampaignSongState, CampaignState } from './profiles';
 import { INSTRUMENTS, type Difficulty, type Instrument } from './formats/model';
@@ -2112,11 +2112,15 @@ function campaignPartOf(entry: LibraryEntry, instrument: string, difficulty: str
   return parts.find((p) => !p.generated) ?? parts[0] ?? null;
 }
 
-/** Utwory do kampanii: gracza (bez wbudowanych, metronomu i ukrytych), z tą partią, także wygenerowaną „(auto)” (autor 2026-12-18). */
-function campaignPool(instrument: string, difficulty: string): TourCandidate[] {
+/**
+ * Utwory do kampanii: gracza (bez wbudowanych, metronomu, ukrytych i całych albumów w jednym pliku), z tą partią,
+ * także wygenerowaną „(auto)” (autor 2026-12-18). `keep` = utwory, które zostają mimo długości (już zaliczone).
+ */
+function campaignPool(instrument: string, difficulty: string, keep?: Set<string>): TourCandidate[] {
   const pool: TourCandidate[] = [];
   for (const e of library.entries) {
     if (!isPlayerSong(e, library.entries) || audioUnsupported(e) || library.isHidden(e)) continue;
+    if (tooLong(e.lengthMs) && !keep?.has(e.id)) continue;
     const p = campaignPartOf(e, instrument, difficulty);
     if (!p) continue;
     if (!p.generated && p.rating != null) {
@@ -2141,7 +2145,8 @@ async function loadCampaign(id: string): Promise<CampaignState> {
   const who = campProfile();
   if (!who) throw new Error('session');
   let c = await profiles.campaign(who.profile.id, id);
-  const pool = campaignPool(c.instrument, c.difficulty);
+  // Zaliczony album zostaje z wynikiem, niezaliczony zamieniamy jak utwór, którego nie ma.
+  const pool = campaignPool(c.instrument, c.difficulty, new Set(c.songs.filter((x) => x.passed).map((x) => x.id)));
   const stages = Array.from({ length: c.stages }, (_, s) => c.songs.filter((x) => x.stage === s).sort((a, b) => a.pos - b.pos).map((x) => x.id));
   const { tour, swaps } = repairTour({ stages, seed: c.seed }, pool);
   void tour;
@@ -2173,6 +2178,7 @@ const campaignScreen = new CampaignScreen(ui.root, {
     return !!e && !!c && !audioUnsupported(e) && !!campaignPartOf(e, c.instrument, c.difficulty);
   },
   venue: (c, stage) => venueOf(c, stage),
+  length: (id) => library.entries.find((x) => x.id === id)?.lengthMs,
   owner: () => campProfile()?.profile.nick ?? '',
   back: () => (sfx('back'), popScreen()),
   story: (c, after) => (sfx('confirm'), openStory(c, after)),

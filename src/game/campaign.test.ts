@@ -9,9 +9,11 @@ import {
   sponsorAdvance,
   stageGrade,
   stagePassed,
+  tooLong,
   tourShape,
   type TourCandidate,
 } from './campaign';
+import { saneLength } from '../library/entry';
 import { CAMPAIGN_NAMES, SPONSORS, VENUES } from './campaignContent';
 
 const pool = (n: number): TourCandidate[] => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, title: `Song ${i}`, artist: 'X', rating: i / 10 }));
@@ -53,6 +55,17 @@ describe('trasa kampanii', () => {
     // Ta sama część puli: etap 3 z 8 (po usunięciu jednego utworu granice przesuwają się o jeden).
     expect(Number(fresh.slice(1))).toBeGreaterThanOrEqual(19);
     expect(Number(fresh.slice(1))).toBeLessThanOrEqual(30);
+  });
+});
+
+describe('długość utworów', () => {
+  it('odrzuca całe albumy w jednym pliku, zostawia długie utwory i te bez znanej długości', () => {
+    expect(tooLong(1853593)).toBe(true);
+    expect(tooLong(661474)).toBe(false);
+    expect(tooLong(undefined)).toBe(false);
+    expect(saneLength(25500507)).toBeUndefined();
+    expect(saneLength(0)).toBeUndefined();
+    expect(saneLength(1853593)).toBe(1853593);
   });
 });
 
