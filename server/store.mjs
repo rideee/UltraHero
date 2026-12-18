@@ -69,6 +69,9 @@ CREATE TABLE IF NOT EXISTS setlists (
   id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), name TEXT NOT NULL, key TEXT NOT NULL,
   items TEXT NOT NULL, public INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS setlists_owner ON setlists(profile_id);
+CREATE TABLE IF NOT EXISTS profile_look (
+  profile_id TEXT PRIMARY KEY REFERENCES profiles(id), avatar BLOB, avatar_type TEXT, avatar_v INTEGER NOT NULL DEFAULT 0,
+  bio TEXT NOT NULL DEFAULT '', fav TEXT, updated INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS coop_songs (key TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS coop_scores (
   id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL REFERENCES coop_songs(key) ON DELETE CASCADE,
@@ -340,6 +343,7 @@ export class Store {
     this.tx(() => {
       this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM player_prefs WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM profile_look WHERE profile_id = ?').run(id);
       this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
   }
@@ -363,6 +367,65 @@ export class Store {
 
   dropSessions(profileId) {
     this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(profileId);
+  }
+
+  /** Wylogowuje profil na wszystkich urządzeniach poza tym z tokenem `keep` (Mój profil na /stats, 0.4.45). */
+  dropOtherSessions(profileId, keep) {
+    return Number(this.db.prepare('DELETE FROM sessions WHERE profile_id = ? AND token_hash <> ?').run(profileId, sha256(keep)).changes);
+  }
+
+  sessionCount(profileId) {
+    return Number(this.db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE profile_id = ?').get(profileId).n);
+  }
+
+  // --- Wygląd profilu (autor 2026-12-17/18, 0.4.45: „Mój profil” na /stats; za darmo awatar, opis, ulubiony utwór) ---
+
+  /** Publiczny wygląd profilu: `avatar` = wersja grafiki (0 = brak), `bio`, `fav` {title, artist} albo null. */
+  look(profileId) {
+    const r = this.db.prepare('SELECT avatar_v, bio, fav FROM profile_look WHERE profile_id = ?').get(profileId);
+    let fav = null;
+    try {
+      fav = r?.fav ? JSON.parse(r.fav) : null;
+    } catch {
+      fav = null;
+    }
+    return { avatar: Number(r?.avatar_v ?? 0), bio: r?.bio ?? '', fav };
+  }
+
+  setLook(profileId, { bio, fav }) {
+    this.db
+      .prepare(
+        `INSERT INTO profile_look (profile_id, bio, fav, updated) VALUES (?, ?, ?, ?)
+         ON CONFLICT(profile_id) DO UPDATE SET bio = excluded.bio, fav = excluded.fav, updated = excluded.updated`,
+      )
+      .run(profileId, bio, fav ? JSON.stringify(fav) : null, Date.now());
+  }
+
+  /** Nowa grafika profilu (`data` = bajty obrazka) albo null = usunięcie; wersja = czas zmiany (adres grafiki się zmienia). */
+  setAvatar(profileId, data, type) {
+    const v = data ? Date.now() : 0;
+    this.db
+      .prepare(
+        `INSERT INTO profile_look (profile_id, avatar, avatar_type, avatar_v, updated) VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(profile_id) DO UPDATE SET avatar = excluded.avatar, avatar_type = excluded.avatar_type, avatar_v = excluded.avatar_v, updated = excluded.updated`,
+      )
+      .run(profileId, data ?? null, data ? type : null, v, Date.now());
+    return v;
+  }
+
+  /** Grafika profilu po nicku (publiczna) albo null. */
+  avatarOf(nick) {
+    const r = this.db
+      .prepare('SELECT l.avatar, l.avatar_type, l.avatar_v FROM profile_look l JOIN profiles p ON p.id = l.profile_id WHERE p.nick_key = ? AND p.deleted = 0 AND l.avatar IS NOT NULL')
+      .get(nickKey(String(nick)));
+    return r ? { data: Buffer.from(r.avatar), type: r.avatar_type, v: Number(r.avatar_v) } : null;
+  }
+
+  /** Wersje grafik wszystkich profili (nick → wersja), do list na /stats i w grze. */
+  avatarVersions() {
+    const out = {};
+    for (const r of this.db.prepare('SELECT p.nick, l.avatar_v FROM profile_look l JOIN profiles p ON p.id = l.profile_id WHERE p.deleted = 0 AND l.avatar_v > 0').all()) out[r.nick] = Number(r.avatar_v);
+    return out;
   }
 
   async newSession(profileId) {

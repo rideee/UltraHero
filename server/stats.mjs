@@ -113,7 +113,8 @@ export function publicStats(store, now = Date.now()) {
     .map(({ accSum, _id, ...p }) => {
       // Poziom i osiągnięcia (0.4.43, plan 0.5 krok 6).
       const pr = store.progress(_id);
-      return { ...p, accuracy: p.records ? accSum / p.records : null, level: pr.level, xp: pr.xp, achievements: Object.keys(pr.achievements).length };
+      const look = store.look(_id);
+      return { ...p, accuracy: p.records ? accSum / p.records : null, level: pr.level, xp: pr.xp, achievements: Object.keys(pr.achievements).length, ...(look.avatar ? { avatar: look.avatar } : {}) };
     })
     .sort((a, b) => b.total - a.total || a.nick.localeCompare(b.nick, 'pl'));
 
@@ -297,7 +298,7 @@ export function playerPage(store, nick) {
     .all(p.id)
     .map(row);
   const finished = Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE profile_id = ?').get(p.id).n);
-  return { nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), recent, records };
+  return { nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), recent, records };
 }
 
 /** Szczegóły profilu dla administratora: ustawienia, sesje, liczba wyników. */
@@ -313,5 +314,6 @@ export function profileDetail(store, id) {
     scores: Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE profile_id = ?').get(id).n),
     sessions: sessions.map((s) => ({ created: s.created, lastSeen: s.last_seen })),
     prefs: store.prefs(id),
+    look: store.look(id),
   };
 }

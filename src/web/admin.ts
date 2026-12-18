@@ -18,6 +18,8 @@ interface AdminStats extends Stats {
   server: { version: string; mode: string; uptime: number; songs: number; dbBytes: number };
 }
 interface LogEntry {
+  what?: string;
+  count?: number;
   t: number;
   type: string;
   nick?: string;
@@ -237,7 +239,8 @@ let upload: { name: string; done: number; total: number; files: number; current:
 
 // --- Teksty dziennika (jak w grze, kolory te same) ---
 const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
-  { id: 'login', label: () => tr('Logowania', 'Logins'), types: ['login', 'created', 'logout'] },
+  { id: 'login', label: () => tr('Logowania', 'Logins'), types: ['login', 'created', 'logout', 'statsLogin'] },
+  { id: 'profile', label: () => tr('Mój profil', 'My profile'), types: ['profileLook', 'profilePassword', 'profileSessions', 'adminLook'] },
   { id: 'fail', label: () => tr('Nieudane logowania', 'Failed logins'), types: ['loginFail', 'adminFail'] },
   { id: 'play', label: () => tr('Gry', 'Games'), types: ['play', 'setlist'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
@@ -254,6 +257,19 @@ function logLine(e: LogEntry): { cls: string; html: string } {
       return { cls: 'good', html: `${tr('Nowy profil', 'New profile')}: ${n}` };
     case 'logout':
       return { cls: 'plain', html: `${n} ${tr('wylogował(a) się', 'logged out')}` };
+    case 'statsLogin':
+      return { cls: 'good', html: `${n} ${tr('zalogował(a) się na /stats', 'logged in on /stats')}` };
+    case 'profileLook':
+      return {
+        cls: 'plain',
+        html: `${n} ${e.what === 'avatar' ? tr('zmienił(a) grafikę profilu', 'changed the profile picture') : e.what === 'avatarOff' ? tr('usunął(ęła) grafikę profilu', 'removed the profile picture') : tr('zmienił(a) opis profilu', 'changed the profile description')}`,
+      };
+    case 'profilePassword':
+      return { cls: 'plain', html: `${n} ${tr('zmienił(a) hasło', 'changed the password')}` };
+    case 'profileSessions':
+      return { cls: 'plain', html: `${n} ${tr('wylogował(a) inne urządzenia', 'logged out other devices')} (${e.count ?? 0})` };
+    case 'adminLook':
+      return { cls: 'admin', html: `${tr('Administrator usunął', 'Administrator removed')} ${e.what === 'avatar' ? tr('grafikę profilu', 'the profile picture of') : tr('opis profilu', 'the description of')} ${n}` };
     case 'loginFail':
       return { cls: 'bad', html: `${tr('Nieudane logowanie', 'Failed login')}: ${n}` };
     case 'play': {
@@ -744,7 +760,15 @@ async function open(): Promise<void> {
 
 // --- Profil: szczegóły i działania ---
 async function profileDialog(id: string): Promise<void> {
-  type Detail = { id: string; nick: string; created: number; scores: number; sessions: { created: number; lastSeen: number }[]; prefs: Record<string, unknown> | null };
+  type Detail = {
+    id: string;
+    nick: string;
+    created: number;
+    scores: number;
+    sessions: { created: number; lastSeen: number }[];
+    prefs: Record<string, unknown> | null;
+    look?: { avatar: number; bio: string; fav: { title: string; artist: string } | null };
+  };
   let d: Detail;
   try {
     d = await call<Detail>(`/api/admin/profiles/${id}`);
@@ -772,12 +796,16 @@ async function profileDialog(id: string): Promise<void> {
     `<h3>${esc(d.nick)}</h3><dl>
       <dt>${tr('Założony', 'Created')}</dt><dd>${dateTime(d.created)}</dd>
       <dt>${tr('Zapisane wyniki', 'Stored scores')}</dt><dd>${num(d.scores)}</dd>
+      <dt>${tr('Grafika profilu', 'Profile picture')}</dt><dd>${d.look?.avatar ? `<img class="avatar big" src="/api/avatar?nick=${encodeURIComponent(d.nick)}&v=${d.look.avatar}" alt="">` : '–'}</dd>
+      <dt>${tr('Opis', 'Description')}</dt><dd style="white-space:pre-line">${d.look?.bio ? esc(d.look.bio) : '–'}</dd>
       <dt>${tr('Otwarte sesje', 'Open sessions')}</dt><dd>${d.sessions.length ? d.sessions.map((s) => `${tr('ostatnio', 'last')} ${ago(s.lastSeen)}`).join('<br>') : '–'}</dd>
       ${prefsHtml}</dl>`,
     [
       { label: tr('Zmień hasło', 'Change password'), value: 'password' },
       { label: tr('Wyloguj wszędzie', 'Log out everywhere'), value: 'sessions' },
       { label: tr('Resetuj ustawienia', 'Reset settings'), value: 'prefs' },
+      ...(d.look?.avatar ? [{ label: tr('Usuń grafikę', 'Remove picture'), value: 'avatar' }] : []),
+      ...(d.look?.bio ? [{ label: tr('Usuń opis', 'Remove description'), value: 'bio' }] : []),
       { label: tr('Usuń profil', 'Delete profile'), value: 'delete', cls: 'danger' },
       { label: tr('Zamknij', 'Close'), value: 'cancel' },
     ],
@@ -796,6 +824,9 @@ async function profileDialog(id: string): Promise<void> {
       if (!p) return;
       await call(`/api/admin/profiles/${id}/password`, 'POST', { password: p.fields.password });
       toast(tr('Hasło zmienione.', 'Password changed.'));
+    } else if (r.value === 'avatar' || r.value === 'bio') {
+      await call(`/api/admin/profiles/${id}/${r.value}`, 'DELETE');
+      toast(r.value === 'avatar' ? tr('Grafika usunięta.', 'Picture removed.') : tr('Opis usunięty.', 'Description removed.'));
     } else if (r.value === 'sessions') {
       await call(`/api/admin/profiles/${id}/sessions`, 'DELETE');
       toast(tr('Gracz wylogowany na wszystkich urządzeniach.', 'Player logged out on all devices.'));

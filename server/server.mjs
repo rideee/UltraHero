@@ -78,6 +78,27 @@ export async function listSongFiles(root) {
 
 const MAX_BODY = 64 * 1024;
 
+/** Grafika profilu (0.4.45): najwyżej 64 KB; przeglądarka przycina i koduje ją do kwadratu 128 px przed wysłaniem. */
+export const AVATAR_MAX = 64 * 1024;
+export const BIO_MAX = 300;
+
+/** Rodzaj obrazka po pierwszych bajtach (webp, png, jpeg) albo null; nagłówek pliku, nie to, co twierdzi klient. */
+export function imageType(buf) {
+  if (buf.length > 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  if (buf.length > 8 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  return null;
+}
+
+/** Opis „o mnie” i ulubiony utwór (zwykły tekst, bez znaków sterujących) albo null przy złych danych. */
+export function cleanLook(b) {
+  if (!b || typeof b !== 'object') return null;
+  const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max) : '');
+  const bio = text(b.bio, BIO_MAX).replace(/\n{3,}/g, '\n\n');
+  const f = b.fav && typeof b.fav === 'object' ? { title: text(b.fav.title, 120), artist: text(b.fav.artist, 120) } : null;
+  return { bio, fav: f && f.title ? f : null };
+}
+
 function readJson(req, max = MAX_BODY) {
   return new Promise((ok, fail) => {
     let size = 0;
@@ -534,7 +555,7 @@ export function startServer(opts) {
       return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
     }
     if (path === '/api/login' && method === 'POST') {
-      const { nick, password, client } = await readJson(req);
+      const { nick, password, client, site } = await readJson(req);
       const key = `${ip}|${String(nick ?? '').toLowerCase()}`;
       if (guard.blocked(key)) return sendJson(res, 429, { error: 'blocked' });
       const p = str(nick, 64) ? store.byNick(nick) : null;
@@ -544,8 +565,12 @@ export function startServer(opts) {
         return sendJson(res, 401, { error: 'login' });
       }
       guard.ok(key);
-      live.send({ type: 'login', nick: p.nick }, clientId(client));
-      log.add({ type: 'login', nick: p.nick });
+      // Logowanie na /stats (0.4.45) nie jest wejściem do gry: bez dymka w grach, osobny wpis w dzienniku.
+      if (site === 'stats') log.add({ type: 'statsLogin', nick: p.nick });
+      else {
+        live.send({ type: 'login', nick: p.nick }, clientId(client));
+        log.add({ type: 'login', nick: p.nick });
+      }
       return sendJson(res, 200, { token: await store.newSession(p.id), profile: store.publicProfile(p) });
     }
     if (path === '/api/logout' && method === 'POST') {
@@ -639,8 +664,63 @@ export function startServer(opts) {
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
       return p
-        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id) })
+        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id), look: store.look(p.id) })
         : sendJson(res, 401, { error: 'session' });
+    }
+    // Mój profil (0.4.45, /stats po zalogowaniu): wygląd, grafika, hasło, inne urządzenia.
+    if (path.startsWith('/api/profile/')) {
+      const t = bearer(req);
+      const p = store.session(t);
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      if (path === '/api/profile/look' && method === 'GET') return sendJson(res, 200, { profile: store.publicProfile(p), look: store.look(p.id), sessions: store.sessionCount(p.id) });
+      if (path === '/api/profile/look' && method === 'PUT') {
+        const look = cleanLook(await readJson(req));
+        if (!look) return sendJson(res, 400, { error: 'look' });
+        store.setLook(p.id, look);
+        log.add({ type: 'profileLook', nick: p.nick, what: 'text' });
+        return sendJson(res, 200, { look: store.look(p.id) });
+      }
+      if (path === '/api/profile/avatar' && method === 'PUT') {
+        const { data } = await readJson(req, AVATAR_MAX * 2);
+        const buf = typeof data === 'string' ? Buffer.from(data.replace(/^data:[^,]*,/, ''), 'base64') : null;
+        const type = buf && buf.length <= AVATAR_MAX ? imageType(buf) : null;
+        if (!type) return sendJson(res, 400, { error: 'avatar' });
+        store.setAvatar(p.id, buf, type);
+        log.add({ type: 'profileLook', nick: p.nick, what: 'avatar' });
+        return sendJson(res, 200, { look: store.look(p.id) });
+      }
+      if (path === '/api/profile/avatar' && method === 'DELETE') {
+        store.setAvatar(p.id, null);
+        log.add({ type: 'profileLook', nick: p.nick, what: 'avatarOff' });
+        return sendJson(res, 200, { look: store.look(p.id) });
+      }
+      if (path === '/api/profile/password' && method === 'POST') {
+        const { old, password } = await readJson(req);
+        const key = `${ip}|${p.nick.toLowerCase()}`;
+        if (guard.blocked(key)) return sendJson(res, 429, { error: 'blocked' });
+        if (!(await checkPassword(old, p))) {
+          guard.fail(key);
+          return sendJson(res, 401, { error: 'login' });
+        }
+        guard.ok(key);
+        await store.setPassword(p.id, password); // wylogowuje wszędzie, więc dajemy nową sesję temu urządzeniu
+        log.add({ type: 'profilePassword', nick: p.nick });
+        return sendJson(res, 200, { token: await store.newSession(p.id) });
+      }
+      if (path === '/api/profile/sessions' && method === 'DELETE') {
+        const n = store.dropOtherSessions(p.id, t);
+        log.add({ type: 'profileSessions', nick: p.nick, count: n });
+        return sendJson(res, 200, { ended: n, sessions: store.sessionCount(p.id) });
+      }
+      return sendJson(res, 404, { error: 'missing' });
+    }
+    if (path === '/api/avatar' && method === 'GET') {
+      const a = store.avatarOf((new URL(req.url, 'http://x').searchParams.get('nick') ?? '').slice(0, 40));
+      if (!a) return sendJson(res, 404, { error: 'missing' });
+      // Adres ma wersję (`v`), więc grafikę można trzymać długo; nowa grafika = nowy adres.
+      res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.data.length, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      res.end(a.data);
+      return true;
     }
     if (path === '/api/prefs' && method === 'PUT') {
       const p = store.session(bearer(req));
@@ -947,7 +1027,16 @@ export function startServer(opts) {
         log.add({ type: 'adminCreate', nick: p.nick });
         return sendJson(res, 200, { profile: store.publicProfile(p) });
       }
-      const m = /^\/api\/admin\/profiles\/([\w-]+)(\/password|\/prefs|\/sessions)?$/.exec(path);
+      const m = /^\/api\/admin\/profiles\/([\w-]+)(\/password|\/prefs|\/sessions|\/avatar|\/bio)?$/.exec(path);
+      // Porządek na profilach (0.4.45): administrator usuwa grafikę albo opis gracza.
+      if (m && (m[2] === '/avatar' || m[2] === '/bio') && method === 'DELETE') {
+        const p = store.byId(m[1]);
+        if (!p) return sendJson(res, 404, { error: 'missing' });
+        if (m[2] === '/avatar') store.setAvatar(p.id, null);
+        else store.setLook(p.id, { ...store.look(p.id), bio: '' });
+        log.add({ type: 'adminLook', nick: p.nick, what: m[2].slice(1) });
+        return sendJson(res, 200, { ok: true });
+      }
       if (m && !m[2] && method === 'GET') {
         const d = profileDetail(store, m[1]);
         return d ? sendJson(res, 200, d) : sendJson(res, 404, { error: 'missing' });

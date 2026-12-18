@@ -216,7 +216,7 @@ export class ListMenu extends Screen {
   }
 
   /** Zalogowani gracze na samym dole ekranu (pikselową czcionką, każdy swoim kolorem); pusta lista = brak. */
-  players: (() => { nick: string; color: string; level?: number }[]) | null = null;
+  players: (() => { nick: string; color: string; level?: number; avatar?: string }[]) | null = null;
 
   /** Grafika nad ramką zamiast tytułu (np. „PAUZA” w menu pauzy); `null` = zwykły tytuł tekstem. */
   titleImage: (() => string | null) | null = null;
@@ -228,7 +228,7 @@ export class ListMenu extends Screen {
   private playersHtml(): string {
     const list = this.players?.() ?? [];
     if (!list.length) return '';
-    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${esc(p.nick)}${p.level ? `<small class="mp-lv">${esc(t('ach.levelShort', { level: p.level }))}</small>` : ''}</span>`).join('  ')}</div>`;
+    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${esc(p.nick)}${p.level ? `<small class="mp-lv">${esc(t('ach.levelShort', { level: p.level }))}</small>` : ''}</span>`).join('  ')}</div>`;
   }
 
   render(): void {

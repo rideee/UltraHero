@@ -409,6 +409,7 @@ input[type='text'],
 input[type='password'],
 input[type='search'],
 input[type='date'],
+textarea,
 select {
   background: #120c24;
   border: 1px solid var(--line);
@@ -418,6 +419,7 @@ select {
   outline: none;
 }
 input:focus,
+textarea:focus,
 select:focus {
   border-color: var(--violet);
   box-shadow: 0 0 0 4.5px rgba(139, 108, 240, 0.25);
@@ -1597,4 +1599,127 @@ dialog.score-detail {
   .pl-facts {
     grid-column: 1 / -1;
   }
+}
+
+/* Mój profil i grafiki profili (0.4.45). */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 700;
+}
+.avatar.tiny {
+  width: 30px;
+  height: 30px;
+  margin-right: 9px;
+  font-size: 15px;
+}
+.avatar.big {
+  width: 120px;
+  height: 120px;
+  font-size: 54px;
+  border: 3px solid var(--violet);
+}
+.me-link {
+  display: inline-flex;
+  align-items: center;
+}
+.me-link.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.me-head {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+.me-head h2 {
+  margin: 0 0 6px;
+  font-size: 36px;
+}
+.me-login {
+  max-width: 690px;
+  margin: 0 auto;
+}
+.me-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.me-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+}
+.me-form textarea {
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+}
+.me-form .btn {
+  align-self: flex-start;
+}
+.me-count {
+  margin: -9px 0 0;
+  text-align: right;
+}
+.me-avatar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.me-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+.me-note {
+  margin: 0 0 18px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  background: var(--surface);
+}
+.pl-pic {
+  position: relative;
+}
+.pl-pic .pl-lv {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  width: 60px;
+  height: 60px;
+}
+.pl-pic .pl-lv b {
+  font-size: 27px;
+}
+.pl-pic .pl-lv span {
+  margin-top: -6px;
+  font-size: 11px;
+}
+.pl-bio {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 21px;
+}
+.pl-fav {
+  margin: 12px 0 0;
+}
+.pl-bio + .pl-fav {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.back .btn {
+  margin-left: 18px;
 }

@@ -6357,6 +6357,14 @@ body.calib-video .banner-title {
 }
 
 /* Poziom gracza (0.4.43): przy nicku na dole menu głównego; dymki osiągnięć i awansu złote. */
+.menu-players .mp-av {
+  width: 11px;
+  height: 11px;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  vertical-align: -2px;
+  object-fit: cover;
+}
 .menu-players .mp-lv {
   margin-left: 0.4em;
   font-size: 0.75em;

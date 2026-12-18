@@ -5,6 +5,7 @@
 import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
 import { ACHIEVEMENTS } from '../../server/progress.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
+import { avatarHtml, bindMe, loadMe, loggedIn, me, meHtml } from './myProfile';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Player, type PlayerPage, type PlayerScore, type Score, type Stats } from './stats-shared';
 
@@ -258,7 +259,7 @@ function playersTable(players: Player[]): string {
     .map((c) => `<th class="sortable ${c.n ? 'n' : ''} ${sortKey === c.k ? `sorted ${sortAsc ? 'asc' : ''}` : ''}" data-sort="${c.k}">${esc(c.label)}</th>`)
     .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
     .map(
-      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${nickLink(p.nick)}</td>
+      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${avatarHtml(p.nick, p.avatar, 'tiny')}${nickLink(p.nick)}</td>
       <td class="n">${p.level ?? '–'}</td><td class="n">${p.achievements != null ? `${p.achievements}/${ACHIEVEMENTS.length}` : '–'}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
       <td class="n">${num(p.plays)}</td><td class="n">${num(p.finished)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
       <td class="muted">${p.lastPlay ? ago(p.lastPlay) : '–'}</td><td class="muted">${date(p.joined)}</td>
@@ -562,6 +563,8 @@ let tab: Tab = TABS.includes(location.hash.slice(1) as Tab) ? (location.hash.sli
 // --- Strona gracza (0.4.43, plan 0.5 krok 6): #player=<nick> ------------------------------------------
 const playerOfHash = (): string | null => (location.hash.startsWith('#player=') ? decodeURIComponent(location.hash.slice(8)) : null);
 let playerNick = playerOfHash();
+/** Strona „Mój profil” (0.4.45): `#me`; bez zalogowania formularz logowania. */
+let meView = location.hash === '#me';
 let playerData: PlayerPage | null = null;
 let playerMissing = false;
 if (playerNick) tab = 'players';
@@ -603,9 +606,17 @@ function playerHtml(): string {
     return `<div class="ach${at != null ? ' got' : ''}"><div class="ach-n">${esc(tGame(`ach.${a.id}` as TKey))}</div><div class="ach-d">${esc(tGame(`ach.${a.id}.d` as TKey))}</div>
       <div class="ach-t">${at != null ? esc(date(at)) : tr('jeszcze nie', 'not yet')}</div></div>`;
   }).join('');
-  return `<p class="back"><a href="#players" data-tab="players">← ${tr('Gracze', 'Players')}</a></p>
+  const look = d.look;
+  const mine = loggedIn() && me.nick.toLowerCase() === d.nick.toLowerCase();
+  const about =
+    look && (look.bio || look.fav)
+      ? `<section class="card pl-about">${look.bio ? `<p class="pl-bio">${esc(look.bio)}</p>` : ''}${
+          look.fav ? `<p class="pl-fav"><span class="muted">${tr('Ulubiony utwór', 'Favourite song')}:</span> <b>${esc(look.fav.title)}</b>${look.fav.artist ? ` <span class="faint">${esc(look.fav.artist)}</span>` : ''}</p>` : ''
+        }</section>`
+      : '';
+  return `<p class="back"><a href="#players" data-tab="players">← ${tr('Gracze', 'Players')}</a>${mine ? ` <a class="btn small" href="#me">${tr('Edytuj swój profil', 'Edit your profile')}</a>` : ''}</p>
   <section class="card pl-head">
-    <div class="pl-lv"><b>${pr.level}</b><span>${tr('poziom', 'level')}</span></div>
+    <div class="pl-pic">${avatarHtml(d.nick, look?.avatar, 'big')}<div class="pl-lv"><b>${pr.level}</b><span>${tr('poziom', 'level')}</span></div></div>
     <div class="pl-main"><h2>${esc(d.nick)}</h2>
       <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
       <p class="hint">${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('łącznie', 'total')} ${num(pr.xp)} XP</p></div>
@@ -616,6 +627,7 @@ function playerHtml(): string {
       <div><b>${esc(date(d.joined))}</b><span>${tr('dołączył(a)', 'joined')}</span></div>
     </div>
   </section>
+  ${about}
   <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
   <div class="grid g2">
     <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
@@ -626,7 +638,13 @@ function playerHtml(): string {
 function render(): void {
   details.clear();
   const d = data;
-  const head = header(tr('Statystyki', 'Statistics'), [{ href: '/', label: tr('Zagraj', 'Play') }]);
+  const head = header(
+    tr('Statystyki', 'Statistics'),
+    [{ href: '/', label: tr('Zagraj', 'Play') }],
+    loggedIn()
+      ? `<a class="me-link${meView ? ' on' : ''}" href="#me">${avatarHtml(me.nick, me.look?.avatar, 'tiny')}${tr('Mój profil', 'My profile')}</a>`
+      : `<a class="me-link${meView ? ' on' : ''}" href="#me">${tr('Zaloguj', 'Log in')}</a>`,
+  );
   if (!d) {
     root.innerHTML = `${head}<p class="sub">${tr('Wczytywanie…', 'Loading…')}</p>`;
     return;
@@ -646,9 +664,13 @@ function render(): void {
   ];
   const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
   const tabsLine = `<div class="tabs">${tabs
-    .map((x) => `<button class="tab ${x.id === tab ? 'on' : ''}" data-tab="${x.id}">${esc(x.label)}${x.count != null ? `<span class="count">${num(x.count)}</span>` : ''}</button>`)
+    .map((x) => `<button class="tab ${x.id === tab && !meView ? 'on' : ''}" data-tab="${x.id}">${esc(x.label)}${x.count != null ? `<span class="count">${num(x.count)}</span>` : ''}</button>`)
     .join('')}${sub}</div>`;
   const foot = `<p class="foot">Ultra Hero v${esc(VERSION)} · Open Source (GPL-3.0) · github.com/rideee/UltraHero</p>`;
+  if (meView) {
+    root.innerHTML = `${head}${tabsLine}${meHtml()}${foot}`;
+    return;
+  }
   if (playerNick) {
     root.innerHTML = `${head}${tabsLine}${playerHtml()}${foot}`;
     return;
@@ -777,6 +799,7 @@ root.addEventListener('click', (e) => {
   if (tb) {
     e.preventDefault();
     playerNick = null;
+    meView = false;
     tab = tb.dataset.tab as Tab;
     history.replaceState(null, '', tab === 'overview' ? location.pathname : `#${tab}`);
     render();
@@ -873,16 +896,32 @@ if (typeof EventSource !== 'undefined') {
     if (pending) return;
     pending = window.setTimeout(() => {
       pending = 0;
-      void load();
+      // Na „Moim profilu” nie przerysowujemy strony z powodu cudzych gier: wpisany tekst by zniknął.
+      if (meView) void api<Stats>('/api/stats').then((s) => (data = s), () => undefined);
+      else void load();
     }, 3000);
   };
 }
 render();
 void load();
+bindMe(root, render, () => {
+  if (location.hash === '#me') render();
+  else location.hash = 'me';
+});
+if (loggedIn()) void loadMe().then(render);
 
 window.addEventListener('hashchange', () => {
   // Okno szczegółów wyniku leży poza `root`: klik w nick w nim zmienia tylko adres, więc zamykamy je tutaj.
   document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+  meView = location.hash === '#me';
+  if (meView) {
+    playerNick = null;
+    me.note = '';
+    render();
+    if (loggedIn()) void loadMe().then(render);
+    scrollTo(0, 0);
+    return;
+  }
   playerNick = playerOfHash();
   if (playerNick) {
     tab = 'players';

@@ -45,6 +45,8 @@ export interface Player {
   level?: number;
   xp?: number;
   achievements?: number;
+  /** Wersja grafiki profilu (0.4.45), brak = bez grafiki. */
+  avatar?: number;
 }
 
 /** Strona gracza (0.4.43): `GET /api/stats/player?nick=`. */
@@ -68,6 +70,7 @@ export interface PlayerPage {
   joined: number;
   finished: number;
   progress: import('../../server/progress.mjs').Progress;
+  look?: import('./myProfile').Look;
   recent: PlayerScore[];
   records: PlayerScore[];
 }

@@ -110,6 +110,8 @@ export interface Session {
   prefs?: PlayerPrefs;
   /** Poziom i osiągnięcia (0.4.43); brak = serwer sprzed tej wersji. */
   progress?: Progress;
+  /** Wersja grafiki profilu (0.4.45, ustawiana na /stats); 0 / brak = bez grafiki. */
+  avatar?: number;
 }
 
 function readStorage(key: string): string | null {
@@ -175,8 +177,8 @@ export class ProfileClient {
     const results = await Promise.all(
       tokens.map(async (token) => {
         try {
-          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress }>('GET', '/api/me', undefined, token);
-          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress } as Session;
+          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number } }>('GET', '/api/me', undefined, token);
+          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress, avatar: me.look?.avatar } as Session;
         } catch (e) {
           // Sesja wygasła albo profil usunięto (np. administrator zmienił hasło): wypada z listy.
           // Przy braku sieci zostawiamy token na później.
@@ -217,13 +219,18 @@ export class ProfileClient {
 
   /** Dokłada sesję (ten sam profil zalogowany ponownie zastępuje starą). Pierwszy zalogowany zostaje główny. */
   private async add(token: string, profile: Profile): Promise<Profile> {
-    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress }>('GET', '/api/me', undefined, token).catch(() => ({ scores: {}, prefs: null, progress: undefined }));
+    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number } }>('GET', '/api/me', undefined, token).catch(() => ({
+      scores: {},
+      prefs: null,
+      progress: undefined,
+      look: undefined,
+    }));
     const prefs = normalizePrefs(me.prefs);
     const old = this.session(profile.id);
     if (old) {
       await this.call('POST', '/api/logout', {}, old.token).catch(() => undefined);
-      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress });
-    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress });
+      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar });
+    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar });
     this.persist();
     this.flushIssues();
     return profile;

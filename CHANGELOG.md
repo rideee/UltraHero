@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.45 (2026-12-18)
+
+- /stats: log in with the same nick and password as in the game (LOG IN in the header, the same 5-attempt lock; the token lives only in this browser tab). „My profile” (`#me`), free: profile picture (any image, cropped to a square and shrunk to 128 px in the browser, up to 64 KB), „about me” (up to 300 characters, plain text), favourite song (suggestions from the server library), password change (logs out every other device) and logging out other devices.
+- The picture, description and favourite song show on the player page; the picture also in the Players table and next to the nick at the bottom of the game's main menu. „Edit your profile” on your own page.
+- /admin: the profile window shows the picture and description and can remove them; log entries for /stats logins, profile changes, password changes and logging out other devices (new „My profile” filter).
+- Server: table `profile_look`, `/api/profile/look|avatar|password|sessions`, public `GET /api/avatar?nick=&v=` (only real images by file header), `look` in `/api/me` and on the player page, `avatar` in `/api/stats` players. A /stats login does not show the login bubble in games.
+
 ## 0.4.44 (2026-12-18)
 
 - /stats: every player name links to the player page (Results, High scores, Recently played, Now playing, Co-op, Setlists and their runs, the score detail window). Guests and deleted profiles stay plain text. A click on the name in the score detail window closes it and opens the player page.
@@ -728,6 +735,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.45 (2026-12-18)
+
+- /stats: logowanie tym samym nickiem i hasłem co w grze (ZALOGUJ w nagłówku, ta sama blokada po 5 próbach; token tylko w tej karcie przeglądarki). „Mój profil” (`#me`), za darmo: grafika profilu (dowolny obrazek, przeglądarka przycina go do kwadratu i zmniejsza do 128 px, do 64 KB), opis „o mnie” (do 300 znaków, zwykły tekst), ulubiony utwór (podpowiedzi z biblioteki serwera), zmiana hasła (wylogowuje wszystkie inne urządzenia) i wylogowanie innych urządzeń.
+- Grafika, opis i ulubiony utwór widać na stronie gracza; grafikę także w tabeli Gracze i przy nicku na dole menu głównego gry. Na własnej stronie przycisk „Edytuj swój profil”.
+- /admin: okno profilu pokazuje grafikę i opis i pozwala je usunąć; w dzienniku logowania na /stats, zmiany profilu, hasła i wylogowania innych urządzeń (nowy filtr „Mój profil”).
+- Serwer: tabela `profile_look`, `/api/profile/look|avatar|password|sessions`, publiczne `GET /api/avatar?nick=&v=` (tylko prawdziwe obrazki po nagłówku pliku), `look` w `/api/me` i na stronie gracza, `avatar` przy graczach w `/api/stats`. Logowanie na /stats nie pokazuje dymka logowania w grach.
 
 ## 0.4.44 (2026-12-18)
 

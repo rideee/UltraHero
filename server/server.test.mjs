@@ -701,3 +701,55 @@ describe('biblioteka utworów w panelu /admin', () => {
     }
   });
 });
+
+describe('Mój profil na /stats (0.4.45)', () => {
+  it('loguje bez dymka w grze, zapisuje opis, grafikę i hasło, wylogowuje inne urządzenia, a administrator czyści wygląd', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-look-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const game = (await (await send('POST', '/api/profiles', { nick: 'Ela', password: 'haslo1' })).json()).token;
+      const web = (await (await send('POST', '/api/login', { nick: 'Ela', password: 'haslo1', site: 'stats' })).json()).token;
+      expect((await send('GET', '/api/profile/look')).status).toBe(401);
+      expect(await (await send('GET', '/api/profile/look', undefined, web)).json()).toMatchObject({ look: { avatar: 0, bio: '', fav: null }, sessions: 2 });
+      const look = await (await send('PUT', '/api/profile/look', { bio: '  Gram\u0007 na basie  ', fav: { title: 'Song A', artist: 'X' } }, web)).json();
+      expect(look.look).toEqual({ avatar: 0, bio: 'Gram na basie', fav: { title: 'Song A', artist: 'X' } });
+      // Tylko prawdziwe obrazki (nagłówek pliku) i do 64 KB.
+      expect((await send('PUT', '/api/profile/avatar', { data: Buffer.from('<svg onload=x>').toString('base64') }, web)).status).toBe(400);
+      expect((await send('PUT', '/api/profile/avatar', { data: Buffer.alloc(70000, 1).toString('base64') }, web)).status).toBe(400);
+      const webp = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 '), Buffer.alloc(20, 7)]);
+      const v = (await (await send('PUT', '/api/profile/avatar', { data: 'data:image/webp;base64,' + webp.toString('base64') }, web)).json()).look.avatar;
+      expect(v).toBeGreaterThan(0);
+      const img = await fetch(`${base}/api/avatar?nick=ela&v=${v}`);
+      expect(img.headers.get('content-type')).toBe('image/webp');
+      expect(Buffer.from(await img.arrayBuffer()).equals(webp)).toBe(true);
+      const stats = await (await send('GET', '/api/stats')).json();
+      expect(stats.players[0].avatar).toBe(v);
+      expect((await (await send('GET', '/api/stats/player?nick=Ela')).json()).look.bio).toBe('Gram na basie');
+      expect((await (await send('GET', '/api/me', undefined, game)).json()).look.avatar).toBe(v);
+      // Inne urządzenia: gra zostaje wylogowana, /stats nie.
+      expect((await (await send('DELETE', '/api/profile/sessions', undefined, web)).json())).toEqual({ ended: 1, sessions: 1 });
+      expect((await send('GET', '/api/me', undefined, game)).status).toBe(401);
+      // Hasło: stare musi się zgadzać, nowa sesja dla tego urządzenia.
+      expect((await send('POST', '/api/profile/password', { old: 'zle', password: 'nowe12' }, web)).status).toBe(401);
+      const fresh = (await (await send('POST', '/api/profile/password', { old: 'haslo1', password: 'nowe12' }, web)).json()).token;
+      expect((await send('GET', '/api/profile/look', undefined, web)).status).toBe(401);
+      expect((await send('GET', '/api/profile/look', undefined, fresh)).status).toBe(200);
+      expect((await send('POST', '/api/login', { nick: 'Ela', password: 'nowe12' })).status).toBe(200);
+      // Administrator usuwa grafikę i opis.
+      const admin = (await (await send('POST', '/api/admin/login', { password: 'admin123' })).json()).token;
+      const id = (await (await send('GET', '/api/admin/profiles', undefined, admin)).json()).profiles[0].id;
+      await send('DELETE', `/api/admin/profiles/${id}/avatar`, undefined, admin);
+      await send('DELETE', `/api/admin/profiles/${id}/bio`, undefined, admin);
+      expect((await (await send('GET', '/api/profile/look', undefined, fresh)).json()).look).toEqual({ avatar: 0, bio: '', fav: { title: 'Song A', artist: 'X' } });
+      expect((await fetch(`${base}/api/avatar?nick=Ela`)).status).toBe(404);
+      const types = (await (await send('GET', '/api/admin/log', undefined, admin)).json()).entries.map((e) => e.type);
+      expect(types).toEqual(expect.arrayContaining(['statsLogin', 'profileLook', 'profileSessions', 'profilePassword', 'adminLook']));
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

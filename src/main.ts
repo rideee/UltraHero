@@ -2648,7 +2648,14 @@ mainMenu.shortcuts = () => {
   }
   return items.join('');
 };
-mainMenu.players = () => profiles.sessions.map((s) => ({ nick: s.profile.nick, color: playerColor(s.profile.id), level: s.progress?.level }));
+mainMenu.players = () =>
+  profiles.sessions.map((s) => ({
+    nick: s.profile.nick,
+    color: playerColor(s.profile.id),
+    level: s.progress?.level,
+    // Grafika profilu z /stats (0.4.45): mała, przy nicku.
+    avatar: s.avatar ? `/api/avatar?nick=${encodeURIComponent(s.profile.nick)}&v=${s.avatar}` : undefined,
+  }));
 
 // --- Poziom gracza i osiągnięcia (0.4.43, plan 0.5 krok 6) -------------------------------------
 
