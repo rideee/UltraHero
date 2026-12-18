@@ -2,6 +2,7 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { nickTitle, paintNickOf, setNickLooks } from '../nickLook';
 import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
 import { ACHIEVEMENTS } from '../../server/progress.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
@@ -273,7 +274,7 @@ function openDetail(d: DetailData): void {
 function nickLink(nick: string | null | undefined, plain = (n: string) => esc(n)): string {
   if (!nick) return '';
   const known = data?.players.some((p) => p.nick.toLowerCase() === nick.toLowerCase());
-  return known ? `<a class="nick-link" href="#player=${encodeURIComponent(nick)}">${esc(nick)}</a>` : plain(nick);
+  return known ? `<a class="nick-link" href="#player=${encodeURIComponent(nick)}">${paintNickOf(nick, esc(nick))}</a>` : plain(nick);
 }
 
 /** Nick z grafiką profilu, do tabel (autor 2026-12-18, 0.4.67); własna grafika od razu po zmianie. */
@@ -767,7 +768,7 @@ function playerHtml(): string {
   return `<p class="back"><a href="#players" data-tab="players">← ${tr('Gracze', 'Players')}</a>${mine ? ` <a class="btn small" href="#me">${tr('Edytuj swój profil', 'Edit your profile')}</a>` : ''}</p>
   <section class="card pl-head">
     <div class="pl-pic">${avatarHtml(d.nick, look?.avatar, 'big')}<div class="pl-lv" title="${tr('Poziom', 'Level')} ${pr.level}"><b>${pr.level}</b></div></div>
-    <div class="pl-main"><h2>${esc(d.nick)}</h2>
+    <div class="pl-main"><h2>${paintNickOf(d.nick, esc(d.nick))}</h2>${nickTitle(d.nick) ? `<p class="pl-title">${esc(tGame(`shop.${nickTitle(d.nick)}` as TKey))}</p>` : ''}
       <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
       <p class="hint">${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('łącznie', 'total')} ${num(pr.xp)} XP</p></div>
     <div class="pl-facts">
@@ -914,6 +915,7 @@ function nowTile(d: Stats): string {
 async function load(): Promise<void> {
   try {
     data = await api<Stats>('/api/stats');
+    setNickLooks(data.looks ?? {});
     render();
     // Kampanie wczytane wcześniej odświeżamy razem z resztą.
     if (campaignsData)

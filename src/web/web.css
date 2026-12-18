@@ -1943,3 +1943,11 @@ table.compact.recent-t th {
 .me-about textarea {
   flex: 1 0 auto;
 }
+
+.pl-title {
+  margin: 2px 0 6px;
+  color: #ffd76a;
+}
+.pl-main h2 .nk {
+  display: inline-block;
+}

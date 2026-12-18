@@ -135,6 +135,8 @@ export interface PlayerPage {
   records: PlayerScore[];
 }
 export interface Stats {
+  /** Kolory nicków i tytuły ze sklepu (0.4.70). */
+  looks?: Record<string, import('../nickLook').NickLook>;
   generated: number;
   totals: { players: number; plays: number; songs: number; records: number; scores: number; coop: number; playsWeek: number; setlistRuns?: number; setlists?: number; setlistScores?: number; campaigns?: number };
   playsPerDay: { day: string; n: number }[];

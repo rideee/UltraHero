@@ -6,7 +6,7 @@ import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
 import { keyLabel } from '../input/input';
 import type { CampaignGig, CampaignState, CampaignStats, CampaignSummary, CampaignSongState } from '../profiles';
 import { CHARITY_FAME, lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, rivalPay, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
-import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, formatTime, nickHtml, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
 
@@ -421,7 +421,7 @@ export class CampaignScreen extends Screen {
       });
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame"><div class="hx-title">${esc(t('camp.title'))}</div>` +
-      `<div class="cmp-top"><span class="cmp-who">${esc(this.actions.owner())}</span>${ucHtml(this.ultcoins, 'cmp-bank')}</div>` +
+      `<div class="cmp-top"><span class="cmp-who">${nickHtml(this.actions.owner())}</span>${ucHtml(this.ultcoins, 'cmp-bank')}</div>` +
       `<div class="hx-list cmp-list">${rows.join('')}</div></div>` +
       `<div class="screen-hint">${esc(t('camp.listHint'))}</div>`;
     this.markSel();

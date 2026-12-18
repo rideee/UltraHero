@@ -1,6 +1,7 @@
+import { nickTitle, paintNickOf } from '../nickLook';
 import { iconize } from './buttonIcons';
 import type { NavAction } from '../input/input';
-import { btn, language, t, type Key } from '../i18n';
+import { btn, language, t, type Key, type TKey } from '../i18n';
 /** `t` dla kluczy składanych w locie (nazwy tabel i modyfikatorów). */
 const tAny = t as (key: string, vars?: Record<string, string | number>) => string;
 import logoUrl from '../../assets/ui/logo.webp';
@@ -50,6 +51,9 @@ export function playIconsHtml(device?: PlayDevice, strum?: boolean): string {
  */
 
 export type Nav = NavAction | 'pageUp' | 'pageDown';
+
+/** Nick do HTML w kolorze ze sklepu (0.4.70); każdy nowy widok z nickiem ma go używać. */
+export const nickHtml = (nick: string): string => paintNickOf(nick, esc(nick));
 
 /** Tekst do HTML; znaczniki ikonek przycisków (`iconToken`) stają się pikselowymi SVG. */
 export function esc(s: string): string {
@@ -228,7 +232,7 @@ export class ListMenu extends Screen {
   private playersHtml(): string {
     const list = this.players?.() ?? [];
     if (!list.length) return '';
-    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${esc(p.nick)}</span>`).join('  ')}</div>`;
+    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${nickHtml(p.nick)}${nickTitle(p.nick) ? ` <i class="mp-title">${esc(t(`shop.${nickTitle(p.nick)}` as TKey))}</i>` : ''}</span>`).join('  ')}</div>`;
   }
 
   render(): void {
@@ -657,7 +661,7 @@ export class ResultsScreen extends Screen {
     const list = shown
       .map(
         ({ r, i }) =>
-          `<div class="rs-row${r.me ? ' me' : ''}"><span class="rs-n">${i + 1}.</span><span class="rs-nick">${esc(r.label)}</span>` +
+          `<div class="rs-row${r.me ? ' me' : ''}"><span class="rs-n">${i + 1}.</span><span class="rs-nick">${board?.length ? nickHtml(r.label) : esc(r.label)}</span>` +
           `<span class="rs-sc">${formatScore(r.score)} <small>(${r.rank})</small></span>` +
           `<span class="rs-ic">${i < 3 ? `<img class="rs-cup" src="${CUPS[i]}" alt="" draggable="false">` : ''}${playIconsHtml(r.device, r.strum)}</span>` +
           `<span class="rs-st">${starsHtml(r.stars)}</span></div>`,
@@ -956,7 +960,7 @@ export class HighScoresScreen extends Screen {
 
   private nick(nick: string | null): string {
     const me = !!nick && nick === this.me;
-    return `<span class="hx-nick${me ? ' me' : ''}">${me ? '<span class="hx-star">★</span>' : ''}${esc(nick ?? '')}</span>`;
+    return `<span class="hx-nick${me ? ' me' : ''}">${me ? '<span class="hx-star">★</span>' : ''}${nickHtml(nick ?? '')}</span>`;
   }
 
   private tail(score: number, rank: string, stars: number, device?: PlayDevice, strum?: boolean, mods?: string): string {
@@ -1040,7 +1044,7 @@ export class HighScoresScreen extends Screen {
               const team = r.players
                 .map(
                   (p) =>
-                    `<span class="hx-member${p.nick === this.me && !p.guest ? ' me' : ''}">${esc(p.nick)}${p.guest && this.boards ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
+                    `<span class="hx-member${p.nick === this.me && !p.guest ? ' me' : ''}">${p.guest ? esc(p.nick) : nickHtml(p.nick)}${p.guest && this.boards ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
                     `<small>${esc(instrumentLabel(p.instrument))} · ${esc(difficultyLabel(p.difficulty))}</small>${playIconsHtml(p.device, p.strum)}</span>`,
                 )
                 .join('');
@@ -1308,11 +1312,11 @@ export class HighScoresScreen extends Screen {
       ? d.team
           .map(
             (p) =>
-              `<div class="hx-dmember"><b>${esc(p.nick)}</b>${p.guest ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
+              `<div class="hx-dmember"><b>${p.guest ? esc(p.nick) : nickHtml(p.nick)}</b>${p.guest ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
               `<span class="hx-part">${esc(instrumentLabel(p.instrument))} · ${esc(difficultyLabel(p.difficulty))}</span>${playIconsHtml(p.device, p.strum)}</div>`,
           )
           .join('')
-      : `<div class="hx-dmember">${d.nick ? `<b>${esc(d.nick)}</b>` : ''}` +
+      : `<div class="hx-dmember">${d.nick ? `<b>${nickHtml(d.nick)}</b>` : ''}` +
         (d.instrument ? `<span class="hx-part">${esc(instrumentLabel(d.instrument))} · ${esc(difficultyLabel(d.difficulty ?? ''))}</span>` : '') +
         `${playIconsHtml(d.device, d.strum)}<span class="hx-dplay">${esc(tableLabel(tableOf(d), tAny))}</span></div>`;
     let secHtml: string;

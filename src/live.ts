@@ -2,7 +2,7 @@
 // grać utwór. Serwer rozsyła je przez Server-Sent Events (`/api/live`); własnych zdarzeń nie dostajemy.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from './i18n';
-import { esc } from './ui/screens';
+import { esc, nickHtml } from './ui/screens';
 
 /** Id tej karty przeglądarki: serwer nie odsyła nam naszych własnych zdarzeń. */
 export const LIVE_CLIENT = Array.from({ length: 16 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
@@ -26,6 +26,10 @@ const personIcon = px(['..###...', '..###...', '..###...', '...#....', '.#####..
 const cupIcon = px(['.######.', '#.####.#', '#.####.#', '.######.', '..####..', '...##...', '..####..', '.######.'], '#FFD23F');
 const upIcon = px(['...##...', '..####..', '.######.', '########', '..####..', '..####..', '..####..', '..####..'], '#7FE0FF');
 const noteIcon = px(['...####.', '...#..#.', '...#..#.', '...#..#.', '...#..#.', '.###.##.', '####.##.', '.##.....'], '#FFB13B');
+
+/** Miejsce na nicki w gotowym zdaniu: nick ma własny HTML (kolor ze sklepu), reszta idzie przez `esc`. */
+const MARK = '\u0001';
+const withNicks = (text: string, nicks: string[]): string => text.split(MARK).map(esc).join(nicks.map(nickHtml).join(', '));
 
 export class LiveFeed {
   private readonly el: HTMLDivElement;
@@ -100,18 +104,16 @@ export class LiveFeed {
     const b = document.createElement('div');
     b.className = own ? 'live-bubble lv-own' : 'live-bubble';
     if (ev.type === 'achievement') {
-      const who = ev.nick ? `${ev.nick}: ` : '';
-      b.innerHTML = `${cupIcon}<div class="lv-text">${esc(who + t('ach.got'))}<div class="lv-song">${esc(t(`ach.${ev.id}` as never))}</div></div>`;
+      b.innerHTML = `${cupIcon}<div class="lv-text">${ev.nick ? `${nickHtml(ev.nick)}: ` : ''}${esc(t('ach.got'))}<div class="lv-song">${esc(t(`ach.${ev.id}` as never))}</div></div>`;
     } else if (ev.type === 'level') {
       b.innerHTML = `${upIcon}<div class="lv-text">${esc(t(ev.nick ? 'ach.levelUp' : 'ach.levelUpMe', { nick: ev.nick, level: ev.level }))}</div>`;
     } else if (ev.type === 'login') {
-      b.innerHTML = `${personIcon}<div class="lv-text">${esc(t(ev.created ? 'live.created' : 'live.login', { nick: ev.nick }))}</div>`;
+      b.innerHTML = `${personIcon}<div class="lv-text">${withNicks(t(ev.created ? 'live.created' : 'live.login', { nick: MARK }), [ev.nick])}</div>`;
     } else if (ev.type === 'play') {
-      const nicks = ev.nicks.join(', ');
-      const head = t(ev.nicks.length > 1 ? 'live.playMany' : 'live.play', { nicks });
+      const head = withNicks(t(ev.nicks.length > 1 ? 'live.playMany' : 'live.play', { nicks: MARK }), ev.nicks);
       const mode = ev.mode === 'solo' ? '' : ` <span class="lv-mode">(${esc(t(ev.mode === 'coop' ? 'live.coop' : 'live.versus'))})</span>`;
       const song = ev.artist ? `${ev.title} – ${ev.artist}` : ev.title;
-      b.innerHTML = `${noteIcon}<div class="lv-text">${esc(head)}${mode}<div class="lv-song">${esc(song)}</div></div>`;
+      b.innerHTML = `${noteIcon}<div class="lv-text">${head}${mode}<div class="lv-song">${esc(song)}</div></div>`;
     } else return;
     this.el.prepend(b);
     while (this.el.children.length > MAX_BUBBLES) {

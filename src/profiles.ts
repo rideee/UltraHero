@@ -1,3 +1,5 @@
+import type { ShopKind, ShopState } from '../server/shop.mjs';
+import { setNickLook, setNickLooks, type NickLook } from './nickLook';
 import type { PlayReport } from './game/playTime';
 import type { Difficulty, GigKind } from '../server/campaignRules.mjs';
 import type { Progress } from '../server/progress.mjs';
@@ -71,6 +73,7 @@ export interface LogEntry {
     | 'campaignReroll'
     | 'campaignEvent'
     | 'campaignRival'
+    | 'shopBuy'
     | 'campaignDelete'
     | 'playEnd';
   nick?: string;
@@ -265,6 +268,8 @@ export interface Session {
   avatar?: number;
   /** Konto Ultcoinów (0.4.66); odświeża je lista kampanii. */
   ultcoins?: number;
+  /** Kupione i założone rzeczy ze sklepu (0.4.70). */
+  shop?: ShopState;
 }
 
 function readStorage(key: string): string | null {
@@ -330,8 +335,8 @@ export class ProfileClient {
     const results = await Promise.all(
       tokens.map(async (token) => {
         try {
-          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number }; ultcoins?: number }>('GET', '/api/me', undefined, token);
-          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins } as Session;
+          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number }; ultcoins?: number; shop?: ShopState }>('GET', '/api/me', undefined, token);
+          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins, shop: me.shop } as Session;
         } catch (e) {
           // Sesja wygasła albo profil usunięto (np. administrator zmienił hasło): wypada z listy.
           // Przy braku sieci zostawiamy token na później.
@@ -372,19 +377,20 @@ export class ProfileClient {
 
   /** Dokłada sesję (ten sam profil zalogowany ponownie zastępuje starą). Pierwszy zalogowany zostaje główny. */
   private async add(token: string, profile: Profile): Promise<Profile> {
-    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number }; ultcoins?: number }>('GET', '/api/me', undefined, token).catch(() => ({
+    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number }; ultcoins?: number; shop?: ShopState }>('GET', '/api/me', undefined, token).catch(() => ({
       scores: {},
       prefs: null,
       progress: undefined,
       look: undefined,
       ultcoins: undefined,
+      shop: undefined,
     }));
     const prefs = normalizePrefs(me.prefs);
     const old = this.session(profile.id);
     if (old) {
       await this.call('POST', '/api/logout', {}, old.token).catch(() => undefined);
-      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins });
-    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins });
+      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins, shop: me.shop });
+    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins, shop: me.shop });
     this.persist();
     this.flushIssues();
     return profile;
@@ -456,6 +462,33 @@ export class ProfileClient {
     this.onProgress(s, before, s.progress);
   }
 
+  /** Sklep (0.4.70): zakup (od razu zakłada) i zakładanie; `item` null = zwykły wygląd. */
+  async buyItem(profileId: string, item: string): Promise<void> {
+    await this.shopCall(profileId, 'POST', '/api/shop/buy', { item });
+  }
+  async wearItem(profileId: string, kind: ShopKind, item: string | null): Promise<void> {
+    await this.shopCall(profileId, 'PUT', '/api/shop/wear', { kind, item });
+  }
+  private async shopCall(profileId: string, method: string, path: string, body: unknown): Promise<void> {
+    const s = this.session(profileId);
+    if (!s) throw new Error('session');
+    const r = await this.call<{ shop: ShopState; ultcoins: number }>(method, path, body, s.token);
+    s.shop = r.shop;
+    s.ultcoins = r.ultcoins;
+    setNickLook(s.profile.nick, { nick: r.shop.worn.nick, title: r.shop.worn.title });
+  }
+
+  private looksAt = 0;
+  /** Kolory nicków i tytuły wszystkich graczy; `force` = teraz, inaczej najwyżej raz na pół minuty. */
+  async refreshLooks(force = false): Promise<void> {
+    if (!this.available || (!force && Date.now() - this.looksAt < 30000)) return;
+    this.looksAt = Date.now();
+    await this.call<{ looks: Record<string, NickLook> }>('GET', '/api/looks').then(
+      (r) => setNickLooks(r.looks),
+      () => undefined,
+    );
+  }
+
   /** Zapisuje ustawienia gracza w bazie serwera. */
   async savePrefs(profileId: string, prefs: PlayerPrefs): Promise<void> {
     const s = this.session(profileId);
@@ -489,6 +522,7 @@ export class ProfileClient {
     return r.place;
   }
   async setlistBoard(key: string): Promise<SetlistRun[]> {
+    await this.refreshLooks();
     return (await this.call<{ runs: SetlistRun[] }>('GET', `/api/setlists/board?key=${encodeURIComponent(key)}`)).runs;
   }
   /** Zapisane setlisty (0.4.33): gracza (`profileId`, także prywatne) albo wszystkie publiczne (null). */
@@ -564,16 +598,19 @@ export class ProfileClient {
   }
 
   async board(key: string): Promise<BoardRow[]> {
+    await this.refreshLooks();
     return (await this.call<{ board: BoardRow[] }>('GET', `/api/scores/board?key=${encodeURIComponent(key)}`)).board;
   }
 
   /** Ostatnio grane (wszyscy gracze, od najnowszego), jak zakładka Wyniki w /stats. */
   async recentScores(page: number, q: string): Promise<RecentPage> {
+    await this.refreshLooks();
     const qs = new URLSearchParams({ page: String(page), q, size: '40' });
     return this.call<RecentPage>('GET', `/api/stats/scores?${qs}`);
   }
 
   async allBoards(): Promise<PartBoard[]> {
+    await this.refreshLooks();
     return (await this.call<{ parts: PartBoard[] }>('GET', '/api/scores/all')).parts;
   }
 

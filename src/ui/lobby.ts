@@ -11,7 +11,7 @@ import { choiceKey, type ControlChoice, type PrefsManager } from '../playerPrefs
 import type { InputManager } from '../input/input';
 import { difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
 import type { Settings } from '../settings';
-import { esc, Screen, type Nav } from './screens';
+import { esc, nickHtml, Screen, type Nav } from './screens';
 import { deviceIcon, strumIcon } from './playIcons';
 import { cleanMods, MOD_FLAGS, modsSummary as summary, TEMPOS, type ModFlag, type Mods } from '../game/modifiers';
 import { profileDevice } from '../game/playStyle';
@@ -346,7 +346,7 @@ export class LobbyScreen extends Screen {
         .join('');
       cards.push(
         `<div class="lb-card${sel.p === i ? ' cur' : ''}"><div class="lb-head" style="color:${this.d.color(i, p.playerId)}">` +
-          `<span>${i + 1}. ${esc(this.nameOf(p, i))}</span><small>${esc(this.deviceLabel(p))}</small></div>${body}</div>`,
+          `<span>${i + 1}. ${nickHtml(this.nameOf(p, i))}</span><small>${esc(this.deviceLabel(p))}</small></div>${body}</div>`,
       );
     }
     const playIdx = rows.findIndex((r) => r.kind === 'play');

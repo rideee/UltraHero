@@ -1,6 +1,7 @@
 // Ultra Hero: serwer gry. Ten sam kod chodzi w Dockerze (serwer domowy) i w aplikacji Electron (lokalnie).
 // Podaje zbudowaną grę (dist/) i utwory z folderu na dysku. Tylko moduły wbudowane Node, bez zależności.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { SHOP_KINDS, shopItem } from './shop.mjs';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
 import { readdir, stat, readFile } from 'node:fs/promises';
@@ -735,8 +736,21 @@ export function startServer(opts) {
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
       return p
-        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id), look: store.look(p.id), ultcoins: store.ultcoins(p.id) })
+        ? sendJson(res, 200, { profile: store.publicProfile(p), scores: store.tableOf(p.id), prefs: store.prefs(p.id), progress: store.progress(p.id), look: store.look(p.id), ultcoins: store.ultcoins(p.id), shop: store.shop(p.id) })
         : sendJson(res, 401, { error: 'session' });
+    }
+    // Sklep (0.4.70): zakup, zakładanie, publiczne kolory nicków i tytuły.
+    if (path === '/api/looks' && method === 'GET') return sendJson(res, 200, { looks: store.nickLooks() });
+    if ((path === '/api/shop/buy' && method === 'POST') || (path === '/api/shop/wear' && method === 'PUT')) {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const { item, kind } = await readJson(req);
+      if (path === '/api/shop/buy') {
+        const out = store.buyItem(p.id, String(item));
+        if (out !== 'ok') return sendJson(res, out === 'missing' ? 404 : 409, { error: out });
+        log.add({ type: 'shopBuy', nick: p.nick, name: String(item), uc: shopItem(item).price });
+      } else if (!SHOP_KINDS.includes(kind) || !(item === null || typeof item === 'string') || !store.wearItem(p.id, kind, item)) return sendJson(res, 400, { error: 'item' });
+      return sendJson(res, 200, { shop: store.shop(p.id), ultcoins: store.ultcoins(p.id) });
     }
     // Mój profil (0.4.45, /stats po zalogowaniu): wygląd, grafika, hasło, inne urządzenia.
     if (path.startsWith('/api/profile/')) {

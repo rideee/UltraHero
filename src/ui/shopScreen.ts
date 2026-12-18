@@ -1,0 +1,190 @@
+/**
+ * SKLEP (0.4.70, docs/kampania.md krok 7): rzeczy za Ultcoiny, tylko wygląd. ← → rodzaj, ↑ ↓ rzecz, Enter kupuje
+ * (z pytaniem) albo zakłada; pierwszy wiersz każdej zakładki = zwykły wygląd za darmo. Po prawej podgląd na żywo.
+ */
+import { SHOP_ITEMS, SHOP_KINDS, type ShopItem, type ShopKind, type ShopState } from '../../server/shop.mjs';
+import { t, type TKey } from '../i18n';
+import { paintNick } from '../nickLook';
+import { ucHtml } from './campaignScreen';
+import { esc, formatScore, Screen, type Nav } from './screens';
+import { ShopPreview } from './shopPreview';
+
+export interface ShopActions {
+  owner(): { nick: string; color: string } | null;
+  state(): ShopState & { ultcoins: number };
+  buy(item: string): Promise<void>;
+  wear(kind: ShopKind, item: string | null): Promise<void>;
+  sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
+  close(): void;
+}
+
+export class ShopScreen extends Screen {
+  private kind: ShopKind = 'nick';
+  private sel = 0;
+  private ask: { item: ShopItem; error: string } | null = null;
+  private error = '';
+  private busy = false;
+  private preview = new ShopPreview();
+
+  constructor(
+    parent: HTMLElement,
+    private actions: ShopActions,
+  ) {
+    super(parent, 'shop');
+    this.el.addEventListener('click', (e) => {
+      const el = e.target as HTMLElement;
+      if (this.ask) {
+        const act = el.closest<HTMLElement>('[data-ask]')?.dataset.ask;
+        if (act === 'yes') this.nav('confirm');
+        else if (act === 'no' || !el.closest('.si-box')) this.nav('back');
+        return;
+      }
+      const tab = el.closest<HTMLElement>('[data-kind]')?.dataset.kind as ShopKind | undefined;
+      if (tab) return this.setKind(tab);
+      const row = el.closest<HTMLElement>('[data-i]');
+      if (!row) return;
+      const i = Number(row.dataset.i);
+      if (i === this.sel) return this.nav('confirm');
+      this.sel = i;
+      this.actions.sfx('move');
+      this.render();
+    });
+  }
+
+  show(): void {
+    this.ask = null;
+    this.error = '';
+    this.busy = false;
+    this.kind = 'nick';
+    this.sel = 0;
+    super.show();
+  }
+
+  hide(): void {
+    super.hide();
+    this.preview.stop();
+  }
+
+  /** null = zwykły wygląd. */
+  private items(): (ShopItem | null)[] {
+    return [null, ...SHOP_ITEMS.filter((x) => x.kind === this.kind)];
+  }
+
+  private setKind(k: ShopKind): void {
+    if (k === this.kind) return;
+    this.kind = k;
+    this.sel = 0;
+    this.error = '';
+    this.actions.sfx('move');
+    this.render();
+  }
+
+  render(): void {
+    const st = this.actions.state();
+    const who = this.actions.owner();
+    const list = this.items();
+    const old = this.el.querySelector('.shop-list');
+    const scroll = old?.getAttribute('data-of') === this.kind ? old.scrollTop : 0;
+    const name = (x: ShopItem | null): string => t((x ? `shop.${x.id}` : 'shop.default') as TKey);
+    const rows = list
+      .map((x, i) => {
+        const on = (st.worn[this.kind] ?? null) === (x?.id ?? null);
+        const own = !x || st.owned.includes(x.id);
+        const state = on ? `<span class="shop-on">✔ ${esc(t('shop.worn'))}</span>` : own ? `<span class="shop-own">${esc(t(x ? 'shop.owned' : 'shop.free'))}</span>` : ucHtml(x.price, x.price > st.ultcoins ? 'shop-poor' : '');
+        const label = this.kind === 'nick' && x ? paintNick(esc(name(x)), x.id) : esc(name(x));
+        return `<div class="cmp-row shop-row${i === this.sel ? ' sel' : ''}" data-i="${i}"><span class="shop-n">${label}</span>${state}</div>`;
+      })
+      .join('');
+    const cur = list[this.sel] ?? null;
+    const own = !cur || st.owned.includes(cur.id);
+    const worn = { ...st.worn, [this.kind]: cur?.id };
+    const track = this.kind === 'track' || this.kind === 'ultra' || this.kind === 'sparks';
+    const title = worn.title ? `<div class="shop-title">${esc(t(`shop.${worn.title}` as TKey))}</div>` : '';
+    const act = !own ? t('shop.doBuy') : cur && st.worn[this.kind] === cur.id ? t('shop.doOff') : t('shop.doWear');
+    this.el.innerHTML =
+      `<div class="hx-frame"><div class="hx-title">${esc(t('menu.shop'))}</div>` +
+      `<div class="cmp-top"><div class="cmp-tabs shop-tabs">${SHOP_KINDS.map((k) => `<span data-kind="${k}" class="${k === this.kind ? 'on' : ''}">${esc(t(`shop.k.${k}`))}</span>`).join('')}</div>${ucHtml(st.ultcoins, 'cmp-bank')}</div>` +
+      `<div class="shop-main"><div class="shop-list" data-of="${this.kind}">${rows}</div>` +
+      `<div class="shop-view">${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick)}</div>${title}`}` +
+      `<div class="shop-desc">${esc(t(`shop.d.${this.kind}`))}</div>${this.error ? `<div class="cmp-swerr">${esc(this.error)}</div>` : ''}</div></div></div>` +
+      `<div class="screen-hint">${esc(t('shop.hint', { act }))}</div>` +
+      this.askHtml(st.ultcoins);
+    const box = this.el.querySelector<HTMLElement>('.shop-list')!;
+    box.scrollTop = scroll;
+    box.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
+    if (track) {
+      this.el.querySelector('.shop-view')!.prepend(this.preview.canvas);
+      this.preview.show(worn, this.kind === 'ultra');
+    } else this.preview.stop();
+  }
+
+  private askHtml(bank: number): string {
+    const a = this.ask;
+    if (!a) return '';
+    const row = (label: string, uc: number): string => `<div class="cmp-swrow"><span>${esc(label)}</span>${ucHtml(uc)}</div>`;
+    const [yes, no] = t('shop.askHint').split(' · ');
+    return (
+      `<div class="cmp-infobox"><div class="si-box cmp-swap"><div class="cmp-swt">${esc(t('shop.ask'))}</div><div class="cmp-swsong"><b>${esc(t(`shop.${a.item.id}` as TKey))}</b></div>` +
+      (a.error
+        ? `<div class="cmp-swerr">${esc(a.error)}</div><div class="cmp-swbtn"><span data-ask="no">${esc(no!)}</span></div>`
+        : `${row(t('shop.price'), a.item.price)}${row(t('shop.left'), bank - a.item.price)}<div class="cmp-swbtn"><span data-ask="yes">${esc(yes!)}</span><span data-ask="no">${esc(no!)}</span></div>`) +
+      `</div></div>`
+    );
+  }
+
+  private async run(job: () => Promise<void>): Promise<void> {
+    this.busy = true;
+    this.error = '';
+    try {
+      await job();
+      this.actions.sfx('confirm');
+    } catch {
+      this.error = t('shop.err');
+      this.actions.sfx('error');
+    }
+    this.busy = false;
+    this.ask = null;
+    if (this.isOpen) this.render();
+  }
+
+  nav(n: Nav): void {
+    if (this.busy) return;
+    if (this.ask) {
+      if (n === 'confirm' && !this.ask.error) {
+        const { item } = this.ask;
+        void this.run(() => this.actions.buy(item.id));
+      } else if (n === 'back' || n === 'confirm') {
+        this.ask = null;
+        this.actions.sfx('back');
+        this.render();
+      }
+      return;
+    }
+    const list = this.items();
+    if (n === 'back') return this.actions.close();
+    if (n === 'left' || n === 'right') {
+      const i = SHOP_KINDS.indexOf(this.kind) + (n === 'left' ? -1 : 1);
+      return this.setKind(SHOP_KINDS[(i + SHOP_KINDS.length) % SHOP_KINDS.length]!);
+    }
+    if (n === 'up' || n === 'down' || n === 'pageUp' || n === 'pageDown') {
+      const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -8 : 8;
+      const to = Math.max(0, Math.min(list.length - 1, this.sel + step));
+      if (to === this.sel) return;
+      this.sel = to;
+      this.error = '';
+      this.actions.sfx('move');
+      return this.render();
+    }
+    if (n !== 'confirm') return;
+    const st = this.actions.state();
+    const x = list[this.sel] ?? null;
+    if (!x || st.owned.includes(x.id)) {
+      const off = !x || st.worn[this.kind] === x.id;
+      return void this.run(() => this.actions.wear(this.kind, off ? null : x.id));
+    }
+    const error = st.ultcoins < x.price ? t('shop.poor', { n: formatScore(x.price - st.ultcoins) }) : '';
+    this.ask = { item: x, error };
+    this.actions.sfx(error ? 'error' : 'confirm');
+    this.render();
+  }
+}

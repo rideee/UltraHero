@@ -410,7 +410,7 @@ input[type='range']::-moz-range-thumb {
 .hud-ultra-fill {
   height: 100%;
   width: 0;
-  background: #3fa9ff;
+  background: var(--ultra-d, #3fa9ff);
 }
 .hud-ultra-half {
   position: absolute;
@@ -430,15 +430,15 @@ input[type='range']::-moz-range-thumb {
   color: #6e8aa8;
 }
 .hud-ultra.ready {
-  border-color: #8ff0ff;
+  border-color: var(--ultra, #8ff0ff);
 }
 .hud-ultra.ready .hud-ultra-fill {
-  background: #8ff0ff;
+  background: var(--ultra, #8ff0ff);
   animation: ultra-ready 0.6s ease-in-out infinite alternate;
 }
 .hud-ultra.ready .hud-ultra-label,
 .hud-ultra.active .hud-ultra-label {
-  color: #8ff0ff;
+  color: var(--ultra, #8ff0ff);
 }
 .hud-ultra.active .hud-ultra-fill {
   background: #ffffff;
@@ -451,7 +451,7 @@ input[type='range']::-moz-range-thumb {
   to { opacity: 1; }
 }
 @keyframes ultra-flash {
-  0% { box-shadow: 0 0 6px 2px #8ff0ff; }
+  0% { box-shadow: 0 0 6px 2px var(--ultra, #8ff0ff); }
   100% { box-shadow: none; }
 }
 
@@ -2144,7 +2144,7 @@ body.game-paused .hud-hint {
 .lh-ultra-fill {
   height: 100%;
   width: 0;
-  background: #3fa9ff;
+  background: var(--ultra-d, #3fa9ff);
 }
 .lh-ultra-half {
   position: absolute;
@@ -2154,8 +2154,8 @@ body.game-paused .hud-hint {
   width: 1px;
   background: rgba(255, 255, 255, 0.5);
 }
-.lh-ultra.ready .lh-ultra-fill { background: #8ff0ff; }
-.lh-ultra.active { border-color: #8ff0ff; box-shadow: 0 0 4px #3fa9ff; }
+.lh-ultra.ready .lh-ultra-fill { background: var(--ultra, #8ff0ff); }
+.lh-ultra.active { border-color: var(--ultra, #8ff0ff); box-shadow: 0 0 4px var(--ultra-d, #3fa9ff); }
 .lh-ultra.flash { animation: lh-flash 0.5s ease-out; }
 @keyframes lh-flash { 0% { box-shadow: 0 0 8px #fff; } 100% { box-shadow: none; } }
 .lh-ready {
@@ -6040,7 +6040,8 @@ body.calib-video .banner-title {
   color: #a99de0;
 }
 /* Kampania (0.4.53, docs/kampania.md krok 3): lista kampanii i ekran etapu w ramce jak przeglądarka setlist. */
-.campaign .hx-frame {
+.campaign .hx-frame,
+.shop .hx-frame {
   position: absolute;
   left: 0;
   right: 0;
@@ -7350,4 +7351,91 @@ body.calib-video .banner-title {
 .pf-uc b {
   font-weight: normal;
   font-size: 12px;
+}
+
+/* SKLEP (0.4.70): lista z lewej, podgląd z prawej; ramka, zakładki i okno pytania wspólne z kampanią. */
+.shop .hx-frame {
+  width: 560px;
+}
+.cmp-tabs.shop-tabs {
+  margin: 0;
+}
+.shop-tabs span {
+  padding: 1px 7px;
+}
+.shop-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 252px;
+  gap: 10px;
+  padding-top: 5px;
+}
+.shop-list {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 107, 255, 0.6) transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmp-row.shop-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: 0 0 auto;
+}
+.shop-n {
+  justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.shop-on {
+  color: #7dff9a;
+}
+.shop-own {
+  color: #8f88b8;
+}
+.uc.shop-poor {
+  opacity: 0.5;
+}
+.shop-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid rgba(143, 107, 255, 0.4);
+  border-radius: 6px;
+  background: rgba(6, 4, 18, 0.6);
+  text-align: center;
+}
+.shop-cv {
+  width: 236px;
+  height: 177px;
+}
+.shop-nick {
+  font-family: 'VT323', monospace;
+  font-size: 34px;
+  line-height: 1.1;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.shop-title {
+  font-family: 'VT323', monospace;
+  font-size: 15px;
+  color: #ffd76a;
+}
+.shop-desc {
+  margin-top: 4px;
+  font-size: 9px;
+  line-height: 1.35;
+  color: #a99de0;
+}
+.mp-title {
+  font-style: normal;
+  color: #ffd76a;
+  opacity: 0.85;
 }

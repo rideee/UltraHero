@@ -4,7 +4,7 @@
 import { t } from '../i18n';
 import { setlistTotals, type SetlistResult, type SetlistRun } from '../game/setlist';
 import { tableLabel } from '../game/modifiers';
-import { esc, formatScore, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, nickHtml, Screen, starsHtml, type Nav } from './screens';
 import type { MpMode } from './lobby';
 
 /** Gracz w podsumowaniu setlisty gry wieloosobowej (0.4.41): sumy z utworów zestawu. */
@@ -119,7 +119,7 @@ export class SetlistSummaryScreen extends Screen {
     const at = this.board.findIndex(isCur);
     const rows = this.board
       .slice(0, 8)
-      .map((r, i) => `<div class="sls-brow${i === at ? ' cur' : ''}"><span>${i + 1}.</span><b>${esc(r.nick || t('gh.local'))}</b><span class="sls-bdone">${r.done}/${r.total}</span><span class="sls-bscore">${formatScore(r.score)}</span></div>`)
+      .map((r, i) => `<div class="sls-brow${i === at ? ' cur' : ''}"><span>${i + 1}.</span><b>${r.nick ? nickHtml(r.nick) : esc(t('gh.local'))}</b><span class="sls-bdone">${r.done}/${r.total}</span><span class="sls-bscore">${formatScore(r.score)}</span></div>`)
       .join('');
     const place = (at >= 8 ? `<div class="sls-bnote">${esc(t('sl.place', { n: at + 1 }))}</div>` : '') + (this.notSaved ? `<div class="sls-bnote">${esc(t('sl.notSaved'))}</div>` : '');
     return `<div class="sls-board">${head}${rows || `<div class="sls-bnote">${esc(t('sl.boardEmpty'))}</div>`}${place}</div>`;

@@ -47,6 +47,8 @@ import { practiceStems } from './audio/practiceAudio';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
+import { ShopScreen } from './ui/shopScreen';
+import { cssHex, ultraLook, type Worn } from './game/shopLook';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
 import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, type TourCandidate } from './game/campaign';
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
@@ -502,9 +504,19 @@ function applyPlayerPrefs(): void {
     hw.speed = prefs.noteSpeed(owner);
     hw.colorblind = prefs.colorblind(owner);
     hw.mirror = prefs.mirror(owner);
+    hw.setLook(wornBy(owner));
   }
   setColorblind(prefs.colorblind(lanes[0].owner));
+  // Pasek Ultra w kolorze gracza (sklep, 0.4.70).
+  const look = ultraLook(wornBy(soloOwner()));
+  hud.element.style.setProperty('--ultra', cssHex(look.light));
+  hud.element.style.setProperty('--ultra-d', cssHex(look.fill));
   if (!mp) highway.place(0.5, prefs.highwayScale(soloOwner()));
+}
+
+/** Założone rzeczy ze sklepu gracza (gość / przeglądarka = zwykły wygląd). */
+function wornBy(owner: string | null): Worn {
+  return (owner ? profiles.session(owner)?.shop?.worn : undefined) ?? {};
 }
 
 /** Kalibracja toru (ms): gracz na tym urządzeniu. */
@@ -2937,6 +2949,8 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
     const color = laneColor(i, p.playerId);
     const laneHud = new LaneHud(laneLayer);
     laneHud.setName(name, color);
+    const ultra = ultraLook(wornBy(owner));
+    laneHud.setUltraColors(cssHex(ultra.light), cssHex(ultra.fill));
     laneHud.setKeys(laneKeysHtml(choice, p.device, p.playerId));
     return { slot: i, part: partNear(entry, p.instrument, p.difficulty, setPart), chart, judge, highway: hw, hud: laneHud, controls: c, playerId: p.playerId, owner, name, color, baseScore: 0, meter: new CrowdMeter(), analysis: new AnalysisRecorder(), mods: activeMods(p.mods ?? {}, !c.gamepadMode) };
   });
@@ -3156,13 +3170,14 @@ function saveTeam(lanes: Lane[], score: number, stars: number): void {
 
 /** Wyniki i menu według zalogowanego profilu. */
 function applyProfile(): void {
+  void profiles.refreshLooks(true).then(() => top() === mainMenu && mainMenu.render());
   scores = profiles.profile ? profiles.scores : loadScores();
   songSelect.scores = scores;
   songSelect.clearRecords();
   songSelect.recordFor = profiles.available ? (key) => profiles.board(key).then((rows) => rows.find((r) => tableOf(r) === currentTable()) ?? null) : null;
-  const base = mainMenu.items.filter((it) => !profileItems.includes(it) && it !== quitItem && it !== campaignItem);
+  const base = mainMenu.items.filter((it) => !profileItems.includes(it) && it !== quitItem && it !== campaignItem && it !== shopMenuItem);
   // KAMPANIA nad GRAJ SOLO, tylko z serwerem (kampanie należą do profilu).
-  mainMenu.items = [...(profiles.available ? [campaignItem] : []), ...base, ...(profiles.available ? profileItems : []), ...(desktopBridge()?.quit ? [quitItem] : [])];
+  mainMenu.items = [...(profiles.available ? [campaignItem] : []), ...base, ...(profiles.available && profiles.sessions.length ? [shopMenuItem] : []), ...(profiles.available ? profileItems : []), ...(desktopBridge()?.quit ? [quitItem] : [])];
   mainMenu.selected = Math.min(mainMenu.selected, mainMenu.items.length - 1);
   if (top() === mainMenu) mainMenu.render();
   // Ustawienia gry należą do graczy (0.2.14): po zalogowaniu albo zmianie profilu głównego bierzemy jego.
@@ -3170,6 +3185,25 @@ function applyProfile(): void {
 }
 
 const campaignItem: MenuItem = { label: () => t('menu.campaign'), run: () => (sfx('confirm'), openCampaigns()) };
+/** SKLEP (0.4.70): rzeczy profilu głównego za Ultcoiny z kampanii. */
+const shopScreen = new ShopScreen(ui.root, {
+  owner: () => {
+    const s = profiles.sessions[0];
+    return s ? { nick: s.profile.nick, color: playerColor(s.profile.id) } : null;
+  },
+  state: () => ({ ...(profiles.sessions[0]?.shop ?? { owned: [], worn: {} }), ultcoins: profiles.sessions[0]?.ultcoins ?? 0 }),
+  buy: async (item) => {
+    await profiles.buyItem(profiles.sessions[0]!.profile.id, item);
+    applyPlayerPrefs();
+  },
+  wear: async (kind, item) => {
+    await profiles.wearItem(profiles.sessions[0]!.profile.id, kind, item);
+    applyPlayerPrefs();
+  },
+  sfx,
+  close: () => (sfx('back'), popScreen()),
+});
+const shopMenuItem: MenuItem = { label: () => t('menu.shop'), run: () => (sfx('confirm'), pushScreen(shopScreen)) };
 const profileItems = [
   { label: () => t('menu.profiles'), run: () => (sfx('confirm'), openProfiles('manage')) },
   { label: () => t('menu.logout'), run: () => (sfx('confirm'), openProfiles('logout')) },
@@ -4120,6 +4154,7 @@ requestAnimationFrame(frame);
   showResults,
   campaignScreen,
   campStory,
+  shopScreen,
   openStory,
   mainMenu,
   menuAudio,

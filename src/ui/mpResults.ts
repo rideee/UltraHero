@@ -3,7 +3,7 @@
  * i wkład każdego gracza.
  */
 import { t } from '../i18n';
-import { esc, Screen, starsHtml, type Nav } from './screens';
+import { esc, nickHtml, Screen, starsHtml, type Nav } from './screens';
 import type { MpMode } from './lobby';
 
 export interface MpResultRow {
@@ -57,7 +57,7 @@ export class MpResultsScreen extends Screen {
       .map((r, i) => {
         const place = d.mode !== 'versus' ? '' : r.failed ? '—' : `${alive.findIndex((q) => q.score === r.score) + 1}.`;
         return (
-          `<div class="mr-row"><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${esc(r.name)}</span>` +
+          `<div class="mr-row"><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${nickHtml(r.name)}</span>` +
           `<span class="mr-part">${esc(r.part)}</span><span class="mr-score">${Math.floor(r.score).toLocaleString()}</span>` +
           `<span class="mr-stars">${starsHtml(r.stars)}</span><span class="mr-rank${r.failed ? ' mr-out' : ''}">${esc(r.failed ? t('fail.out') : r.rank)}</span>` +
           `<span class="mr-acc">${Math.round(r.accuracy * 100)}%</span><span class="mr-combo">${r.maxCombo}</span></div>` +

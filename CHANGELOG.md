@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.70
+
+- SHOP in the main menu: spend Ultcoins from the campaign on 15 nick colours, 5 track themes, 4 Ultra colours, 4 kinds of hit sparks and 6 titles, with a live preview. Looks only, never an advantage; what was free stays free.
+- Your nick colour shows in the game and on /stats, the track look works in multiplayer for each player separately, the title shows in the main menu and on the player page.
+
 ## 0.4.69
 
 - 12 campaign achievements: finished campaigns (1, 3, 10), a tour without a failed song, the last offer played, 5 stars on every song, total earnings (10 thousand to 1 million Ultcoins) and 100,000 Ultcoins in one campaign. They count back for campaigns already played and stay after a campaign is deleted.
@@ -857,6 +862,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.70
+
+- SKLEP w menu głównym: za Ultcoiny z kampanii kupisz 15 kolorów nicku, 5 motywów toru, 4 kolory Ultra, 4 rodzaje iskier i 6 tytułów, z podglądem na żywo. Tylko wygląd, nigdy przewaga; co było za darmo, zostaje za darmo.
+- Kolor nicku widać w grze i na /stats, wygląd toru działa w grze wieloosobowej osobno dla każdego gracza, tytuł widać w menu głównym i na stronie gracza.
 
 ## 0.4.69
 

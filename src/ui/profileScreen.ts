@@ -2,7 +2,7 @@ import logoUrl from '../../assets/ui/logo.webp';
 import { language, t, type TKey } from '../i18n';
 import { ProfileError, type AdminProfile, type LogEntry, type ProfileClient } from '../profiles';
 import { ucIcon } from './icons';
-import { esc, formatScore, Screen, type Nav } from './screens';
+import { esc, formatScore, nickHtml, Screen, type Nav } from './screens';
 
 /**
  * Profile (etap 10, decyzje autora 2026-12-09):
@@ -283,6 +283,8 @@ export class ProfileScreen extends Screen {
         return t(`log.${e.type}` as TKey, { nick: e.nick ?? '', name: e.name ?? '', stage: String(e.stage ?? '?'), song: e.title ?? '' });
       case 'campaignEvent':
         return t(`log.campaignEvent.${e.state}` as TKey, { nick: e.nick ?? '', name: e.name ?? '', kind: t(`gig.k.${e.kind}` as TKey), song: e.title ?? '', uc: String(e.uc ?? 0) });
+      case 'shopBuy':
+        return t('log.shopBuy', { nick: e.nick ?? '', name: t(`shop.${e.name}` as TKey), uc: String(e.uc ?? 0) });
       case 'campaignRival':
         return t('log.campaignRival', { nick: e.nick ?? '', name: e.name ?? '', song: e.title ?? '', uc: String(e.uc ?? 0) });
       case 'campaignStage':
@@ -436,7 +438,7 @@ export class ProfileScreen extends Screen {
             const sel = i === this.selected ? ' sel' : '';
             // Od 0.4.17 (autor 2026-12-17) w stylu „Kto gra?”: gracz = wiersz-panel z okienkiem, reszta = akcja-panel.
             if (it.nick)
-              return `<div class="menu-item two pf-player${sel}" data-i="${i}"><span class="mi-l">${esc(it.nick)}${it.uc ? ` <span class="uc pf-uc">${ucIcon}<b>${formatScore(it.uc)}</b></span>` : ''}</span><span class="mi-v pf-tag ${it.tagCls ?? ''}"><span class="mi-vt">${esc(it.tag ?? '')}</span></span></div>`;
+              return `<div class="menu-item two pf-player${sel}" data-i="${i}"><span class="mi-l">${it.nick.startsWith('★ ') ? `★ ${nickHtml(it.nick.slice(2))}` : nickHtml(it.nick)}${it.uc ? ` <span class="uc pf-uc">${ucIcon}<b>${formatScore(it.uc)}</b></span>` : ''}</span><span class="mi-v pf-tag ${it.tagCls ?? ''}"><span class="mi-vt">${esc(it.tag ?? '')}</span></span></div>`;
             return `<div class="menu-item pf-act${it.danger ? ' danger' : ''}${sel}" data-i="${i}">${esc(it.label)}</div>`;
           })
           .join('') +

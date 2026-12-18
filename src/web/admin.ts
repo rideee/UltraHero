@@ -2,7 +2,8 @@
 // serwera, potem zakładki: przegląd ze statystykami, dziennik z filtrami, profile, wyniki, biblioteka, kopia bazy.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { DIFF, INSTR, LOGO, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
+import { setLanguage, t as tGame, type TKey } from '../i18n';
+import { lang, DIFF, INSTR, LOGO, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Stats } from './stats-shared';
 
@@ -256,7 +257,7 @@ const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
   { id: 'profile', label: () => tr('Mój profil', 'My profile'), types: ['profileLook', 'profilePassword', 'profileSessions', 'adminLook'] },
   { id: 'fail', label: () => tr('Nieudane logowania', 'Failed logins'), types: ['loginFail', 'adminFail'] },
   { id: 'play', label: () => tr('Gry', 'Games'), types: ['play', 'playEnd', 'setlist'] },
-  { id: 'campaign', label: () => tr('Kampania', 'Campaign'), types: ['campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignEvent', 'campaignRival', 'campaignDelete'] },
+  { id: 'campaign', label: () => tr('Kampania', 'Campaign'), types: ['campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignEvent', 'campaignRival', 'campaignDelete', 'shopBuy'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
   { id: 'admin', label: () => tr('Administrator', 'Administrator'), types: ['admin', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup'] },
   { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'] },
@@ -304,6 +305,9 @@ function logLine(e: LogEntry): { cls: string; html: string } {
       return { cls: 'play', html: `${n} ${tr('gra w kampanii', 'plays in the campaign')} <b>${esc(e.name)}</b>, ${tr('etap', 'stage')} ${e.stage ?? '?'}: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}` };
     case 'campaignReroll':
       return { cls: 'plain', html: `${n} ${tr('wymienił(a) za 500 UC utwór w kampanii', 'paid 500 UC for another song in the campaign')} <b>${esc(e.name)}</b>, ${tr('etap', 'stage')} ${e.stage ?? '?'}: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}` };
+    case 'shopBuy':
+      setLanguage(lang);
+      return { cls: 'plain', html: `${n} ${tr('kupił(a) w sklepie', 'bought in the shop')}: <b>${esc(tGame(`shop.${e.name}` as TKey))}</b> · −${num(e.uc ?? 0)} UC` };
     case 'campaignEvent': {
       const verb = e.state === 'accepted' ? tr('przyjął(ęła) występ', 'accepted a gig') : e.state === 'declined' ? tr('odrzucił(a) występ', 'declined a gig') : e.state === 'lost' ? tr('przegrał(a) zakład', 'lost a bet') : tr('zagrał(a) występ', 'played a gig');
       return { cls: e.state === 'done' ? 'good' : 'plain', html: `${n} ${verb} (${esc(e.kind ?? '')}) ${tr('w kampanii', 'in the campaign')} <b>${esc(e.name)}</b>: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}${e.uc ? ` · +${num(e.uc)} UC` : ''}` };

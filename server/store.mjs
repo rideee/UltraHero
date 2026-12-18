@@ -9,6 +9,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'no
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { shopItem } from './shop.mjs';
 import { CAMPAIGNS_DONE, progressOf, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
 import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, harderLevel, payImprovement, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
@@ -89,6 +90,10 @@ CREATE TABLE IF NOT EXISTS ultcoin_log (
 CREATE INDEX IF NOT EXISTS ultcoin_owner ON ultcoin_log(profile_id);
 CREATE TABLE IF NOT EXISTS campaign_awards (
   profile_id TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, id));
+CREATE TABLE IF NOT EXISTS shop_items (
+  profile_id TEXT NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, item));
+CREATE TABLE IF NOT EXISTS shop_worn (
+  profile_id TEXT NOT NULL, kind TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (profile_id, kind));
 CREATE TABLE IF NOT EXISTS play_sessions (
   id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), kind TEXT NOT NULL, outcome TEXT NOT NULL,
   title TEXT NOT NULL, artist TEXT NOT NULL, instrument TEXT NOT NULL, difficulty TEXT NOT NULL,
@@ -389,6 +394,8 @@ export class Store {
       this.db.prepare('DELETE FROM sessions WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM player_prefs WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM profile_look WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM shop_items WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM shop_worn WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM campaigns WHERE profile_id = ?').run(id);
       this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
@@ -1221,6 +1228,49 @@ Object.assign(Store.prototype, {
       songs: c.songs.map(({ id: _id, pos: _pos, last: _last, ...s }) => s),
       gigs: c.events.filter((e) => e.type === 'gig' && e.state !== 'offer' && e.state !== 'declined').map((g) => ({ stage: g.stage, kind: g.kind, state: g.state, title: g.song.title, artist: g.song.artist, stars: g.stars, score: g.score, paid: g.paid })),
     };
+  },
+
+  // --- Sklep (0.4.70, docs/kampania.md krok 7) ---
+
+  /** Kupione rzeczy i założone (najwyżej jedna z rodzaju). */
+  shop(pid) {
+    return {
+      owned: this.db.prepare('SELECT item FROM shop_items WHERE profile_id = ? ORDER BY t, item').all(pid).map((r) => r.item),
+      worn: Object.fromEntries(this.db.prepare('SELECT kind, item FROM shop_worn WHERE profile_id = ?').all(pid).map((r) => [r.kind, r.item])),
+    };
+  },
+
+  /** Zakup od razu zakłada rzecz. Wynik: ok / missing / owned / money. */
+  buyItem(pid, id) {
+    const item = shopItem(id);
+    if (!item) return 'missing';
+    return this.tx(() => {
+      if (this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return 'owned';
+      if (this.ultcoins(pid) < item.price) return 'money';
+      const now = Date.now();
+      this.db.prepare('INSERT INTO shop_items (profile_id, item, price, t) VALUES (?, ?, ?, ?)').run(pid, id, item.price, now);
+      this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, null, -item.price, 'shop', null, now);
+      this.db.prepare('INSERT OR REPLACE INTO shop_worn (profile_id, kind, item) VALUES (?, ?, ?)').run(pid, item.kind, id);
+      return 'ok';
+    });
+  },
+
+  /** Zakłada kupioną rzecz albo (`id` null) wraca do zwykłego wyglądu. */
+  wearItem(pid, kind, id) {
+    if (id === null) {
+      this.db.prepare('DELETE FROM shop_worn WHERE profile_id = ? AND kind = ?').run(pid, kind);
+      return true;
+    }
+    if (shopItem(id)?.kind !== kind || !this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return false;
+    this.db.prepare('INSERT OR REPLACE INTO shop_worn (profile_id, kind, item) VALUES (?, ?, ?)').run(pid, kind, id);
+    return true;
+  },
+
+  /** Założone kolory nicków i tytuły wszystkich graczy (publiczne): nick → {nick, title}. */
+  nickLooks() {
+    const out = {};
+    for (const r of this.db.prepare("SELECT p.nick, w.kind, w.item FROM shop_worn w JOIN profiles p ON p.id = w.profile_id WHERE p.deleted = 0 AND w.kind IN ('nick', 'title')").all()) (out[r.nick] ??= {})[r.kind] = r.item;
+    return out;
   },
 
   /** Wymiana zeruje licznik utworu; jego przegrane zostają przy kampanii. */

@@ -7,7 +7,7 @@ import type { Grade, JudgeStats } from '../game/judge';
 import type { Viewport } from '../render/viewport';
 import type { LaneSlot } from '../render/laneLayout';
 import { t } from '../i18n';
-import { esc, starsHtml } from './screens';
+import { nickHtml, starsHtml } from './screens';
 
 const LABELS: Record<Grade | 'overstrum', string> = { perfect: 'PERFECT!', good: 'GOOD', ok: 'OK', miss: 'MISS', overstrum: 'MISS' };
 
@@ -95,8 +95,14 @@ export class LaneHud {
     this.keysEl.classList.toggle('on', on);
   }
 
+  /** Kolory Ultra gracza ze sklepu (0.4.70). */
+  setUltraColors(light: string, fill: string): void {
+    this.el.style.setProperty('--ultra', light);
+    this.el.style.setProperty('--ultra-d', fill);
+  }
+
   setName(name: string, color: string): void {
-    this.nameEl.innerHTML = esc(name);
+    this.nameEl.innerHTML = nickHtml(name);
     this.nameEl.style.color = color;
   }
 
