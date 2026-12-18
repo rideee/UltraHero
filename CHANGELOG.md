@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.62 (2026-12-18)
+
+- Campaign: the stage numbers are centred under the tour name.
+
 ## 0.4.61 (2026-12-18)
 
 - Campaign: songs of 6 minutes or more pay more, in proportion to their length (6 minutes ×1.5, 8 minutes ×2, a 31-minute album ×7.7). They stand out on the stage list, with the multiplier under the length.
@@ -814,6 +818,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.62 (2026-12-18)
+
+- Kampania: numery etapów stoją na środku, pod nazwą trasy.
 
 ## 0.4.61 (2026-12-18)
 
