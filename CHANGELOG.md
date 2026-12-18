@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.49 (2026-12-18)
+
+- High scores, score details: the tiles, analysis and sections now scroll together as one page instead of separately.
+- Main menu: the profile picture sits right next to the player's nick.
+- Song select: next to the difficulty bar from the song file there is a second bar with a gauge icon, the difficulty rated by the game from the chart (the hardest real part of the instrument, on the same 0–6 scale). It is computed once during the scan (about 2 ms per song), so it costs nothing while browsing.
+- Plan: Chart Forge gets a DIFFICULTY tab that writes the missing difficulty to song.ini and .sng files (or replaces it with the game's rating on request), saving to new files or in place.
+
 ## 0.4.48 (2026-12-18)
 
 - Campaign, step 1 (data, nothing visible in the game yet): the library scan now measures how hard each part is from its chart (notes per second on average and in the densest 10 s, chords, HOPOs and taps), so the first scan after the update reads the songs again. New pure modules with tests: the tour generator (8 stages of 5 songs from easiest to hardest, seeded, smaller tours for small libraries, missing songs replaced from the same slice), Ultcoin payouts (stars × difficulty × stage, only improvements pay), the stage threshold (12 stars or every song passed) and sponsor advances. Content lists in Polish and English: 163 campaign names, 81 sponsors, 8 venue tiers of 10–11 places.
@@ -749,6 +756,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.49 (2026-12-18)
+
+- Najlepsze wyniki, szczegóły wyniku: kafelki, analiza i sekcje przewijają się razem jak jedna strona, a nie osobno.
+- Menu główne: grafika profilu stoi tuż przy nicku gracza.
+- Wybór utworu: obok paska trudności z pliku utworu jest drugi pasek z ikonką wskaźnika, czyli trudność oceniona przez grę z chartu (najtrudniejsza prawdziwa partia instrumentu, ta sama skala 0–6). Liczona raz przy skanie (ok. 2 ms na utwór), więc przeglądanie listy nic nie kosztuje.
+- Plan: Chart Forge dostanie zakładkę TRUDNOŚĆ, która dopisze brakującą trudność do song.ini i plików .sng (albo na życzenie zastąpi ją oceną gry), z zapisem do nowych plików albo na miejscu.
 
 ## 0.4.48 (2026-12-18)
 

@@ -92,6 +92,19 @@ export function robotIcon(): string {
 }
 
 
+/** Ocena trudności przez grę (0.4.49): pikselowy wskaźnik (tarcza z wskazówką), 8×8. */
+const GAUGE = ['........', '..####..', '.#....#.', '#..R...#', '#...R..#', '#...o..#', '.######.', '........'];
+let gaugeSvg = '';
+export function gaugeIcon(): string {
+  if (!gaugeSvg) {
+    const colors: Record<string, string> = { '#': '#8fd0ff', R: '#ff6a5a', o: '#ffd23f' };
+    let rects = '';
+    GAUGE.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && (rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`)));
+    gaugeSvg = `<svg class="px-icon gauge" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  }
+  return gaugeSvg;
+}
+
 // Drobne ikonki skrótów (podpowiedzi w menu głównym, wskaźnik głośności): obrys w kolorze tekstu, 12×12.
 const svg = (body: string) =>
   `<svg class="kicon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;

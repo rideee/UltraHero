@@ -56,3 +56,13 @@ export function chartRating(c: Chart): number {
   const r = (0.55 * d.nps + 0.45 * d.peak) * (1 + 0.35 * d.chords + 0.15 * d.fast);
   return Math.round(r * 100) / 100;
 }
+
+/**
+ * Ocena gry na skali 0–6 jak `diff_guitar` z song.ini (0.4.49, autor 2026-12-18: drugi pasek trudności w wyborze
+ * utworu). Dobrane na bibliotece autora: średnie oceny partii eksperckich przy diff 1…6 to ok. 4,2 / 5,0 / 6,1 /
+ * 6,6 / 7,4 / 9,3.
+ */
+export function ratingLevel(rating: number | undefined): number | undefined {
+  if (rating === undefined || !(rating > 0)) return undefined;
+  return Math.max(0, Math.min(6, Math.round((rating - 3) / 1.05)));
+}

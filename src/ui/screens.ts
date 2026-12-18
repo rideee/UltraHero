@@ -1198,7 +1198,7 @@ export class HighScoresScreen extends Screen {
 
   nav(n: Nav): void {
     if (this.detail) {
-      const box = this.el.querySelector<HTMLElement>('.hx-dsec');
+      const box = this.el.querySelector<HTMLElement>('.hx-dbody');
       if (n === 'up' || n === 'down') box?.scrollBy(0, n === 'up' ? -20 : 20);
       else if (n === 'pageUp' || n === 'pageDown') box?.scrollBy(0, n === 'pageUp' ? -80 : 80);
       else if (n === 'back' || n === 'confirm') this.closeDetail();
@@ -1311,9 +1311,10 @@ export class HighScoresScreen extends Screen {
     }
     box.innerHTML =
       `<div class="hx-detail-box"><div class="hx-dtitle"><span class="hx-st">${esc(d.title)}</span><span class="hx-sa">· ${esc(d.artist)}</span></div>` +
-      `<div class="hx-dwhen">${esc(t('hs.d.when', { date }))}</div>${who}<div class="hx-dcells">${cells}</div>` +
+      // Od 0.4.49 (autor 2026-12-18) wszystko pod tytułem przewija się razem, jak jedna strona.
+      `<div class="hx-dbody"><div class="hx-dwhen">${esc(t('hs.d.when', { date }))}</div>${who}<div class="hx-dcells">${cells}</div>` +
       (d.analysis ? `<div class="hx-dsech">${esc(t('res.tabAnalysis'))}</div><div class="hx-dan">${analysisHtml(d.analysis)}</div>` : '') +
-      `<div class="hx-dsech">${esc(t('hs.d.sections'))}</div><div class="hx-dsec">${secHtml}</div>` +
+      `<div class="hx-dsech">${esc(t('hs.d.sections'))}</div><div class="hx-dsec">${secHtml}</div></div>` +
       `<div class="hx-dhint">${esc(t('hs.d.hint'))}</div></div>`;
   }
 }

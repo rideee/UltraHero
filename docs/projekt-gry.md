@@ -150,3 +150,16 @@ Po wydaniu 0.4.0 autor skupia się na rozgrywce. Bez perkusji, bez nowych scen, 
 6. **Poziom gracza i osiągnięcia** (zrobione w 0.4.43: doświadczenie i poziomy do 99, 20 osiągnięć liczonych wstecz z zapisanych wyników, złote dymki w grze, poziom przy nickach w menu, strona gracza na /stats)**.** Poziom z doświadczenia jak w Diablo (punkty za ukończone utwory, rosnące progi kolejnych poziomów, nie „1 utwór = 1 poziom”), liczony wstecz dla istniejących profili z zapisanych wyników. Osiągnięcia ogólne, niezależne od poziomu trudności: 100% celności, pełne combo, wszystkie frazy Ultra, bezbłędna solówka, liczba rozegranych utworów, godziny gry, pokonany duch, ukończona setlista, utwór z Nagłą śmiercią, utwór w tempie 125%, osiągnięcia za poziom gracza. **Bez** osiągnięć za dni z rzędu (zmuszają do wchodzenia) i za kooperację (nie każdy gra z kimś). Dymek w grze przy zdobyciu. /stats: profile z poziomem; strona profilu z ostatnio granymi, wszystkimi wynikami i rekordami, osiągnięciami.
 7. **Kampania** na wzór kariery z Guitar Hero 3 (autor 2026-12-17): 8 etapów po 5 utworów z biblioteki od najłatwiejszych do najtrudniejszych, próg 12 gwiazdek albo przejście wszystkich 5, przegrana zawsze włączona, Ultcoiny (płaci tylko poprawa gwiazdek), historyjki, sponsorzy i zdarzenia między etapami zamiast bisów, opcjonalny rywal-duch, wiele zapisanych kampanii na profil na serwerze. Pełny plan: `docs/kampania.md`.
 
+## Chart Forge: zakładka TRUDNOŚĆ (plan, autor 2026-12-18)
+
+Chart Forge (`forge/`, osobny program obok gry, dziś generuje brakujące poziomy) dostaje drugą zakładkę: uzupełnianie trudności utworu w plikach biblioteki.
+
+- **Co liczy**: trudność każdego instrumentu tą samą oceną co gra od 0.4.48 (`chartRating` i `ratingLevel` w `src/game/difficulty.ts`: gęstość nut, akordy, HOPO i tapy, skala 0–6 jak w Clone Hero). Liczona z najtrudniejszej prawdziwej partii instrumentu (poziomy wygenerowane się nie liczą). Wspólny kod z grą, więc po zapisie oba paski trudności w wyborze utworu pokazują to samo.
+- **Co zapisuje**: pola `diff_guitar`, `diff_bass`, `diff_rhythm`, `diff_keys` dla instrumentów, które utwór ma (`diff_band` jako średnia, jeśli brak). W folderze: `song.ini` (dopisanie linii w sekcji `[song]`, reszta pliku i kolejność bez zmian; brak pliku = nowy). W `.sng`: metadane w nagłówku, reszta pliku bajt w bajt (jak podmiana chartu w `sngWrite.ts`).
+- **Tryby**:
+  - **tylko brakujące** (domyślnie): pola, których w pliku nie ma albo mają -1;
+  - **zastąp oceną gry** (opcja, tylko na życzenie): nadpisuje także istniejące wartości; przed zapisem podgląd „stara → nowa” dla każdego utworu i instrumentu, z możliwością odznaczenia pojedynczych.
+- **Zapis** jak przy poziomach: kopia do nowego folderu / nowego pliku albo podmiana na miejscu z kopią `.bak`, zapis przez plik tymczasowy.
+- **Formaty**: wszystko, co Forge już czyta (foldery z `notes.chart` / `notes.mid` i `.sng`); ZIP tylko do odczytu, więc pomijany z notką.
+- **Lista**: utwory z brakami na górze, kolumny: instrument, wartość w pliku, ocena gry, różnica; filtr „tylko brakujące / wszystkie / różnica ≥ 2”.
+- Testy tylko na kopiach w scratchpadzie; folderu autora program nie zmienia bez jego kliknięcia.

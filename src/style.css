@@ -6360,7 +6360,8 @@ body.calib-video .banner-title {
 .menu-players .mp-av {
   width: 11px;
   height: 11px;
-  margin-right: 0.3em;
+  /* 0.4.49 (autor: awatar za daleko od nicku): VT323 ma własny odstęp z lewej, więc margines prawie zerowy. */
+  margin-right: 1px;
   border-radius: 50%;
   vertical-align: -2px;
   object-fit: cover;
@@ -6372,4 +6373,39 @@ body.calib-video .banner-title {
     0 1px 0 0 #ffd23f,
     -1px 0 0 0 #ffd23f,
     1px 0 0 0 #ffd23f;
+}
+
+/* Okno szczegółów wyniku (0.4.49, autor 2026-12-18): kafelki, analiza i sekcje przewijają się razem. */
+.hx-detail-box > .hx-dbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 3px;
+  scrollbar-width: thin;
+  scrollbar-color: #5a6cc0 transparent;
+}
+.hx-dbody .hx-dsec,
+.hx-dbody .hx-dan,
+.hx-dbody .hx-dan .an {
+  overflow: visible;
+  max-height: none;
+  min-height: 0;
+}
+
+/* Drugi pasek trudności (0.4.49): ocena gry z ikonką wskaźnika, tuż za paskiem z pliku utworu. */
+.ss-dgame {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+.ss-dgame .px-icon.gauge {
+  width: 8px;
+  height: 8px;
+}
+.ss-dgame .ss-dbar {
+  margin-left: 0;
+}
+.hx-dbody .hx-dsech {
+  margin-top: 5px;
 }

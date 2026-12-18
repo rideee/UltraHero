@@ -6,7 +6,8 @@ import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import { tableLabel } from '../game/modifiers';
 import type { BoardRow } from '../profiles';
 import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
-import { favHeartIcon, favHeartOutline, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
+import { favHeartIcon, favHeartOutline, gaugeIcon, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
+import { ratingLevel } from '../game/difficulty';
 import { groupOf, playStats, SONG_SORTS, sortSongs, type SongGroup, type SongSort, type SortContext } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import songSelectArtUrl from '../../assets/ui/songselect.webp';
@@ -53,12 +54,23 @@ function mb(bytes: number): string {
 }
 
 /** Trudność utworu (0–6) jako pasek z segmentami (autor 2026-12-16: gwiazdki na liście są teraz wynikiem gracza). */
-function difficultyBar(v: number | undefined): string {
-  if (v === undefined || v < 0) return `<span class="ss-dbar none">?</span>`;
+function difficultyBar(v: number | undefined, tip = ''): string {
+  if (v === undefined || v < 0) return `<span class="ss-dbar none"${tip ? ` title="${esc(tip)}"` : ''}>?</span>`;
   const n = Math.max(0, Math.min(6, Math.round(v)));
   let seg = '';
   for (let i = 0; i < 6; i++) seg += `<i class="${i < n ? `on d${n}` : ''}"></i>`;
-  return `<span class="ss-dbar" title="${n} / 6">${seg}</span>`;
+  return `<span class="ss-dbar" title="${esc(tip ? `${tip}: ${n} / 6` : `${n} / 6`)}">${seg}</span>`;
+}
+
+/**
+ * Drugi pasek (0.4.49, autor 2026-12-18): trudność z oceny gry (`chartRating` ze skanu) najtrudniejszej prawdziwej
+ * partii instrumentu, na tej samej skali co song.ini; ikonka wskaźnika odróżnia go od paska z pliku utworu.
+ */
+function gameDifficulty(e: LibraryEntry, instrument: string): string {
+  const ratings = e.parts.filter((p) => p.instrument === instrument && !p.generated && p.rating !== undefined).map((p) => p.rating!);
+  if (!ratings.length) return '';
+  const tip = t('ss.diffGame');
+  return `<span class="ss-dgame" title="${esc(tip)}">${gaugeIcon()}${difficultyBar(ratingLevel(Math.max(...ratings)), tip)}</span>`;
 }
 
 /**
@@ -834,7 +846,7 @@ export class SongSelect extends Screen {
       `<div class="ss-d-title mq"><span class="mq-in">${esc(e.title)}</span></div><div class="ss-d-artist">${esc(e.artist)}${e.lyrics ? `<span class="ss-kar" title="${esc(t('ss.karaoke'))}">${micIcon()}</span>` : ''}</div>` +
       `<div class="ss-d-mid"><div class="ss-art"><img alt=""></div><div class="ss-d-side">` +
       `<div class="ss-pick${on(0)}"><div class="ss-label">${esc(t('ss.part'))}</div><div class="ss-tabs">${instTabs}</div></div>` +
-      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${difficultyBar(e.intensity[part.instrument])}</div><div class="ss-diffs">${diffs}</div></div>` +
+      `<div class="ss-pick${on(1)}"><div class="ss-label">${esc(t('ss.difficulty'))} ${difficultyBar(e.intensity[part.instrument], t('ss.diffFile'))}${gameDifficulty(e, part.instrument)}</div><div class="ss-diffs">${diffs}</div></div>` +
       `<div class="ss-playrow"><button class="ss-play${on(2)}" data-act="play">${esc(t('ss.play'))}</button>` +
       (this.actions.canPractice() ? `<button class="ss-play ss-practice${on(3)}" data-act="practice">${esc(t('ss.practice'))}</button>` : '') +
       `<button class="ss-play ss-practice ss-setlist${on(4)}" data-act="setlist" title="${esc(t('sl.title'))}">${esc(t('ss.setlist', { n: this.actions.setlistCount() }))}</button>` +
