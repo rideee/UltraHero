@@ -2089,8 +2089,11 @@ let campStarting = false;
 let campCleared = false;
 /** Kampanie należą do profilu głównego (pierwszego zalogowanego). */
 const campProfile = () => profiles.sessions[0] ?? null;
-/** Ocena łatwiejszego poziomu wygenerowanego przez grę: część oceny najtrudniejszej prawdziwej partii. */
-const GEN_RATING: Record<Difficulty, number> = { easy: 0.35, medium: 0.55, hard: 0.75, expert: 1 };
+/**
+ * Ocena łatwiejszego poziomu wygenerowanego przez grę: część oceny najtrudniejszej prawdziwej partii
+ * (mediany z biblioteki autora, 283 utwory na gitarę: 0,28 / 0,48 / 0,74).
+ */
+const GEN_RATING: Record<Difficulty, number> = { easy: 0.28, medium: 0.48, hard: 0.74, expert: 1 };
 
 /** Partia kampanii w utworze (instrument i poziom kampanii; najpierw prawdziwa, potem wygenerowana). */
 function campaignPartOf(entry: LibraryEntry, instrument: string, difficulty: string): Part | null {
@@ -2098,22 +2101,21 @@ function campaignPartOf(entry: LibraryEntry, instrument: string, difficulty: str
   return parts.find((p) => !p.generated) ?? parts[0] ?? null;
 }
 
-/** Utwory do kampanii: gracza (bez wbudowanych, metronomu i ukrytych), z tą partią; wygenerowane tylko, gdy prawdziwych za mało. */
+/** Utwory do kampanii: gracza (bez wbudowanych, metronomu i ukrytych), z tą partią, także wygenerowaną „(auto)” (autor 2026-12-18). */
 function campaignPool(instrument: string, difficulty: string): TourCandidate[] {
-  const real: TourCandidate[] = [];
-  const gen: TourCandidate[] = [];
+  const pool: TourCandidate[] = [];
   for (const e of library.entries) {
     if (!isPlayerSong(e, library.entries) || audioUnsupported(e) || library.isHidden(e)) continue;
     const p = campaignPartOf(e, instrument, difficulty);
     if (!p) continue;
     if (!p.generated && p.rating != null) {
-      real.push({ id: e.id, title: e.title, artist: e.artist, rating: p.rating });
+      pool.push({ id: e.id, title: e.title, artist: e.artist, rating: p.rating });
       continue;
     }
     const top = Math.max(0, ...e.parts.filter((x) => x.instrument === instrument && !x.generated && x.rating != null).map((x) => x.rating!));
-    if (top > 0) gen.push({ id: e.id, title: e.title, artist: e.artist, rating: top * GEN_RATING[difficulty as Difficulty] });
+    if (top > 0) pool.push({ id: e.id, title: e.title, artist: e.artist, rating: top * GEN_RATING[difficulty as Difficulty] });
   }
-  return real.length >= 40 ? real : [...real, ...gen];
+  return pool;
 }
 
 /** Miejsce koncertu etapu: poziom miejsc według etapu, wybór z ziarna kampanii (zawsze to samo). */

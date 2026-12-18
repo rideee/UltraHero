@@ -30,7 +30,7 @@ Tryb kariery na wzór Guitar Hero 3: trasa koncertowa z etapami coraz trudniejsz
 - Kampania wymaga zalogowanego profilu (serwer; aplikacja na komputer ma własny serwer). Bez serwera pozycji KAMPANIA nie ma.
 - Przy tworzeniu gracz wybiera **instrument** (gitara, bas, rytm, klawisze; tylko te, które ma dość utworów) i **poziom** (łatwy, średni, trudny, ekspert). Oba stałe do końca.
 - Tryb strumu (pad / strum) bierzemy z profilu, jak w zwykłej grze. **Bez modyfikatorów** w kampanii, żeby wyniki były porównywalne. Lustro wolno (nie daje przewagi).
-- Najpierw partie prawdziwe; partie wygenerowane przez grę („(auto)”) tylko wtedy, gdy prawdziwych jest za mało na 40 utworów.
+- Pula obejmuje partie prawdziwe i wygenerowane przez grę („(auto)”) (autor 2026-12-18, 0.4.54; wcześniej wygenerowane tylko przy mniej niż 40 prawdziwych). W utworze, który ma prawdziwą partię poziomu, gra się prawdziwą.
 - Tylko solo; kampania w kooperacji może przyjść później (GH3 ma osobną).
 
 ## Jak powstaje trasa
