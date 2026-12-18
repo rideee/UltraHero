@@ -2,9 +2,9 @@
 // 5 utworów z gwiazdkami i wypłatą, postęp do następnego etapu). Grę, zapis i wypłaty robi `main.ts` przez `actions`.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { t, type TKey } from '../i18n';
+import { language, t, type TKey } from '../i18n';
 import type { CampaignState, CampaignSummary, CampaignSongState } from '../profiles';
-import { isLong, PER_STAGE, REROLL_COST, STAGE_STARS, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
+import { lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
@@ -47,6 +47,8 @@ type View = 'list' | 'stage';
 
 /** Jak w wyborze utworu: podgląd dopiero po chwili na utworze. */
 const PREVIEW_DELAY = 450;
+
+const formatMult = (n: number): string => n.toLocaleString(language() === 'pl' ? 'pl-PL' : 'en-US', { maximumFractionDigits: 1 });
 
 /** UC z separatorem tysięcy i ikonką. */
 export function ucHtml(n: number, cls = ''): string {
@@ -93,7 +95,6 @@ export class CampaignScreen extends Screen {
         else if (act === 'no' || !el.closest('.si-box')) this.closeSwap();
         return;
       }
-      if (el.closest('[data-reroll]') && el.closest('.cmp-song.sel')) return this.openSwap();
       const st = el.closest<HTMLElement>('[data-stage]');
       if (st) return this.setStage(Number(st.dataset.stage));
       const row = el.closest<HTMLElement>('[data-i]');
@@ -387,20 +388,17 @@ export class CampaignScreen extends Screen {
         this.loadArt(c, s.id);
         const art = this.arts.get(s.id);
         const best = s.passed ? s.stars : 0;
-        const next = best < 5 ? songPay(best + 1, diff, stageNo) - songPay(best, diff, stageNo) : 0;
-        const pay = s.passed
-          ? s.paid
-            ? ucHtml(s.paid, 'cmp-paid')
-            : '<span class="cmp-paid none">–</span>'
-          : `<span class="cmp-reroll" data-reroll><b>${esc(t('camp.reroll'))}</b>${ucHtml(REROLL_COST)}</span>`;
-        const long = isLong(len);
+        const next = best < 5 ? songPay(best + 1, diff, stageNo, len) - songPay(best, diff, stageNo, len) : 0;
+        const pay = s.paid ? ucHtml(s.paid, 'cmp-paid') : '<span class="cmp-paid none">–</span>';
+        const mult = lengthMult(len);
+        const long = mult > 1;
         const hint = missing ? t('camp.missing') : best >= 5 ? t('camp.maxed') : t('camp.nextStar', { uc: formatScore(next) });
         const tried = s.plays ? t('camp.plays', { n: s.plays, fails: s.fails }) : t('camp.notPlayed');
         return (
           `<div class="cmp-song${missing ? ' missing' : ''}${long ? ' long' : ''}" data-i="${i}"><span class="cmp-mark"></span>` +
           `<span class="cmp-art" data-art="${esc(s.id)}">${art ? `<img src="${art}" alt="">` : ''}</span>` +
           `<span class="cmp-n"><b>${esc(s.title)}</b><i>${esc(s.artist)}</i></span>` +
-          `<span class="cmp-len"><b>${len ? formatTime(len / 1000) : '–'}</b>${long ? `<i>${esc(t('camp.long'))}</i>` : ''}</span>` +
+          `<span class="cmp-len"><b>${len ? formatTime(len / 1000) : '–'}</b>${long ? `<i>${esc(t('camp.long', { mult: formatMult(mult) }))}</i>` : ''}</span>` +
           `<span class="cmp-stars">${starsHtml(best)}</span>` +
           `<span class="cmp-info"><em>${esc(hint)}</em><i>${esc(tried)}${s.score ? ` · ${formatScore(s.score)}` : ''}</i></span>${pay}</div>`
         );

@@ -21,9 +21,6 @@ export interface Tour {
 
 /** Poniżej tylu utworów kampanii nie da się zacząć. */
 export const MIN_SONGS = 15;
-/** Od tylu minut utwór na liście etapu jest wyróżniony (autor 2026-12-18, 0.4.60): widać, na co się gracz pisze. */
-export const LONG_SONG_MS = 8 * 60e3;
-export const isLong = (lengthMs: number | undefined): boolean => (lengthMs ?? 0) >= LONG_SONG_MS;
 /** Najmniej etapów przy małej bibliotece. */
 const MIN_STAGES = 3;
 

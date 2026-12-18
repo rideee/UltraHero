@@ -163,3 +163,13 @@ Chart Forge (`forge/`, osobny program obok gry, dziś generuje brakujące poziom
 - **Formaty**: wszystko, co Forge już czyta (foldery z `notes.chart` / `notes.mid` i `.sng`); ZIP tylko do odczytu, więc pomijany z notką.
 - **Lista**: utwory z brakami na górze, kolumny: instrument, wartość w pliku, ocena gry, różnica; filtr „tylko brakujące / wszystkie / różnica ≥ 2”.
 - Testy tylko na kopiach w scratchpadzie; folderu autora program nie zmienia bez jego kliknięcia.
+
+## Chart Forge: zakładka DŁUGOŚĆ (plan, autor 2026-12-18)
+
+Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (`song_length`). Gra od 0.4.60 sama liczy długość z nut, gdy wpis jest zły (`songLengthOf` w `src/formats/songPackage.ts`), ale plików nie zmienia; Forge naprawia je na stałe, więc poprawny czas zobaczą też inne programy (Clone Hero).
+
+- **Co liczy**: długość nagrania z plików audio (najdłuższa ścieżka; dla `.ogg` i `.opus` z ostatniej strony pliku, dla `.mp3` i `.wav` z nagłówków, bez dekodowania całości). Gdy audio nie da się odczytać: koniec chartu, jak w grze.
+- **Co uznaje za błąd**: brak wpisu albo 0, wpis krótszy niż ostatnia nuta, wpis różny od nagrania o więcej niż 3 s. W bibliotece autora 2026-12-18 siedem takich utworów: My Hero (425 minut), Sk8er Boi, Africa, Forty-Six and 2 (brak), Whole Lotta Love, Mary On A Cross i „…of the Night (Repeating Solo Version)” (za krótka).
+- **Co zapisuje**: `song_length` w milisekundach. W folderze: `song.ini` (zmiana albo dopisanie jednej linii, reszta bez zmian); w `.sng`: metadane w nagłówku, reszta pliku bajt w bajt. Wspólny zapis metadanych z zakładką TRUDNOŚĆ.
+- **Lista**: błędne na górze, kolumny: w pliku, z nagrania, z nut, różnica; podgląd „stara → nowa” i odznaczanie pojedynczych utworów przed zapisem.
+- **Zapis, formaty i testy** jak w zakładce TRUDNOŚĆ (kopia albo podmiana z `.bak`, ZIP pomijany z notką, testy tylko na kopiach).

@@ -841,8 +841,11 @@ describe('Kampania (0.4.52)', () => {
       const poorSwap = (old) => send('PATCH', `/api/campaigns/${poor}`, { reroll: { old, song: { id: 'z', title: 'z', artist: 'C' } } }, other);
       expect((await (await poorSwap('song-0-0')).json()).error).toBe('money');
       expect((await (await poorSwap('song-1-0')).json()).error).toBe('locked');
+      // Długi utwór (0.4.61): 8 minut = podwójna wypłata; 1★ na ekspercie, etap 3 = 25 × 1,5 × 1,5 × 2.
+      const longPaid = (await (await result('inny', { stars: 1, score: 5, accuracy: 0.5, lengthMs: 480000 })).json()).paid;
+      expect(longPaid).toBe(115);
       // Usunięcie: kampania znika, Ultcoiny na koncie zostają.
-      const before = list.ultcoins - 500;
+      const before = list.ultcoins - 500 + longPaid;
       await send('DELETE', `/api/campaigns/${id}`, undefined, tok);
       const after = await (await send('GET', '/api/campaigns', undefined, tok)).json();
       expect(after.campaigns).toHaveLength(0);

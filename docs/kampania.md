@@ -37,7 +37,7 @@ Tryb kariery na wzór Guitar Hero 3: trasa koncertowa z etapami coraz trudniejsz
 
 1. **Pula**: utwory gracza (`isPlayerSong`, bez wbudowanych i metronomu) z partią wybranego instrumentu i poziomu, z obsługiwanym dźwiękiem.
 2. **Trudność utworu**: `diff_guitar` itd. z song.ini (`intensity`, 0–6) to tylko wskazówka, bo nie każdy utwór ją ma. Dlatego skan liczy własną miarę z chartu dla każdej partii i poziomu: nuty na sekundę (średnio i w najgęstszych 10 s), udział akordów, HOPO i tapów, długość. Zapis w `SongSummary` (podbić `SCAN_VERSION`); wspólny indeks biblioteki na serwerze przeniesie to na inne urządzenia. Ta miara przyda się też w liście utworów (sortowanie po trudności).
-3. **Etapy**: pula posortowana od najłatwiejszych, podzielona na 8 równych części (kwantyle); z każdej losowo 5 utworów bez powtórzeń. Losowanie z ziarnem zapisanym w kampanii (da się odtworzyć). Lista 40 utworów zapisana w kampanii, żeby zmiany w bibliotece jej nie psuły; utwór, który zniknął, zastępuje losowy z tej samej części. Niezaliczony utwór gracz może wymienić na inny losowy z tej samej części za 500 UC (autor, 0.4.60); długie utwory (od 8 minut) są wyróżnione na liście, nie wykluczane.
+3. **Etapy**: pula posortowana od najłatwiejszych, podzielona na 8 równych części (kwantyle); z każdej losowo 5 utworów bez powtórzeń. Losowanie z ziarnem zapisanym w kampanii (da się odtworzyć). Lista 40 utworów zapisana w kampanii, żeby zmiany w bibliotece jej nie psuły; utwór, który zniknął, zastępuje losowy z tej samej części. Niezaliczony utwór gracz może wymienić na inny losowy z tej samej części za 500 UC (autor, 0.4.60); długie utwory (od 6 minut) są wyróżnione na liście, nie wykluczane.
 4. Za mała biblioteka (< 40 utworów): mniej etapów albo mniej utworów w etapie; poniżej 15 utworów kampanii nie da się zacząć (komunikat).
 
 ## Etap
@@ -72,6 +72,7 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - Podstawa: 1★ 25, 2★ 60, 3★ 120, 4★ 300, 5★ 600 UC.
 - Poziom: łatwy ×0,5, średni ×0,75, trudny ×1, ekspert ×1,5.
 - Etap: ×(1 + 0,25 × (etap − 1)), czyli etap 8 = ×2,75.
+- Długość (autor 2026-12-18, 0.4.61): utwory od 6 minut płacą × (długość / 4 minuty), np. 6 min ×1,5, 8 min ×2, album 31 min ×7,7 (najwyżej ×15); krótsze ×1.
 - Poprawa gwiazdek płaci różnicę między nową a starą wypłatą.
 - Przedpłata sponsora: 200 × etap × (1,5 / 1 / 0,6 wg wyniku etapu).
 - Premie: rywal +50%, zdarzenia ×1,5–2, propozycja na koniec ×3.

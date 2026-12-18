@@ -298,7 +298,7 @@ export function cleanCampaignResult(body) {
   if (!body || typeof body !== 'object' || !str(body.songId, 600) || !body.songId) return null;
   if (body.failed) return { songId: body.songId, failed: true, stars: 0, score: 0, accuracy: 0 };
   if (!num(body.stars, 0, 5) || !num(body.score, 0, 1e9) || !num(body.accuracy, 0, 1)) return null;
-  return { songId: body.songId, failed: false, stars: Math.floor(body.stars), score: Math.floor(body.score), accuracy: body.accuracy };
+  return { songId: body.songId, failed: false, stars: Math.floor(body.stars), score: Math.floor(body.score), accuracy: body.accuracy, lengthMs: num(body.lengthMs, 0, 3 * 3600e3) ? body.lengthMs : 0 };
 }
 
 export function cleanSavedSetlist(body) {

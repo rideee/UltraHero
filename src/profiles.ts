@@ -456,7 +456,7 @@ export class ProfileClient {
   async campaignPlay(profileId: string, id: string, songId: string): Promise<void> {
     await this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/play`, { songId }, this.campaignToken(profileId)).catch(() => undefined);
   }
-  async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number }): Promise<CampaignResult> {
+  async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number; lengthMs?: number }): Promise<CampaignResult> {
     return this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
   }
   async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {

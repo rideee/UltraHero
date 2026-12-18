@@ -24,15 +24,27 @@ export const REROLL_COST = 500;
 
 const round5 = (v) => Math.round(v / 5) * 5;
 
-/** Wypłata za utwór (UC): gwiazdki × poziom trudności × etap (1-based), zaokrąglona do 5. */
-export function songPay(stars, difficulty, stage) {
+/** Od tylu minut utwór płaci więcej i jest wyróżniony na liście (autor 2026-12-18, 0.4.61). */
+export const LONG_SONG_MS = 6 * 60e3;
+/** Długość zwykłego utworu: dłuższy płaci tyle, ile takich utworów się w nim mieści. */
+export const USUAL_SONG_MS = 4 * 60e3;
+export const LENGTH_MULT_MAX = 15;
+
+/** Mnożnik wypłaty za długość: do 6 minut 1, dalej długość / 4 min (6 min = 1,5, album 31 min = 7,7). */
+export function lengthMult(lengthMs) {
+  const ms = Number(lengthMs) || 0;
+  return ms >= LONG_SONG_MS ? Math.min(LENGTH_MULT_MAX, Math.round((ms / USUAL_SONG_MS) * 10) / 10) : 1;
+}
+
+/** Wypłata za utwór (UC): gwiazdki × poziom trudności × etap (1-based) × długość, zaokrąglona do 5. */
+export function songPay(stars, difficulty, stage, lengthMs = 0) {
   const base = PAY_STARS[Math.max(0, Math.min(5, Math.floor(Number(stars) || 0)))];
-  return round5(base * (PAY_DIFFICULTY[difficulty] ?? 1) * (1 + PAY_STAGE_STEP * (Math.max(1, stage) - 1)));
+  return round5(base * (PAY_DIFFICULTY[difficulty] ?? 1) * (1 + PAY_STAGE_STEP * (Math.max(1, stage) - 1)) * lengthMult(lengthMs));
 }
 
 /** Ile dopłacić po nowym przejściu: płaci tylko poprawa gwiazdek (różnica wypłat), jak w GH3. */
-export function payImprovement(oldStars, newStars, difficulty, stage) {
-  return newStars > oldStars ? songPay(newStars, difficulty, stage) - songPay(oldStars, difficulty, stage) : 0;
+export function payImprovement(oldStars, newStars, difficulty, stage, lengthMs = 0) {
+  return newStars > oldStars ? songPay(newStars, difficulty, stage, lengthMs) - songPay(oldStars, difficulty, stage, lengthMs) : 0;
 }
 
 /** Suma najlepszych gwiazdek z przejść bez przegranej. */
@@ -54,4 +66,4 @@ export function sponsorAdvance(stage, grade) {
 }
 
 /** Premia za pokonanie rywala-ducha w utworze. */
-export const rivalPay = (stars, difficulty, stage) => round5(songPay(stars, difficulty, stage) * RIVAL_BONUS);
+export const rivalPay = (stars, difficulty, stage, lengthMs = 0) => round5(songPay(stars, difficulty, stage, lengthMs) * RIVAL_BONUS);

@@ -9,7 +9,7 @@ import {
   sponsorAdvance,
   stageGrade,
   stagePassed,
-  isLong,
+  lengthMult,
   rerollChoices,
   stageSlice,
   tourShape,
@@ -60,11 +60,14 @@ describe('trasa kampanii', () => {
 });
 
 describe('długie utwory i wymiana', () => {
-  it('wyróżnia utwory od 8 minut', () => {
-    expect(isLong(1853593)).toBe(true);
-    expect(isLong(8 * 60e3)).toBe(true);
-    expect(isLong(250000)).toBe(false);
-    expect(isLong(undefined)).toBe(false);
+  it('od 6 minut płaci proporcjonalnie do długości (zwykły utwór = 4 minuty)', () => {
+    expect([undefined, 0, 250000, 359999].map(lengthMult)).toEqual([1, 1, 1, 1]);
+    expect(lengthMult(360000)).toBe(1.5);
+    expect(lengthMult(1853593)).toBe(7.7);
+    expect(lengthMult(3 * 3600e3)).toBe(15);
+    expect(songPay(4, 'expert', 1, 480000)).toBe(900);
+    expect(payImprovement(3, 4, 'hard', 1, 480000)).toBe(360);
+    expect(payImprovement(4, 4, 'hard', 1, 480000)).toBe(0);
   });
   it('wymienia na utwór z tej samej części puli, spoza trasy, bez oddanych, póki są inne', () => {
     const p = pool(80);

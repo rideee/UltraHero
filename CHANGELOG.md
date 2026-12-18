@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.61 (2026-12-18)
+
+- Campaign: songs of 6 minutes or more pay more, in proportion to their length (6 minutes ×1.5, 8 minutes ×2, a 31-minute album ×7.7). They stand out on the stage list, with the multiplier under the length.
+- Campaign: the SWAP button is gone from the list. The shortcut (Insert, RB, orange + green on a guitar) opens the window with the price and the question.
+
 ## 0.4.60 (2026-12-18)
 
 - Campaign: long recordings (whole albums too) are back on the tour. Every song shows its length in its own column, and songs of 8 minutes or more stand out with an amber background and a LONG SONG label.
@@ -809,6 +814,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.61 (2026-12-18)
+
+- Kampania: utwory od 6 minut płacą więcej, proporcjonalnie do długości (6 minut ×1,5, 8 minut ×2, 31-minutowy album ×7,7). Są wyróżnione na liście etapu, a mnożnik stoi pod czasem trwania.
+- Kampania: z listy zniknął przycisk WYMIEŃ. Skrót (Insert, RB, na gitarze pomarańczowy + zielony) otwiera okno z ceną i pytaniem.
 
 ## 0.4.60 (2026-12-18)
 

@@ -2305,7 +2305,7 @@ function playCampaignSong(c: CampaignState, s: CampaignSongState): void {
 /** Wynik utworu do kampanii: serwer liczy wypłatę i etap; napis na wynikach i nowy stan ekranu etapu. */
 async function submitCampaignResult(run: CampRun, body: { failed?: boolean; stars?: number; score?: number; accuracy?: number }): Promise<void> {
   try {
-    const r = await profiles.campaignResult(run.profileId, run.camp.id, { songId: run.song.id, ...body });
+    const r = await profiles.campaignResult(run.profileId, run.camp.id, { songId: run.song.id, lengthMs: library.entries.find((e) => e.id === run.song.id)?.lengthMs, ...body });
     run.camp = r.campaign;
     if (r.cleared && !r.finished) campCleared = true;
     campaignScreen.update(r.campaign);

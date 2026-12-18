@@ -893,7 +893,7 @@ Object.assign(Store.prototype, {
         this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + 1, last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
       } else {
         const old = s.passed ? Number(s.stars) : 0;
-        out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1);
+        out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs);
         this.db
           .prepare(
             `UPDATE campaign_songs SET plays = plays + 1, passed = 1, stars = MAX(stars, ?), score = MAX(score, ?), accuracy = MAX(accuracy, ?),
@@ -928,6 +928,14 @@ Object.assign(Store.prototype, {
       this.db.prepare('UPDATE campaigns SET ultcoins = ?, stage = ?, finished = ?, last_play = ?, events = ? WHERE id = ?').run(ultcoins, cur, finished ?? null, now, events ? JSON.stringify(events) : (c.events ?? '[]'), id);
       return out;
     });
+  },
+
+  /** Długość utworu serwera ze wspólnego indeksu biblioteki (id w grze = `linked:` + klucz); null = utwór z przeglądarki gracza. */
+  songLengthMs(songId) {
+    if (!String(songId).startsWith('linked:')) return null;
+    const row = this.db.prepare('SELECT data FROM song_index WHERE key = ?').get(String(songId).slice(7));
+    const ms = row ? Number(JSON.parse(row.data).meta?.songLengthMs) : 0;
+    return ms > 0 ? ms : null;
   },
 
   /** Historyjka po etapie `stage` (od 1) obejrzana: gra nie pokaże jej sama drugi raz. */
