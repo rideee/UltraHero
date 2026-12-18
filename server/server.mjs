@@ -201,6 +201,7 @@ export function cleanFeats(v) {
   if (!v || typeof v !== 'object') return undefined;
   const out = {};
   for (const k of ['fc', 'ultra', 'solo', 'ghost']) if (v[k] === true) out[k] = true;
+  if (Number.isFinite(v.crowd) && v.crowd >= 0 && v.crowd <= 1) out.crowd = Math.round(v.crowd * 1000) / 1000;
   if (Number.isFinite(v.sec) && v.sec > 0 && v.sec <= 7200) out.sec = Math.round(v.sec);
   return Object.keys(out).length ? out : undefined;
 }
@@ -257,7 +258,7 @@ export function cleanPlaySession(b) {
   if (!b || typeof b !== 'object' || !str(b.id, 32) || !PLAY_ID.test(b.id)) return null;
   if (!PLAY_KINDS.includes(b.kind) || !PLAY_OUTCOMES.includes(b.outcome) || !num(b.sec, 1, 6 * 3600)) return null;
   if (!str(b.title, 300) || !str(b.artist ?? '', 300) || !str(b.instrument, 20) || !str(b.difficulty, 20)) return null;
-  return { id: b.id, kind: b.kind, outcome: b.outcome, sec: Math.round(b.sec), title: b.title, artist: b.artist ?? '', instrument: b.instrument, difficulty: b.difficulty };
+  return { id: b.id, kind: b.kind, outcome: b.outcome, sec: Math.round(b.sec), title: b.title, artist: b.artist ?? '', instrument: b.instrument, difficulty: b.difficulty, ...(typeof b.campaign === 'string' && CAMPAIGN_ID.test(b.campaign) ? { campaign: b.campaign } : {}) };
 }
 
 // --- Kampania (0.4.52, docs/kampania.md krok 2) ---
@@ -869,7 +870,7 @@ export function startServer(opts) {
         log.add({ type: 'campaignStart', nick: p.nick, name: c.name, instrument: c.instrument, difficulty: c.difficulty, songs: c.stages.flat().length });
         return sendJson(res, 200, { id, campaign: store.campaign(p.id, id) });
       }
-      const m = path.match(/^\/api\/campaigns\/([0-9a-f-]{36})(\/play|\/result|\/rivals|\/gig)?$/);
+      const m = path.match(/^\/api\/campaigns\/([0-9a-f-]{36})(\/play|\/result|\/rivals|\/gig|\/stats)?$/);
       if (!m || !CAMPAIGN_ID.test(m[1])) return sendJson(res, 404, { error: 'not-found' });
       const id = m[1];
       const c = store.campaign(p.id, id);
@@ -883,6 +884,7 @@ export function startServer(opts) {
         log.add({ type: 'campaignPlay', nick: p.nick, name: c.name, stage: s.stage + 1, title: s.title, artist: s.artist });
         return sendJson(res, 200, { ok: true });
       }
+      if (m[2] === '/stats' && method === 'GET') return sendJson(res, 200, { stats: store.campaignStats(p.id, id) });
       if (m[2] === '/rivals' && method === 'GET') return sendJson(res, 200, { rivals: store.rivals(p.id, c.instrument, c.difficulty) });
       // Występ po etapie (0.4.63): `song` = propozycja (utwór wylosowała gra), `accept` = odpowiedź gracza.
       if (m[2] === '/gig' && method === 'POST') {
@@ -966,6 +968,13 @@ export function startServer(opts) {
     if (path === '/api/stats/player' && method === 'GET') {
       const page = playerPage(store, (new URL(req.url, 'http://x').searchParams.get('nick') ?? '').slice(0, 40));
       return page ? sendJson(res, 200, page) : sendJson(res, 404, { error: 'missing' });
+    }
+    // Kampanie na /stats (0.4.66): lista, ranking Ultcoinów i szczegóły jednej trasy.
+    if (path === '/api/stats/campaigns' && method === 'GET') return sendJson(res, 200, { campaigns: store.publicCampaigns(), players: store.ultcoinRanking() });
+    if (path === '/api/stats/campaign' && method === 'GET') {
+      const qs = new URL(req.url, 'http://x').searchParams;
+      const c = store.publicCampaign((qs.get('nick') ?? '').slice(0, 40), Number(qs.get('created')) || 0);
+      return c ? sendJson(res, 200, c) : sendJson(res, 404, { error: 'missing' });
     }
     if (path === '/api/stats/scores' && method === 'GET') {
       const qs = new URL(req.url, 'http://x').searchParams;

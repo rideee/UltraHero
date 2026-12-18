@@ -123,6 +123,28 @@ const MAIN_KEY = 'ultrahero.mainProfile';
 /** Stary zapis (jedna sesja), przenoszony do listy. */
 const OLD_SESSION_KEY = 'ultrahero.session';
 
+/** Statystyki trasy (0.4.66): panel w grze i zakładka Kampanie na /stats. */
+export interface CampaignStats {
+  earned: number;
+  /** Skąd pieniądze; `rerolls` (wymiany utworów) to wydatek z konta, ujemny. */
+  money: { songs: number; sponsors: number; rivals: number; gigs: number; rerolls: number };
+  stars: number;
+  songs: number;
+  passed: number;
+  score: number;
+  accuracy: number | null;
+  combo: number;
+  fullCombos: number;
+  plays: number;
+  fails: number;
+  seconds: number;
+  /** Średni pasek publiczności 0–1; null = wyniki sprzed 0.4.66. */
+  crowd: number | null;
+  rivals: number;
+  gigs: number;
+  stages: { stars: number; songs: number; passed: number; paid: number }[];
+}
+
 /** Zalogowany na tym urządzeniu profil: token sesji, profil i jego wyniki. */
 /** Utwór na trasie kampanii (0.4.52). */
 export interface CampaignSongRef {
@@ -239,6 +261,8 @@ export interface Session {
   progress?: Progress;
   /** Wersja grafiki profilu (0.4.45, ustawiana na /stats); 0 / brak = bez grafiki. */
   avatar?: number;
+  /** Konto Ultcoinów (0.4.66); odświeża je lista kampanii. */
+  ultcoins?: number;
 }
 
 function readStorage(key: string): string | null {
@@ -304,8 +328,8 @@ export class ProfileClient {
     const results = await Promise.all(
       tokens.map(async (token) => {
         try {
-          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number } }>('GET', '/api/me', undefined, token);
-          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress, avatar: me.look?.avatar } as Session;
+          const me = await this.call<{ profile: Profile; scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number }; ultcoins?: number }>('GET', '/api/me', undefined, token);
+          return { token, profile: me.profile, scores: me.scores ?? {}, prefs: normalizePrefs(me.prefs), progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins } as Session;
         } catch (e) {
           // Sesja wygasła albo profil usunięto (np. administrator zmienił hasło): wypada z listy.
           // Przy braku sieci zostawiamy token na później.
@@ -346,18 +370,19 @@ export class ProfileClient {
 
   /** Dokłada sesję (ten sam profil zalogowany ponownie zastępuje starą). Pierwszy zalogowany zostaje główny. */
   private async add(token: string, profile: Profile): Promise<Profile> {
-    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number } }>('GET', '/api/me', undefined, token).catch(() => ({
+    const me = await this.call<{ scores: ScoreTable; prefs?: unknown; progress?: Progress; look?: { avatar?: number }; ultcoins?: number }>('GET', '/api/me', undefined, token).catch(() => ({
       scores: {},
       prefs: null,
       progress: undefined,
       look: undefined,
+      ultcoins: undefined,
     }));
     const prefs = normalizePrefs(me.prefs);
     const old = this.session(profile.id);
     if (old) {
       await this.call('POST', '/api/logout', {}, old.token).catch(() => undefined);
-      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar });
-    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar });
+      Object.assign(old, { token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins });
+    } else this.sessions.push({ token, profile, scores: me.scores ?? {}, prefs, progress: me.progress, avatar: me.look?.avatar, ultcoins: me.ultcoins });
     this.persist();
     this.flushIssues();
     return profile;
@@ -486,7 +511,10 @@ export class ProfileClient {
     return s.token;
   }
   async campaigns(profileId: string): Promise<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number }> {
-    return this.call('GET', '/api/campaigns', undefined, this.campaignToken(profileId));
+    const r = await this.call<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number }>('GET', '/api/campaigns', undefined, this.campaignToken(profileId));
+    const s = this.session(profileId);
+    if (s) s.ultcoins = r.ultcoins;
+    return r;
   }
   async campaign(profileId: string, id: string): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('GET', `/api/campaigns/${encodeURIComponent(id)}`, undefined, this.campaignToken(profileId))).campaign;
@@ -502,6 +530,9 @@ export class ProfileClient {
   }
   async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;
+  }
+  async campaignStats(profileId: string, id: string): Promise<CampaignStats> {
+    return (await this.call<{ stats: CampaignStats }>('GET', `/api/campaigns/${encodeURIComponent(id)}/stats`, undefined, this.campaignToken(profileId))).stats;
   }
   async campaignRivals(profileId: string, id: string): Promise<CampaignRival[]> {
     return (await this.call<{ rivals: CampaignRival[] }>('GET', `/api/campaigns/${encodeURIComponent(id)}/rivals`, undefined, this.campaignToken(profileId))).rivals;

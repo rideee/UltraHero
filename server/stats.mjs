@@ -128,6 +128,7 @@ export function publicStats(store, now = Date.now()) {
       setlistRuns: Number(db.prepare('SELECT COUNT(*) AS n FROM setlist_runs').get().n),
       setlists: Number(db.prepare('SELECT COUNT(DISTINCT key) AS n FROM setlist_runs').get().n),
       setlistScores: Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE setlist IS NOT NULL').get().n),
+      campaigns: Number(db.prepare('SELECT COUNT(*) AS n FROM campaigns c JOIN profiles p ON p.id = c.profile_id WHERE p.deleted = 0').get().n),
       playsWeek: plays.filter((e) => e.t >= now - 7 * DAY).length,
     },
     playsPerDay: perDay(
@@ -299,7 +300,7 @@ export function playerPage(store, nick) {
     .all(p.id)
     .map(row);
   const finished = Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE profile_id = ?').get(p.id).n);
-  return { nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), recent, records };
+  return { nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), ultcoins: { bank: store.ultcoins(p.id), earned: store.ultcoinRanking().find((r) => r.nick === p.nick)?.earned ?? 0 }, campaigns: store.publicCampaigns(p.id), recent, records };
 }
 
 /** Szczegóły profilu dla administratora: ustawienia, sesje, liczba wyników. */

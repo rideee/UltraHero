@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.66
+
+- Campaign: a STATS tab after the stages (left / right). It shows the whole tour: earnings and where the money came from, stars, total score, accuracy, best combo, full combos, attempts, fails, play time, crowd mood, rivals beaten and the progress of each stage. Crowd mood is recorded from this version on.
+- /stats: new Campaigns tab with an Ultcoin ranking and every player's tours; click a tour for its numbers, stages and songs. The player page shows the Ultcoin balance and the player's tours.
+- Profiles menu: Ultcoin balance next to the nick.
+- /stats, Scores: the search box is in one line with the heading.
+
 ## 0.4.65
 
 - Calibration hint (results screen, /stats): less sensitive. It appears when the median hit in a song is at least 20 ms early or late (was 6 ms), because smaller differences between songs are normal.
@@ -835,6 +842,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.66
+
+- Kampania: zakładka STATYSTYKI za etapami (w lewo / w prawo). Pokazuje całą trasę: zarobek i skąd są pieniądze, gwiazdki, sumę wyników, celność, najdłuższe combo, pełne combo, podejścia, przegrane, czas gry, nastrój publiczności, pokonanych rywali i postęp każdego etapu. Nastrój publiczności zapisuje się od tej wersji.
+- /stats: nowa zakładka Kampanie z rankingiem Ultcoinów i trasami wszystkich graczy; kliknięcie trasy pokazuje liczby, etapy i utwory. Strona gracza pokazuje stan konta i jego trasy.
+- Menu PROFILE: stan konta Ultcoinów przy nicku.
+- /stats, Wyniki: szukanie jest w jednej linii z tytułem.
 
 ## 0.4.65
 

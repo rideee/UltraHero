@@ -1010,7 +1010,7 @@ a.tile-link > .tile {
 a.tile-link:hover > .tile {
   border-color: var(--violet);
 }
-#result-f + .pager {
+.card-top + .pager {
   margin: 0 0 14px;
 }
 /* Pudła w zakładce Wyniki (autor 2026-12-16). */
@@ -1828,4 +1828,100 @@ table.compact.recent-t th {
 .uc-w svg {
   width: 20px;
   height: 20px;
+}
+
+/* Szukanie w linii z tytułem (autor 2026-12-18, 0.4.66). */
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
+.card-top .hint,
+.card-top .toolbar {
+  margin-bottom: 0;
+}
+.card-top input[type='search'] {
+  width: min(420px, 60vw);
+}
+
+/* Kampanie (0.4.66) */
+.tour-prog {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+.tour-prog i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.tour-prog i.on {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.uc-w {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: inherit;
+  vertical-align: middle;
+  white-space: nowrap;
+  color: var(--gold);
+}
+.tour-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  gap: 14px 28px;
+  margin-top: 20px;
+}
+.tour-stage h4 {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: var(--gold);
+}
+.tour-stage h4 > span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.tour-stage ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tour-stage li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+  font-size: 17px;
+}
+.tour-stage li.todo b {
+  font-weight: 400;
+  color: var(--muted);
+}
+.tour-stage li.gig .ts-n .muted {
+  color: #7ce38f;
+}
+.ts-n {
+  min-width: 0;
+}
+.ts-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.pl-facts .uc-w {
+  font-size: 24px;
 }

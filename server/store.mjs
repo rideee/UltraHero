@@ -186,6 +186,10 @@ export class Store {
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'setlist')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN setlist TEXT');
     }
+    // 0.4.66: kampania, w której było podejście (czas trasy razem z przegranymi); dawne bez.
+    if (!this.db.prepare('PRAGMA table_info(play_sessions)').all().some((c) => c.name === 'campaign')) {
+      this.db.exec('ALTER TABLE play_sessions ADD COLUMN campaign TEXT');
+    }
     // 0.4.55: id podejścia ze zmierzonym czasem (`play_sessions`); dawne bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'play')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN play TEXT');
@@ -526,8 +530,8 @@ export class Store {
       const now = Date.now();
       if (!old) {
         this.db
-          .prepare('INSERT INTO play_sessions (id, profile_id, kind, outcome, title, artist, instrument, difficulty, sec, started, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-          .run(s.id, profileId, s.kind, s.outcome, s.title, s.artist, s.instrument, s.difficulty, s.sec, now - s.sec * 1000, now);
+          .prepare('INSERT INTO play_sessions (id, profile_id, kind, outcome, title, artist, instrument, difficulty, sec, started, updated, campaign) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(s.id, profileId, s.kind, s.outcome, s.title, s.artist, s.instrument, s.difficulty, s.sec, now - s.sec * 1000, now, s.campaign ?? null);
         return s.outcome !== 'playing';
       }
       const open = old.outcome === 'playing';
@@ -800,6 +804,9 @@ export class Store {
 // --- Kampania (0.4.52, docs/kampania.md krok 2) --------------------------------------------------------------
 // Metody dopięte do `Store` (poniżej), żeby nie rozdmuchiwać klasy: lista, tworzenie, wynik utworu z wypłatą,
 // zmiana nazwy, zamiana utworu, usuwanie, konto Ultcoinów.
+
+/** Wpisy konta, które są zarobkiem (stawka zakładu wraca w wygranej); reszta (`reroll`, później sklep) to wydatki. */
+const EARNINGS = ['song', 'sponsor', 'rival', 'event', 'finale', 'stake'];
 
 function campaignRow(c) {
   return {
@@ -1118,6 +1125,90 @@ Object.assign(Store.prototype, {
   },
 
   /** Konto Ultcoinów gracza: suma wszystkich wypłat (wydatki dojdą ze sklepem). */
+  /**
+   * Statystyki trasy (0.4.66, docs/kampania.md krok 5): z `campaign_songs`, wyników z kolumną `campaign`, konta i czasu gry.
+   * `crowd` (średni pasek publiczności) zapisuje się od 0.4.66; null = brak danych.
+   */
+  campaignStats(pid, id) {
+    const c = this.campaign(pid, id);
+    if (!c) return null;
+    const passed = c.songs.filter((s) => s.passed);
+    const gigs = c.events.filter((e) => e.type === 'gig' && e.state !== 'offer' && e.state !== 'declined');
+    const by = Object.fromEntries(this.db.prepare('SELECT reason, SUM(amount) AS n FROM ultcoin_log WHERE profile_id = ? AND campaign_id = ? GROUP BY reason').all(pid, id).map((r) => [r.reason, Number(r.n)]));
+    const rows = this.db
+      .prepare('SELECT key, max_combo, feats, EXISTS (SELECT 1 FROM play_sessions p WHERE p.id = scores.play AND p.profile_id = scores.profile_id) AS tracked FROM scores WHERE profile_id = ? AND campaign = ?')
+      .all(pid, id)
+      .map((r) => ({ key: r.key, combo: Number(r.max_combo), feats: r.feats ? JSON.parse(r.feats) : {}, tracked: !!r.tracked }));
+    const timed = Number(
+      this.db
+        .prepare('SELECT COALESCE(SUM(sec), 0) AS n FROM play_sessions WHERE profile_id = ? AND (campaign = ? OR id IN (SELECT play FROM scores WHERE profile_id = ? AND campaign = ?))')
+        .get(pid, id, pid, id).n,
+    );
+    const crowd = rows.map((r) => r.feats.crowd).filter((x) => typeof x === 'number');
+    return {
+      earned: c.ultcoins,
+      money: { songs: by.song ?? 0, sponsors: by.sponsor ?? 0, rivals: by.rival ?? 0, gigs: (by.event ?? 0) + (by.finale ?? 0) + (by.stake ?? 0), rerolls: by.reroll ?? 0 },
+      stars: passed.reduce((a, s) => a + s.stars, 0),
+      songs: c.songs.length,
+      passed: passed.length,
+      score: c.songs.reduce((a, s) => a + s.score, 0),
+      accuracy: passed.length ? passed.reduce((a, s) => a + s.accuracy, 0) / passed.length : null,
+      combo: rows.reduce((a, r) => Math.max(a, r.combo), 0),
+      fullCombos: new Set(rows.filter((r) => r.feats.fc).map((r) => r.key)).size,
+      plays: c.songs.reduce((a, s) => a + s.plays, 0) + gigs.reduce((a, g) => a + g.plays, 0),
+      fails: c.songs.reduce((a, s) => a + s.fails, 0),
+      seconds: timed + rows.reduce((a, r) => a + (r.tracked ? 0 : (r.feats.sec ?? 0)), 0),
+      crowd: crowd.length ? crowd.reduce((a, x) => a + x, 0) / crowd.length : null,
+      rivals: c.songs.filter((s) => s.rival).length,
+      gigs: gigs.filter((g) => g.state === 'done').length,
+      stages: Array.from({ length: c.stages }, (_, stage) => {
+        const list = c.songs.filter((s) => s.stage === stage);
+        return { stars: stageStars(list), songs: list.length, passed: list.filter((s) => s.passed).length, paid: list.reduce((a, s) => a + s.paid, 0) };
+      }),
+    };
+  },
+
+  /** Kampanie na /stats (0.4.66): wszystkich graczy albo jednego; bez id. */
+  publicCampaigns(pid = null) {
+    return this.db
+      .prepare(
+        `SELECT c.*, p.nick, (SELECT COUNT(*) FROM campaign_songs s WHERE s.campaign_id = c.id) AS songs,
+                (SELECT COUNT(*) FROM campaign_songs s WHERE s.campaign_id = c.id AND s.passed = 1) AS passed,
+                (SELECT COALESCE(SUM(s.stars), 0) FROM campaign_songs s WHERE s.campaign_id = c.id AND s.passed = 1) AS star_sum
+         FROM campaigns c JOIN profiles p ON p.id = c.profile_id WHERE p.deleted = 0 ${pid ? 'AND c.profile_id = ?' : ''} ORDER BY c.last_play DESC`,
+      )
+      .all(...(pid ? [pid] : []))
+      .map((c) => {
+        const { id: _id, ...info } = campaignRow(c);
+        return { ...info, nick: c.nick, songs: Number(c.songs), passed: Number(c.passed), stars: Number(c.star_sum) };
+      });
+  },
+
+  /** Ranking po Ultcoinach: zarobek (bez wydatków) i stan konta każdego gracza, który coś zarobił. */
+  ultcoinRanking() {
+    return this.db
+      .prepare(
+        `SELECT p.id, p.nick, SUM(CASE WHEN l.reason IN (${EARNINGS.map(() => '?').join(', ')}) THEN l.amount ELSE 0 END) AS earned, SUM(l.amount) AS bank,
+                (SELECT COUNT(*) FROM campaigns c WHERE c.profile_id = p.id) AS campaigns,
+                (SELECT COUNT(*) FROM campaigns c WHERE c.profile_id = p.id AND c.finished IS NOT NULL) AS finished
+         FROM ultcoin_log l JOIN profiles p ON p.id = l.profile_id WHERE p.deleted = 0 GROUP BY p.id ORDER BY earned DESC, p.nick_key`,
+      )
+      .all(...EARNINGS)
+      .map((r) => ({ nick: r.nick, earned: Number(r.earned), bank: Number(r.bank), campaigns: Number(r.campaigns), finished: Number(r.finished) }));
+  },
+
+  /** Szczegóły jednej kampanii na /stats; kampanię wskazuje nick i chwila utworzenia (id zostaje prywatne). */
+  publicCampaign(nick, created) {
+    const row = this.db.prepare('SELECT c.id, c.profile_id FROM campaigns c JOIN profiles p ON p.id = c.profile_id WHERE lower(p.nick) = lower(?) AND p.deleted = 0 AND c.created = ?').get(nick, created);
+    if (!row) return null;
+    const c = this.campaign(row.profile_id, row.id);
+    return {
+      stats: this.campaignStats(row.profile_id, row.id),
+      songs: c.songs.map(({ id: _id, pos: _pos, last: _last, ...s }) => s),
+      gigs: c.events.filter((e) => e.type === 'gig' && e.state !== 'offer' && e.state !== 'declined').map((g) => ({ stage: g.stage, kind: g.kind, state: g.state, title: g.song.title, artist: g.song.artist, stars: g.stars, score: g.score, paid: g.paid })),
+    };
+  },
+
   ultcoins(pid) {
     return Number(this.db.prepare('SELECT COALESCE(SUM(amount), 0) AS n FROM ultcoin_log WHERE profile_id = ?').get(pid).n);
   },

@@ -11,6 +11,8 @@ export interface ScoreFeats {
   ghost?: boolean;
   /** Długość gry w sekundach (z tempem). */
   sec?: number;
+  /** Średni pasek publiczności 0–1 (kampania, od 0.4.66). */
+  crowd?: number;
 }
 
 export interface ProgressScore {

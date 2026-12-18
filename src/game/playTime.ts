@@ -18,6 +18,8 @@ export interface PlayStart {
   kind: PlayKind;
   title: string;
   artist: string;
+  /** Kampania, w której jest to podejście (0.4.66). */
+  campaign?: string;
   players: PlayPerson[];
 }
 
@@ -30,6 +32,7 @@ export interface PlayReport {
   artist: string;
   instrument: string;
   difficulty: string;
+  campaign?: string;
 }
 
 export const FIRST_SEND = 5;
@@ -80,7 +83,7 @@ export class PlayTimer {
   private async report(p: { who: PlayPerson; id: string; sec: number; sent: number }, outcome: PlayOutcome, closing: boolean): Promise<void> {
     if (p.sec < 1) return;
     p.sent = p.sec;
-    const { kind, title, artist } = this.run!.start;
-    await this.send(p.who, { id: p.id, kind, outcome, sec: Math.round(p.sec), title, artist, instrument: p.who.instrument, difficulty: p.who.difficulty }, closing).catch(() => undefined);
+    const { kind, title, artist, campaign } = this.run!.start;
+    await this.send(p.who, { id: p.id, kind, outcome, sec: Math.round(p.sec), title, artist, instrument: p.who.instrument, difficulty: p.who.difficulty, ...(campaign ? { campaign } : {}) }, closing).catch(() => undefined);
   }
 }

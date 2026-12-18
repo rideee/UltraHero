@@ -895,6 +895,7 @@ function featsOf(j: Judge, solo: boolean, ghostWin: boolean): ScoreFeats {
   if (j.phraseCount > 0 && st.phrasesHit >= j.phraseCount) f.ultra = true;
   if (solo) f.solo = true;
   if (ghostWin) f.ghost = true;
+  if (!mp && campRun && crowdTime > 0) f.crowd = Math.min(1, crowdSum / crowdTime);
   return f;
 }
 
@@ -2207,6 +2208,11 @@ const campaignScreen = new CampaignScreen(ui.root, {
     const table = campTable();
     const list = who ? await profiles.campaignRivals(who.profile.id, c.id) : [];
     return new Map(list.filter((r) => r.table === table).map((r) => [r.id, { nick: r.nick, score: r.score }]));
+  },
+  stats: async (c) => {
+    const who = campProfile();
+    if (!who) throw new Error('session');
+    return profiles.campaignStats(who.profile.id, c.id);
   },
   favoriteKeys: () => settings.favoriteKeys,
   has: (songId) => {
@@ -3910,7 +3916,7 @@ function playStart(): PlayStart {
     return { kind: mp.mode, title, artist, players: players.filter((x, i) => players.findIndex((y) => y.profileId === x.profileId) === i) };
   }
   const kind = practice || currentEntry.origin === 'metronome' ? 'practice' : campRun ? 'campaign' : setRun ? 'setlist' : 'solo';
-  return { kind, title, artist, players: person(playerId ?? profiles.sessions[0]?.profile.id ?? null, part) };
+  return { kind, title, artist, campaign: kind === 'campaign' ? campRun?.camp.id : undefined, players: person(playerId ?? profiles.sessions[0]?.profile.id ?? null, part) };
 }
 /** W ćwiczeniach fragment leci w kółko: bez gry przez tyle czasu licznik staje (ktoś odszedł od gitary). */
 const PRACTICE_IDLE_MS = 60_000;

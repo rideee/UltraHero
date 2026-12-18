@@ -92,18 +92,51 @@ export interface PlayerScore {
   instrument: string;
   difficulty: string;
 }
+/** Kampania na /stats (0.4.66): bez id; wskazuje ją nick i `created`. */
+export interface PublicCampaign {
+  nick: string;
+  name: string;
+  instrument: string;
+  difficulty: string;
+  seed: number;
+  stages: number;
+  stage: number;
+  ultcoins: number;
+  created: number;
+  lastPlay: number;
+  finished: number | null;
+  songs: number;
+  passed: number;
+  stars: number;
+}
+export interface PublicCampaignDetail {
+  stats: import('../profiles').CampaignStats;
+  songs: { title: string; artist: string; stage: number; stars: number; score: number; accuracy: number; passed: boolean; plays: number; fails: number; paid: number; rival: boolean }[];
+  gigs: { stage: number; kind: string; state: string; title: string; artist: string; stars: number; score: number; paid: number }[];
+}
+export interface UltcoinRank {
+  nick: string;
+  earned: number;
+  bank: number;
+  campaigns: number;
+  finished: number;
+}
+
 export interface PlayerPage {
   nick: string;
   joined: number;
   finished: number;
   progress: import('../../server/progress.mjs').Progress;
   look?: import('./myProfile').Look;
+  /** Konto Ultcoinów i kampanie gracza (0.4.66). */
+  ultcoins?: { bank: number; earned: number };
+  campaigns?: PublicCampaign[];
   recent: PlayerScore[];
   records: PlayerScore[];
 }
 export interface Stats {
   generated: number;
-  totals: { players: number; plays: number; songs: number; records: number; scores: number; coop: number; playsWeek: number; setlistRuns?: number; setlists?: number; setlistScores?: number };
+  totals: { players: number; plays: number; songs: number; records: number; scores: number; coop: number; playsWeek: number; setlistRuns?: number; setlists?: number; setlistScores?: number; campaigns?: number };
   playsPerDay: { day: string; n: number }[];
   modes: Record<string, number>;
   ranks: Record<string, number>;

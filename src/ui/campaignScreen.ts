@@ -4,7 +4,7 @@
 
 import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
 import { keyLabel } from '../input/input';
-import type { CampaignGig, CampaignState, CampaignSummary, CampaignSongState } from '../profiles';
+import type { CampaignGig, CampaignState, CampaignStats, CampaignSummary, CampaignSongState } from '../profiles';
 import { CHARITY_FAME, lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, rivalPay, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
@@ -24,6 +24,8 @@ export interface CampaignActions {
   hasGig(c: CampaignState, gig: CampaignGig): boolean;
   /** Rywale na utworach kampanii (tryb strumu gracza): id utworu → najlepszy przebieg innego gracza. */
   rivals(c: CampaignState): Promise<Map<string, { nick: string; score: number }>>;
+  /** Statystyki całej trasy (0.4.66), liczy serwer. */
+  stats(c: CampaignState): Promise<CampaignStats>;
   favoriteKeys(): string[];
   /** Czy utwór jest w bibliotece (da się zagrać). */
   has(songId: string): boolean;
@@ -85,6 +87,9 @@ export class CampaignScreen extends Screen {
   private infoOpen = false;
   private rivals = new Map<string, { nick: string; score: number }>();
   private rivalsOf: string | null = null;
+  /** Panel statystyk = ostatnia zakładka etapów (`stage === camp.stages`); null = wczytuje się albo błąd. */
+  private stats: CampaignStats | null = null;
+  private statsErr = false;
   /** Okno wymiany utworu (0.4.60) albo wyzwania rywala (0.4.63): id utworu, komunikat zamiast pytania, trwa zapis. */
   private swap: { kind: 'swap' | 'rival'; id: string; error: string; busy: boolean } | null = null;
 
@@ -106,7 +111,7 @@ export class CampaignScreen extends Screen {
         return;
       }
       const st = el.closest<HTMLElement>('[data-stage]');
-      if (st) return this.setStage(Number(st.dataset.stage));
+      if (st) return st.classList.contains('lock') ? this.actions.sfx('error') : this.setStage(Number(st.dataset.stage), true);
       const row = el.closest<HTMLElement>('[data-i]');
       if (!row) return;
       const i = Number(row.dataset.i);
@@ -459,6 +464,61 @@ export class CampaignScreen extends Screen {
     return k ? keyLabel(k) : '—';
   }
 
+  private get onStats(): boolean {
+    return !!this.camp && this.stage === this.camp.stages;
+  }
+
+  private loadStats(c: CampaignState): void {
+    this.stats = null;
+    this.statsErr = false;
+    void this.actions
+      .stats(c)
+      .catch(() => null)
+      .then((r) => {
+        if (this.camp?.id !== c.id || !this.onStats) return;
+        this.stats = r;
+        this.statsErr = !r;
+        if (this.isOpen && this.view === 'stage') this.render();
+      });
+  }
+
+  private statsHtml(c: CampaignState): string {
+    const s = this.stats;
+    if (!s) return `<div class="cmp-note">${esc(t(this.statsErr ? 'camp.loadErr' : 'camp.loading'))}</div>`;
+    const h = Math.floor(s.seconds / 3600);
+    const min = Math.round((s.seconds % 3600) / 60);
+    const of = (n: number, total: number): string => `${n}<small> / ${total}</small>`;
+    const tile = (k: string, v: string): string => `<div class="cs-tile"><span>${esc(t(`camp.s.${k}` as TKey))}</span><b>${v}</b></div>`;
+    const money = (['songs', 'sponsors', 'rivals', 'gigs'] as const).map((k) => [k, s.money[k]] as const);
+    const top = Math.max(1, ...money.map(([, n]) => n));
+    return (
+      `<div class="cs"><div class="cs-tiles">` +
+      tile('earned', ucHtml(s.earned)) +
+      tile('stars', of(s.stars, s.songs * 5)) +
+      tile('passed', of(s.passed, s.songs)) +
+      tile('score', formatScore(s.score)) +
+      tile('acc', s.accuracy == null ? '–' : `${(s.accuracy * 100).toFixed(1)}%`) +
+      tile('combo', formatScore(s.combo)) +
+      tile('fc', String(s.fullCombos)) +
+      tile('plays', String(s.plays)) +
+      tile('fails', String(s.fails)) +
+      tile('time', h ? `${h} h ${min} min` : `${min} min`) +
+      tile('crowd', s.crowd == null ? '–' : `${Math.round(s.crowd * 100)}%`) +
+      tile('rivals', String(s.rivals)) +
+      `</div><div class="cs-side"><h4>${esc(t('camp.s.money'))}</h4>` +
+      money.map(([k, n]) => `<div class="cs-row"><span>${esc(t(`camp.s.m.${k}` as TKey))}</span><i><u style="width:${Math.max(0, (n / top) * 100)}%"></u></i>${ucHtml(n)}</div>`).join('') +
+      (s.money.rerolls ? `<div class="cs-row out"><span>${esc(t('camp.s.m.rerolls'))}</span><i></i>${ucHtml(s.money.rerolls)}</div>` : '') +
+      `<h4>${esc(t('camp.s.stages'))}</h4>` +
+      s.stages
+        .map((x, i) => {
+          const open = i <= c.stage || !!c.finished;
+          return `<div class="cs-row st${open ? '' : ' lock'}"><span>${i + 1}. ${open ? esc(this.actions.venue(c, i)) : '???'}</span><i><u style="width:${(x.stars / Math.max(1, x.songs * 5)) * 100}%"></u></i><b>★ ${x.stars}/${x.songs * 5}</b></div>`;
+        })
+        .join('') +
+      `</div></div>`
+    );
+  }
+
   private renderStage(c: CampaignState): void {
     const songs = this.stageSongs();
     this.loadRivals(c);
@@ -469,6 +529,16 @@ export class CampaignScreen extends Screen {
       const cls = [s === this.stage ? 'on' : '', s > unlocked ? 'lock' : '', done ? 'done' : ''].join(' ');
       return `<span data-stage="${s}" class="${cls}">${s > unlocked ? '🔒' : s + 1}</span>`;
     }).join('');
+    const statsTab = `<span data-stage="${c.stages}" class="cs-tab ${this.onStats ? 'on' : ''}">${esc(t('camp.stats'))}</span>`;
+    const top =
+      `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))}</span>` +
+      `<div class="cmp-tabs">${tabs}${statsTab}</div>${ucHtml(c.bank, 'cmp-bank')}</div>`;
+    if (this.onStats) {
+      this.el.innerHTML =
+        `<div class="hx-frame cmp-frame cmp-stage"><div class="hx-title">${esc(c.name)}</div>${top}${this.statsHtml(c)}</div>` +
+        `<div class="cmp-infobox" hidden></div><div class="cmp-infobox cmp-swapbox" hidden></div><div class="screen-hint">${esc(t('camp.statsHint'))}</div>`;
+      return this.markSel();
+    }
     const diff = c.difficulty as Difficulty;
     const stageNo = this.stage + 1;
     const list = songs
@@ -506,8 +576,7 @@ export class CampaignScreen extends Screen {
     const earned = songs.reduce((a, s) => a + s.paid, 0);
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame cmp-stage"><div class="hx-title">${esc(c.name)}</div>` +
-      `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))}</span>` +
-      `<div class="cmp-tabs">${tabs}</div>${ucHtml(c.bank, 'cmp-bank')}</div>` +
+      top +
       `<div class="cmp-venue"><span>${esc(t('camp.stageN', { n: stageNo }))}</span><b>${esc(this.actions.venue(c, this.stage))}</b><span class="cmp-earned">${ucHtml(earned)}</span></div>` +
       `<div class="cmp-songs">${list}${this.stageGigs().map((g, k) => this.gigRow(c, g, songs.length + k)).join('')}</div>` +
       `<div class="cmp-goal${cleared || passedAll ? ' ok' : ''}"><div class="cmp-bar"><i style="width:${(cleared ? 1 : pct) * 100}%"></i></div><span>${esc(goal)}</span></div></div>` +
@@ -530,10 +599,20 @@ export class CampaignScreen extends Screen {
     return this.stageSongs().length + (this.infoOpen ? 0 : this.stageGigs().length);
   }
 
-  private setStage(s: number): void {
+  private setStage(s: number, exact = false): void {
     const c = this.camp;
     if (!c) return;
     const unlocked = c.finished ? c.stages - 1 : c.stage;
+    // Za ostatnim otwartym etapem są statystyki trasy (zamknięte etapy pomijamy); z nich w lewo wraca na ten etap.
+    if (!exact && s === unlocked + 1 && this.stage === unlocked) s = c.stages;
+    else if (!exact && this.onStats && s === c.stages - 1) s = unlocked;
+    if (s === c.stages && s !== this.stage) {
+      this.stage = s;
+      this.songSel = 0;
+      this.actions.sfx('move');
+      this.loadStats(c);
+      return this.render();
+    }
     if (s < 0 || s > unlocked || s === this.stage) return this.actions.sfx(s > unlocked ? 'error' : 'move');
     this.stage = s;
     this.songSel = Math.min(this.songSel, Math.max(0, this.rowCount() - 1));
@@ -598,8 +677,10 @@ export class CampaignScreen extends Screen {
     if (n === 'alt') return this.openInfo();
     if (n === 'fav') return this.openRival();
     // Zaliczony etap: co się po nim działo; otwarty: jak zespół tu trafił.
+    if (n === 'del' && this.onStats) return this.actions.sfx('error');
     if (n === 'del' && !this.infoOpen) return this.actions.story(c, this.stage < c.stage || c.finished ? this.stage + 1 : this.stage);
     if (n === 'left' || n === 'right' || n === 'pageUp' || n === 'pageDown') return this.setStage(this.stage + (n === 'left' || n === 'pageUp' ? -1 : 1));
+    if (this.onStats && (n === 'up' || n === 'down')) return void this.el.querySelector('.cs')?.scrollBy({ top: n === 'up' ? -40 : 40 });
     if (n === 'up' || n === 'down') {
       const next = Math.max(0, Math.min(this.rowCount() - 1, this.songSel + (n === 'up' ? -1 : 1)));
       if (next === this.songSel) return;

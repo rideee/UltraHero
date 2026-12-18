@@ -1,7 +1,8 @@
 import logoUrl from '../../assets/ui/logo.webp';
 import { language, t, type TKey } from '../i18n';
 import { ProfileError, type AdminProfile, type LogEntry, type ProfileClient } from '../profiles';
-import { esc, Screen, type Nav } from './screens';
+import { ucIcon } from './icons';
+import { esc, formatScore, Screen, type Nav } from './screens';
 
 /**
  * Profile (etap 10, decyzje autora 2026-12-09):
@@ -53,6 +54,8 @@ interface Item {
   /** Wiersz gracza w stylu „Kto gra?” (od 0.4.17): nick po lewej, okienko po prawej. */
   nick?: string;
   tag?: string;
+  /** Stan konta Ultcoinów (0.4.66). */
+  uc?: number;
   /** Okienko: `main` (★ złote), `dim` (podpowiedź), `out` (czerwone, wylogowanie). */
   tagCls?: 'main' | 'dim' | 'out';
   /** Pozycja-akcja w kolorze ostrzeżenia (WYLOGUJ WSZYSTKICH). */
@@ -157,6 +160,7 @@ export class ProfileScreen extends Screen {
           ...c.sessions.map((s, i) => ({
             label: (i === 0 ? '★ ' : '') + s.profile.nick,
             nick: s.profile.nick,
+            uc: s.ultcoins,
             tag: i === 0 ? `★ ${t('pf.tagMain')}` : t('pf.tagSetMain'),
             tagCls: (i === 0 ? 'main' : 'dim') as Item['tagCls'],
             id: s.profile.id,
@@ -432,7 +436,7 @@ export class ProfileScreen extends Screen {
             const sel = i === this.selected ? ' sel' : '';
             // Od 0.4.17 (autor 2026-12-17) w stylu „Kto gra?”: gracz = wiersz-panel z okienkiem, reszta = akcja-panel.
             if (it.nick)
-              return `<div class="menu-item two pf-player${sel}" data-i="${i}"><span class="mi-l">${esc(it.nick)}</span><span class="mi-v pf-tag ${it.tagCls ?? ''}"><span class="mi-vt">${esc(it.tag ?? '')}</span></span></div>`;
+              return `<div class="menu-item two pf-player${sel}" data-i="${i}"><span class="mi-l">${esc(it.nick)}${it.uc ? ` <span class="uc pf-uc">${ucIcon}<b>${formatScore(it.uc)}</b></span>` : ''}</span><span class="mi-v pf-tag ${it.tagCls ?? ''}"><span class="mi-vt">${esc(it.tag ?? '')}</span></span></div>`;
             return `<div class="menu-item pf-act${it.danger ? ' danger' : ''}${sel}" data-i="${i}">${esc(it.label)}</div>`;
           })
           .join('') +

@@ -799,6 +799,58 @@ describe('Kampania (0.4.52)', () => {
     }
   });
 
+  it('statystyki trasy, zakładka Kampanie i konto gracza (0.4.66)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-cstats-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const send = async (m, p, b, tok) => {
+      const r = await fetch(`http://127.0.0.1:${srv.port}${p}`, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    try {
+      const tok = (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).token;
+      const other = (await send('POST', '/api/profiles', { nick: 'Obcy', password: 'haslo1' })).token;
+      const song = (id) => ({ id, title: id, artist: 'X' });
+      const { id } = await send('POST', '/api/campaigns', { name: 'Trasa X', instrument: 'guitar', difficulty: 'expert', seed: 1, stages: [[song('a'), song('b')], [song('c')]] }, tok);
+      const info = { title: 'a', artist: 'X', instrument: 'guitar', difficulty: 'expert' };
+      const time = (n, sec, outcome, campaign) => send('POST', '/api/playtime', { id: n.repeat(32), kind: campaign ? 'campaign' : 'solo', outcome, sec, ...info, campaign }, tok);
+      // Przegrana i ukończony utwór tej trasy; gra poza trasą się nie liczy.
+      await time('a', 50, 'failed', id);
+      await time('b', 200, 'finished', id);
+      await time('c', 999, 'finished');
+      const score = (key, campaign, feats, maxCombo, play) =>
+        send('POST', '/api/scores', { key: `${key}|guitar|expert`, info, rec: { score: 1000, stars: 4, rank: 'A', accuracy: 0.9, maxCombo, device: 'guitar', strum: false, campaign, feats, play } }, tok);
+      await score('a', id, { sec: 180, fc: true, crowd: 0.8 }, 70, 'b'.repeat(32));
+      await score('b', id, { sec: 100, crowd: 0.6 }, 20);
+      await score('b', undefined, { sec: 100, fc: true, crowd: 0 }, 500);
+      await send('POST', `/api/campaigns/${id}/result`, { songId: 'a', failed: true }, tok);
+      const p1 = (await send('POST', `/api/campaigns/${id}/result`, { songId: 'a', stars: 4, score: 1000, accuracy: 0.9 }, tok)).paid;
+      const r = await send('POST', `/api/campaigns/${id}/result`, { songId: 'b', stars: 5, score: 2000, accuracy: 0.7 }, tok);
+      const { stats } = await send('GET', `/api/campaigns/${id}/stats`, undefined, tok);
+      expect(stats).toMatchObject({ earned: r.campaign.ultcoins, stars: 9, songs: 3, passed: 2, score: 3000, combo: 70, fullCombos: 1, plays: 3, fails: 1, seconds: 350, rivals: 0, gigs: 0 });
+      expect(stats.accuracy).toBeCloseTo(0.8);
+      expect(stats.crowd).toBeCloseTo(0.7);
+      expect(stats.money).toMatchObject({ songs: p1 + r.paid, sponsors: r.sponsor, rivals: 0, gigs: 0 });
+      expect(stats.stages).toEqual([{ stars: 9, songs: 2, passed: 2, paid: p1 + r.paid }, { stars: 0, songs: 1, passed: 0, paid: 0 }]);
+      expect((await send('GET', `/api/campaigns/${id}/stats`, undefined, other)).status).toBe(404);
+      // /stats: lista i ranking bez id kampanii, szczegóły po nicku i chwili utworzenia.
+      const pub = await send('GET', '/api/stats/campaigns');
+      expect(pub.campaigns).toHaveLength(1);
+      expect(pub.campaigns[0]).toMatchObject({ nick: 'Kasia', name: 'Trasa X', stages: 2, stage: 1, songs: 3, passed: 2, stars: 9 });
+      expect(pub.players).toEqual([{ nick: 'Kasia', earned: r.ultcoins, bank: r.ultcoins, campaigns: 1, finished: 0 }]);
+      const one = await send('GET', `/api/stats/campaign?nick=Kasia&created=${pub.campaigns[0].created}`);
+      expect(one.stats).toEqual(stats);
+      expect(one.songs).toHaveLength(3);
+      const player = await send('GET', '/api/stats/player?nick=Kasia');
+      expect(player.ultcoins).toEqual({ bank: r.ultcoins, earned: r.ultcoins });
+      expect(player.campaigns).toHaveLength(1);
+      expect(JSON.stringify([pub, one, player])).not.toContain(id);
+      expect((await send('GET', '/api/stats/campaign?nick=Obcy&created=1')).status).toBe(404);
+      expect((await send('GET', '/api/stats')).totals.campaigns).toBe(1);
+    } finally {
+      await srv.close();
+    }
+  });
+
   it('występy, rywal i brak limitu kampanii (0.4.63)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-gig-'));
     const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });

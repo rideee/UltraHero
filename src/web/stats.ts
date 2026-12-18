@@ -11,7 +11,7 @@ import { tourIcon } from '../ui/playIcons';
 import { tourVenue } from '../game/campaignStory';
 import { CALIB_MIN_HITS, CALIB_MIN_SHIFT } from '../game/analysis';
 import { SERIES, bindTips, columns, hbars } from './charts';
-import { dayBars, type Player, type PlayerPage, type PlayerScore, type Score, type ScoreTour, type Stats } from './stats-shared';
+import { dayBars, type Player, type PublicCampaign, type PublicCampaignDetail, type UltcoinRank, type PlayerPage, type PlayerScore, type Score, type ScoreTour, type Stats } from './stats-shared';
 
 const root = document.getElementById('root')!;
 let data: Stats | null = null;
@@ -413,8 +413,8 @@ setInterval(() => {
 }, 10e3);
 
 // Zakładki (autor 2026-12-10): przegląd mieści się na jednym ekranie, reszta osobno; adres #players / #scores.
-type Tab = 'overview' | 'players' | 'scores' | 'results' | 'setlists';
-const TABS: Tab[] = ['overview', 'players', 'scores', 'results', 'setlists'];
+type Tab = 'overview' | 'players' | 'scores' | 'results' | 'setlists' | 'campaigns';
+const TABS: Tab[] = ['overview', 'players', 'scores', 'results', 'setlists', 'campaigns'];
 
 // --- Setlisty (autor 2026-12-17, 0.4.32): rozegrane setlisty, ich tabele i każdy przebieg ze szczegółami. ---
 interface SetItem {
@@ -525,6 +525,91 @@ function setlistsHtml(): string {
     <div class="table-wrap"><table class="compact"><thead><tr><th>${tr('Setlista', 'Setlist')}</th><th>${tr('Autor', 'Author')}</th><th class="n">${tr('Przebiegi', 'Runs')}</th><th class="n">${tr('Graczy', 'Players')}</th><th class="n">${tr('Rekord', 'Record')}</th><th>${tr('Ostatnio', 'Last played')}</th><th>${tr('Pierwszy raz', 'First played')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
+// --- Kampanie (0.4.66, docs/kampania.md krok 5): ranking Ultcoinów, trasy graczy i ich szczegóły. ---
+let campaignsData: { campaigns: PublicCampaign[]; players: UltcoinRank[] } | null = null;
+let openCamp: string | null = null;
+const campDetails = new Map<string, PublicCampaignDetail>();
+async function loadCampaigns(): Promise<void> {
+  campaignsData = await api<{ campaigns: PublicCampaign[]; players: UltcoinRank[] }>('/api/stats/campaigns');
+}
+const campKey = (c: PublicCampaign) => `${c.created}|${c.nick}`;
+const ucWeb = (n: number) => `<span class="uc-w">${ucIcon}${num(n)}</span>`;
+
+async function loadCampaign(key: string): Promise<void> {
+  const i = key.indexOf('|');
+  campDetails.set(key, await api<PublicCampaignDetail>(`/api/stats/campaign?${new URLSearchParams({ nick: key.slice(i + 1), created: key.slice(0, i) })}`));
+}
+
+/** Rozwinięta trasa: liczby, skąd pieniądze, etapy z utworami i występy. */
+function campDetailHtml(c: PublicCampaign): string {
+  const d = campDetails.get(campKey(c));
+  if (!d) return `<p class="muted">${tr('Wczytywanie…', 'Loading…')}</p>`;
+  setLanguage(lang);
+  const s = d.stats;
+  const cell = (label: string, value: string) => `<div><span>${esc(label)}</span><b>${value}</b></div>`;
+  const m = s.money;
+  const cells = [
+    cell(tr('Suma wyników', 'Total score'), num(s.score)),
+    cell(tr('Średnia celność', 'Average accuracy'), pct(s.accuracy)),
+    cell(tr('Najdłuższe combo', 'Best combo'), num(s.combo)),
+    cell(tr('Pełne combo', 'Full combos'), num(s.fullCombos)),
+    cell(tr('Podejścia', 'Attempts'), `${num(s.plays)}<small> · ${tr('przegrane', 'failed')}: ${num(s.fails)}</small>`),
+    cell(tr('Czas gry', 'Play time'), hours(s.seconds)),
+    cell(tr('Publiczność', 'Crowd mood'), s.crowd == null ? '–' : `${Math.round(s.crowd * 100)}%`),
+    cell(tr('Pokonani rywale', 'Rivals beaten'), num(s.rivals)),
+    cell(tr('Zarobek z utworów', 'Earned on songs'), ucWeb(m.songs)),
+    cell(tr('Od sponsorów', 'From sponsors'), ucWeb(m.sponsors)),
+    cell(tr('Za rywali', 'From rivals'), ucWeb(m.rivals)),
+    cell(tr('Z występów', 'From events'), ucWeb(m.gigs)),
+  ].join('');
+  const last = c.finished ? c.stages - 1 : c.stage;
+  const stages = Array.from({ length: last + 1 }, (_, i) => {
+    const songs = d.songs.filter((x) => x.stage === i);
+    const gigs = d.gigs.filter((g) => Math.min(g.stage, c.stages - 1) === i);
+    const st = s.stages[i]!;
+    return `<div class="tour-stage"><h4>${i + 1}. ${esc(tourVenue(c, i, lang))}<span>★ ${st.stars}/${st.songs * 5} · ${ucWeb(st.paid)}</span></h4><ul>${songs
+      .map(
+        (x) =>
+          `<li class="${x.passed ? '' : 'todo'}"><span class="ts-n"><b>${esc(x.title)}</b> <span class="muted">${esc(x.artist)}</span></span>${x.passed ? `<span class="ts-r">${stars(x.stars, 5)}<span class="n">${num(x.score)}</span></span>` : `<span class="faint">${x.plays ? tr('niezaliczony', 'not cleared') : tr('nie grany', 'not played')}</span>`}</li>`,
+      )
+      .join('')}${gigs
+      .map((g) => `<li class="gig"><span class="ts-n"><b>${esc(g.title)}</b> <span class="muted">${esc(tGame(`gig.k.${g.kind}` as TKey))}</span></span><span class="ts-r">${g.state === 'accepted' ? tr('przyjęty', 'accepted') : g.state === 'lost' ? tr('przegrany', 'lost') : stars(g.stars, 5)}${g.paid ? ucWeb(g.paid) : ''}</span></li>`)
+      .join('')}</ul></div>`;
+  }).join('');
+  return `<div class="tour-cells">${cells}</div><div class="tour-stages">${stages}</div>`;
+}
+
+function campaignsTable(list: PublicCampaign[], who: boolean): string {
+  const span = who ? 8 : 7;
+  return `<div class="table-wrap"><table class="compact"><thead><tr><th>${tr('Trasa', 'Tour')}</th>${who ? `<th>${tr('Gracz', 'Player')}</th>` : ''}<th>${tr('Partia', 'Part')}</th><th>${tr('Postęp', 'Progress')}</th>
+    <th class="n">${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Utwory', 'Songs')}</th><th class="n">${tr('Zarobek', 'Earned')}</th><th>${tr('Ostatnia gra', 'Last game')}</th></tr></thead><tbody>${list
+    .map((c) => {
+      const key = campKey(c);
+      const open = openCamp === key;
+      const at = c.finished ? c.stages : c.stage;
+      return `<tr class="row-link${open ? ' sec-open' : ''}" data-camp="${esc(key)}"><td><b>${esc(c.name)}</b></td>${who ? `<td class="nick">${nickLink(c.nick)}</td>` : ''}<td class="muted">${esc(INSTR(c.instrument))} · ${esc(DIFF(c.difficulty))}</td>
+        <td><span class="tour-prog" role="img" aria-label="${at}/${c.stages}">${Array.from({ length: c.stages }, (_, i) => `<i class="${i < at ? 'on' : ''}"></i>`).join('')}</span> <span class="muted">${c.finished ? tr('ukończona', 'finished') : tr(`etap ${c.stage + 1} z ${c.stages}`, `stage ${c.stage + 1} of ${c.stages}`)}</span></td>
+        <td class="n">${num(c.stars)} / ${num(c.songs * 5)}</td><td class="n">${num(c.passed)} / ${num(c.songs)}</td><td class="n">${ucWeb(c.ultcoins)}</td><td class="muted">${esc(ago(c.lastPlay))}</td></tr>${
+          open ? `<tr class="sec-tr"><td colspan="${span}">${campDetailHtml(c)}</td></tr>` : ''
+        }`;
+    })
+    .join('')}</tbody></table></div>`;
+}
+
+function campaignsHtml(): string {
+  const d = campaignsData;
+  if (!d) return `<section class="card"><p class="muted">${tr('Wczytywanie…', 'Loading…')}</p></section>`;
+  const rank = d.players.length
+    ? `<div class="table-wrap"><table class="compact"><thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th class="n">${tr('Zarobił(a) łącznie', 'Earned in total')}</th><th class="n">${tr('Na koncie', 'Balance')}</th><th class="n">${tr('Kampanie', 'Campaigns')}</th><th class="n">${tr('Ukończone', 'Finished')}</th></tr></thead><tbody>${d.players
+        .map((p, i) => `<tr><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(p.nick)}</td><td class="n">${ucWeb(p.earned)}</td><td class="n">${ucWeb(p.bank)}</td><td class="n">${num(p.campaigns)}</td><td class="n">${num(p.finished)}</td></tr>`)
+        .join('')}</tbody></table></div>`
+    : `<p class="empty">${tr('Nikt jeszcze nic nie zarobił.', 'Nobody has earned anything yet.')}</p>`;
+  return `<section class="card"><h2>${tr('Ranking Ultcoinów', 'Ultcoin ranking')}</h2><p class="hint">${tr('Zarobek ze wszystkich kampanii gracza', "Earnings from all of a player's campaigns")}</p>${rank}</section>
+  <section class="card"><h2>${tr('Trasy koncertowe', 'Concert tours')}</h2><p class="hint">${tr('Kampanie graczy, ostatnio grane na górze; kliknij trasę, żeby zobaczyć liczby, etapy i utwory', "Players' campaigns, last played first; click a tour for its numbers, stages and songs")}</p>${
+    d.campaigns.length ? campaignsTable(d.campaigns, true) : `<p class="empty">${tr('Nikt jeszcze nie ruszył w trasę.', 'Nobody is on tour yet.')}</p>`
+  }</section>`;
+}
+
 /** Zakładka Wyniki (autor 2026-12-16): wszystkie zapisane wyniki, najnowsze na górze, strony po 25. */
 interface ResultRow {
   score: number;
@@ -609,9 +694,7 @@ function resultsHtml(): string {
         })
         .join('')
     : `<tr><td colspan="10" class="empty">${d ? tr('Brak wyników.', 'No scores.') : tr('Wczytywanie…', 'Loading…')}</td></tr>`;
-  return `<form class="toolbar" id="result-f"><input type="search" name="q" value="${esc(resultF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}" style="min-width:420px">
-      <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form>
-    ${d ? pagerHtml(d) : ''}
+  return `${d ? pagerHtml(d) : ''}
     <div class="table-wrap"><table class="compact"><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
       <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th>
       <th class="n">${tr('Combo', 'Combo')}</th><th class="n">${tr('Pudła', 'Misses')}</th><th>${tr('Sekcje', 'Sections')}</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -683,10 +766,12 @@ function playerHtml(): string {
       <div><b>${num(d.finished)}</b><span>${tr('ukończonych gier', 'finished games')}</span></div>
       <div><b>${hours(pr.seconds)}</b><span>${tr('czasu gry', 'played')}</span></div>
       <div><b>${Object.keys(got).length}/${ACHIEVEMENTS.length}</b><span>${tr('osiągnięć', 'achievements')}</span></div>
+      ${d.ultcoins?.earned ? `<div title="${esc(`${tr('Zarobek łącznie', 'Earned in total')}: ${num(d.ultcoins.earned)}`)}"><b>${ucWeb(d.ultcoins.bank)}</b><span>${tr('na koncie', 'balance')}</span></div>` : ''}
       <div><b>${esc(date(d.joined))}</b><span>${tr('dołączył(a)', 'joined')}</span></div>
     </div>
   </section>
   ${about}
+  ${d.campaigns?.length ? `<section class="card"><h2>${tr('Trasy koncertowe', 'Concert tours')}</h2><p class="hint">${tr('Kampanie gracza; kliknij, żeby zobaczyć szczegóły', "The player's campaigns; click one for details")}</p>${campaignsTable(d.campaigns, false)}</section>` : ''}
   <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
   <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
   <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>`;
@@ -718,6 +803,7 @@ function render(): void {
     { id: 'scores', label: tr('Najlepsze wyniki', 'High scores'), count: t.scores },
     { id: 'results', label: tr('Wyniki', 'Scores'), count: t.scores },
     { id: 'setlists', label: tr('Setlisty', 'Setlists'), count: t.setlists ?? 0 },
+    { id: 'campaigns', label: tr('Kampanie', 'Campaigns'), count: t.campaigns ?? 0 },
   ];
   const sub = `<span class="tabs-sub">${live ? `<span class="live-dot"></span>${tr('Na żywo', 'Live')} · ` : ''}${tr('Zaktualizowano', 'Updated')} ${new Date(d.generated).toLocaleTimeString()}</span>`;
   const tabsLine = `<div class="tabs">${tabs
@@ -744,7 +830,9 @@ ${foot}`;
   }
   if (tab === 'results') {
     root.innerHTML = `${head}${tabsLine}
-  <section class="card"><h2>${tr('Wyniki', 'Scores')}</h2><p class="hint">${tr('Wszystkie ukończone gry, najnowsze na górze', 'Every finished game, newest first')}</p>
+  <section class="card"><div class="card-top"><div><h2>${tr('Wyniki', 'Scores')}</h2><p class="hint">${tr('Wszystkie ukończone gry, najnowsze na górze', 'Every finished game, newest first')}</p></div>
+    <form class="toolbar" id="result-f"><input type="search" name="q" value="${esc(resultF.q)}" placeholder="${tr('Szukaj: nick, tytuł, wykonawca…', 'Search: nick, title, artist…')}">
+      <button class="btn primary" type="submit">${tr('Szukaj', 'Search')}</button></form></div>
     ${resultsHtml()}</section>${foot}`;
     if (!results) void loadResults().then(render, () => undefined);
     return;
@@ -754,6 +842,11 @@ ${foot}`;
   <section class="card"><h2>${tr('Setlisty', 'Setlists')}</h2><p class="hint">${tr('Rozegrane setlisty: kliknij, żeby zobaczyć utwory i tabele (osobne dla trybu i modyfikatorów); kliknij przebieg, żeby zobaczyć każdy utwór', 'Played setlists: click one for its songs and tables (separate per mode and modifiers); click a run to see every song')}</p>
     ${setlistsHtml()}</section>${foot}`;
     if (!setlistsData) void loadSetlists().then(render, () => undefined);
+    return;
+  }
+  if (tab === 'campaigns') {
+    root.innerHTML = `${head}${tabsLine}${campaignsHtml()}${foot}`;
+    if (!campaignsData) void loadCampaigns().then(render, () => undefined);
     return;
   }
   if (tab === 'scores') {
@@ -814,6 +907,14 @@ async function load(): Promise<void> {
   try {
     data = await api<Stats>('/api/stats');
     render();
+    // Kampanie wczytane wcześniej odświeżamy razem z resztą.
+    if (campaignsData)
+      void loadCampaigns().then(() => {
+        if (tab !== 'campaigns' || playerNick || meView) return;
+        const y = scrollY;
+        render();
+        scrollTo(0, y);
+      }, () => undefined);
   } catch {
     root.innerHTML = `${header(tr('Statystyki', 'Statistics'), [{ href: '/', label: tr('Zagraj', 'Play') }])}<p class="sub">${tr(
       'Statystyki są dostępne tylko na serwerze gry z profilami.',
@@ -875,6 +976,20 @@ root.addEventListener('click', (e) => {
     const y = scrollY;
     render();
     scrollTo(0, y);
+    return;
+  }
+  const cp = el.closest<HTMLElement>('[data-camp]');
+  if (cp) {
+    const key = cp.dataset.camp!;
+    openCamp = openCamp === key ? null : key;
+    const again = () => {
+      const y = scrollY;
+      render();
+      scrollTo(0, y);
+    };
+    again();
+    // Dane z poprzedniego otwarcia widać od razu, świeże dochodzą po chwili.
+    if (openCamp) void loadCampaign(key).then(again, () => undefined);
     return;
   }
   const sl = el.closest<HTMLElement>('[data-setlist]');
