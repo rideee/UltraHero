@@ -302,6 +302,12 @@ td {
   text-align: left;
   padding: 12px 15px;
   border-bottom: 1px solid #2a2048;
+  /* Bez przewijania w poziomie (autor 2026-12-18): tekst w komórkach się łamie, liczby nie. */
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+td.n,
+td.nowrap {
   white-space: nowrap;
 }
 td.wrap-cell {
@@ -487,7 +493,7 @@ select:focus {
   gap: 6px;
   border-bottom: 1px solid var(--line);
   margin: 6px 0 21px;
-  overflow-x: auto;
+  flex-wrap: wrap;
 }
 .tab {
   padding: 12px 24px;
@@ -677,6 +683,22 @@ dialog dd {
   display: grid;
   grid-template-columns: minmax(330px, 450px) minmax(0, 1fr);
   gap: 24px;
+}
+/* Lista utworów obok tabeli wyników tylko na szerokim ekranie; węższy = jedna pod drugą (bez przewijania w poziomie). */
+@media (max-width: 1500px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board .board-songs {
+    max-height: 330px;
+  }
+}
+table.compact.players-t th,
+table.compact.players-t td {
+  padding: 10px 5px;
+}
+table.compact.players-t th {
+  letter-spacing: 0;
 }
 @media (max-width: 1140px) {
   .board,
@@ -1695,18 +1717,17 @@ dialog.score-detail {
   position: relative;
 }
 .pl-pic .pl-lv {
+  /* Poziom w kółku przy grafice (autor 2026-12-18): bez podpisu, mniejsze, pikselowa cyfra; mieści 3 cyfry. */
   position: absolute;
-  right: -12px;
-  bottom: -12px;
-  width: 60px;
-  height: 60px;
+  right: -9px;
+  bottom: -6px;
+  width: 48px;
+  height: 48px;
+  border-width: 2px;
 }
 .pl-pic .pl-lv b {
-  font-size: 27px;
-}
-.pl-pic .pl-lv span {
-  margin-top: -6px;
-  font-size: 11px;
+  font: 400 27px/1 'Jersey 10', monospace;
+  letter-spacing: -0.5px;
 }
 .pl-bio {
   margin: 0;

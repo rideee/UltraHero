@@ -235,6 +235,9 @@ function nickLink(nick: string | null | undefined, plain = (n: string) => esc(n)
 }
 const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${nickLink(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
 
+/** Szukanie gracza po nicku w zakładce Gracze (autor 2026-12-18). */
+let playerQuery = '';
+
 function playersTable(players: Player[]): string {
   const cols: { k: keyof Player; label: string; n?: boolean }[] = [
     { k: 'nick', label: tr('Gracz', 'Player') },
@@ -249,13 +252,14 @@ function playersTable(players: Player[]): string {
     { k: 'lastPlay', label: tr('Ostatnia gra', 'Last game') },
     { k: 'joined', label: tr('Dołączył(a)', 'Joined') },
   ];
-  const sorted = [...players].sort((a, b) => {
+  const q = playerQuery.trim().toLowerCase();
+  const sorted = players.filter((p) => !q || p.nick.toLowerCase().includes(q)).sort((a, b) => {
     const va = a[sortKey] ?? -1;
     const vb = b[sortKey] ?? -1;
     const c = typeof va === 'string' ? va.localeCompare(String(vb), 'pl') : (va as number) - (vb as number);
     return sortAsc ? c : -c;
   });
-  return `<div class="table-wrap"><table><thead><tr><th class="n">#</th>${cols
+  return `<div class="table-wrap"><table class="compact players-t"><thead><tr><th class="n">#</th>${cols
     .map((c) => `<th class="sortable ${c.n ? 'n' : ''} ${sortKey === c.k ? `sorted ${sortAsc ? 'asc' : ''}` : ''}" data-sort="${c.k}">${esc(c.label)}</th>`)
     .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
     .map(
@@ -289,7 +293,7 @@ function boardHtml(d: Stats): string {
   }
   const order = [...groups.keys()].sort((x, y) => (x.split('|')[1] ? 1 : 0) - (y.split('|')[1] ? 1 : 0) || x.localeCompare(y));
   const head = `<thead><tr><th class="n">#</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Czym', 'Played on')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th>
-      <th>${tr('Gwiazdki', 'Stars')}</th><th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Sekcje', 'Sections')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead>`;
+      <th class="n">${tr('Celność', 'Accuracy')}</th><th class="n">${tr('Combo', 'Combo')}</th><th>${tr('Sekcje', 'Sections')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead>`;
   const rowsOf = (list: Score[]) =>
     list
       .map((s, i) => {
@@ -297,10 +301,10 @@ function boardHtml(d: Stats): string {
         const open = openSecs === id && !!s.sections?.length;
         const attr = detailAttr({ ...s, title: cur!.title, artist: cur!.artist, instrument: cur!.instrument, difficulty: cur!.difficulty, place: i + 1 });
         return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
-          <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
+          <td class="nowrap"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span> ${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td>
           <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
-          <td class="muted">${date(s.date)}</td></tr>${open ? `<tr class="sec-tr"><td colspan="10">${secDetail(s.sections!)}</td></tr>` : ''}`;
+          <td class="muted">${date(s.date)}</td></tr>${open ? `<tr class="sec-tr"><td colspan="9">${secDetail(s.sections!)}</td></tr>` : ''}`;
       })
       .join('');
   const table = cur
@@ -308,7 +312,7 @@ function boardHtml(d: Stats): string {
       order
         .map((k) => {
           const list = groups.get(k)!;
-          return `<h4 class="board-table">${esc(tableWeb(list[0].strum, list[0].mods))}</h4><div class="table-wrap"><table>${head}<tbody>${rowsOf(list)}</tbody></table></div>`;
+          return `<h4 class="board-table">${esc(tableWeb(list[0].strum, list[0].mods))}</h4><div class="table-wrap"><table class="compact">${head}<tbody>${rowsOf(list)}</tbody></table></div>`;
         })
         .join('')
     : `<p class="empty">${tr('Brak wyników.', 'No scores yet.')}</p>`;
@@ -616,7 +620,7 @@ function playerHtml(): string {
       : '';
   return `<p class="back"><a href="#players" data-tab="players">← ${tr('Gracze', 'Players')}</a>${mine ? ` <a class="btn small" href="#me">${tr('Edytuj swój profil', 'Edit your profile')}</a>` : ''}</p>
   <section class="card pl-head">
-    <div class="pl-pic">${avatarHtml(d.nick, look?.avatar, 'big')}<div class="pl-lv"><b>${pr.level}</b><span>${tr('poziom', 'level')}</span></div></div>
+    <div class="pl-pic">${avatarHtml(d.nick, look?.avatar, 'big')}<div class="pl-lv" title="${tr('Poziom', 'Level')} ${pr.level}"><b>${pr.level}</b></div></div>
     <div class="pl-main"><h2>${esc(d.nick)}</h2>
       <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
       <p class="hint">${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('łącznie', 'total')} ${num(pr.xp)} XP</p></div>
@@ -629,10 +633,8 @@ function playerHtml(): string {
   </section>
   ${about}
   <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
-  <div class="grid g2">
-    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
-    <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>
-  </div>`;
+  <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
+  <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>`;
 }
 
 function render(): void {
@@ -679,7 +681,8 @@ function render(): void {
     root.innerHTML = `${head}${tabsLine}
   <section class="card"><h2>${tr('Teraz gra', 'Playing now')}</h2><p class="hint">${tr('Na żywo: od startu utworu do ekranu wyników albo wyjścia', 'Live: from the song start to the results screen or quitting')}</p>
     ${nowPlayingHtml(d)}</section>
-  <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować', 'Click a header to sort')}</p>
+  <section class="card"><h2>${tr('Gracze', 'Players')}</h2><p class="hint">${tr('Kliknij nagłówek, żeby posortować, a nick, żeby otworzyć stronę gracza', 'Click a header to sort, a nick to open the player page')}</p>
+    <div class="toolbar"><input type="search" id="player-q" value="${esc(playerQuery)}" placeholder="${tr('Szukaj gracza po nicku…', 'Search players by nick…')}" style="min-width:420px"></div>
     ${d.players.length ? playersTable(d.players) : `<p class="empty">${tr('Nie ma jeszcze profili.', 'No profiles yet.')}</p>`}</section>
 ${foot}`;
     return;
@@ -731,7 +734,7 @@ ${foot}`;
       )}</section>
   </div>
   <!-- Kooperacja i ostatnio grane na dole przeglądu (autor 2026-12-17, 0.4.33: zakładka Gracze dostanie poziomy i osiągnięcia). -->
-  <div class="grid g2">
+  <div class="grid">
     <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Wszystkie wyniki drużyn, od najlepszego', 'Every team score, best first')}</p>${coopHtml(d)}</section>
     <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
       ${
@@ -871,11 +874,12 @@ root.addEventListener('click', (e) => {
 });
 root.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
-  if (el.id !== 'board-q') return;
-  boardQuery = el.value;
+  if (el.id !== 'board-q' && el.id !== 'player-q') return;
+  if (el.id === 'player-q') playerQuery = el.value;
+  else boardQuery = el.value;
   const pos = el.selectionStart;
   render();
-  const again = document.getElementById('board-q') as HTMLInputElement;
+  const again = document.getElementById(el.id) as HTMLInputElement;
   again.focus();
   again.setSelectionRange(pos, pos);
 });

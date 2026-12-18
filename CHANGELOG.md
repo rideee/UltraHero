@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.46 (2026-12-18)
+
+- /stats without horizontal scrolling: table text wraps (numbers stay whole), the tab row wraps, the player page has Recently played and Records one under the other at full width, Co-op and Recently played on the overview too; High scores put the song list above the table below 1500 px; the players table and the score board are tighter (rank and stars in one column). Checked at 1920 and 1280 px.
+- Players tab: search players by nick.
+- Level: on /stats a smaller circle without the „level” label, pixel digits (fits 3 digits); at the bottom of the game's main menu a gold circle with the number instead of „Lv. 1”.
+
 ## 0.4.45 (2026-12-18)
 
 - /stats: log in with the same nick and password as in the game (LOG IN in the header, the same 5-attempt lock; the token lives only in this browser tab). „My profile” (`#me`), free: profile picture (any image, cropped to a square and shrunk to 128 px in the browser, up to 64 KB), „about me” (up to 300 characters, plain text), favourite song (suggestions from the server library), password change (logs out every other device) and logging out other devices.
@@ -735,6 +741,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.46 (2026-12-18)
+
+- /stats bez przewijania w poziomie: tekst w tabelach się łamie (liczby nie), wiersz zakładek się zawija, na stronie gracza Ostatnio grane i Rekordy jedno pod drugim na całą szerokość, w przeglądzie tak samo Kooperacja i Ostatnio grane; Najlepsze wyniki poniżej 1500 px mają listę utworów nad tabelą; tabela graczy i tabela wyników ciaśniejsze (ranga i gwiazdki w jednej kolumnie). Sprawdzone przy 1920 i 1280 px.
+- Zakładka Gracze: szukanie gracza po nicku.
+- Poziom: na /stats mniejsze kółko bez podpisu „poziom”, pikselowe cyfry (mieści 3 cyfry); na dole menu głównego gry złote kółko z liczbą zamiast „Pz. 1”.
 
 ## 0.4.45 (2026-12-18)
 

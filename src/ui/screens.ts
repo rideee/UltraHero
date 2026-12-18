@@ -228,7 +228,7 @@ export class ListMenu extends Screen {
   private playersHtml(): string {
     const list = this.players?.() ?? [];
     if (!list.length) return '';
-    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${esc(p.nick)}${p.level ? `<small class="mp-lv">${esc(t('ach.levelShort', { level: p.level }))}</small>` : ''}</span>`).join('  ')}</div>`;
+    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${esc(p.nick)}${p.level ? `<small class="mp-lv" title="${esc(t('ach.levelShort', { level: p.level }))}">${p.level}</small>` : ''}</span>`).join('  ')}</div>`;
   }
 
   render(): void {
