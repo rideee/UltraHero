@@ -182,7 +182,7 @@ function openDetail(d: DetailData): void {
   const chip = (label: string, value: string, cls = '') => `<div class="dt-chip ${cls}"><span>${esc(label)}</span><b>${value}</b></div>`;
   const chips =
     chip(tr('Kiedy', 'When'), esc(dateTime(d.date))) +
-    chip(tr('Gracz', 'Player'), esc(d.nick), 'nick') +
+    chip(tr('Gracz', 'Player'), nickLink(d.nick), 'nick') +
     chip(tr('Partia', 'Part'), `${esc(INSTR(d.instrument))} · ${esc(DIFF(d.difficulty))}`) +
     chip(tr('Czym', 'Played on'), `${playIconsWeb(d.device, d.strum)} ${esc(deviceName(d.device))}`) +
     chip(tr('Tryb', 'Mode'), esc(d.strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'))) +
@@ -223,7 +223,16 @@ function openDetail(d: DetailData): void {
   dlg.showModal();
 }
 
-const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${esc(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
+/**
+ * Nick jako link do strony gracza (autor 2026-12-18): wszędzie na /stats, gdzie widać nazwę gracza. Tylko profile,
+ * które istnieją (lista graczy z `/api/stats`); goście i usunięte profile zostają zwykłym tekstem.
+ */
+function nickLink(nick: string | null | undefined, plain = (n: string) => esc(n)): string {
+  if (!nick) return '';
+  const known = data?.players.some((p) => p.nick.toLowerCase() === nick.toLowerCase());
+  return known ? `<a class="nick-link" href="#player=${encodeURIComponent(nick)}">${esc(nick)}</a>` : plain(nick);
+}
+const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${nickLink(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
 
 function playersTable(players: Player[]): string {
   const cols: { k: keyof Player; label: string; n?: boolean }[] = [
@@ -249,7 +258,7 @@ function playersTable(players: Player[]): string {
     .map((c) => `<th class="sortable ${c.n ? 'n' : ''} ${sortKey === c.k ? `sorted ${sortAsc ? 'asc' : ''}` : ''}" data-sort="${c.k}">${esc(c.label)}</th>`)
     .join('')}<th>${tr('Rangi', 'Ranks')}</th></tr></thead><tbody>${sorted
     .map(
-      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick"><a class="nick-link" href="#player=${encodeURIComponent(p.nick)}">${esc(p.nick)}</a></td>
+      (p, i) => `<tr><td class="n faint">${i + 1}</td><td class="nick">${nickLink(p.nick)}</td>
       <td class="n">${p.level ?? '–'}</td><td class="n">${p.achievements != null ? `${p.achievements}/${ACHIEVEMENTS.length}` : '–'}</td><td class="n">${num(p.total)}</td><td class="n">${num(p.records)}</td>
       <td class="n">${num(p.plays)}</td><td class="n">${num(p.finished)}</td><td class="n">${pct(p.accuracy)}</td><td class="n">${num(p.stars)}</td>
       <td class="muted">${p.lastPlay ? ago(p.lastPlay) : '–'}</td><td class="muted">${date(p.joined)}</td>
@@ -286,7 +295,7 @@ function boardHtml(d: Stats): string {
         const id = `${cur!.key}|${s.date}|${s.nick}`;
         const open = openSecs === id && !!s.sections?.length;
         const attr = detailAttr({ ...s, title: cur!.title, artist: cur!.artist, instrument: cur!.instrument, difficulty: cur!.difficulty, place: i + 1 });
-        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${esc(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
+        return `<tr class="row-link${open ? ' sec-open' : ''}"${attr}><td class="n medal-${i + 1}">${i + 1}</td><td class="nick">${nickLink(s.nick)}</td><td>${playIconsWeb(s.device, s.strum, s.mods)}</td><td class="n">${num(s.score)}</td>
           <td><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span></td><td>${stars(Math.min(5, s.stars), 5)}</td><td class="n">${pct(s.accuracy)}</td>
           <td class="n">${num(s.maxCombo)}</td>
           <td>${s.sections?.length ? `<button class="sec-btn" data-secs="${esc(id)}" title="${tr('Pokaż sekcje', 'Show sections')}">${secStrip(s.sections)}<b>${open ? '▴' : '▾'}</b></button>` : '<span class="faint">–</span>'}</td>
@@ -315,7 +324,7 @@ function coopHtml(d: Stats): string {
   return `<div class="table-wrap"><table><thead><tr><th>${tr('Utwór', 'Song')}</th><th>${tr('Drużyna', 'Team')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${rows
     .map(
       ({ s, sc }) => `<tr><td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td>
-      <td class="wrap-cell">${sc.players.map((p) => `${p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${esc(p.nick)}</b>`} ${playIconsWeb(p.device, p.strum)}`).join(', ')}</td>
+      <td class="wrap-cell">${sc.players.map((p) => `${p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${nickLink(p.nick)}</b>`} ${playIconsWeb(p.device, p.strum)}`).join(', ')}</td>
       <td class="n">${num(sc.score)}</td><td>${stars(Math.min(5, sc.stars), 5)}</td><td class="muted">${date(sc.date)}</td></tr>`,
     )
     .join('')}</tbody></table></div>`;
@@ -327,7 +336,7 @@ function nowPlayingHtml(d: Stats): string {
   if (!list.length) return `<p class="empty">${tr('Teraz nikt nie gra.', 'Nobody is playing right now.')}</p>`;
   return `<ul class="feed now">${list
     .map(
-      (p) => `<li><div><span class="live-dot"></span>${p.nicks.map((n) => `<b>${esc(n)}</b>`).join(', ')} ${p.mode !== 'solo' ? `<span class="pill">${esc(MODE(p.mode))}</span>` : ''}</div>
+      (p) => `<li><div><span class="live-dot"></span>${p.nicks.map((n) => `<b>${nickLink(n)}</b>`).join(', ')} ${p.mode !== 'solo' ? `<span class="pill">${esc(MODE(p.mode))}</span>` : ''}</div>
       <div class="when" title="${esc(new Date(p.since).toLocaleString())}">${tr('od', 'for')} ${since(p.since)}</div>
       <div class="song">${esc(p.title)}${p.artist ? ` – ${esc(p.artist)}` : ''}${
         p.part ? ` <span class="muted">· ${esc(INSTR(p.part))}${p.difficulty ? ` · ${esc(DIFF(p.difficulty))}` : ''}</span>` : ''
@@ -430,7 +439,7 @@ function setRunHtml(r: SetRun, id: string): string {
         .join('')}</tbody></table></td></tr>`
     : '';
   return `<tr class="row-link${open ? ' sec-open' : ''}" data-setrun="${esc(id)}"><td class="muted two">${esc(new Date(r.date).toLocaleDateString())}<br>${esc(new Date(r.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td>
-    <td class="nick">${esc(r.nick)}</td><td class="n gold">${num(r.score)}</td><td class="n">${r.done}/${r.total}</td><td>${stars(Math.min(5, Math.round(r.stars / Math.max(1, r.total))))} <span class="muted">${num(r.stars)}</span></td>
+    <td class="nick">${nickLink(r.nick)}</td><td class="n gold">${num(r.score)}</td><td class="n">${r.done}/${r.total}</td><td>${stars(Math.min(5, Math.round(r.stars / Math.max(1, r.total))))} <span class="muted">${num(r.stars)}</span></td>
     <td class="n">${pct(r.accuracy)}</td><td class="n">${clock(r.duration)}<br><span class="muted">${r.breakS ? `${r.breakS} s` : tr('bez przerw', 'no breaks')}</span></td><td>${playIconsWeb(r.device, tblStrum(r.table), tblMods(r.table))}</td><td class="sl-strip">${strip}</td></tr>${detail}`;
 }
 
@@ -459,7 +468,7 @@ function setlistsHtml(): string {
             }
             detail = `<tr class="sec-tr"><td colspan="7"><div class="sl-detail"><div><h4>${tr('Utwory', 'Songs')}</h4>${songs}</div><div>${boards}</div></div></td></tr>`;
           }
-          return `<tr class="row-link${open ? ' sec-open' : ''}" data-setlist="${esc(s.key)}"><td><b>${esc(s.name)}</b><br><span class="muted">${s.items.length} ${tr('utw.', 'songs')}</span></td><td class="nick">${esc(s.author)}</td>
+          return `<tr class="row-link${open ? ' sec-open' : ''}" data-setlist="${esc(s.key)}"><td><b>${esc(s.name)}</b><br><span class="muted">${s.items.length} ${tr('utw.', 'songs')}</span></td><td class="nick">${nickLink(s.author)}</td>
             <td class="n">${num(s.plays)}</td><td class="n">${num(s.players)}</td><td class="n gold">${num(s.best)}<br><span class="muted">${esc(s.bestNick)}</span></td>
             <td class="muted two">${esc(ago(s.last))}</td><td class="muted">${esc(date(s.first))}</td></tr>${detail}`;
         })
@@ -529,7 +538,7 @@ function resultsHtml(): string {
           // Kolumny ściśnięte, żeby tabela mieściła się bez przewijania w poziomie (autor 2026-12-16, 0.3.39):
           // data i godzina w dwóch liniach, partia z ikonkami „czym”, ranga z gwiazdkami.
           const when = new Date(s.date);
-          return `<tr class="row-link${open ? ' sec-open' : ''}"${detailAttr(s)}><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${esc(s.nick)}</td>
+          return `<tr class="row-link${open ? ' sec-open' : ''}"${detailAttr(s)}><td class="muted two">${esc(when.toLocaleDateString())}<br>${esc(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}</td><td class="nick">${nickLink(s.nick)}</td>
       <td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted two">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))}<br>${playIconsWeb(s.device, s.strum, s.mods)}</td>
       <td class="n">${num(s.score)}</td><td class="two"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span><br>${stars(Math.min(5, s.stars))}</td>
       <td class="n">${pct(s.accuracy)}</td><td class="n">${s.maxCombo != null ? num(s.maxCombo) : '–'}</td>
@@ -744,6 +753,11 @@ async function load(): Promise<void> {
 
 root.addEventListener('click', (e) => {
   const el = e.target as HTMLElement;
+  // Nick prowadzi do strony gracza: bez rozwijania wiersza ani okna szczegółów (to robi zmiana adresu).
+  if (el.closest('a.nick-link')) {
+    document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+    return;
+  }
   const lang = el.closest<HTMLElement>('[data-lang]');
   if (lang) {
     setLang(lang.dataset.lang as 'pl' | 'en');
@@ -867,6 +881,8 @@ render();
 void load();
 
 window.addEventListener('hashchange', () => {
+  // Okno szczegółów wyniku leży poza `root`: klik w nick w nim zmienia tylko adres, więc zamykamy je tutaj.
+  document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
   playerNick = playerOfHash();
   if (playerNick) {
     tab = 'players';

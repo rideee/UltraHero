@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.44 (2026-12-18)
+
+- /stats: every player name links to the player page (Results, High scores, Recently played, Now playing, Co-op, Setlists and their runs, the score detail window). Guests and deleted profiles stay plain text. A click on the name in the score detail window closes it and opens the player page.
+
 ## 0.4.43 (2026-12-17)
 
 - Player level and achievements (plan 0.5 step 6). Every finished song gives experience (stars × difficulty × accuracy); levels need more experience each time, like in Diablo (level 99 at most). 20 general achievements: songs finished (1, 10, 100, 500, 1000), hours played (1, 10, 50), 100% accuracy, full combo, every Ultra phrase, flawless solo (10+ notes), beaten ghost, whole setlist, Sudden death, 125% tempo or faster, levels 5 / 10 / 25 / 50. Everything is computed from saved scores, so existing profiles get their level and achievements backwards (older scores without play length count as 3.5 min; full combo for old scores = 100% accuracy).
@@ -724,6 +728,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.44 (2026-12-18)
+
+- /stats: każdy nick gracza prowadzi do strony gracza (Wyniki, Najlepsze wyniki, Ostatnio grane, Teraz gra, Kooperacja, Setlisty i ich przebiegi, okno szczegółów wyniku). Goście i usunięte profile zostają zwykłym tekstem. Klik w nick w oknie szczegółów zamyka je i otwiera stronę gracza.
 
 ## 0.4.43 (2026-12-17)
 
