@@ -141,7 +141,11 @@ Niezależnie od kampanii: **logowanie na /stats i „Mój profil”** (sekcja ni
 - **Kolor Ultra**: zamiast błękitu złoto, fiolet, zieleń toksyczna, tęcza.
 - **Iskry trafień**: kształt i kolor (gwiazdki, płomienie, nuty, piksele, konfetti przy każdym trafieniu).
 - **Efekt pełnego combo / rekordu**: fajerwerki, błyskawice, deszcz Ultcoinów na ekranie wyników.
-- **Kolor nicku** w grze, na wynikach i na /stats (wybór z palety, potem gradient, potem animowany).
+- **Kolor nicku** (autor 2026-12-18): do kupienia za Ultcoiny w wielu wariantach, od tanich do drogich:
+  - jednolite kolory z palety (kilkanaście odcieni, sprawdzonych pod czytelność na ciemnym tle gry i /stats);
+  - gradienty (np. zachód słońca, neon, lód, ogień);
+  - efekty: poświata, połysk przesuwający się po literach, tęcza, animowane płomienie (najdroższe).
+  Gracz zakłada jeden kupiony kolor (zapis w profilu na serwerze, `PlayerPrefs.cosmetics.nickColor`) i **ten wybrany kolor widać zawsze i wszędzie**: w grze (menu główne, „Kto gra?”, lobby, HUD i tory w grze wieloosobowej, wyniki, najlepsze wyniki, setlisty, dymki na żywo, kampania) i na /stats (każde miejsce z nickiem, przez wspólną funkcję `nickLink`). Bez kupionego koloru zostaje dzisiejsze zachowanie (`playerColor`: kolory nut, potem losowe odcienie). W grze wieloosobowej, gdy dwóch graczy ma ten sam kolor, gra rozróżnia ich tylko na czas meczu (np. obwódka), nie zmieniając koloru. Serwer podaje założony kolor przy nicku w publicznych danych (jak wersję grafiki profilu), więc /stats i gra rysują go bez dodatkowych zapytań. Kupionych kolorów nie traci się; można je przełączać w SKLEP → PROFIL i na /stats w „Moim profilu”.
 - **Ramka nicku i odznaka przy nicku** (np. czaszka, płomień, korona, kostka gitarowa) w tabelach wyników, lobby i na /stats.
 - **Tytuł gracza** pod nickiem („Garażowy Bandyta”, „Pogromca Akordów”, „Legenda Remizy”); część tytułów tylko z osiągnięć (krok 6 planu 0.5), część do kupienia.
 - **Pasek publiczności**: inne kolory i wypełnienie (ogień, błyskawica).
