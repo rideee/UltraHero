@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.53 (2026-12-18)
+
+- Campaign, step 3 (screens): CAMPAIGN in the main menu (above PLAY SOLO, with the server). The list shows your campaigns (stage, stars, Ultcoins, last played) and your Ultcoin balance; Del twice deletes a campaign (earned Ultcoins stay). NEW CAMPAIGN: a random themed name (← → another, Enter types your own), instrument and difficulty with the number of songs for each, START THE TOUR. The tour is built from your library (without built-in songs, the metronome and hidden songs), from the easiest to the hardest. The stage screen: the concert venue, the stage tabs (locked ones with a padlock), 5 songs with stars, earned Ultcoins and the payout for the next star, and a bar towards the next stage. A campaign song always has fail on and no modifiers; the results show the payout and the stage stars, a failure is counted, and CONTINUE / QUIT go back to the stage. Songs that left the library are replaced with similar ones from the same part of the tour.
+
 ## 0.4.52 (2026-12-18)
 
 - Campaign, step 2 (server, nothing visible in the game yet): campaigns are stored on the server per profile (up to 20), with their tour, current stage and every song's best stars, score, plays and failures. The server computes Ultcoin payouts itself (only improvements pay, a failed attempt pays nothing), opens the next stage after 12 stars or all songs passed with a sponsor advance, and finishes the campaign after the last stage. Every payout goes to an Ultcoin ledger; the balance is in the profile (/api/me). Renaming, replacing a song that left the library, and deleting a campaign (earned Ultcoins stay). New log entries: campaign started, song played, stage cleared, campaign finished, campaign deleted (in /admin under Campaign and in the in-game log). The payout and stage rules are one module shared by the game and the server.
@@ -769,6 +773,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.53 (2026-12-18)
+
+- Kampania, krok 3 (ekrany): KAMPANIA w menu głównym (nad GRAJ SOLO, z serwerem). Lista kampanii (etap, gwiazdki, Ultcoiny, ostatnia gra) i stan konta Ultcoinów; Del dwa razy usuwa kampanię (zarobione Ultcoiny zostają). NOWA KAMPANIA: losowa tematyczna nazwa (← → inna, Enter = własna), instrument i poziom z liczbą utworów dla każdego, ZACZNIJ TRASĘ. Trasa powstaje z biblioteki (bez wbudowanych utworów, metronomu i ukrytych), od najłatwiejszych do najtrudniejszych. Ekran etapu: miejsce koncertu, zakładki etapów (zamknięte z kłódką), 5 utworów z gwiazdkami, zarobionymi Ultcoinami i wypłatą za następną gwiazdkę oraz pasek do następnego etapu. Utwór kampanii ma zawsze włączoną przegraną i nie ma modyfikatorów; na wynikach wypłata i gwiazdki etapu, przegrana się liczy, a DALEJ / WYJDŹ wracają na etap. Utwory, których nie ma już w bibliotece, gra zamienia na podobne z tej samej części trasy.
 
 ## 0.4.52 (2026-12-18)
 
