@@ -84,7 +84,8 @@ export interface Stats {
   instruments: Record<string, number>;
   topSongs: { title: string; artist: string; plays: number; last: number }[];
   players: Player[];
-  recent: { t: number; nicks: (string | null)[]; title: string; artist: string; mode: string }[];
+  /** Ostatnie ukończone gry (0.4.57), najnowsze pierwsze. */
+  recent: (PlayerScore & { nick: string; sections?: Score['sections']; analysis?: Score['analysis'] })[];
   boards: Board[];
   /** Kto teraz gra (autor 2026-12-11): od zgłoszenia startu do wyników, wyjścia albo zamknięcia gry. */
   nowPlaying?: { nicks: string[]; title: string; artist: string; mode: string; part: string | null; difficulty: string | null; since: number }[];

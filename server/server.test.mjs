@@ -403,7 +403,7 @@ describe('statystyki i panel /admin', () => {
       expect(page.records.map((r) => r.score)).toEqual([2000]);
       expect(JSON.stringify(page)).not.toContain('profile');
       expect((await send('GET', '/api/stats/player?nick=nikt')).status).toBe(404);
-      expect(pub.recent[0].nicks).toEqual(['Kasia', 'Bartek', null]);
+      expect(pub.recent.map((r) => [r.nick, r.score])).toEqual([['Bartek', 1500], ['Kasia', 2000], ['Kasia', 1000]]);
       expect(pub.playsPerDay).toHaveLength(30);
       const text = JSON.stringify(pub);
       expect(text).not.toMatch(/loginFail|haslo|token|"id"|sessions|prefs/);

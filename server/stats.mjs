@@ -100,11 +100,8 @@ export function publicStats(store, now = Date.now()) {
   }
   const topSongs = [...songs.values()].sort((a, b) => b.plays - a.plays || b.last - a.last).slice(0, 10);
 
-  // Ostatnio grane: tylko nicki profili, goście jako „gość”.
-  const recent = plays
-    .slice(-15)
-    .reverse()
-    .map((e) => ({ t: e.t, nicks: (e.nicks ?? []).map((n) => nickOf.get(String(n).toLowerCase()) ?? null), title: e.title, artist: e.artist ?? '', mode: e.mode }));
+  // Ostatnio grane (0.4.57): ostatnie ukończone gry, te same dane co zakładka Wyniki, bez id.
+  const recent = scoreList(db, { size: 8, sections: true }).entries.map(({ id: _i, deleted: _d, ...r }) => r);
 
   const modes = { solo: 0, versus: 0, coop: 0 };
   for (const e of plays) if (e.mode in modes) modes[e.mode]++;

@@ -1572,20 +1572,12 @@ dialog.score-detail {
   grid-template-columns: repeat(2, auto);
   gap: 12px 30px;
 }
-.pl-time {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-}
-.pl-time div,
 .pl-facts div {
   display: grid;
 }
-.pl-time b,
 .pl-facts b {
   font-size: 24px;
 }
-.pl-time span,
 .pl-facts span {
   font-size: 15px;
   color: var(--muted);
@@ -1751,4 +1743,16 @@ dialog.score-detail {
 }
 .back .btn {
   margin-left: 18px;
+}
+
+/* Ostatnio grane na Przeglądzie: ciasna tabela jak w Wynikach (autor 2026-12-18, 0.4.57). */
+table.compact.recent-t {
+  font-size: 16px;
+}
+table.compact.recent-t th,
+table.compact.recent-t td {
+  padding: 6px 9px;
+}
+table.compact.recent-t th {
+  font-size: 14px;
 }

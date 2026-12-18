@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.57 (2026-12-18)
+
+- /stats: "Recently played" on the overview is now a small table like the Scores tab (last 8 finished games, click a row for details).
+- /stats: the player page no longer has the separate "Time played" card; the total stays at the top.
+
 ## 0.4.56 (2026-12-18)
 
 - Main menu: the logo shrinks just enough when the menu has many items, so it no longer runs into the hint at the bottom.
@@ -788,6 +793,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.57 (2026-12-18)
+
+- /stats: „Ostatnio grane” na Przeglądzie to teraz mała tabela jak w zakładce Wyniki (8 ostatnich ukończonych gier, klik w wiersz pokazuje szczegóły).
+- /stats: strona gracza bez osobnego kafelka „Czas gry”; łączny czas zostaje u góry.
 
 ## 0.4.56 (2026-12-18)
 

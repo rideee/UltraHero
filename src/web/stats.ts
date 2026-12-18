@@ -233,7 +233,6 @@ function nickLink(nick: string | null | undefined, plain = (n: string) => esc(n)
   const known = data?.players.some((p) => p.nick.toLowerCase() === nick.toLowerCase());
   return known ? `<a class="nick-link" href="#player=${encodeURIComponent(nick)}">${esc(nick)}</a>` : plain(nick);
 }
-const recentNames = (nicks: (string | null)[]): string => nicks.map((n) => (n ? `<b>${nickLink(n)}</b>` : `<span class="faint">${tr('gość', 'guest')}</span>`)).join(', ');
 
 /** Szukanie gracza po nicku w zakładce Gracze (autor 2026-12-18). */
 let playerQuery = '';
@@ -530,6 +529,19 @@ function pagerHtml(d: ResultPage): string {
     <span class="muted">${tr('wyników', 'scores')}: ${num(d.total)}</span></div>`;
 }
 
+/** Ostatnio grane na Przeglądzie (autor 2026-12-18, 0.4.57): kilka ostatnich wyników w układzie zakładki Wyniki, w jednej linii. */
+function recentHtml(list: ResultRow[]): string {
+  if (!list.length) return `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`;
+  return `<div class="table-wrap"><table class="compact recent-t"><thead><tr><th>${tr('Kiedy', 'When')}</th><th>${tr('Gracz', 'Player')}</th><th>${tr('Utwór', 'Song')}</th><th>${tr('Partia', 'Part')}</th>
+    <th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Ranga', 'Rank')}</th><th class="n">${tr('Celność', 'Accuracy')}</th></tr></thead><tbody>${list
+    .map(
+      (s) => `<tr class="row-link"${detailAttr(s)}><td class="muted nowrap" title="${esc(dateTime(s.date))}">${ago(s.date)}</td><td class="nick">${nickLink(s.nick)}</td>
+      <td><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td><td class="muted">${esc(INSTR(s.instrument))} · ${esc(DIFF(s.difficulty))} ${playIconsWeb(s.device, s.strum, s.mods)}</td>
+      <td class="n">${num(s.score)}</td><td class="nowrap"><span class="rank rank-${esc(s.rank)}">${esc(s.rank)}</span> ${stars(Math.min(5, s.stars))}</td><td class="n">${pct(s.accuracy)}</td></tr>`,
+    )
+    .join('')}</tbody></table></div>`;
+}
+
 function resultsHtml(): string {
   const d = results;
   // Pudła i sekcje jak w Najlepszych wynikach (autor 2026-12-16); wyniki sprzed 0.3.7 nie mają sekcji.
@@ -597,22 +609,6 @@ function playerScoresTable(list: PlayerScore[], when: boolean): string {
     .join('')}</tbody></table></div>`;
 }
 
-/** Z czego składa się czas gry (0.4.55): zmierzone granie i dawne wyniki bez pomiaru. */
-function timeCard(time: PlayerPage['progress']['time']): string {
-  if (!time) return '';
-  const all: [string, number][] = [
-    [tr('ukończone utwory', 'finished songs'), time.finished],
-    [tr('przegrane', 'failed'), time.failed],
-    [tr('przerwane', 'quit'), time.quit],
-    [tr('ćwiczenia', 'practice'), time.practice],
-    [tr('starsze wyniki (szacunek)', 'older scores (estimate)'), time.older],
-  ];
-  const parts = all.filter(([, sec]) => sec > 0);
-  if (!parts.length) return '';
-  return `<section class="card"><h2>${tr('Czas gry', 'Time played')}</h2><p class="hint">${tr('Samo granie, bez menu i pauz', 'Playing only, without menus and pauses')}</p>
-    <div class="pl-time">${parts.map(([label, sec]) => `<div><b>${hours(sec)}</b><span>${label}</span></div>`).join('')}</div></section>`;
-}
-
 function playerHtml(): string {
   if (playerMissing) return `<section class="card"><p class="empty">${tr('Nie ma takiego gracza.', 'No such player.')}</p></section>`;
   const d = playerData;
@@ -648,7 +644,6 @@ function playerHtml(): string {
     </div>
   </section>
   ${about}
-  ${timeCard(pr.time)}
   <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
   <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
   <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>`;
@@ -753,17 +748,8 @@ ${foot}`;
   <!-- Kooperacja i ostatnio grane na dole przeglądu (autor 2026-12-17, 0.4.33: zakładka Gracze dostanie poziomy i osiągnięcia). -->
   <div class="grid">
     <section class="card"><h2>${tr('Kooperacja', 'Co-op')}</h2><p class="hint">${tr('Wszystkie wyniki drużyn, od najlepszego', 'Every team score, best first')}</p>${coopHtml(d)}</section>
-    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie rozpoczęte utwory', 'Latest songs started')}</p>
-      ${
-        d.recent.length
-          ? `<ul class="feed">${d.recent
-              .map(
-                (r) => `<li><div>${recentNames(r.nicks)} ${r.mode !== 'solo' ? `<span class="pill">${esc(MODE(r.mode))}</span>` : ''}</div><div class="when" title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</div>
-                <div class="song">${esc(r.title)}${r.artist ? ` – ${esc(r.artist)}` : ''}</div></li>`,
-              )
-              .join('')}</ul>`
-          : `<p class="empty">${tr('Jeszcze nikt nie grał.', 'Nobody has played yet.')}</p>`
-      }</section>
+    <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('Ostatnie ukończone gry', 'Latest finished games')} · <a href="#results" data-tab="results">${tr('wszystkie wyniki', 'all scores')}</a></p>
+      ${recentHtml(d.recent)}</section>
   </div>
   ${foot}`;
   fitDayChart();
