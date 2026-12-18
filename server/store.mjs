@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { progressOf } from './progress.mjs';
-import { payImprovement, sponsorAdvance, stageGrade, stagePassed } from './campaignRules.mjs';
+import { payImprovement, sponsorAdvance, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -905,11 +905,13 @@ Object.assign(Store.prototype, {
       let ultcoins = Number(c.ultcoins) + out.paid;
       let cur = Number(c.stage);
       let finished = c.finished;
+      let events = null;
       if (stage === cur && finished == null) {
         const songs = this.db.prepare('SELECT stars, passed FROM campaign_songs WHERE campaign_id = ? AND stage = ?').all(id, stage).map((x) => ({ stars: Number(x.stars), passed: !!x.passed }));
         if (stagePassed(songs)) {
           out.grade = stageGrade(songs);
           out.cleared = stage + 1;
+          const stars = stageStars(songs);
           if (stage + 1 >= Number(c.stages)) {
             finished = now;
             out.finished = true;
@@ -919,11 +921,21 @@ Object.assign(Store.prototype, {
             ultcoins += out.sponsor;
             this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.sponsor, 'sponsor', null, now);
           }
+          // Historyjka między etapami (0.4.58): ocena i przedpłata z tej chwili, `seen` po obejrzeniu w grze.
+          events = [...JSON.parse(c.events || '[]'), { type: 'stage', stage: stage + 1, grade: out.grade, stars, sponsor: out.sponsor, t: now, seen: false }];
         }
       }
-      this.db.prepare('UPDATE campaigns SET ultcoins = ?, stage = ?, finished = ?, last_play = ? WHERE id = ?').run(ultcoins, cur, finished ?? null, now, id);
+      this.db.prepare('UPDATE campaigns SET ultcoins = ?, stage = ?, finished = ?, last_play = ?, events = ? WHERE id = ?').run(ultcoins, cur, finished ?? null, now, events ? JSON.stringify(events) : (c.events ?? '[]'), id);
       return out;
     });
+  },
+
+  /** Historyjka po etapie `stage` (od 1) obejrzana: gra nie pokaże jej sama drugi raz. */
+  campaignStorySeen(pid, id, stage) {
+    const c = this.db.prepare('SELECT events FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+    if (!c) return false;
+    const events = JSON.parse(c.events || '[]').map((e) => (e.type === 'stage' && e.stage === stage ? { ...e, seen: true } : e));
+    return this.db.prepare('UPDATE campaigns SET events = ? WHERE id = ?').run(JSON.stringify(events), id).changes > 0;
   },
 
   renameCampaign(pid, id, name) {

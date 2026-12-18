@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.58 (2026-12-18)
+
+- Campaign: a story between the stages. After a cleared stage you see how the show went (depending on your stars), a contract from a made-up sponsor with the advance, and the next venue with its songs. A new tour starts with its own opening, and the last stage ends with a finale and the whole tour in numbers.
+- Campaign: Del / Y / the yellow fret on the stage screen shows the story again. The pictures are placeholders for now.
+
 ## 0.4.57 (2026-12-18)
 
 - /stats: "Recently played" on the overview is now a small table like the Scores tab (last 8 finished games, click a row for details).
@@ -793,6 +798,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.58 (2026-12-18)
+
+- Kampania: historia między etapami. Po zaliczonym etapie widać, jak poszedł koncert (zależnie od gwiazdek), kontrakt wymyślonego sponsora z przedpłatą i następne miejsce z listą utworów. Nowa trasa ma własny początek, a ostatni etap kończy się finałem i podsumowaniem trasy w liczbach.
+- Kampania: Del / Y / żółty próg na ekranie etapu pokazuje historię jeszcze raz. Obrazki są na razie zastępcze.
 
 ## 0.4.57 (2026-12-18)
 

@@ -900,6 +900,7 @@ export function startServer(opts) {
           const song = songRef(body.swap?.song);
           if (!song || !str(body.swap?.old, 600) || !store.swapCampaignSong(p.id, id, body.swap.old, song)) return sendJson(res, 400, { error: 'swap' });
         }
+        if (Number.isInteger(body.seen)) store.campaignStorySeen(p.id, id, body.seen);
         return sendJson(res, 200, { campaign: store.campaign(p.id, id) });
       }
       if (!m[2] && method === 'DELETE') {

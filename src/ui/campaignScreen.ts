@@ -24,6 +24,10 @@ export interface CampaignActions {
   /** Nick gracza, do którego należą kampanie. */
   owner(): string;
   back(): void;
+  /** Historyjka kampanii (0.4.58) po `after` zaliczonych etapach; 0 = początek trasy. */
+  story(c: CampaignState, after: number): void;
+  /** Kampania otwarta z listy: gra pokazuje nieobejrzaną historyjkę. */
+  opened(c: CampaignState): void;
   /** Podgląd zaznaczonego utworu na ekranie etapu (null = cisza); `viewChanged` = muzyka menu tylko na liście. */
   preview(songId: string | null): void;
   viewChanged(): void;
@@ -242,6 +246,7 @@ export class CampaignScreen extends Screen {
       this.songSel = Math.max(0, firstTodo);
       this.actions.sfx('confirm');
       this.render();
+      this.actions.opened(c);
     } catch {
       this.actions.sfx('error');
       this.error = t('camp.loadErr');
@@ -398,6 +403,8 @@ export class CampaignScreen extends Screen {
     const songs = this.stageSongs();
     if (this.infoOpen && (n === 'back' || n === 'alt')) return this.closeInfo();
     if (n === 'alt') return this.openInfo();
+    // Zaliczony etap: co się po nim działo; otwarty: jak zespół tu trafił.
+    if (n === 'del' && !this.infoOpen) return this.actions.story(c, this.stage < c.stage || c.finished ? this.stage + 1 : this.stage);
     if (n === 'left' || n === 'right' || n === 'pageUp' || n === 'pageDown') return this.setStage(this.stage + (n === 'left' || n === 'pageUp' ? -1 : 1));
     if (n === 'up' || n === 'down') {
       const next = Math.max(0, Math.min(songs.length - 1, this.songSel + (n === 'up' ? -1 : 1)));

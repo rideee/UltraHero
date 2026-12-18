@@ -802,6 +802,9 @@ describe('Kampania (0.4.52)', () => {
       r = await (await result('song-0-2', { stars: 4, score: 150, accuracy: 0.95 })).json();
       expect(r).toMatchObject({ paid: 450, cleared: 1, grade: 'good', sponsor: 200, finished: false });
       expect(r.campaign.stage).toBe(1);
+      // Historyjka po etapie (0.4.58): ocena z tej chwili, oznaczona jako obejrzana nie wraca.
+      expect(r.campaign.events).toMatchObject([{ type: 'stage', stage: 1, grade: 'good', stars: 12, sponsor: 200, seen: false }]);
+      expect((await (await send('PATCH', `/api/campaigns/${id}`, { seen: 1 }, tok)).json()).campaign.events[0].seen).toBe(true);
       expect(r.ultcoins).toBe(450 * 3 + 200);
       // Etap 2: wszystkie pięć na 1★ (słabo) = też dalej (zabezpieczenie), sponsor 200 × 2 × 0,6.
       for (let i = 0; i < 4; i++) await result(`song-1-${i}`, { stars: 1, score: 10, accuracy: 0.5 });
@@ -812,6 +815,7 @@ describe('Kampania (0.4.52)', () => {
       r = await (await result('song-2-2', { stars: 5, score: 999, accuracy: 1 })).json();
       expect(r).toMatchObject({ cleared: 3, finished: true, sponsor: 0 });
       expect(r.campaign.finished).toBeGreaterThan(0);
+      expect(r.campaign.events.map((e) => [e.stage, e.seen])).toEqual([[1, true], [2, false], [3, false]]);
       // Po końcu dalej można poprawiać gwiazdki (dopłata).
       expect((await (await result('song-1-0', { stars: 2, score: 20, accuracy: 0.6 })).json()).paid).toBe(songPayFor(2, 2) - songPayFor(1, 2));
       const list = await (await send('GET', '/api/campaigns', undefined, tok)).json();

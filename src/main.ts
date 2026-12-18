@@ -46,6 +46,7 @@ import { practiceStems } from './audio/practiceAudio';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
+import { CampaignStoryScreen } from './ui/campaignStoryScreen';
 import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, tourShape, type TourCandidate } from './game/campaign';
 import { CAMPAIGN_NAMES, VENUES } from './game/campaignContent';
 import type { CampaignSongState, CampaignState } from './profiles';
@@ -986,7 +987,7 @@ function setStack(list: Screen[]): void {
 let menuMusicEntry: LibraryEntry | null = null;
 let menuMusicToken = 0;
 function wantsMenuMusic(): boolean {
-  return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect) && !(stack.includes(campaignScreen) && campaignScreen.view === 'stage');
+  return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect) && (top() === campStory || !(stack.includes(campaignScreen) && campaignScreen.view === 'stage'));
 }
 function syncMenuMusic(): void {
   // Na menu głównym skróty klawiszy zostają w rogu, a znaczek wyciszenia schodzi pod nie (autor 2026-12-10).
@@ -2174,6 +2175,8 @@ const campaignScreen = new CampaignScreen(ui.root, {
   venue: (c, stage) => venueOf(c, stage),
   owner: () => campProfile()?.profile.nick ?? '',
   back: () => (sfx('back'), popScreen()),
+  story: (c, after) => (sfx('confirm'), openStory(c, after)),
+  opened: (c) => showPendingStory(c),
   preview: (id) => void startPreview(library.entries.find((x) => x.id === id) ?? null),
   viewChanged: () => syncMenuMusic(),
   art: async (id) => (await library.entries.find((x) => x.id === id)?.art?.()) ?? null,
@@ -2186,6 +2189,36 @@ const campaignScreen = new CampaignScreen(ui.root, {
   record: async (c, id) => (await profiles.board(scoreKey(id, c.instrument, c.difficulty))).find((r) => tableOf(r) === campTable()) ?? null,
   sfx,
 });
+
+/** Historyjki między etapami (0.4.58): po zaliczonym etapie same, potem na życzenie (Del / żółty próg na etapie). */
+const campStory = new CampaignStoryScreen(ui.root, {
+  venue: (c, stage) => venueOf(c, stage),
+  lang: () => (settings.language === 'pl' ? 'pl' : 'en'),
+  done: () => popScreen(),
+  sfx,
+});
+/** Obejrzane w tej sesji: odpowiedź serwera sprzed oznaczenia nie otwiera historyjki drugi raz. */
+const storySeen = new Set<string>();
+
+function openStory(c: CampaignState, after: number): void {
+  menuAudio.stopPreview();
+  campStory.open(c, after);
+  pushScreen(campStory);
+}
+
+/** Ostatni zaliczony etap bez obejrzanej historyjki: pokaż ją (tylko znad ekranu etapu). */
+function showPendingStory(c: CampaignState): void {
+  if (top() !== campaignScreen || campaignScreen.view !== 'stage') return;
+  const todo = c.events.filter((e) => e.type === 'stage' && !e.seen && !storySeen.has(`${c.id}:${e.stage}`));
+  const last = todo[todo.length - 1];
+  if (!last) return;
+  const who = campProfile();
+  for (const e of todo) {
+    storySeen.add(`${c.id}:${e.stage}`);
+    if (who) void profiles.updateCampaign(who.profile.id, c.id, { seen: e.stage }).catch(() => undefined);
+  }
+  openStory(c, last.stage);
+}
 
 /** Tabela wyników kampanii: tryb strumu gracza, zawsze bez modyfikatorów. */
 const campTable = (): string => currentTable().split('|')[0]!;
@@ -2211,11 +2244,16 @@ function openCampaignAfterSong(): void {
   if (c) campaignScreen.showCampaign(c, played);
   else campaignScreen.openList();
   setStack([mainMenu, campaignScreen]);
+  if (c) showPendingStory(c);
   const who = campProfile();
   if (c && who)
     void profiles
       .campaign(who.profile.id, c.id)
-      .then((fresh) => campaignScreen.camp?.id === fresh.id && campaignScreen.update(fresh))
+      .then((fresh) => {
+        if (campaignScreen.camp?.id !== fresh.id) return;
+        campaignScreen.update(fresh);
+        showPendingStory(fresh);
+      })
       .catch(() => undefined);
 }
 
@@ -2248,6 +2286,7 @@ async function submitCampaignResult(run: CampRun, body: { failed?: boolean; star
     run.camp = r.campaign;
     if (r.cleared && !r.finished) campCleared = true;
     campaignScreen.update(r.campaign);
+    showPendingStory(r.campaign);
     if (body.failed) return;
     const stage = run.song.stage + 1;
     const songs = r.campaign.songs.filter((x) => x.stage === run.song.stage);
@@ -2358,6 +2397,7 @@ function openNewCampaign(): void {
       });
       campaignScreen.showCampaign(c);
       setStack([mainMenu, campaignScreen]);
+      openStory(c, 0);
     } catch (e) {
       sfx('error');
       menuNote(t((e as { code?: string }).code === 'campaignsFull' || String((e as Error).message) === 'campaignsFull' ? 'camp.full' : 'camp.loadErr'));
@@ -3917,6 +3957,8 @@ requestAnimationFrame(frame);
   },
   showResults,
   campaignScreen,
+  campStory,
+  openStory,
   mainMenu,
   menuAudio,
   /** Podgląd ekranu wyników z danymi z testu. */

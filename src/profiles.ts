@@ -159,8 +159,19 @@ export interface CampaignSongState extends CampaignSongRef {
   rival: boolean;
   last: number | null;
 }
+/** Zaliczony etap (0.4.58): ocena, gwiazdki i przedpłata z tej chwili; `seen` = historyjka obejrzana. */
+export interface CampaignEvent {
+  type: 'stage';
+  /** Od 1. */
+  stage: number;
+  grade: 'great' | 'good' | 'barely';
+  stars: number;
+  sponsor: number;
+  t: number;
+  seen: boolean;
+}
 export interface CampaignState extends CampaignSummary {
-  events: unknown[];
+  events: CampaignEvent[];
   songs: CampaignSongState[];
 }
 export interface CampaignResult {
@@ -445,7 +456,7 @@ export class ProfileClient {
   async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number }): Promise<CampaignResult> {
     return this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
   }
-  async updateCampaign(profileId: string, id: string, body: { name?: string; swap?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
+  async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;
   }
   async deleteCampaign(profileId: string, id: string): Promise<void> {
