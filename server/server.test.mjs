@@ -828,15 +828,28 @@ describe('Kampania (0.4.52)', () => {
       expect(sw.campaign.name).toBe('Rdza i Decybele');
       expect(sw.campaign.songs.find((s) => s.id === 'nowy')).toMatchObject({ stage: 2, pos: 4, stars: 0, plays: 0 });
       expect((await send('PATCH', `/api/campaigns/${id}`, { swap: { old: 'nowy', song: { id: 'song-0-0', title: 'x', artist: 'y' } } }, tok)).status).toBe(400);
-      // Usunięcie: kampania znika, zarobione Ultcoiny zostają.
-      const before = list.ultcoins;
+      // Płatna wymiana (0.4.60): tylko niezaliczony utwór, 500 UC z konta, zarobek kampanii bez zmian.
+      const reroll = (old, song, t = tok) => send('PATCH', `/api/campaigns/${id}`, { reroll: { old, song: { id: song, title: song, artist: 'C' } } }, t);
+      expect((await reroll('song-0-0', 'inny')).status).toBe(409);
+      expect((await reroll('nowy', 'song-0-1')).status).toBe(400);
+      const rr = await (await reroll('nowy', 'inny')).json();
+      expect(rr.campaign.bank).toBe(list.ultcoins - 500);
+      expect(rr.campaign.ultcoins).toBe(list.campaigns[0].ultcoins);
+      expect(rr.campaign.songs.find((s) => s.id === 'inny')).toMatchObject({ stage: 2, pos: 4, plays: 0 });
+      // Puste konto i zamknięty etap.
+      const poor = (await (await send('POST', '/api/campaigns', { name: 'Y', instrument: 'guitar', difficulty: 'easy', seed: 1, stages }, other)).json()).id;
+      const poorSwap = (old) => send('PATCH', `/api/campaigns/${poor}`, { reroll: { old, song: { id: 'z', title: 'z', artist: 'C' } } }, other);
+      expect((await (await poorSwap('song-0-0')).json()).error).toBe('money');
+      expect((await (await poorSwap('song-1-0')).json()).error).toBe('locked');
+      // Usunięcie: kampania znika, Ultcoiny na koncie zostają.
+      const before = list.ultcoins - 500;
       await send('DELETE', `/api/campaigns/${id}`, undefined, tok);
       const after = await (await send('GET', '/api/campaigns', undefined, tok)).json();
       expect(after.campaigns).toHaveLength(0);
       expect(after.ultcoins).toBeGreaterThanOrEqual(before);
       const admin = (await (await send('POST', '/api/admin/login', { password: 'admin123' })).json()).token;
       const types = (await (await send('GET', '/api/admin/log', undefined, admin)).json()).entries.map((e) => e.type);
-      expect(types).toEqual(expect.arrayContaining(['campaignStart', 'campaignStage', 'campaignFinish', 'campaignDelete']));
+      expect(types).toEqual(expect.arrayContaining(['campaignStart', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignDelete']));
     } finally {
       await srv.close();
       rmSync(root, { recursive: true, force: true });

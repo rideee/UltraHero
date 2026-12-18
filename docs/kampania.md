@@ -37,7 +37,7 @@ Tryb kariery na wzór Guitar Hero 3: trasa koncertowa z etapami coraz trudniejsz
 
 1. **Pula**: utwory gracza (`isPlayerSong`, bez wbudowanych i metronomu) z partią wybranego instrumentu i poziomu, z obsługiwanym dźwiękiem.
 2. **Trudność utworu**: `diff_guitar` itd. z song.ini (`intensity`, 0–6) to tylko wskazówka, bo nie każdy utwór ją ma. Dlatego skan liczy własną miarę z chartu dla każdej partii i poziomu: nuty na sekundę (średnio i w najgęstszych 10 s), udział akordów, HOPO i tapów, długość. Zapis w `SongSummary` (podbić `SCAN_VERSION`); wspólny indeks biblioteki na serwerze przeniesie to na inne urządzenia. Ta miara przyda się też w liście utworów (sortowanie po trudności).
-3. **Etapy**: pula posortowana od najłatwiejszych, podzielona na 8 równych części (kwantyle); z każdej losowo 5 utworów bez powtórzeń. Losowanie z ziarnem zapisanym w kampanii (da się odtworzyć). Lista 40 utworów zapisana w kampanii, żeby zmiany w bibliotece jej nie psuły; utwór, który zniknął, zastępuje losowy z tej samej części.
+3. **Etapy**: pula posortowana od najłatwiejszych, podzielona na 8 równych części (kwantyle); z każdej losowo 5 utworów bez powtórzeń. Losowanie z ziarnem zapisanym w kampanii (da się odtworzyć). Lista 40 utworów zapisana w kampanii, żeby zmiany w bibliotece jej nie psuły; utwór, który zniknął, zastępuje losowy z tej samej części. Niezaliczony utwór gracz może wymienić na inny losowy z tej samej części za 500 UC (autor, 0.4.60); długie utwory (od 8 minut) są wyróżnione na liście, nie wykluczane.
 4. Za mała biblioteka (< 40 utworów): mniej etapów albo mniej utworów w etapie; poniżej 15 utworów kampanii nie da się zacząć (komunikat).
 
 ## Etap

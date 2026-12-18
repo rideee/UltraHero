@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.60 (2026-12-18)
+
+- Campaign: long recordings (whole albums too) are back on the tour. Every song shows its length in its own column, and songs of 8 minutes or more stand out with an amber background and a LONG SONG label.
+- Campaign: swap a song you have not passed yet for another random one of similar difficulty for 500 Ultcoins (Insert, RB, orange + green on a guitar, or the SWAP button). The stage screen now shows your Ultcoin balance.
+- Song lengths that are missing or wrong in song.ini are worked out from the chart. Your files are not changed.
+
 ## 0.4.59 (2026-12-18)
 
 - Campaign: recordings longer than 12 minutes (whole albums in one file) are no longer picked. In existing campaigns, one you have not passed yet is replaced with a similar song when you open the campaign.
@@ -803,6 +809,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.60 (2026-12-18)
+
+- Kampania: długie nagrania (także całe albumy) wracają na trasę. Czas trwania ma własną kolumnę, a utwory od 8 minut wyróżnia bursztynowe tło i podpis DŁUGI UTWÓR.
+- Kampania: niezaliczony utwór można wymienić na inny losowy o podobnej trudności za 500 Ultcoinów (Insert, RB, na gitarze pomarańczowy + zielony albo przycisk WYMIEŃ). Ekran etapu pokazuje teraz stan konta.
+- Brakujące i błędne długości utworów z song.ini gra liczy z nut. Plików nie zmienia.
 
 ## 0.4.59 (2026-12-18)
 

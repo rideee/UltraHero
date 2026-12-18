@@ -253,7 +253,7 @@ const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
   { id: 'profile', label: () => tr('Mój profil', 'My profile'), types: ['profileLook', 'profilePassword', 'profileSessions', 'adminLook'] },
   { id: 'fail', label: () => tr('Nieudane logowania', 'Failed logins'), types: ['loginFail', 'adminFail'] },
   { id: 'play', label: () => tr('Gry', 'Games'), types: ['play', 'playEnd', 'setlist'] },
-  { id: 'campaign', label: () => tr('Kampania', 'Campaign'), types: ['campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignDelete'] },
+  { id: 'campaign', label: () => tr('Kampania', 'Campaign'), types: ['campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignDelete'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
   { id: 'admin', label: () => tr('Administrator', 'Administrator'), types: ['admin', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup'] },
   { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'] },
@@ -299,6 +299,8 @@ function logLine(e: LogEntry): { cls: string; html: string } {
       return { cls: 'good', html: `${n} ${tr('zaczął(ęła) kampanię', 'started the campaign')} <b>${esc(e.name)}</b> (${esc(e.difficulty ?? '')}, ${e.songs ?? 0} ${tr('utw.', 'songs')})` };
     case 'campaignPlay':
       return { cls: 'play', html: `${n} ${tr('gra w kampanii', 'plays in the campaign')} <b>${esc(e.name)}</b>, ${tr('etap', 'stage')} ${e.stage ?? '?'}: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}` };
+    case 'campaignReroll':
+      return { cls: 'plain', html: `${n} ${tr('wymienił(a) za 500 UC utwór w kampanii', 'paid 500 UC for another song in the campaign')} <b>${esc(e.name)}</b>, ${tr('etap', 'stage')} ${e.stage ?? '?'}: ${esc(e.title)}${e.artist ? ` – ${esc(e.artist)}` : ''}` };
     case 'campaignStage':
       return { cls: 'good', html: `${n} ${tr('zaliczył(a) etap', 'cleared stage')} ${e.stage ?? '?'} ${tr('kampanii', 'of')} <b>${esc(e.name)}</b>${e.sponsor ? ` · ${tr('sponsor', 'sponsor')} +${num(e.sponsor)} UC` : ''}` };
     case 'campaignFinish':

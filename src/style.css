@@ -6241,7 +6241,7 @@ body.calib-video .banner-title {
   gap: 3px;
 }
 .cmp-song {
-  grid-template-columns: 4px 26px minmax(0, 1fr) 62px 140px 64px;
+  grid-template-columns: 4px 26px minmax(0, 1fr) 56px 62px 140px 64px;
   padding: 3px 6px;
   background: rgba(255, 255, 255, 0.03);
 }
@@ -7036,5 +7036,91 @@ body.calib-video .banner-title {
   background: rgba(255, 192, 74, 0.16);
   font-family: 'New Rocker', 'Exo 2', serif;
   font-size: 14px;
+  color: #ffe9a8;
+}
+
+/* Kampania 0.4.60: czas trwania w kolumnie, długie utwory na bursztynowym tle, wymiana utworu za UC. */
+.cmp-len {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+.cmp-len b {
+  font-weight: 400;
+  font-size: 13px;
+  color: #d8d2ff;
+}
+.cmp-len i {
+  font-style: normal;
+  font-size: 9px;
+  white-space: nowrap;
+  color: #ffb454;
+}
+.cmp-song.long {
+  background: rgba(255, 164, 60, 0.13);
+}
+.cmp-song.long.sel {
+  background: linear-gradient(to right, rgba(90, 190, 230, 0.3), rgba(255, 164, 60, 0.2));
+}
+.cmp-song.long .cmp-len b {
+  color: #ffb454;
+}
+.cmp-reroll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-self: end;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 196, 84, 0.6);
+  border-radius: 4px;
+  background: rgba(255, 180, 60, 0.12);
+  line-height: 1;
+}
+.cmp-reroll > b {
+  font-weight: 400;
+  font-size: 10px;
+  color: #ffe9a8;
+}
+.cmp-song:not(.sel) .cmp-reroll {
+  visibility: hidden;
+}
+.si-box.cmp-swap {
+  width: 270px;
+  gap: 7px;
+  padding: 11px 14px 10px;
+  text-align: center;
+}
+.cmp-swt {
+  font-family: 'New Rocker', serif;
+  font-size: 17px;
+  color: #ffc454;
+}
+.cmp-swsong b {
+  font-weight: 400;
+  color: #fff;
+}
+.cmp-swrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cmp-swerr {
+  color: #ff9a8a;
+}
+.cmp-swbtn {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.cmp-swbtn span {
+  padding: 3px 10px;
+  border: 1px solid rgba(143, 107, 255, 0.6);
+  border-radius: 4px;
+  background: rgba(143, 107, 255, 0.14);
+}
+.cmp-swbtn span[data-swap='yes'] {
+  border-color: #ffc454;
+  background: rgba(255, 180, 60, 0.16);
   color: #ffe9a8;
 }

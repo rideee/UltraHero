@@ -19,6 +19,9 @@ export const RIVAL_BONUS = 0.5;
 /** Mnożnik propozycji na koniec trasy. */
 export const FINALE_MULT = 3;
 
+/** Wymiana niezaliczonego utworu etapu na inny losowy (autor 2026-12-18, 0.4.60), z konta Ultcoinów. */
+export const REROLL_COST = 500;
+
 const round5 = (v) => Math.round(v / 5) * 5;
 
 /** Wypłata za utwór (UC): gwiazdki × poziom trudności × etap (1-based), zaokrąglona do 5. */

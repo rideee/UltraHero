@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { progressOf } from './progress.mjs';
-import { payImprovement, sponsorAdvance, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
+import { payImprovement, sponsorAdvance, stageGrade, stagePassed, stageStars, REROLL_COST } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -856,7 +856,7 @@ Object.assign(Store.prototype, {
     const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
     if (!c) return null;
     const songs = this.db.prepare('SELECT * FROM campaign_songs WHERE campaign_id = ? ORDER BY stage, pos').all(id).map(campaignSong);
-    return { ...campaignRow(c), events: JSON.parse(c.events || '[]'), songs };
+    return { ...campaignRow(c), events: JSON.parse(c.events || '[]'), songs, bank: this.ultcoins(pid) };
   },
 
   /** Nowa kampania (trasa z gry, po `cleanCampaign`). Zwraca id. */
@@ -952,6 +952,22 @@ Object.assign(Store.prototype, {
           .prepare('UPDATE campaign_songs SET song_id = ?, title = ?, artist = ?, stars = 0, score = 0, accuracy = 0, passed = 0, plays = 0, fails = 0, paid = 0, rival = 0, last = NULL WHERE campaign_id = ? AND song_id = ?')
           .run(song.id, song.title, song.artist, id, oldId).changes > 0
       );
+    });
+  },
+
+  /** Płatna wymiana niezaliczonego utworu (0.4.60). Zwraca 'ok', 'locked' (zaliczony albo zamknięty etap), 'money' lub 'song'. */
+  rerollCampaignSong(pid, id, oldId, song) {
+    return this.tx(() => {
+      const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+      const old = c && this.db.prepare('SELECT * FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, oldId);
+      if (!old || this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return 'song';
+      if (old.passed || (!c.finished && Number(old.stage) > Number(c.stage))) return 'locked';
+      if (this.ultcoins(pid) < REROLL_COST) return 'money';
+      this.db
+        .prepare('UPDATE campaign_songs SET song_id = ?, title = ?, artist = ?, stars = 0, score = 0, accuracy = 0, plays = 0, fails = 0, paid = 0, rival = 0, last = NULL WHERE campaign_id = ? AND song_id = ?')
+        .run(song.id, song.title, song.artist, id, oldId);
+      this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, -REROLL_COST, 'reroll', song.id, Date.now());
+      return 'ok';
     });
   },
 

@@ -900,6 +900,14 @@ export function startServer(opts) {
           const song = songRef(body.swap?.song);
           if (!song || !str(body.swap?.old, 600) || !store.swapCampaignSong(p.id, id, body.swap.old, song)) return sendJson(res, 400, { error: 'swap' });
         }
+        if (body.reroll !== undefined) {
+          const song = songRef(body.reroll?.song);
+          if (!song || !str(body.reroll?.old, 600)) return sendJson(res, 400, { error: 'song' });
+          const was = c.songs.find((x) => x.id === body.reroll.old);
+          const out = store.rerollCampaignSong(p.id, id, body.reroll.old, song);
+          if (out !== 'ok') return sendJson(res, out === 'song' ? 400 : 409, { error: out });
+          log.add({ type: 'campaignReroll', nick: p.nick, name: c.name, stage: was.stage + 1, old: was.title, title: song.title, artist: song.artist });
+        }
         if (Number.isInteger(body.seen)) store.campaignStorySeen(p.id, id, body.seen);
         return sendJson(res, 200, { campaign: store.campaign(p.id, id) });
       }

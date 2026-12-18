@@ -9,11 +9,12 @@ import {
   sponsorAdvance,
   stageGrade,
   stagePassed,
-  tooLong,
+  isLong,
+  rerollChoices,
+  stageSlice,
   tourShape,
   type TourCandidate,
 } from './campaign';
-import { saneLength } from '../library/entry';
 import { CAMPAIGN_NAMES, SPONSORS, VENUES } from './campaignContent';
 
 const pool = (n: number): TourCandidate[] => Array.from({ length: n }, (_, i) => ({ id: `s${i}`, title: `Song ${i}`, artist: 'X', rating: i / 10 }));
@@ -58,14 +59,21 @@ describe('trasa kampanii', () => {
   });
 });
 
-describe('długość utworów', () => {
-  it('odrzuca całe albumy w jednym pliku, zostawia długie utwory i te bez znanej długości', () => {
-    expect(tooLong(1853593)).toBe(true);
-    expect(tooLong(661474)).toBe(false);
-    expect(tooLong(undefined)).toBe(false);
-    expect(saneLength(25500507)).toBeUndefined();
-    expect(saneLength(0)).toBeUndefined();
-    expect(saneLength(1853593)).toBe(1853593);
+describe('długie utwory i wymiana', () => {
+  it('wyróżnia utwory od 8 minut', () => {
+    expect(isLong(1853593)).toBe(true);
+    expect(isLong(8 * 60e3)).toBe(true);
+    expect(isLong(250000)).toBe(false);
+    expect(isLong(undefined)).toBe(false);
+  });
+  it('wymienia na utwór z tej samej części puli, spoza trasy, bez oddanych, póki są inne', () => {
+    const p = pool(80);
+    const part = stageSlice(p, 8, 2).map((c) => c.id);
+    const onTour = new Set(part.slice(0, 5));
+    const skip = new Set(part.slice(5, 9));
+    expect(rerollChoices(p, 8, 2, onTour, skip).map((c) => c.id)).toEqual(part.slice(9));
+    expect(rerollChoices(p, 8, 2, onTour, new Set(part)).map((c) => c.id)).toEqual(part.slice(5));
+    expect(rerollChoices(p, 8, 2, new Set(part), skip)).toEqual([]);
   });
 });
 

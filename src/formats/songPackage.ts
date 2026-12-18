@@ -1,3 +1,4 @@
+import { TempoMap } from './tempoMap';
 import { unzipSync } from 'fflate';
 import { parseChartFile } from './chartFile';
 import { parseMidiChart } from './midiChart';
@@ -132,6 +133,21 @@ export function metaFrom(source: string, ini: SongIni, chartSong: Record<string,
   };
 }
 
+/**
+ * Długość utworu (ms): z song.ini, a gdy jej brak, kończy się przed ostatnią nutą albo jest wielokrotnie za długa
+ * (np. My Hero: 425 minut), to koniec chartu (autor 2026-12-18, 0.4.60). Plików nie zmieniamy.
+ */
+export function songLengthOf(chart: RawChart, iniMs: number | undefined): number | undefined {
+  const tempo = new TempoMap(chart.resolution, chart.tempos);
+  let last = 0;
+  for (const levels of Object.values(chart.tracks)) for (const tr of Object.values(levels ?? {})) for (const n of tr?.notes ?? []) last = Math.max(last, n.tick);
+  const lastMs = tempo.toSeconds(last) * 1000;
+  const endMs = Math.max(lastMs, tempo.toSeconds(chart.endTick) * 1000);
+  if (!(endMs > 0)) return iniMs;
+  if (iniMs && iniMs >= lastMs - 3000 && iniMs <= endMs * 2 + 300e3) return iniMs;
+  return Math.round(endMs);
+}
+
 export function iniFrom(files: Map<string, Uint8Array>, sngMeta?: Record<string, string>): SongIni {
   const iniFile = files.get('song.ini');
   return sngMeta ?? (iniFile ? parseSongIni(utf8.decode(iniFile)) : {});
@@ -149,7 +165,9 @@ export function packageFromFiles(source: string, files: Map<string, Uint8Array>,
   const video = videoName
     ? { data: files.get(videoName)!, mime: VIDEO_MIME[videoName.toLowerCase().split('.').pop()!], fileName: videoName }
     : undefined;
-  return { source, meta: metaFrom(source, ini, chartSong), chart, chartFile, audio, albumArt, video };
+  const meta = metaFrom(source, ini, chartSong);
+  meta.songLengthMs = songLengthOf(chart, meta.songLengthMs);
+  return { source, meta, chart, chartFile, audio, albumArt, video };
 }
 
 /** Jeden plik .sng → paczka. */

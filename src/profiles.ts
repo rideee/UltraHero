@@ -67,6 +67,7 @@ export interface LogEntry {
     | 'campaignPlay'
     | 'campaignStage'
     | 'campaignFinish'
+    | 'campaignReroll'
     | 'campaignDelete'
     | 'playEnd';
   nick?: string;
@@ -171,6 +172,8 @@ export interface CampaignEvent {
   seen: boolean;
 }
 export interface CampaignState extends CampaignSummary {
+  /** Konto Ultcoinów gracza (wspólne dla kampanii); `ultcoins` = zarobek tej kampanii. */
+  bank: number;
   events: CampaignEvent[];
   songs: CampaignSongState[];
 }
@@ -456,7 +459,7 @@ export class ProfileClient {
   async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number }): Promise<CampaignResult> {
     return this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
   }
-  async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
+  async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;
   }
   async deleteCampaign(profileId: string, id: string): Promise<void> {

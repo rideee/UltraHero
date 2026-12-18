@@ -17,6 +17,7 @@ export const SPONSOR_BASE: number;
 export const SPONSOR_GRADE: Record<StageGrade, number>;
 export const RIVAL_BONUS: number;
 export const FINALE_MULT: number;
+export const REROLL_COST: number;
 export function songPay(stars: number, difficulty: Difficulty, stage: number): number;
 export function payImprovement(oldStars: number, newStars: number, difficulty: Difficulty, stage: number): number;
 export function stageStars(songs: StageSong[]): number;

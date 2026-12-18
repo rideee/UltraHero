@@ -11,6 +11,7 @@ import {
   pickAlbumArt,
   pickAudio,
   pickVideo,
+  songLengthOf,
   SongPackageError,
   type SongMeta,
   type SongPackage,
@@ -62,8 +63,8 @@ export interface SongSummary {
   v?: number;
 }
 
-/** Podbić, gdy skan zaczyna wyciągać z chartu coś nowego (2: partia klawiszy, autor 2026-12-11; 3: trudność partii `rating`). */
-export const SCAN_VERSION = 3;
+/** Podbić, gdy skan zaczyna wyciągać z chartu coś nowego (2: partia klawiszy, autor 2026-12-11; 3: trudność partii `rating`; 4: poprawiona długość). */
+export const SCAN_VERSION = 4;
 
 export interface ScanResult {
   songs: SongSummary[];
@@ -148,6 +149,7 @@ function summarizeFiles(key: string, kind: SongKind, mtime: number, source: stri
   // Chart bez gitary i basu na 5 progów (np. sama perkusja albo gitara 6-progowa GHL) nie nadaje się do gry
   // (autor 2026-12-10: taki utwór wywracał listę w wyborze utworu).
   const meta = metaFrom(source, iniFrom(data, sngMeta), chartSong);
+  meta.songLengthMs = songLengthOf(chart, meta.songLengthMs);
   const parts = partsOf(chart, meta);
   if (parts.length === 0) throw new SongPackageError(`${source}: brak partii gitary ani basu na 5 progów (np. sama perkusja albo gitara 6-progowa).`);
   return { key, kind, mtime, meta, parts, audio, art: pickAlbumArt(names), chartFile, lyrics: !!chart.lyrics?.length, v: SCAN_VERSION };

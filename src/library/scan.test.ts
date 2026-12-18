@@ -61,6 +61,18 @@ describe('skan', () => {
     expect(reads.sort()).toEqual(['Songs/A/notes.chart', 'Songs/A/song.ini']);
   });
 
+  it('długość: dobra z song.ini zostaje, brakująca, za krótka i absurdalna liczy się z chartu', async () => {
+    const lengthWith = async (line: string) => {
+      const { files } = trackedFiles({ 'S/A/notes.chart': enc.encode(chart(0).replace('0 = N 1 0', '0 = N 1 0\n  19200 = N 1 0')), 'S/A/song.ini': enc.encode(`[song]\nname = A\n${line}\n`), 'S/A/song.ogg': audio });
+      return (await scanFiles(files)).songs[0].meta.songLengthMs!;
+    };
+    const fromChart = await lengthWith('');
+    expect(fromChart).toBeGreaterThan(10000);
+    expect(await lengthWith('song_length = 25500507')).toBe(fromChart);
+    expect(await lengthWith('song_length = 1000')).toBe(fromChart);
+    expect(await lengthWith(`song_length = ${fromChart + 4000}`)).toBe(fromChart + 4000);
+  });
+
   it('.sng: czyta nagłówek i chart wycinkami, nie całe audio', async () => {
     const big = new Uint8Array(200_000).fill(3);
     const sng = buildSng({ name: 'Sng Song' }, { 'song.opus': big, 'notes.chart': enc.encode(chart(2)) });

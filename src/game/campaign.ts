@@ -21,12 +21,9 @@ export interface Tour {
 
 /** Poniżej tylu utworów kampanii nie da się zacząć. */
 export const MIN_SONGS = 15;
-/**
- * Najdłuższy utwór kampanii (autor 2026-12-18, 0.4.59): dłuższe nagrania to całe albumy w jednym pliku
- * (np. 31 minut), gra przechodzi w nich z piosenki do piosenki bez wyniku po drodze.
- */
-export const MAX_SONG_MS = 12 * 60e3;
-export const tooLong = (lengthMs: number | undefined): boolean => (lengthMs ?? 0) > MAX_SONG_MS;
+/** Od tylu minut utwór na liście etapu jest wyróżniony (autor 2026-12-18, 0.4.60): widać, na co się gracz pisze. */
+export const LONG_SONG_MS = 8 * 60e3;
+export const isLong = (lengthMs: number | undefined): boolean => (lengthMs ?? 0) >= LONG_SONG_MS;
 /** Najmniej etapów przy małej bibliotece. */
 const MIN_STAGES = 3;
 
@@ -120,4 +117,11 @@ export function pickUnused<T>(list: readonly T[], used: Iterable<number>, rand: 
   const from = free.length ? free : list.map((_, i) => i);
   const index = from[Math.floor(rand() * from.length)];
   return { item: list[index], index };
+}
+
+/** Utwory, na które można wymienić utwór etapu `stage`: ta sama część puli, spoza trasy; bez `skip`, póki starczy. */
+export function rerollChoices(pool: TourCandidate[], stages: number, stage: number, onTour: Set<string>, skip: Set<string>): TourCandidate[] {
+  const free = stageSlice(pool, stages, stage).filter((c) => !onTour.has(c.id));
+  const fresh = free.filter((c) => !skip.has(c.id));
+  return fresh.length ? fresh : free;
 }

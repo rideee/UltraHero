@@ -4,7 +4,7 @@
 
 import { t, type TKey } from '../i18n';
 import type { CampaignState, CampaignSummary, CampaignSongState } from '../profiles';
-import { PER_STAGE, STAGE_STARS, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
+import { isLong, PER_STAGE, REROLL_COST, STAGE_STARS, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
@@ -21,6 +21,8 @@ export interface CampaignActions {
   has(songId: string): boolean;
   /** Nazwa miejsca koncertu etapu (od 0). */
   venue(c: CampaignSummary, stage: number): string;
+  /** Płatna wymiana utworu na inny losowy; błąd = klucz tekstu. */
+  reroll(c: CampaignState, song: CampaignSongState): Promise<{ camp: CampaignState } | { error: TKey }>;
   /** Długość utworu (ms), jeśli znana. */
   length(songId: string): number | undefined;
   /** Nick gracza, do którego należą kampanie. */
@@ -71,6 +73,8 @@ export class CampaignScreen extends Screen {
   private artsOf: string | null = null;
   private records = new Map<string, SongInfo['record']>();
   private infoOpen = false;
+  /** Okno wymiany utworu (0.4.60): id utworu, komunikat zamiast pytania, trwa zapis. */
+  private swap: { id: string; error: string; busy: boolean } | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -83,6 +87,13 @@ export class CampaignScreen extends Screen {
         if (!el.closest('.si-box')) this.closeInfo();
         return;
       }
+      if (this.swap) {
+        const act = el.closest<HTMLElement>('[data-swap]')?.dataset.swap;
+        if (act === 'yes') void this.confirmSwap();
+        else if (act === 'no' || !el.closest('.si-box')) this.closeSwap();
+        return;
+      }
+      if (el.closest('[data-reroll]') && el.closest('.cmp-song.sel')) return this.openSwap();
       const st = el.closest<HTMLElement>('[data-stage]');
       if (st) return this.setStage(Number(st.dataset.stage));
       const row = el.closest<HTMLElement>('[data-i]');
@@ -105,6 +116,7 @@ export class CampaignScreen extends Screen {
     this.previewFor = null;
     this.shownView = null;
     this.infoOpen = false;
+    this.swap = null;
   }
 
   /** Okładka po lewej stronie wiersza (0.4.56); wczytuje się raz na kampanię. */
@@ -165,6 +177,71 @@ export class CampaignScreen extends Screen {
     box.innerHTML =
       `<div class="si-box">${info ? songInfoHtml({ ...info, record: this.records.get(s.id) }, this.arts.get(s.id) ?? null) : esc(t('camp.missing'))}` +
       `<div class="si-hint">${esc(t('camp.infoHint'))}</div></div>`;
+  }
+
+  /** Wymiana z klawisza / pada (Insert, RB, pomarańczowy + zielony) ma sens tylko tutaj. */
+  get canSwap(): boolean {
+    return this.isOpen && this.view === 'stage' && !this.infoOpen && !this.swap;
+  }
+
+  openSwap(): void {
+    const c = this.camp;
+    const s = this.stageSongs()[this.songSel];
+    if (!this.canSwap || !c || !s) return;
+    const error = s.passed ? t('camp.rerollPassed') : c.bank < REROLL_COST ? t('camp.rerollPoor', { have: formatScore(c.bank), need: formatScore(REROLL_COST) }) : '';
+    this.swap = { id: s.id, error, busy: false };
+    this.actions.sfx(error ? 'error' : 'confirm');
+    this.renderSwap();
+  }
+
+  private closeSwap(): void {
+    if (this.swap?.busy) return;
+    this.swap = null;
+    this.actions.sfx('back');
+    this.renderSwap();
+  }
+
+  private async confirmSwap(): Promise<void> {
+    const w = this.swap;
+    const c = this.camp;
+    const s = c?.songs.find((x) => x.id === w?.id);
+    if (!w || w.busy || w.error || !c || !s) return;
+    w.busy = true;
+    const r = await this.actions.reroll(c, s);
+    if (this.swap !== w) {
+      if ('camp' in r && this.camp?.id === r.camp.id) this.update(r.camp);
+      return;
+    }
+    if ('error' in r) {
+      w.busy = false;
+      w.error = t(r.error);
+      this.actions.sfx('error');
+      return this.renderSwap();
+    }
+    this.swap = null;
+    this.camp = r.camp;
+    this.actions.sfx('confirm');
+    this.render();
+  }
+
+  private renderSwap(): void {
+    const box = this.el.querySelector<HTMLElement>('.cmp-swapbox');
+    if (!box) return;
+    const w = this.swap;
+    const s = this.camp?.songs.find((x) => x.id === w?.id);
+    box.hidden = !w || !s;
+    if (!w || !s || !this.camp) return;
+    const row = (label: string, uc: number): string => `<div class="cmp-swrow"><span>${esc(label)}</span>${ucHtml(uc)}</div>`;
+    box.innerHTML =
+      `<div class="si-box cmp-swap"><div class="cmp-swt">${esc(t('camp.rerollTitle'))}</div><div class="cmp-swsong"><b>${esc(s.title)}</b> ${esc(s.artist)}</div>` +
+      (w.error
+        ? `<div class="cmp-swerr">${esc(w.error)}</div><div class="cmp-swbtn"><span data-swap="no">${esc(t('camp.rerollPoorHint'))}</span></div>`
+        : `<div>${esc(t('camp.rerollText'))}</div>${row(t('camp.rerollCost'), REROLL_COST)}${row(t('camp.rerollBank'), this.camp.bank - REROLL_COST)}` +
+          `<div class="cmp-swbtn">${t('camp.rerollHint')
+            .split(' · ')
+            .map((x, i) => `<span data-swap="${i ? 'no' : 'yes'}">${esc(x)}</span>`)
+            .join('')}</div>`) +
+      `</div>`;
   }
 
   /** Utwór pod zaznaczeniem gra po chwili (autor 2026-12-18, 0.4.56); na liście kampanii wraca muzyka menu. */
@@ -311,13 +388,19 @@ export class CampaignScreen extends Screen {
         const art = this.arts.get(s.id);
         const best = s.passed ? s.stars : 0;
         const next = best < 5 ? songPay(best + 1, diff, stageNo) - songPay(best, diff, stageNo) : 0;
-        const pay = s.paid ? ucHtml(s.paid, 'cmp-paid') : '<span class="cmp-paid none">–</span>';
+        const pay = s.passed
+          ? s.paid
+            ? ucHtml(s.paid, 'cmp-paid')
+            : '<span class="cmp-paid none">–</span>'
+          : `<span class="cmp-reroll" data-reroll><b>${esc(t('camp.reroll'))}</b>${ucHtml(REROLL_COST)}</span>`;
+        const long = isLong(len);
         const hint = missing ? t('camp.missing') : best >= 5 ? t('camp.maxed') : t('camp.nextStar', { uc: formatScore(next) });
         const tried = s.plays ? t('camp.plays', { n: s.plays, fails: s.fails }) : t('camp.notPlayed');
         return (
-          `<div class="cmp-song${missing ? ' missing' : ''}" data-i="${i}"><span class="cmp-mark"></span>` +
+          `<div class="cmp-song${missing ? ' missing' : ''}${long ? ' long' : ''}" data-i="${i}"><span class="cmp-mark"></span>` +
           `<span class="cmp-art" data-art="${esc(s.id)}">${art ? `<img src="${art}" alt="">` : ''}</span>` +
-          `<span class="cmp-n"><b>${esc(s.title)}</b><i>${esc(s.artist)}${len ? ` · ${formatTime(len / 1000)}` : ''}</i></span>` +
+          `<span class="cmp-n"><b>${esc(s.title)}</b><i>${esc(s.artist)}</i></span>` +
+          `<span class="cmp-len"><b>${len ? formatTime(len / 1000) : '–'}</b>${long ? `<i>${esc(t('camp.long'))}</i>` : ''}</span>` +
           `<span class="cmp-stars">${starsHtml(best)}</span>` +
           `<span class="cmp-info"><em>${esc(hint)}</em><i>${esc(tried)}${s.score ? ` · ${formatScore(s.score)}` : ''}</i></span>${pay}</div>`
         );
@@ -335,13 +418,14 @@ export class CampaignScreen extends Screen {
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame cmp-stage"><div class="hx-title">${esc(c.name)}</div>` +
       `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))}</span>` +
-      `<div class="cmp-tabs">${tabs}</div>${ucHtml(c.ultcoins, 'cmp-bank')}</div>` +
+      `<div class="cmp-tabs">${tabs}</div>${ucHtml(c.bank, 'cmp-bank')}</div>` +
       `<div class="cmp-venue"><span>${esc(t('camp.stageN', { n: stageNo }))}</span><b>${esc(this.actions.venue(c, this.stage))}</b><span class="cmp-earned">${ucHtml(earned)}</span></div>` +
       `<div class="cmp-songs">${list}</div>` +
       `<div class="cmp-goal${cleared || passedAll ? ' ok' : ''}"><div class="cmp-bar"><i style="width:${(cleared ? 1 : pct) * 100}%"></i></div><span>${esc(goal)}</span></div></div>` +
-      `<div class="cmp-infobox" hidden></div><div class="screen-hint">${esc(t('camp.stageHint'))}</div>`;
+      `<div class="cmp-infobox" hidden></div><div class="cmp-infobox cmp-swapbox" hidden></div><div class="screen-hint">${esc(t('camp.stageHint'))}</div>`;
     this.markSel();
     this.renderInfo();
+    this.renderSwap();
   }
 
   private markSel(): void {
@@ -404,6 +488,11 @@ export class CampaignScreen extends Screen {
   private navStage(n: Nav): void {
     const c = this.camp!;
     const songs = this.stageSongs();
+    if (this.swap) {
+      if (n === 'confirm') return this.swap.error ? this.closeSwap() : void this.confirmSwap();
+      if (n === 'back') this.closeSwap();
+      return;
+    }
     if (this.infoOpen && (n === 'back' || n === 'alt')) return this.closeInfo();
     if (n === 'alt') return this.openInfo();
     // Zaliczony etap: co się po nim działo; otwarty: jak zespół tu trafił.

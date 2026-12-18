@@ -1,4 +1,5 @@
 // Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
+import type { TKey } from './i18n';
 import { desktopBridge } from './library/server';
 import { allGamepads, desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import pauseArtUrl from '../assets/ui/pause.webp';
@@ -47,7 +48,7 @@ import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, S
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
-import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, tooLong, tourShape, type TourCandidate } from './game/campaign';
+import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, rerollChoices, tourShape, type TourCandidate } from './game/campaign';
 import { CAMPAIGN_NAMES, VENUES } from './game/campaignContent';
 import type { CampaignSongState, CampaignState } from './profiles';
 import { INSTRUMENTS, type Difficulty, type Instrument } from './formats/model';
@@ -2112,15 +2113,11 @@ function campaignPartOf(entry: LibraryEntry, instrument: string, difficulty: str
   return parts.find((p) => !p.generated) ?? parts[0] ?? null;
 }
 
-/**
- * Utwory do kampanii: gracza (bez wbudowanych, metronomu, ukrytych i całych albumów w jednym pliku), z tą partią,
- * także wygenerowaną „(auto)” (autor 2026-12-18). `keep` = utwory, które zostają mimo długości (już zaliczone).
- */
-function campaignPool(instrument: string, difficulty: string, keep?: Set<string>): TourCandidate[] {
+/** Utwory do kampanii: gracza (bez wbudowanych, metronomu i ukrytych), z tą partią, także wygenerowaną „(auto)” (autor 2026-12-18). */
+function campaignPool(instrument: string, difficulty: string): TourCandidate[] {
   const pool: TourCandidate[] = [];
   for (const e of library.entries) {
     if (!isPlayerSong(e, library.entries) || audioUnsupported(e) || library.isHidden(e)) continue;
-    if (tooLong(e.lengthMs) && !keep?.has(e.id)) continue;
     const p = campaignPartOf(e, instrument, difficulty);
     if (!p) continue;
     if (!p.generated && p.rating != null) {
@@ -2145,8 +2142,7 @@ async function loadCampaign(id: string): Promise<CampaignState> {
   const who = campProfile();
   if (!who) throw new Error('session');
   let c = await profiles.campaign(who.profile.id, id);
-  // Zaliczony album zostaje z wynikiem, niezaliczony zamieniamy jak utwór, którego nie ma.
-  const pool = campaignPool(c.instrument, c.difficulty, new Set(c.songs.filter((x) => x.passed).map((x) => x.id)));
+  const pool = campaignPool(c.instrument, c.difficulty);
   const stages = Array.from({ length: c.stages }, (_, s) => c.songs.filter((x) => x.stage === s).sort((a, b) => a.pos - b.pos).map((x) => x.id));
   const { tour, swaps } = repairTour({ stages, seed: c.seed }, pool);
   void tour;
@@ -2158,7 +2154,28 @@ async function loadCampaign(id: string): Promise<CampaignState> {
   return c;
 }
 
+/** Utwory oddane w tej sesji: kolejne losowanie ich nie zwraca, póki są inne. */
+const rerolledSongs = new Set<string>();
+
+/** Wymiana utworu za 500 UC (autor 2026-12-18, 0.4.60): losowy z tej samej części puli; płaci i pilnuje konta serwer. */
+async function rerollCampaignSong(c: CampaignState, s: CampaignSongState): Promise<{ camp: CampaignState } | { error: TKey }> {
+  const who = campProfile();
+  const free = rerollChoices(campaignPool(c.instrument, c.difficulty), c.stages, s.stage, new Set(c.songs.map((x) => x.id)), rerolledSongs);
+  const pick = free[Math.floor(Math.random() * free.length)];
+  if (!who) return { error: 'camp.loadErr' };
+  if (!pick) return { error: 'camp.rerollNone' };
+  try {
+    const camp = await profiles.updateCampaign(who.profile.id, c.id, { reroll: { old: s.id, song: { id: pick.id, title: pick.title, artist: pick.artist } } });
+    rerolledSongs.add(s.id);
+    menuNote(t('camp.rerolled', { song: pick.title }));
+    return { camp };
+  } catch {
+    return { error: 'camp.loadErr' };
+  }
+}
+
 const campaignScreen = new CampaignScreen(ui.root, {
+  reroll: (c, s) => rerollCampaignSong(c, s),
   load: () => {
     const who = campProfile();
     return who ? profiles.campaigns(who.profile.id) : Promise.resolve({ campaigns: [], ultcoins: 0 });
@@ -3388,9 +3405,10 @@ function onAction(e: InputEvent): void {
     if (!NAV_ACTIONS.has(e.action) || e.time === padPressUsed) return;
     let nav: Nav = e.action as NavAction;
     // Dorzucenie do setlisty: RB, na gitarze pomarańczowy + zielony (autor 0.4.39); poza wyborem utworu nic.
-    if (nav === 'confirm' && input.padButtonHeld(4) && sc === songSelect) nav = 'add';
+    if (nav === 'confirm' && input.padButtonHeld(4) && (sc === songSelect || (sc === campaignScreen && campaignScreen.canSwap))) nav = 'add';
     if (nav === 'add') {
       if (sc === songSelect) songSelect.quickSetlist();
+      else if (sc === campaignScreen) campaignScreen.openSwap();
       return;
     }
     // LB / pomarańczowy próg + góra / dół (strum) = skok o grupę (autor 2026-12-16).
@@ -3568,6 +3586,7 @@ window.addEventListener(
     if (nav === 'add') {
       e.preventDefault();
       if (sc === songSelect && !e.repeat) songSelect.quickSetlist();
+      else if (sc === campaignScreen && !e.repeat) campaignScreen.openSwap();
       return;
     }
     if (nav) {
