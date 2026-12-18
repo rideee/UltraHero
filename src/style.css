@@ -6365,22 +6365,6 @@ body.calib-video .banner-title {
   vertical-align: -2px;
   object-fit: cover;
 }
-.menu-players .mp-lv {
-  /* Poziom jako cyfra w złotym kółku (autor 2026-12-18: bez „Pz.”); przy 2–3 cyfrach kółko wydłuża się w pigułkę. */
-  display: inline-block;
-  min-width: 11px;
-  height: 11px;
-  margin-left: 0.35em;
-  padding: 0 2px;
-  box-sizing: border-box;
-  border-radius: 6px;
-  background: #ffd23f;
-  color: #2a1a00;
-  font: 400 10px/11px 'Jersey 10', monospace;
-  text-align: center;
-  text-shadow: none;
-  vertical-align: 1px;
-}
 .live-bubble.lv-own {
   background: #3a2a10;
   box-shadow:

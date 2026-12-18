@@ -2652,7 +2652,6 @@ mainMenu.players = () =>
   profiles.sessions.map((s) => ({
     nick: s.profile.nick,
     color: playerColor(s.profile.id),
-    level: s.progress?.level,
     // Grafika profilu z /stats (0.4.45): mała, przy nicku.
     avatar: s.avatar ? `/api/avatar?nick=${encodeURIComponent(s.profile.nick)}&v=${s.avatar}` : undefined,
   }));
@@ -2666,7 +2665,6 @@ function announceProgress(nick: string, before: Progress | null | undefined, aft
   if (d.level) live.show({ type: 'level', nick, level: d.level });
   // Osiągnięcia za poziom pokazuje już dymek awansu.
   for (const id of d.achievements.filter((a) => !a.startsWith('level'))) live.show({ type: 'achievement', nick, id });
-  if ((d.level || d.achievements.length) && mainMenu.isOpen) mainMenu.render();
 }
 profiles.onProgress = (s, before, after) => announceProgress(profiles.sessions.length > 1 ? s.profile.nick : '', before, after);
 

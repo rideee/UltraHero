@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.47 (2026-12-18)
+
+- The level next to nicks at the bottom of the main menu is gone (author's call). The level stays on /stats and in the level-up bubble.
+
 ## 0.4.46 (2026-12-18)
 
 - /stats without horizontal scrolling: table text wraps (numbers stay whole), the tab row wraps, the player page has Recently played and Records one under the other at full width, Co-op and Recently played on the overview too; High scores put the song list above the table below 1500 px; the players table and the score board are tighter (rank and stars in one column). Checked at 1920 and 1280 px.
@@ -741,6 +745,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.47 (2026-12-18)
+
+- Poziom przy nickach na dole menu głównego usunięty (decyzja autora). Poziom zostaje na /stats i w dymku awansu.
 
 ## 0.4.46 (2026-12-18)
 
