@@ -6,7 +6,7 @@ const tAny = t as (key: string, vars?: Record<string, string | number>) => strin
 import logoUrl from '../../assets/ui/logo.webp';
 import { tableOf, type ScoreRecord, type ScoreTable, type SongTeams, type TeamPlayer } from '../game/highScores';
 import { modsTag, tableLabel } from '../game/modifiers';
-import { NOTE_TYPES, type Analysis } from '../game/analysis';
+import { CALIB_MIN_SHIFT, NOTE_TYPES, type Analysis } from '../game/analysis';
 import type { BoardRow, PartBoard } from '../profiles';
 import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
@@ -476,7 +476,7 @@ type ResView = 'stats' | 'sections' | 'analysis';
 /** Analiza gry jako HTML (wyniki w grze); `calib` dodaje wiersz z propozycją kalibracji. */
 export function analysisHtml(a: Analysis, calib?: { current: number; suggested: number; set: string } | null, applied = false): string {
   const ms = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v)} ms`;
-  const side = Math.abs(a.median) < 3 ? t('an.onTime') : a.median > 0 ? t('an.late') : t('an.early');
+  const side = Math.abs(a.median) < CALIB_MIN_SHIFT ? t('an.onTime') : a.median > 0 ? t('an.late') : t('an.early');
   const onTime = a.hits - a.early - a.late;
   const peak = Math.max(1, ...a.hist);
   const mid = a.hist.length / 2;

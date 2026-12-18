@@ -44,14 +44,14 @@ describe('analiza po utworze', () => {
 
   it('proponuje kalibrację tylko przy wyraźnym przesunięciu', () => {
     const r = new AnalysisRecorder();
-    for (let i = 0; i < 25; i++) r.record({ kind: 'hit', grade: 'good', offset: 0.02, group: group(1) });
-    expect(calibSuggestion(r.result(), 10)).toBe(30);
+    for (let i = 0; i < 25; i++) r.record({ kind: 'hit', grade: 'good', offset: 0.03, group: group(1) });
+    expect(calibSuggestion(r.result(), 10)).toBe(40);
     expect(calibSuggestion(r.result(), 295)).toBe(300);
     const few = new AnalysisRecorder();
     few.record({ kind: 'hit', grade: 'good', offset: 0.05, group: group(1) });
     expect(calibSuggestion(few.result(), 0)).toBeNull();
     const ok = new AnalysisRecorder();
-    for (let i = 0; i < 25; i++) ok.record({ kind: 'hit', grade: 'perfect', offset: 0.003, group: group(1) });
+    for (let i = 0; i < 25; i++) ok.record({ kind: 'hit', grade: 'perfect', offset: 0.016, group: group(1) });
     expect(calibSuggestion(ok.result(), 0)).toBeNull();
   });
 });

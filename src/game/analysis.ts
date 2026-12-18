@@ -14,7 +14,8 @@ export const HIST_BINS = (HIST_RANGE * 2) / HIST_BIN;
 export const EARLY_MS = 15;
 /** Ile trafień trzeba, żeby proponować kalibrację, i od jakiej mediany (ms). */
 export const CALIB_MIN_HITS = 20;
-export const CALIB_MIN_SHIFT = 6;
+// 20 ms (autor 2026-12-18, 0.4.65; wcześniej 6): mediany kolejnych utworów przy tej samej kalibracji różnią się o kilkanaście ms.
+export const CALIB_MIN_SHIFT = 20;
 /** Zakres kalibracji (jak w kalibratorze). */
 export const CALIB_LIMIT = 300;
 

@@ -9,6 +9,7 @@ import { avatarHtml, bindMe, loadMe, loggedIn, me, meHtml } from './myProfile';
 import { ucIcon } from '../ui/icons';
 import { tourIcon } from '../ui/playIcons';
 import { tourVenue } from '../game/campaignStory';
+import { CALIB_MIN_HITS, CALIB_MIN_SHIFT } from '../game/analysis';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Player, type PlayerPage, type PlayerScore, type Score, type ScoreTour, type Stats } from './stats-shared';
 
@@ -108,9 +109,6 @@ const LANE_NAMES: [string, string][] = [
   ['Pomarańczowy', 'Orange'],
   ['Open', 'Open'],
 ];
-/** Jak w grze (`calibSuggestion`): od 20 trafień i mediany 6 ms. */
-const CALIB_MIN_HITS = 20;
-const CALIB_MIN_SHIFT = 6;
 const pctOf = (hit: number, total: number) => (total ? Math.floor((hit / total) * 100) : 100);
 const barCls = (p: number) => (p === 100 ? 'full' : p >= 90 ? 'great' : p >= 70 ? 'good' : 'low');
 const msTxt = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))} ms`;
@@ -124,19 +122,19 @@ function calibCard(a: NonNullable<Score['analysis']>): string {
     )}</span></div>`;
   if (Math.abs(a.median) < CALIB_MIN_SHIFT)
     return `<div class="dt-calib ok"><b>${tr('Kalibracja w porządku', 'Calibration is fine')}</b><span>${tr(
-      `Mediana trafień ${msTxt(a.median)}: gracz trafia równo z nutami.`,
-      `Median hit ${msTxt(a.median)}: the player hits in time with the notes.`,
+      `Mediana trafień ${msTxt(a.median)}. Między utworami różnice do ±${CALIB_MIN_SHIFT} ms są normalne.`,
+      `Median hit ${msTxt(a.median)}. Differences of up to ±${CALIB_MIN_SHIFT} ms between songs are normal.`,
     )}</span></div>`;
   const early = a.median < 0;
   return `<div class="dt-calib warn"><b>${tr('Warto poprawić kalibrację', 'Calibration may need a change')}</b><span>${tr(
-    `Gracz trafia średnio ${Math.abs(Math.round(a.median))} ms ${early ? 'za wcześnie' : 'za późno'}. Zmień KALIBRACJĘ DŹWIĘKU o <b>${msTxt(a.median)}</b> (w grze: ekran wyników → zakładka ANALIZA → Ustaw kalibrację, albo Ustawienia → Kalibracja dźwięku).`,
-    `The player hits ${Math.abs(Math.round(a.median))} ms too ${early ? 'early' : 'late'} on average. Change the AUDIO CALIBRATION by <b>${msTxt(a.median)}</b> (in the game: results screen → ANALYSIS tab → Set calibration, or Settings → Audio calibration).`,
+    `Gracz trafia średnio ${Math.abs(Math.round(a.median))} ms ${early ? 'za wcześnie' : 'za późno'}. Jeśli powtarza się to w kilku utworach, zmień KALIBRACJĘ DŹWIĘKU o <b>${msTxt(a.median)}</b> (w grze: ekran wyników → zakładka ANALIZA → Ustaw kalibrację, albo Ustawienia → Kalibracja dźwięku).`,
+    `The player hits ${Math.abs(Math.round(a.median))} ms too ${early ? 'early' : 'late'} on average. If this repeats in several songs, change the AUDIO CALIBRATION by <b>${msTxt(a.median)}</b> (in the game: results screen → ANALYSIS tab → Set calibration, or Settings → Audio calibration).`,
   )}</span></div>`;
 }
 
 /** Wyczucie czasu: liczby i histogram. */
 function timingCard(a: NonNullable<Score['analysis']>): string {
-  const side = Math.abs(a.median) < 3 ? ['on', tr('w punkt', 'on time')] : a.median > 0 ? ['l', tr('za późno', 'too late')] : ['e', tr('za wcześnie', 'too early')];
+  const side = Math.abs(a.median) < CALIB_MIN_SHIFT ? ['on', tr('w punkt', 'on time')] : a.median > 0 ? ['l', tr('za późno', 'too late')] : ['e', tr('za wcześnie', 'too early')];
   const peak = Math.max(1, ...a.hist);
   const mid = a.hist.length / 2;
   const hist = a.hist

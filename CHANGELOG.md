@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.65
+
+- Calibration hint (results screen, /stats): less sensitive. It appears when the median hit in a song is at least 20 ms early or late (was 6 ms), because smaller differences between songs are normal.
+
 ## 0.4.64
 
 - /stats: scores played in a campaign have a tour bus icon (name and stage on hover). Score details show the concert tour: its name, the stage and venue of the song, what the song paid, and the whole tour so far (earnings, stars, songs cleared, attempts).
@@ -831,6 +835,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.65
+
+- Podpowiedź kalibracji (ekran wyników, /stats): mniej czuła. Pojawia się, gdy mediana trafień w utworze jest przesunięta o co najmniej 20 ms (wcześniej 6 ms), bo mniejsze różnice między utworami są normalne.
 
 ## 0.4.64
 
