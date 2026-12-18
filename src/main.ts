@@ -986,7 +986,7 @@ function setStack(list: Screen[]): void {
 let menuMusicEntry: LibraryEntry | null = null;
 let menuMusicToken = 0;
 function wantsMenuMusic(): boolean {
-  return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect);
+  return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect) && !(stack.includes(campaignScreen) && campaignScreen.view === 'stage');
 }
 function syncMenuMusic(): void {
   // Na menu głównym skróty klawiszy zostają w rogu, a znaczek wyciszenia schodzi pod nie (autor 2026-12-10).
@@ -1045,7 +1045,7 @@ function pushScreen(sc: Screen): void {
 function popScreen(): void {
   const sc = stack.pop();
   sc?.hide();
-  if (sc === songSelect) menuAudio.stopPreview();
+  if (sc === songSelect || sc === campaignScreen) menuAudio.stopPreview();
   const prev = top();
   if (prev === pauseMenu) {
     prev.show();
@@ -2174,8 +2174,21 @@ const campaignScreen = new CampaignScreen(ui.root, {
   venue: (c, stage) => venueOf(c, stage),
   owner: () => campProfile()?.profile.nick ?? '',
   back: () => (sfx('back'), popScreen()),
+  preview: (id) => void startPreview(library.entries.find((x) => x.id === id) ?? null),
+  viewChanged: () => syncMenuMusic(),
+  art: async (id) => (await library.entries.find((x) => x.id === id)?.art?.()) ?? null,
+  info: (c, id) => {
+    const entry = library.entries.find((x) => x.id === id);
+    const p = entry && campaignPartOf(entry, c.instrument, c.difficulty);
+    if (!entry || !p) return null;
+    return { entry, part: p, best: bestScore(campProfile()?.scores ?? {}, scoreKey(id, p.instrument, p.difficulty), campTable()) };
+  },
+  record: async (c, id) => (await profiles.board(scoreKey(id, c.instrument, c.difficulty))).find((r) => tableOf(r) === campTable()) ?? null,
   sfx,
 });
+
+/** Tabela wyników kampanii: tryb strumu gracza, zawsze bez modyfikatorów. */
+const campTable = (): string => currentTable().split('|')[0]!;
 
 function openCampaigns(): void {
   if (!campProfile()) return sfx('error');
@@ -3109,19 +3122,20 @@ results.onPractice = (i) => {
   startPractice(currentEntry, part, { from: s.time, to: s.end, rate: practiceRate }, label);
 };
 
-/** Podgląd w wyborze utworu: dekoduje audio zaznaczonego utworu i gra fragment. */
+/** Podgląd w wyborze utworu i na ekranie etapu kampanii: dekoduje audio zaznaczonego utworu i gra fragment. */
 let previewEntry: LibraryEntry | null = null;
 let previewToken = 0;
+const previewOpen = (): boolean => songSelect.isOpen || (campaignScreen.isOpen && campaignScreen.view === 'stage');
 async function startPreview(entry: LibraryEntry | null): Promise<void> {
   const token = ++previewToken;
   menuAudio.stopPreview();
   const oldPreview = previewEntry;
   previewEntry = entry;
   if (oldPreview !== entry) releaseIfUnused(oldPreview);
-  if (!entry || audioUnsupported(entry) || !songSelect.isOpen) return;
+  if (!entry || audioUnsupported(entry) || !previewOpen()) return;
   try {
     const stems = await prepareEntry(audio.ctx, entry);
-    if (token !== previewToken || !songSelect.isOpen) return;
+    if (token !== previewToken || !previewOpen()) return;
     const duration = Math.max(...stems.map((st) => st.buffer.duration));
     songSelect.setLength(entry.id, duration);
     const start = entry.previewMs >= 0 ? entry.previewMs / 1000 : entry.origin === 'metronome' ? 0 : duration * 0.35;
@@ -3903,6 +3917,8 @@ requestAnimationFrame(frame);
   },
   showResults,
   campaignScreen,
+  mainMenu,
+  menuAudio,
   /** Podgląd ekranu wyników z danymi z testu. */
   openResults(d: ResultData) {
     results.data = d;

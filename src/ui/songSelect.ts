@@ -68,7 +68,7 @@ function tipAttrs(title: string, text: string): string {
 }
 
 /** Pasek trudności z pliku utworu (song.ini) z dymkiem. */
-function fileDifficulty(v: number | undefined): string {
+export function fileDifficulty(v: number | undefined): string {
   const known = v !== undefined && v >= 0;
   const text = known ? t('ss.diffFileText', { n: Math.max(0, Math.min(6, Math.round(v!))) }) : t('ss.diffFileNone');
   return `<span class="ss-dfile"${tipAttrs(t('ss.diffFile'), text)}>${difficultyBar(v)}</span>`;
@@ -78,7 +78,7 @@ function fileDifficulty(v: number | undefined): string {
  * Drugi pasek (0.4.49, autor 2026-12-18): trudność z oceny gry (`chartRating` ze skanu) najtrudniejszej prawdziwej
  * partii instrumentu, na tej samej skali co song.ini; ikonka wskaźnika odróżnia go od paska z pliku utworu.
  */
-function gameDifficulty(e: LibraryEntry, instrument: string): string {
+export function gameDifficulty(e: LibraryEntry, instrument: string): string {
   const ratings = e.parts.filter((p) => p.instrument === instrument && !p.generated && p.rating !== undefined).map((p) => p.rating!);
   if (!ratings.length) return '';
   const best = Math.max(...ratings);

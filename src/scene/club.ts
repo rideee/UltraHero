@@ -60,7 +60,7 @@ const SOLO_FX = 0.212;
 
 /**
  * Publiczność (autor 2026-12-16, 0.3.56): pojedyncze osoby od tyłu (Gemini), każda z własną pętlą z Wan 2.2
- * (`tools/wan_band.py crowd-*`, arkusz 8×4 na osobę (32 klatki od 0.3.57, wcześniej 16), `crowd.json`: proporcje komórki i tułów z pierwszej klatki).
+ * (`tools/wan_band.py crowd-*`, arkusz 10×8 na osobę (wszystkie 80 klatek filmu od 0.4.56; 32 wybrane nierówno rwały ruch), `crowd.json`: proporcje komórki i tułów z pierwszej klatki).
  * Dawne pasy publiczności patrzyły częściowo w bok („jakby gapili się w ścianę”).
  * Rzędy od tyłu: `torso` = wysokość tułowia (pas–czubek głowy) w jednostkach, `waist` = linia pasa (y od góry 16:9),
  * `shade` = jasność; czwarty rząd widać tylko na ekranach wyższych niż 16:9.
@@ -69,8 +69,8 @@ const CROWD_URLS = Object.values(
   import.meta.glob('../../assets/stage/club/crowd/p*.webp', { query: '?url', import: 'default', eager: true }) as Record<string, string>,
 );
 const CROWD = crowdMeta as { aspect: number; torso: number; width: number; cx: number }[];
-const CROWD_COLS = 8;
-const CROWD_FRAMES = 32;
+const CROWD_COLS = 10;
+const CROWD_FRAMES = 80;
 const CROWD_ROWS = [
   { torso: 54, waist: 348, shade: 0.5 },
   { torso: 66, waist: 376, shade: 0.62 },
@@ -81,7 +81,7 @@ const CROWD_ROWS = [
 const CROWD_GAP = 0.95;
 
 /** Osoba w tłumie: `phase` = przesunięcie w pętli, `wake` = zapał, od którego gra pełną animację (inaczej stoi). */
-type Fan = { fade: FadeSheet; p: number; row: number; x: number; y: number; phase: number; wake: number; active: boolean; bob: number };
+type Fan = { fade: FadeSheet; p: number; row: number; x: number; y: number; phase: number; wake: number; active: boolean; live: number; last: number; bob: number };
 
 /** Prosty generator liczb pseudolosowych (ten sam tłum przy każdym uruchomieniu). */
 function rng(seed: number): () => number {
@@ -108,85 +108,94 @@ function texture(url: string): THREE.Texture {
  */
 const GUTTER = 8;
 
-/** Prostokąt z wycinkiem arkusza; `frame` przestawia UV na klatkę (kolumny × wiersze), `flip` odbija w poziomie. */
-class SheetQuad {
-  readonly mesh: THREE.Mesh;
+/** Wspólny materiał klatek: dwie klatki arkusza zmieszane w shaderze (`mix`), `color` = jasność i odcień. */
+const SHEET_VERTEX = /* glsl */ `
+  attribute vec2 uvNext;
+  varying vec2 vUv;
+  varying vec2 vNext;
+  void main() {
+    vUv = uv;
+    vNext = uvNext;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const SHEET_FRAG = /* glsl */ `
+  uniform sampler2D map;
+  uniform float blend;
+  uniform vec3 color;
+  varying vec2 vUv;
+  varying vec2 vNext;
+  void main() {
+    vec4 a = texture2D(map, vUv);
+    vec4 b = texture2D(map, vNext);
+    float alpha = mix(a.a, b.a, blend);
+    if (alpha < 0.004) discard;
+    gl_FragColor = vec4(mix(a.rgb * a.a, b.rgb * b.a, blend) / alpha * color, alpha);
+    #include <colorspace_fragment>
+  }`;
+
+function sheetMaterial(map: THREE.Texture, shade: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { map: { value: map }, blend: { value: 0 }, color: { value: new THREE.Color(shade, shade, shade) } },
+    vertexShader: SHEET_VERTEX,
+    fragmentShader: SHEET_FRAG,
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+  });
+}
+
+/**
+ * Prostokąt z klatką arkusza (kolumny × wiersze), `flip` odbija w poziomie. Bieżącą i następną klatkę miesza shader
+ * (0.4.56; wcześniej dwie warstwy z kryciem): postać nie prześwituje i przejście może trwać cały krok animacji.
+ */
+class FadeSheet {
+  readonly group = new THREE.Group();
   private uv: THREE.BufferAttribute;
-  private shown = -1;
+  private next: THREE.BufferAttribute;
+  private shown = '';
   constructor(
-    readonly mat: THREE.MeshBasicMaterial,
+    readonly mat: THREE.ShaderMaterial,
     w: number,
     h: number,
     private cols: number,
     private rows: number,
-    private uSpan = 1,
     private flip = false,
-    private gutterX = true,
   ) {
     const g = new THREE.PlaneGeometry(w, h);
     this.uv = g.getAttribute('uv') as THREE.BufferAttribute;
-    this.mesh = new THREE.Mesh(g, mat);
-    this.frame(0);
+    this.next = this.uv.clone();
+    g.setAttribute('uvNext', this.next);
+    this.group.add(new THREE.Mesh(g, mat));
+    this.show(0, 0);
   }
-  frame(i: number): void {
+
+  show(from: number, to: number): void {
     // Margines liczony z rozmiaru obrazu: póki tekstura się nie wczytała, klatka nie jest zapamiętana.
-    const img = this.mat.map?.image as { width: number; height: number } | undefined;
-    if (i === this.shown && img?.width) return;
-    this.shown = img?.width ? i : -1;
-    const cw = img?.width ? img.width / this.cols : 0;
-    const ch = img?.height ? img.height / this.rows : 0;
-    const gu = this.gutterX && cw ? GUTTER / cw : 0;
-    const gv = ch ? GUTTER / ch : 0;
+    const img = (this.mat.uniforms.map.value as THREE.Texture).image as { width: number; height: number } | undefined;
+    const key = `${from}|${to}`;
+    if (key === this.shown && img?.width) return;
+    this.shown = img?.width ? key : '';
+    this.place(this.uv, from, img);
+    this.place(this.next, to, img);
+  }
+
+  private place(uv: THREE.BufferAttribute, i: number, img: { width: number; height: number } | undefined): void {
+    const gu = img?.width ? (GUTTER * this.cols) / img.width : 0;
+    const gv = img?.height ? (GUTTER * this.rows) / img.height : 0;
     const c = i % this.cols;
     const r = Math.floor(i / this.cols);
     let u0 = (c + gu) / this.cols;
-    let u1 = u0 + (this.uSpan - 2 * gu * this.uSpan) / this.cols;
+    let u1 = (c + 1 - gu) / this.cols;
     if (this.flip) [u0, u1] = [u1, u0];
     const v1 = 1 - (r + gv) / this.rows;
-    const v0 = v1 - (1 - 2 * gv) / this.rows;
+    const v0 = 1 - (r + 1 - gv) / this.rows;
     // PlaneGeometry: wierzchołki lewo-góra, prawo-góra, lewo-dół, prawo-dół.
-    this.uv.setXY(0, u0, v1);
-    this.uv.setXY(1, u1, v1);
-    this.uv.setXY(2, u0, v0);
-    this.uv.setXY(3, u1, v0);
-    this.uv.needsUpdate = true;
+    uv.setXY(0, u0, v1);
+    uv.setXY(1, u1, v1);
+    uv.setXY(2, u0, v0);
+    uv.setXY(3, u1, v0);
+    uv.needsUpdate = true;
   }
-}
-
-/**
- * Płynne przejście między klatkami: dwie warstwy, na dolnej klatka bieżąca, na górnej następna.
- * W pierwszej połowie przejścia następna pojawia się na wierzchu, w drugiej znika bieżąca pod nią,
- * więc postać nie prześwituje, a ręce i głowa przechodzą między pozami bez przeskoku.
- */
-class FadeSheet {
-  readonly group = new THREE.Group();
-  readonly a: SheetQuad;
-  readonly b: SheetQuad;
-  constructor(
-    readonly matA: THREE.MeshBasicMaterial,
-    readonly matB: THREE.MeshBasicMaterial,
-    w: number,
-    h: number,
-    cols: number,
-    rows: number,
-    uSpan = 1,
-    flip = false,
-    gutterX = true,
-  ) {
-    this.a = new SheetQuad(matA, w, h, cols, rows, uSpan, flip, gutterX);
-    this.b = new SheetQuad(matB, w, h, cols, rows, uSpan, flip, gutterX);
-    this.group.add(this.a.mesh, this.b.mesh);
-  }
-  show(from: number, to: number): void {
-    this.a.frame(from);
-    this.b.frame(to);
-  }
-}
-
-/** Krycie warstw przejścia dla postępu `p` (0–1) jednego kroku animacji: [bieżąca, następna]. */
-function fadeMix(p: number): [number, number] {
-  const f = THREE.MathUtils.smoothstep(p, 0.5, 1);
-  return [Math.min(1, 2 * (1 - f)), Math.min(1, 2 * f)];
 }
 
 function basic(map: THREE.Texture | null, shade = 1): THREE.MeshBasicMaterial {
@@ -274,11 +283,11 @@ export class ClubStage {
   private w = 0;
   private h = 0;
   private band: { fade: FadeSheet | null; pivot: THREE.Group; count: number; sway: number; nod: number; feet: number; fx: number; solo: boolean }[] = [];
-  private tinted: { mat: THREE.MeshBasicMaterial; shade: number }[] = [];
+  private tinted: { mat: { color: THREE.Color }; shade: number }[] = [];
   private wash!: THREE.MeshBasicMaterial;
   private ultraMix = 0;
   private fans: Fan[] = [];
-  private fanMats: { mat: THREE.MeshBasicMaterial; shade: number }[] = [];
+  private fanMats: { mat: THREE.ShaderMaterial; shade: number }[] = [];
   private lamps: Lamp[] = [];
   private led!: THREE.ShaderMaterial;
   private screen!: THREE.Mesh;
@@ -342,8 +351,8 @@ export class ClubStage {
     for (const m of BAND) {
       const tex = texture(m.url);
       const [x, y] = safe(m.fx, m.feet);
-      const fade = new FadeSheet(basic(tex, 0.88), basic(tex, 0.88), 1, 1, m.cols, m.rows);
-      this.tinted.push({ mat: fade.matA, shade: 0.88 }, { mat: fade.matB, shade: 0.88 });
+      const fade = new FadeSheet(sheetMaterial(tex, 0.88), 1, 1, m.cols, m.rows);
+      this.tinted.push({ mat: { color: fade.mat.uniforms.color.value as THREE.Color }, shade: 0.88 });
       const pivot = new THREE.Group();
       pivot.add(fade.group);
       pivot.position.set(x, y, 0);
@@ -386,7 +395,15 @@ export class ClubStage {
     });
 
     // Publiczność: osoby w rzędach od tyłu, losowo odbite, z własnym miejscem w pętli; dość osób na 32:9.
-    const textures = CROWD_URLS.map((u) => texture(u));
+    const textures = CROWD_URLS.map(() => {
+      const t = new THREE.Texture();
+      t.colorSpace = THREE.SRGBColorSpace;
+      // Osoby rysują się w skali ~1:1 albo większej: bez mipmap arkusze 80 klatek zajmują o 1/4 mniej pamięci karty.
+      t.generateMipmaps = false;
+      t.minFilter = THREE.LinearFilter;
+      return t;
+    });
+    void this.loadCrowd(textures);
     const rand = rng(7);
     // Kto gdzie stoi (0.3.58, autor: obok siebie stali identyczni ludzie): dla każdego miejsca osoba, której
     // najbliższy sobowtór (w tym rzędzie i w sąsiednich, odległość w poziomie liczona w szerokościach tułowia,
@@ -410,12 +427,12 @@ export class ClubStage {
       return best;
     };
     CROWD_ROWS.forEach((r, ri) => {
-      const mats = new Map<number, [THREE.MeshBasicMaterial, THREE.MeshBasicMaterial]>();
+      const mats = new Map<number, THREE.ShaderMaterial>();
       const matsOf = (p: number) => {
         let m = mats.get(p);
         if (!m) {
-          m = [basic(textures[p], r.shade), basic(textures[p], r.shade)];
-          this.fanMats.push({ mat: m[0], shade: r.shade }, { mat: m[1], shade: r.shade });
+          m = sheetMaterial(textures[p], r.shade);
+          this.fanMats.push({ mat: m, shade: r.shade });
           mats.set(p, m);
         }
         return m;
@@ -429,14 +446,15 @@ export class ClubStage {
         const h = (r.torso * scale) / c.torso;
         const w = h * c.aspect;
         const flip = rand() < 0.5;
-        const [ma, mb] = matsOf(p);
-        const fade = new FadeSheet(ma, mb, w, h, CROWD_COLS, CROWD_FRAMES / CROWD_COLS, 1, flip);
+        const fade = new FadeSheet(matsOf(p), w, h, CROWD_COLS, CROWD_FRAMES / CROWD_COLS, flip);
         // Środek tułowia na pozycji osoby (komórka nie jest wyśrodkowana na tułowiu).
         const off = (0.5 - (flip ? 1 - c.cx : c.cx)) * w;
         const y = 180 - r.waist + h / 2;
         fade.group.position.set(x + off, y, 0);
+        // Widocznością steruje `applyEmpty`; bez odcinania, żeby `warm` (skala ~0) na pewno wgrał arkusz na kartę.
+        fade.group.children[0].frustumCulled = false;
         add(fade.group);
-        this.fans.push({ fade, p, row: ri, x: x + off, y, phase: Math.floor(rand() * CROWD_FRAMES), wake: 0.15 + rand() * 0.75, active: false, bob: rand() * Math.PI * 2 });
+        this.fans.push({ fade, p, row: ri, x: x + off, y, phase: Math.floor(rand() * CROWD_FRAMES), wake: 0.15 + rand() * 0.75, active: false, live: 0, last: 0, bob: rand() * Math.PI * 2 });
         x += c.width * w * CROWD_GAP * (0.9 + rand() * 0.25);
       }
     });
@@ -453,8 +471,49 @@ export class ClubStage {
     add(new THREE.Mesh(new THREE.PlaneGeometry(1400, 520), this.wash));
   }
 
+  /** Arkusze publiczności, które są już zdekodowane i czekają na wgranie, i te, które wolno rysować. */
+  private loaded: number[] = [];
+  private ready = new Set<number>();
+  private warm: Fan | null = null;
+
+  /**
+   * Publiczność wczytuje się w tle (0.4.56): obrazy dekoduje osobny wątek, po kolei, a `warmCrowd` wgrywa na kartę
+   * najwyżej jeden arkusz na klatkę. Wszystkie naraz zatrzymywały obraz na ponad sekundę na początku utworu.
+   */
+  private async loadCrowd(textures: THREE.Texture[]): Promise<void> {
+    for (const [p, t] of textures.entries()) {
+      try {
+        const blob = await (await fetch(CROWD_URLS[p])).blob();
+        t.image = await createImageBitmap(blob, { imageOrientation: 'flipY', premultiplyAlpha: 'none' });
+        t.flipY = false;
+        t.needsUpdate = true;
+        this.loaded.push(p);
+      } catch {
+        // Bez tej osoby; reszta tłumu działa.
+      }
+    }
+  }
+
+  /** Wgranie jednego arkusza: przy pustej sali rysujemy osobę w skali ~0, żeby w grze nie było przycięcia. */
+  private warmCrowd(): void {
+    if (this.warm) {
+      this.warm.fade.group.scale.setScalar(1);
+      this.warm = null;
+      this.applyEmpty();
+    }
+    const p = this.loaded.shift();
+    if (p === undefined) return;
+    this.ready.add(p);
+    this.applyEmpty();
+    const own = this.fans.filter((f) => f.p === p);
+    if (!own.length || own.some((f) => f.fade.group.visible)) return;
+    this.warm = own[0]!;
+    this.warm.fade.group.visible = true;
+    this.warm.fade.group.scale.setScalar(1e-4);
+  }
+
   /** Kolor materiału: jasność `v`, w Ultra przesunięta w stronę niebieskiego. */
-  private tint(mat: THREE.MeshBasicMaterial, v: number): void {
+  private tint(mat: { color: THREE.Color }, v: number): void {
     const u = this.ultraMix;
     mat.color.setRGB(v * (1 + (ULTRA_TINT.r - 1) * u), v * (1 + (ULTRA_TINT.g - 1) * u), v * (1 + (ULTRA_TINT.b - 1) * u));
   }
@@ -510,13 +569,14 @@ export class ClubStage {
       m.pivot.visible = !empty || m.solo;
       m.pivot.position.x = safe(empty && m.solo ? SOLO_FX : m.fx, 0)[0];
     }
-    for (const f of this.fans) f.fade.group.visible = !empty && Math.abs(f.x) < this.w / 2 + 60;
+    for (const f of this.fans) f.fade.group.visible = !empty && this.ready.has(f.p) && Math.abs(f.x) < this.w / 2 + 60;
   }
   private empty = false;
 
   update(t: number, dt: number, st: StageState, renderW: number, renderH: number): void {
     if (!this.built) this.build();
     this.resize(renderW, renderH);
+    this.warmCrowd();
     this.time = t;
     const beat = st.beat;
     const whole = Math.floor(beat);
@@ -537,38 +597,36 @@ export class ClubStage {
       if (!m.fade) continue;
       const step = (beat * m.count) / LOOP_BEATS;
       const k = Math.floor(step);
-      const [ma, mb] = fadeMix(step - k);
       const n = m.count;
       m.fade.show(((k % n) + n) % n, (((k + 1) % n) + n) % n);
-      m.fade.matA.opacity = ma;
-      m.fade.matB.opacity = mb;
+      m.fade.mat.uniforms.blend.value = THREE.MathUtils.smoothstep(step - k, 0.5, 1);
       m.pivot.position.y = m.feet - nod * m.nod;
       m.pivot.rotation.z = Math.sin(beat * Math.PI) * m.sway;
     }
 
-    // Publiczność: pełna pętla (32 klatki) trwa LOOP_BEATS bitów, każda osoba od innego miejsca. Kto ma zapał niższy
+    // Publiczność: pełna pętla (80 klatek) trwa LOOP_BEATS bitów, każda osoba od innego miejsca. Kto ma zapał niższy
     // niż swój próg, stoi w pierwszej klatce (ręce w dole) i tylko się kołysze; włącza się i wyłącza zawsze na początku
     // swojej pętli, bo pierwsza i ostatnia klatka filmu są takie same (bez przeskoku).
     const cstep = (beat * CROWD_FRAMES) / LOOP_BEATS;
     const ck = Math.floor(cstep);
-    const [ca, cb] = fadeMix(cstep - ck);
     const hop = Math.sin(frac * Math.PI) ** 2 * hype * hype * 3;
     const light = 0.9 + pulse * 0.25 + this.strobe * 0.6;
-    for (const m of this.fanMats) this.tint(m.mat, m.shade * light);
-    for (let i = 0; i < this.fanMats.length; i += 2) {
-      this.fanMats[i].mat.opacity = ca;
-      this.fanMats[i + 1].mat.opacity = cb;
+    for (const m of this.fanMats) {
+      this.tint({ color: m.mat.uniforms.color.value as THREE.Color }, m.shade * light);
+      // Klatek jest dużo, więc przejście trwa cały krok: ruch bez postojów na klatce (0.4.56).
+      m.mat.uniforms.blend.value = cstep - ck;
     }
     for (const f of this.fans) {
       const k = (((ck + f.phase) % CROWD_FRAMES) + CROWD_FRAMES) % CROWD_FRAMES;
-      if (k === 0) f.active = hype > f.wake;
-      if (f.active) {
-        f.fade.show(k, (k + 1) % CROWD_FRAMES);
-        f.fade.group.position.y = f.y + hop;
-      } else {
-        f.fade.show(0, 0);
-        f.fade.group.position.y = f.y + Math.sin(beat * Math.PI + f.bob) * 0.8;
-      }
+      // Początek pętli po zawinięciu numeru klatki: przy wielu klatkach klatka 0 może wypaść między klatkami obrazu.
+      if (k < f.last) f.active = hype > f.wake;
+      f.last = k;
+      if (f.active) f.fade.show(k, (k + 1) % CROWD_FRAMES);
+      else f.fade.show(0, 0);
+      // Podskok i kołysanie przechodzą w siebie płynnie (ok. 0,4 s).
+      f.live += ((f.active ? 1 : 0) - f.live) * Math.min(1, dt * 5);
+      const sway = Math.sin(beat * Math.PI + f.bob) * 0.8;
+      f.fade.group.position.y = f.y + sway + (hop - sway) * f.live;
     }
 
     // Światła: wahają się w rytm (pełne wahnięcie co 8 bitów), błyskają na zmianę na bity; w Ultra niebieskie i szybsze.

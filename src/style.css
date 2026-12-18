@@ -1964,8 +1964,12 @@ body.game-paused .hud-hint {
 
 /* Menu główne ma 8 pozycji: ramka trochę wyżej i ciaśniej, żeby podpowiedź i stopka miały odstęp
    (autor 2026-12-09: stopka była za blisko ramki). */
+/* --logo-cut: o ile zmniejszyć logo, żeby długie menu się zmieściło (MainMenu.fitLogo). */
+.mainmenu .logo {
+  height: calc(146px - var(--logo-cut, 0px));
+}
 .mainmenu .menu-box {
-  top: 154px;
+  top: calc(154px - var(--logo-cut, 0px));
   padding-top: 4px;
   padding-bottom: 5px;
 }
@@ -6237,8 +6241,8 @@ body.calib-video .banner-title {
   gap: 3px;
 }
 .cmp-song {
-  grid-template-columns: 8px 62px minmax(0, 1fr) 150px 64px;
-  padding: 5px 6px;
+  grid-template-columns: 4px 26px minmax(0, 1fr) 62px 140px 64px;
+  padding: 3px 6px;
   background: rgba(255, 255, 255, 0.03);
 }
 .cmp-song.missing {
@@ -6706,4 +6710,156 @@ body.calib-video .banner-title {
   font-weight: 400;
   font-size: 11px;
   color: #ffd23f;
+}
+
+/* Kampania (0.4.56): okładka w wierszu i okno szczegółów utworu. */
+.cmp-art,
+.si-art {
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid rgba(143, 107, 255, 0.55);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.cmp-art {
+  width: 26px;
+  height: 26px;
+}
+.cmp-art img,
+.si-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cmp-infobox {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 3, 14, 0.6);
+}
+.cmp-infobox[hidden] {
+  display: none;
+}
+.si-box {
+  width: 430px;
+  max-height: calc(100% - 20px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px 6px;
+  background: rgba(10, 8, 28, 0.96);
+  border: 1.5px solid rgba(122, 140, 255, 0.85);
+  border-radius: 8px;
+  box-shadow: 0 0 14px rgba(122, 140, 255, 0.45);
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  line-height: 1.05;
+  color: #d8d2ff;
+}
+.si-head {
+  display: flex;
+  gap: 10px;
+}
+.si-art {
+  flex: 0 0 auto;
+  width: 104px;
+  height: 104px;
+}
+.si-main {
+  flex: 1;
+  min-width: 0;
+}
+.si-title {
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 16px;
+  line-height: 1.1;
+  color: #ffe9a8;
+}
+.si-artist {
+  margin-bottom: 2px;
+  font-size: 13px;
+  color: #a6ecff;
+}
+.si-facts {
+  color: #8f88b8;
+}
+.si-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+}
+.si-row span {
+  color: #a99de0;
+}
+.si-row b {
+  font-weight: normal;
+  color: #fff;
+}
+.si-row em {
+  font-style: normal;
+}
+.si-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+  border-top: 1px solid rgba(143, 107, 255, 0.4);
+  border-bottom: 1px solid rgba(143, 107, 255, 0.4);
+}
+.si-part {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.si-part > span:first-child {
+  width: 92px;
+}
+.si-lv {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  border: 1px solid rgba(143, 107, 255, 0.45);
+  border-radius: 3px;
+}
+.si-lv.gen {
+  color: #8f88b8;
+}
+.si-lv.on {
+  border-color: #ffc04a;
+  background: rgba(255, 192, 74, 0.18);
+  color: #ffe9a8;
+}
+.si-rate {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1px 8px;
+  align-items: center;
+}
+.si-rate b {
+  font-weight: normal;
+  color: #a6ecff;
+}
+.si-rate > span:last-child {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: #a99de0;
+}
+.si-notes {
+  font-size: 11px;
+  color: #a99de0;
+}
+.si-hint {
+  text-align: center;
+  font-size: 11px;
+  color: #8f88b8;
 }

@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.56 (2026-12-18)
+
+- Main menu: the logo shrinks just enough when the menu has many items, so it no longer runs into the hint at the bottom.
+- Campaign: the selected song plays as a preview (menu music only on the campaign list), each song shows its cover, and Tab / X / the blue fret opens the song details (parts and levels, both difficulty ratings, length, album, best score, server record). PgUp / PgDn, or the orange fret + strum, moves between stages.
+- Club scene: the crowd moves smoothly, with all 80 frames per person (32 before) and continuous blending between them. The crowd loads in the background.
+
 ## 0.4.55 (2026-12-18)
 
 - Time played is now really measured: every attempt counts, also failed and quit songs and practice (only while playing: no menus, pauses, loading or autoplay). The player page on /stats shows what the time is made of. Scores from before this version keep their old estimate.
@@ -782,6 +788,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.56 (2026-12-18)
+
+- Menu główne: gdy menu ma dużo pozycji, logo zmniejsza się o tyle, ile trzeba, i ramka nie wchodzi już na podpowiedź na dole.
+- Kampania: zaznaczony utwór gra jako podgląd (muzyka z menu tylko na liście kampanii), przy każdym utworze jest okładka, a Tab / X / niebieski próg otwiera szczegóły utworu (partie i poziomy, obie oceny trudności, długość, album, najlepszy wynik, rekord serwera). PgUp / PgDn albo pomarańczowy próg + strum przechodzi między etapami.
+- Scena KLUB: publiczność rusza się płynnie, ma wszystkie 80 klatek na osobę (wcześniej 32) i ciągłe przejścia między nimi. Wczytuje się w tle.
 
 ## 0.4.55 (2026-12-18)
 

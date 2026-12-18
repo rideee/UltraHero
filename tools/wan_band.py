@@ -169,7 +169,8 @@ CROWD_NEG = ('fire, flames, sparkles, glow, rings, circles, halo, light effects,
 # Osoby z poprawionym promptem (autor 2026-12-16: łysemu Wan dorysował włosy; nr 17 dostał inny ruch).
 CROWD_FIX = {5: ('anime concert fan with a completely bald shaved head seen from behind, the head stays bald the whole time, facing away toward the stage, ', 3, ', hair, growing hair, wig, hat'),
              17: ('', 0, '')}
-CROWD_COLS, CROWD_ROWS = 8, 4
+# Wszystkie 80 klatek filmu (0.4.56, autor 2026-12-18: 32 wybrane nierówno rwały ruch); musi zgadzać się z `club.ts`.
+CROWD_COLS, CROWD_ROWS = 10, 8
 CROWD_CELL_H = 200
 
 

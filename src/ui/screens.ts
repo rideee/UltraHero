@@ -359,6 +359,10 @@ export class ListMenu extends Screen {
 }
 
 /** Menu główne: logo, „naciśnij dowolny klawisz” przed pierwszym gestem, potem lista. */
+/** Odstęp ramki menu od podpowiedzi i największe zmniejszenie logo (z 146 px), w pikselach sztuki. */
+const LOGO_HINT_GAP = 4;
+const LOGO_MAX_CUT = 76;
+
 export class MainMenu extends ListMenu {
   /** Przed pierwszym gestem gracza (przeglądarka nie pozwala jeszcze grać dźwięku). */
   waiting = true;
@@ -386,6 +390,29 @@ export class MainMenu extends ListMenu {
   render(): void {
     super.render();
     this.runNp();
+    this.fitLogo();
+  }
+
+  private resize: ResizeObserver | null = null;
+
+  /**
+   * Logo zmniejsza się, gdy menu z wieloma pozycjami (KAMPANIA, profile, WYJDŹ Z GRY w aplikacji) wchodziłoby na
+   * podpowiedź na dole (autor 2026-12-18, 0.4.56); ramka podjeżdża o tyle samo.
+   */
+  private fitLogo(): void {
+    const layer = this.el.parentElement;
+    if (!layer) return;
+    if (!this.resize) {
+      this.resize = new ResizeObserver(() => this.fitLogo());
+      this.resize.observe(layer);
+    }
+    this.el.style.removeProperty('--logo-cut');
+    const box = this.el.querySelector<HTMLElement>('.menu-box');
+    const hint = this.el.querySelector<HTMLElement>('.screen-hint');
+    if (!this.isOpen || !box || !hint) return;
+    const px = layer.getBoundingClientRect().height / layer.clientHeight || 1;
+    const over = (box.getBoundingClientRect().bottom - hint.getBoundingClientRect().top) / px + LOGO_HINT_GAP;
+    if (over > 0) this.el.style.setProperty('--logo-cut', `${Math.min(LOGO_MAX_CUT, Math.ceil(over))}px`);
   }
 
   private runNp(): void {
