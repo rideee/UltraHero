@@ -50,10 +50,12 @@ describe('skan', () => {
     expect(songs).toHaveLength(1);
     const s = songs[0];
     expect(s.meta.name).toBe('Alpha');
-    expect(s.parts).toEqual([
+    expect(s.parts.map(({ instrument, difficulty }) => ({ instrument, difficulty }))).toEqual([
       { instrument: 'guitar', difficulty: 'expert' },
       { instrument: 'bass', difficulty: 'hard' },
     ]);
+    // Trudność partii z chartu (0.4.48, kampania): liczba przy każdej partii.
+    expect(s.parts.every((p) => typeof p.rating === 'number')).toBe(true);
     expect(s.audio.map((a) => a.stem).sort()).toEqual(['guitar', 'song']);
     expect(s.art).toBe('album.jpg');
     expect(reads.sort()).toEqual(['Songs/A/notes.chart', 'Songs/A/song.ini']);

@@ -1,5 +1,7 @@
 import { unzipSync } from 'fflate';
 import { availableParts, type Difficulty, type Instrument } from '../formats/model';
+import { buildPlayable } from '../formats/playable';
+import { chartRating } from '../game/difficulty';
 import { parseSng, parseSngHeader, SngNeedMoreError, unmaskSngFile, type SngHeader } from '../formats/sng';
 import {
   iniFrom,
@@ -37,6 +39,8 @@ export interface PartInfo {
   difficulty: Difficulty;
   /** Poziom wygenerowany przez grę z trudniejszego (`formats/reduce.ts`), oznaczany ikonką robota. */
   generated?: boolean;
+  /** Trudność partii z chartu (`chartRating`, od `SCAN_VERSION` 3; kampania układa trasę od najłatwiejszych). */
+  rating?: number;
 }
 
 /** Wszystko, czego lista utworów potrzebuje bez wczytywania audio. */
@@ -58,8 +62,8 @@ export interface SongSummary {
   v?: number;
 }
 
-/** Podbić, gdy skan zaczyna wyciągać z chartu coś nowego (2: partia klawiszy, autor 2026-12-11). */
-export const SCAN_VERSION = 2;
+/** Podbić, gdy skan zaczyna wyciągać z chartu coś nowego (2: partia klawiszy, autor 2026-12-11; 3: trudność partii `rating`). */
+export const SCAN_VERSION = 3;
 
 export interface ScanResult {
   songs: SongSummary[];
@@ -125,8 +129,16 @@ async function readMap(files: Map<string, ScanFile>, names: string[]): Promise<M
   return out;
 }
 
-function partsOf(chart: Parameters<typeof availableParts>[0]): PartInfo[] {
-  return availableParts(chart).map(({ instrument, difficulty }) => ({ instrument, difficulty }));
+function partsOf(chart: Parameters<typeof availableParts>[0], meta?: SongMeta): PartInfo[] {
+  return availableParts(chart).map(({ instrument, difficulty }) => {
+    let rating: number | undefined;
+    try {
+      rating = chartRating(buildPlayable(chart, instrument, difficulty, { delayMs: meta?.delayMs, hopoThreshold: meta?.hopoThreshold, eighthNoteHopo: meta?.eighthNoteHopo }));
+    } catch {
+      rating = undefined; // partia, której nie da się zbudować, i tak wypadnie przy graniu
+    }
+    return { instrument, difficulty, ...(rating !== undefined ? { rating } : {}) };
+  });
 }
 
 function summarizeFiles(key: string, kind: SongKind, mtime: number, source: string, names: string[], data: Map<string, Uint8Array>, sngMeta?: Record<string, string>): SongSummary {
@@ -135,9 +147,10 @@ function summarizeFiles(key: string, kind: SongKind, mtime: number, source: stri
   if (audio.length === 0) throw new SongPackageError(`${source}: brak plików audio (song.ogg, guitar.ogg…).`);
   // Chart bez gitary i basu na 5 progów (np. sama perkusja albo gitara 6-progowa GHL) nie nadaje się do gry
   // (autor 2026-12-10: taki utwór wywracał listę w wyborze utworu).
-  const parts = partsOf(chart);
+  const meta = metaFrom(source, iniFrom(data, sngMeta), chartSong);
+  const parts = partsOf(chart, meta);
   if (parts.length === 0) throw new SongPackageError(`${source}: brak partii gitary ani basu na 5 progów (np. sama perkusja albo gitara 6-progowa).`);
-  return { key, kind, mtime, meta: metaFrom(source, iniFrom(data, sngMeta), chartSong), parts, audio, art: pickAlbumArt(names), chartFile, lyrics: !!chart.lyrics?.length, v: SCAN_VERSION };
+  return { key, kind, mtime, meta, parts, audio, art: pickAlbumArt(names), chartFile, lyrics: !!chart.lyrics?.length, v: SCAN_VERSION };
 }
 
 async function summarizeFolder(dir: string, files: Map<string, ScanFile>): Promise<SongSummary> {

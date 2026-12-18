@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.48 (2026-12-18)
+
+- Campaign, step 1 (data, nothing visible in the game yet): the library scan now measures how hard each part is from its chart (notes per second on average and in the densest 10 s, chords, HOPOs and taps), so the first scan after the update reads the songs again. New pure modules with tests: the tour generator (8 stages of 5 songs from easiest to hardest, seeded, smaller tours for small libraries, missing songs replaced from the same slice), Ultcoin payouts (stars × difficulty × stage, only improvements pay), the stage threshold (12 stars or every song passed) and sponsor advances. Content lists in Polish and English: 163 campaign names, 81 sponsors, 8 venue tiers of 10–11 places.
+
 ## 0.4.47 (2026-12-18)
 
 - The level next to nicks at the bottom of the main menu is gone (author's call). The level stays on /stats and in the level-up bubble.
@@ -745,6 +749,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.48 (2026-12-18)
+
+- Kampania, krok 1 (dane, w grze jeszcze niewidoczne): skan biblioteki mierzy trudność każdej partii z chartu (nuty na sekundę średnio i w najgęstszych 10 s, akordy, HOPO i tapy), więc pierwszy skan po aktualizacji czyta utwory od nowa. Nowe moduły z testami: generator trasy (8 etapów po 5 utworów od najłatwiejszych, z ziarnem, mniejsza trasa przy małej bibliotece, brakujące utwory zastępowane z tej samej części), wypłaty Ultcoinów (gwiazdki × poziom × etap, płaci tylko poprawa), próg etapu (12 gwiazdek albo wszystkie utwory zaliczone) i przedpłaty sponsorów. Treści po polsku i angielsku: 163 nazwy kampanii, 81 sponsorów, 8 poziomów miejsc po 10–11.
 
 ## 0.4.47 (2026-12-18)
 

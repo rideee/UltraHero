@@ -114,7 +114,7 @@ Kampania dokłada własne osiągnięcia do listy z 0.4.43 (`ACHIEVEMENTS` w `ser
 
 ## Kolejność budowy (wersje 0.4.x)
 
-1. **Dane**: miara trudności partii w skanie (`SCAN_VERSION`), generator trasy, wypłaty i próg etapu (czyste funkcje + testy), listy nazw, sponsorów i miejsc (PL / EN).
+1. **Dane**: miara trudności partii w skanie (`SCAN_VERSION`), generator trasy, wypłaty i próg etapu (czyste funkcje + testy), listy nazw, sponsorów i miejsc (PL / EN). **Zrobione w 0.4.48**: `src/game/difficulty.ts` (`chartRating`, `PartInfo.rating`, `SCAN_VERSION` 3), `src/game/campaign.ts` (trasa, wypłaty, próg, sponsor), `src/game/campaignContent.ts` (163 nazwy, 81 sponsorów, 8 × 10–11 miejsc). Pomiar na bibliotece autora: 358 partii eksperckich od 0,76 (In the End) do 13,34 (Eruption), średnia rośnie z `diff_guitar`; trasa z ziarnem 12345 ma średnie etapów 3,5 → 10,1.
 2. **Serwer**: tabele, trasy API (lista, nowa, zapis postępu, usuwanie), konto Ultcoinów, dziennik; testy serwera.
 3. **Ekrany podstawowe**: KAMPANIA w menu, lista, nowa kampania, ekran etapu, granie utworu z zapisem i wypłatą, wyniki z Ultcoinami, autozapis.
 4. **Między etapami**: historyjka, sponsor, miejsce, zdarzenia, rywal-duch, propozycja na koniec, ekran końca trasy.
