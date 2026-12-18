@@ -26,6 +26,8 @@ export interface ScoreRecord {
   analysis?: Analysis;
   /** Wyczyny do osiągnięć (0.4.43): pełne combo, frazy Ultra, solówka, duch, długość gry. */
   feats?: ScoreFeats;
+  /** Id podejścia ze zmierzonym czasem (0.4.55), tylko na serwer. */
+  play?: string;
 }
 
 export interface SongScores {

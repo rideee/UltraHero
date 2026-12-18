@@ -265,6 +265,11 @@ export class ProfileScreen extends Screen {
         return t('log.adminScore', { nick: e.nick ?? '', song: e.title ?? '', score: String(e.score ?? 0) });
       case 'setlist':
         return t('log.setlist', { nick: e.nick ?? '', name: e.name ?? '', score: String(e.score ?? 0), done: String(e.done ?? 0), total: String(e.total ?? 0) });
+      case 'playEnd': {
+        const sec = e.count ?? 0;
+        const time = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+        return t(e.what === 'practice' ? 'log.endPractice' : e.what === 'failed' ? 'log.endFailed' : 'log.endQuit', { nick: e.nick ?? '', song: e.title ?? '', time });
+      }
       case 'campaignStart':
       case 'campaignFinish':
       case 'campaignDelete':

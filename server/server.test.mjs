@@ -845,3 +845,42 @@ function songPayFor(stars, stage) {
   const base = [0, 25, 60, 120, 300, 600][stars];
   return Math.round((base * 1.5 * (1 + 0.25 * (stage - 1))) / 5) * 5;
 }
+
+describe('Czas gry (0.4.55)', () => {
+  it('zapisuje podejście kilka razy, domyka je raz, pisze do dziennika i liczy z wynikiem bez powtórki', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-time-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const base = `http://127.0.0.1:${srv.port}`;
+    const send = (m, p, b, tok) =>
+      fetch(base + p, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+    try {
+      const tok = (await (await send('POST', '/api/profiles', { nick: 'Iga', password: 'haslo1' })).json()).token;
+      const other = (await (await send('POST', '/api/profiles', { nick: 'Obcy', password: 'haslo1' })).json()).token;
+      const id = 'a'.repeat(32);
+      const play = { id, kind: 'solo', outcome: 'playing', sec: 5, title: 'Song A', artist: 'X', instrument: 'guitar', difficulty: 'hard' };
+      expect((await send('POST', '/api/playtime', play)).status).toBe(401);
+      expect((await send('POST', '/api/playtime', { ...play, sec: 0 }, tok)).status).toBe(400);
+      expect((await send('POST', '/api/playtime', { ...play, kind: 'inne' }, tok)).status).toBe(400);
+      expect((await send('POST', '/api/playtime', play, tok)).status).toBe(200);
+      expect((await send('POST', '/api/playtime', { ...play, sec: 99 }, other)).status).toBe(403);
+      // Przegrana: koniec zapisany raz, spóźniony zapis nic nie psuje.
+      const end = await (await send('POST', '/api/playtime', { ...play, sec: 80, outcome: 'failed' }, tok)).json();
+      expect(end.progress.time).toEqual({ finished: 0, failed: 80, quit: 0, practice: 0, older: 0 });
+      await send('POST', '/api/playtime', { ...play, sec: 35 }, tok);
+      // Ukończony utwór z tym samym podejściem przy wyniku; token w treści (sendBeacon).
+      const done = 'b'.repeat(32);
+      await send('POST', '/api/playtime', { ...play, id: done, sec: 190, outcome: 'finished', token: tok });
+      const rec = { score: 1000, stars: 3, rank: 'B', accuracy: 0.9, maxCombo: 10, device: 'gamepad', strum: false, feats: { sec: 180 }, play: done };
+      const r = await (await send('POST', '/api/scores', { key: 's|guitar|hard', info: { title: 'Song A', artist: 'X', instrument: 'guitar', difficulty: 'hard' }, rec }, tok)).json();
+      expect(r.progress.seconds).toBe(80 + 190);
+      await send('POST', '/api/playtime', { ...play, id: 'c'.repeat(32), kind: 'practice', sec: 600, outcome: 'quit' }, tok);
+      expect((await (await send('GET', '/api/stats/player?nick=Iga')).json()).progress.time).toEqual({ finished: 190, failed: 80, quit: 0, practice: 600, older: 0 });
+      const admin = (await (await send('POST', '/api/admin/login', { password: 'admin123' })).json()).token;
+      const ends = (await (await send('GET', '/api/admin/log', undefined, admin)).json()).entries.filter((e) => e.type === 'playEnd');
+      expect(ends.map((e) => [e.what, e.count])).toEqual([['practice', 600], ['failed', 80]]);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

@@ -1,3 +1,4 @@
+import type { PlayReport } from './game/playTime';
 import type { Progress } from '../server/progress.mjs';
 import type { Ghost } from './game/ghost';
 import type { PlayedSetlist, SavedSetlistInfo, SetlistItemInfo, SetlistRun } from './game/setlist';
@@ -66,7 +67,8 @@ export interface LogEntry {
     | 'campaignPlay'
     | 'campaignStage'
     | 'campaignFinish'
-    | 'campaignDelete';
+    | 'campaignDelete'
+    | 'playEnd';
   nick?: string;
   nicks?: string[];
   title?: string;
@@ -85,6 +87,9 @@ export interface LogEntry {
   stage?: number;
   sponsor?: number;
   ultcoins?: number;
+  /** `playEnd` (0.4.55): failed / quit / practice i sekundy grania. */
+  what?: string;
+  count?: number;
 }
 
 /** Strona dziennika: wpisy, numer strony (od 0), liczba stron i wszystkich wpisów. */
@@ -344,6 +349,18 @@ export class ProfileClient {
     if (!s) return;
     const r = await this.call<{ progress?: Progress }>('POST', '/api/scores', { key, info, rec }, s.token);
     this.takeProgress(s, r.progress);
+  }
+
+  /** Czas gry (0.4.55): podejście z sekundami grania; `closing` = zamykanie karty (`sendBeacon`, bez odpowiedzi). */
+  async playTime(profileId: string, token: string, r: PlayReport, closing = false): Promise<void> {
+    if (!this.available) return;
+    if (closing) {
+      navigator.sendBeacon?.('/api/playtime', new Blob([JSON.stringify({ ...r, token })], { type: 'application/json' }));
+      return;
+    }
+    const res = await this.call<{ progress?: Progress }>('POST', '/api/playtime', r, token);
+    const s = this.session(profileId);
+    if (s) this.takeProgress(s, res.progress);
   }
 
   /** Nowy postęp z odpowiedzi serwera (0.4.43): zapis w sesji i zgłoszenie zmian (dymki osiągnięć i awansu). */

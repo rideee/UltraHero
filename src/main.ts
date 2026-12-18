@@ -53,6 +53,7 @@ import { INSTRUMENTS, type Difficulty, type Instrument } from './formats/model';
 import { SetlistSummaryScreen, type SetlistMpPlayer } from './ui/setlistSummary';
 import { progressDiff, progressOf, type Progress, type ScoreFeats } from '../server/progress.mjs';
 import { DIFFICULTIES } from './formats/model';
+import { PlayTimer, type PlayStart } from './game/playTime';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
@@ -214,6 +215,8 @@ function onlyGuitarPad(): string {
 }
 /** Przebieg wyniku tej gry (solo), zapisywany przy wyniku. */
 const timeline = new TimelineRecorder();
+/** Czas faktycznego grania (0.4.55): każde podejście, także przegrane, przerwane i ćwiczenia. */
+const playTimer = new PlayTimer((who, r, closing) => profiles.playTime(who.profileId, who.token, r, closing));
 /** Rywal wybrany w „Kto gra?” dla partii `key` (tylko solo, bez ćwiczeń). */
 let activeGhost: { key: string; ghost: Ghost } | null = null;
 const LOCAL_GHOSTS = 'ultrahero.ghosts';
@@ -708,9 +711,13 @@ function showResults(): void {
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
-      const rec = { ...table[key]!.scores[place]!, setlist: setRun?.items[setRun.index]?.entry === currentEntry ? setRun.key : undefined, campaign: campRun && campRun.song.id === currentEntry.id ? campRun.camp.id : undefined, analysis: soloAnalysis ?? undefined, timeline: tl, sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
-      void profiles
-        .submit(player.profile.id, key, { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty }, rec)
+      const rec = { ...table[key]!.scores[place]!, setlist: setRun?.items[setRun.index]?.entry === currentEntry ? setRun.key : undefined, campaign: campRun && campRun.song.id === currentEntry.id ? campRun.camp.id : undefined, analysis: soloAnalysis ?? undefined, timeline: tl, play: playTimer.idOf(player.profile.id), sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
+      // Najpierw czas gry: serwer liczy postęp z wyniku razem z domkniętym podejściem.
+      const pid = player.profile.id;
+      const info = { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty };
+      void playTimer
+        .end('finished')
+        .then(() => profiles.submit(pid, key, info, rec))
         .catch(() => hud.toast(t('pf.err.network'), 5000))
         .finally(() => loadBoard(key));
     } else {
@@ -718,6 +725,7 @@ function showResults(): void {
       checkLocalProgress();
     }
   }
+  void playTimer.end('finished');
   if (profiles.available && place < 0) loadBoard(key);
   songSelect.clearRecords();
   results.data = {
@@ -817,6 +825,8 @@ function updateWhammyAudio(): void {
 }
 
 function restartSong(): void {
+  // Nowe podejście; powtórki fragmentu w ćwiczeniach to jedno.
+  if (!(practice && playTimer.kind === 'practice')) void playTimer.end('quit');
   input.resetUsage();
   for (const stem of [...mutedStems]) muteStem(stem, false);
   sectionIdx = -1;
@@ -2803,6 +2813,8 @@ function showMpResults(): void {
     const acc = L.judge.accuracy();
     return { name: L.name, color: L.color, part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
   });
+  const playIds = m.lanes.map((L) => (L.playerId ? playTimer.idOf(L.playerId) : undefined));
+  const timed = playTimer.end((id) => (m.lanes.some((L) => L.playerId === id && L.meter.failed) ? 'failed' : 'finished'));
   if (!autoplayUsed && currentEntry.origin !== 'metronome') {
     m.lanes.forEach((L, i) => {
       const r = rows[i];
@@ -2816,8 +2828,8 @@ function showMpResults(): void {
         const place = addScore(session.scores, key, meta, rec);
         const setKey = setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry ? setRun.mpKeys?.[i] : undefined;
         if (place >= 0) {
-          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, analysis: L.analysis.result() ?? undefined };
-          void profiles.submit(session.profile.id, key, meta, sent).catch(() => hud.toast(t('pf.err.network'), 5000));
+          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, play: playIds[i], analysis: L.analysis.result() ?? undefined };
+          void timed.then(() => profiles.submit(session.profile.id, key, meta, sent)).catch(() => hud.toast(t('pf.err.network'), 5000));
         }
       } else if (!profiles.available) {
         addScore(scores, key, meta, rec);
@@ -2883,6 +2895,7 @@ function quitFailed(): void {
 
 /** Ekran PRZEGRANA: JESZCZE RAZ, ĆWICZ TEN FRAGMENT (solo, sekcja z chwili przegranej), WYJDŹ. Wynik się nie zapisuje. */
 function failSong(): void {
+  void playTimer.end('failed');
   failedAt = songTime;
   resultShown = true;
   player.pause();
@@ -3671,10 +3684,33 @@ let last = start;
 let wasPlaying = false;
 function trackPlaying(): void {
   const on = mode === 'play' || mode === 'paused';
-  if (wasPlaying && !on) live.announceStop();
+  if (wasPlaying && !on) {
+    live.announceStop();
+    void playTimer.end('quit');
+  }
   wasPlaying = on;
 }
-window.addEventListener('pagehide', () => live.announceStop(true));
+window.addEventListener('pagehide', () => {
+  live.announceStop(true);
+  void playTimer.end('quit', true);
+});
+
+/** Kto gra i w jakim trybie (do pomiaru czasu); goście i gra bez serwera nie mają profilu. */
+function playStart(): PlayStart {
+  const { title, artist } = currentEntry;
+  const person = (id: string | null, p: Part) => {
+    const s = id ? profiles.session(id) : null;
+    return s ? [{ profileId: s.profile.id, token: s.token, instrument: p.instrument, difficulty: p.difficulty }] : [];
+  };
+  if (mp) {
+    const players = mp.lanes.flatMap((L) => person(L.playerId, L.part));
+    return { kind: mp.mode, title, artist, players: players.filter((x, i) => players.findIndex((y) => y.profileId === x.profileId) === i) };
+  }
+  const kind = practice || currentEntry.origin === 'metronome' ? 'practice' : campRun ? 'campaign' : setRun ? 'setlist' : 'solo';
+  return { kind, title, artist, players: person(playerId ?? profiles.sessions[0]?.profile.id ?? null, part) };
+}
+/** W ćwiczeniach fragment leci w kółko: bez gry przez tyle czasu licznik staje (ktoś odszedł od gitary). */
+const PRACTICE_IDLE_MS = 60_000;
 
 function frame(now: number): void {
   trackPlaying();
@@ -3687,6 +3723,8 @@ function frame(now: number): void {
   for (const e of input.drain()) onAction(e);
   updateTeamUltra();
 
+  if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
+    playTimer.tick(dt, playStart, (id) => !!mp?.lanes.some((L) => L.playerId === id && L.meter.failed && mp!.memory.fail));
   if (mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - calibrationOf() / 1000;
     if (mp) {

@@ -22,6 +22,16 @@ export interface ProgressScore {
   mods?: string;
   feats?: ScoreFeats | null;
   timeline?: unknown;
+  /** Wynik ma podejście ze zmierzonym czasem (0.4.55). */
+  tracked?: boolean;
+}
+
+/** Podejście ze zmierzonym czasem grania (0.4.55). */
+export interface PlaySession {
+  sec: number;
+  date?: number;
+  kind: string;
+  outcome: string;
 }
 
 export interface ProgressRun {
@@ -43,6 +53,8 @@ export interface Progress {
   need: number;
   plays: number;
   seconds: number;
+  /** Podział czasu gry w sekundach (0.4.55); `older` = wyniki sprzed pomiaru. */
+  time?: { finished: number; failed: number; quit: number; practice: number; older: number };
   /** Id osiągnięcia → data zdobycia (ms). */
   achievements: Record<string, number>;
 }
@@ -54,5 +66,6 @@ export const ACHIEVEMENTS: Achievement[];
 export function xpForScore(s: ProgressScore): number;
 export function xpToNext(n: number): number;
 export function levelOf(xp: number): { level: number; into: number; need: number };
-export function progressOf(scores: ProgressScore[], runs?: ProgressRun[]): Progress;
+export function progressOf(scores: ProgressScore[], runs?: ProgressRun[], sessions?: PlaySession[]): Progress;
+export function timePart(x: { kind: string; outcome: string }): 'finished' | 'failed' | 'quit' | 'practice';
 export function progressDiff(before: Progress | null | undefined, after: Progress | null | undefined): { achievements: string[]; level: number | null };

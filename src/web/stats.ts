@@ -583,7 +583,7 @@ async function loadPlayer(nick: string): Promise<void> {
   }
 }
 
-const hours = (sec: number): string => (sec >= 3600 ? `${(sec / 3600).toFixed(1)} h` : `${Math.round(sec / 60)} min`);
+const hours = (sec: number): string => (sec >= 3600 ? `${(sec / 3600).toFixed(1)} h` : sec >= 60 || sec === 0 ? `${Math.round(sec / 60)} min` : `${Math.round(sec)} s`);
 
 function playerScoresTable(list: PlayerScore[], when: boolean): string {
   if (!list.length) return `<p class="empty">${tr('Brak wyników.', 'No scores.')}</p>`;
@@ -595,6 +595,22 @@ function playerScoresTable(list: PlayerScore[], when: boolean): string {
       <td><span class="rank rank-${esc(r.rank)}">${esc(r.rank)}</span> ${stars(r.stars)}</td><td class="n">${pct(r.accuracy)}</td></tr>`,
     )
     .join('')}</tbody></table></div>`;
+}
+
+/** Z czego składa się czas gry (0.4.55): zmierzone granie i dawne wyniki bez pomiaru. */
+function timeCard(time: PlayerPage['progress']['time']): string {
+  if (!time) return '';
+  const all: [string, number][] = [
+    [tr('ukończone utwory', 'finished songs'), time.finished],
+    [tr('przegrane', 'failed'), time.failed],
+    [tr('przerwane', 'quit'), time.quit],
+    [tr('ćwiczenia', 'practice'), time.practice],
+    [tr('starsze wyniki (szacunek)', 'older scores (estimate)'), time.older],
+  ];
+  const parts = all.filter(([, sec]) => sec > 0);
+  if (!parts.length) return '';
+  return `<section class="card"><h2>${tr('Czas gry', 'Time played')}</h2><p class="hint">${tr('Samo granie, bez menu i pauz', 'Playing only, without menus and pauses')}</p>
+    <div class="pl-time">${parts.map(([label, sec]) => `<div><b>${hours(sec)}</b><span>${label}</span></div>`).join('')}</div></section>`;
 }
 
 function playerHtml(): string {
@@ -632,6 +648,7 @@ function playerHtml(): string {
     </div>
   </section>
   ${about}
+  ${timeCard(pr.time)}
   <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
   <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
   <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>`;

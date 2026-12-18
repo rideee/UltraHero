@@ -69,18 +69,25 @@ function secondsOf(s) {
   return GUESS_SECONDS;
 }
 
+/** Część czasu gry, do której należy podejście; niedomknięte (`playing`, np. zerwane połączenie) = przerwane. */
+export function timePart(x) {
+  if (x.kind === 'practice') return 'practice';
+  return x.outcome === 'finished' || x.outcome === 'failed' ? x.outcome : 'quit';
+}
+
 /**
  * Postęp gracza z jego wyników (`key`, `score`, `stars`, `accuracy`, `date`, `mods`, `feats`, `timeline`)
  * i przebiegów setlist (`done`, `total`, `date`). Osiągnięcia z datą zdobycia (pierwszy wynik, który je spełnił).
+ * `sessions` (0.4.55) = podejścia ze zmierzonym czasem (`sec`, `date`, `kind`, `outcome`); wynik z `tracked` ma takie
+ * podejście, więc jego długości nie szacujemy drugi raz.
  */
-export function progressOf(scores, runs = []) {
+export function progressOf(scores, runs = [], sessions = []) {
   const list = [...scores].filter((s) => s && s.score > 0).sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
   const got = {};
   const give = (id, date) => {
     if (!(id in got)) got[id] = date ?? 0;
   };
   let xp = 0;
-  let sec = 0;
   let plays = 0;
   // Ukończone setlisty wplatamy w oś czasu, żeby data osiągnięcia była prawdziwa.
   const sets = runs.filter((r) => r && r.total > 0 && r.done === r.total).map((r) => r.date ?? 0);
@@ -88,10 +95,8 @@ export function progressOf(scores, runs = []) {
   for (const s of list) {
     plays++;
     xp += xpForScore(s);
-    sec += secondsOf(s);
     const d = s.date ?? 0;
     for (const n of PLAYS) if (plays >= n) give(`plays${n}`, d);
-    for (const n of HOURS) if (sec >= n * 3600) give(`hours${n}`, d);
     if (isPerfect(s)) give('acc100', d);
     if (s.feats?.fc || isPerfect(s)) give('fc', d);
     if (s.feats?.ultra) give('ultraAll', d);
@@ -103,7 +108,20 @@ export function progressOf(scores, runs = []) {
     for (const n of LEVELS) if (lv >= n) give(`level${n}`, d);
   }
   if (firstSet !== null) give('setlist', firstSet);
-  return { xp, ...levelOf(xp), plays, seconds: Math.round(sec), achievements: got };
+  // Czas gry: zmierzone podejścia (także przegrane, przerwane i ćwiczenia) i dawne wyniki bez pomiaru, po kolei.
+  const time = { finished: 0, failed: 0, quit: 0, practice: 0, older: 0 };
+  let sec = 0;
+  const spans = [
+    ...list.filter((s) => !s.tracked).map((s) => ({ sec: secondsOf(s), date: s.date ?? 0, part: 'older' })),
+    ...sessions.filter((x) => x && x.sec > 0).map((x) => ({ sec: x.sec, date: x.date ?? 0, part: timePart(x) })),
+  ].sort((a, b) => a.date - b.date);
+  for (const x of spans) {
+    sec += x.sec;
+    time[x.part] += x.sec;
+    for (const n of HOURS) if (sec >= n * 3600) give(`hours${n}`, x.date);
+  }
+  for (const k of Object.keys(time)) time[k] = Math.round(time[k]);
+  return { xp, ...levelOf(xp), plays, seconds: Math.round(sec), time, achievements: got };
 }
 
 /** Co nowego między dwoma stanami postępu: nowe osiągnięcia (id) i awans (nowy poziom albo null). */

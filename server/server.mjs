@@ -248,6 +248,18 @@ export function cleanSetlistRun(body) {
 }
 
 /** Zapisana setlista z gry (0.4.33): nazwa, utwory z tytułami, publiczna. */
+// --- Czas gry (0.4.55) ---
+const PLAY_ID = /^[0-9a-f]{32}$/;
+const PLAY_KINDS = ['solo', 'campaign', 'setlist', 'versus', 'coop', 'practice'];
+const PLAY_OUTCOMES = ['playing', 'finished', 'failed', 'quit'];
+/** Podejście z gry: sekundy faktycznego grania i to, jak się skończyło. */
+export function cleanPlaySession(b) {
+  if (!b || typeof b !== 'object' || !str(b.id, 32) || !PLAY_ID.test(b.id)) return null;
+  if (!PLAY_KINDS.includes(b.kind) || !PLAY_OUTCOMES.includes(b.outcome) || !num(b.sec, 1, 6 * 3600)) return null;
+  if (!str(b.title, 300) || !str(b.artist ?? '', 300) || !str(b.instrument, 20) || !str(b.difficulty, 20)) return null;
+  return { id: b.id, kind: b.kind, outcome: b.outcome, sec: Math.round(b.sec), title: b.title, artist: b.artist ?? '', instrument: b.instrument, difficulty: b.difficulty };
+}
+
 // --- Kampania (0.4.52, docs/kampania.md krok 2) ---
 const CAMPAIGN_ID = /^[0-9a-f-]{36}$/;
 const CAMPAIGN_INSTRUMENTS = ['guitar', 'bass', 'rhythm', 'keys'];
@@ -310,7 +322,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
   };
 }
 
@@ -658,6 +670,20 @@ export function startServer(opts) {
       if (!p) return sendJson(res, 401, { error: 'session' });
       if (live.playing.delete(p.id)) live.send({ type: 'playing' });
       return sendJson(res, 200, { ok: true });
+    }
+    // Czas gry (0.4.55): podejście z sekundami grania; token także w treści, bo przy zamykaniu karty idzie `sendBeacon`.
+    if (path === '/api/playtime' && method === 'POST') {
+      const b = await readJson(req);
+      const p = store.session(bearer(req) || (typeof b?.token === 'string' ? b.token : ''));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const s = cleanPlaySession(b);
+      if (!s) return sendJson(res, 400, { error: 'playtime' });
+      const closed = store.savePlaySession(p.id, s);
+      if (closed === null) return sendJson(res, 403, { error: 'playtime' });
+      // Ukończony utwór ma już wynik; w dzienniku przegrane, przerwane i ćwiczenia (bez przypadkowych wejść).
+      if (closed && s.sec >= 5 && (s.kind === 'practice' || s.outcome !== 'finished'))
+        log.add({ type: 'playEnd', nick: p.nick, what: s.kind === 'practice' ? 'practice' : s.outcome, title: s.title, artist: s.artist, count: s.sec });
+      return sendJson(res, 200, closed && s.outcome !== 'finished' ? { progress: store.progress(p.id) } : { ok: true });
     }
     // Problemy w bibliotece utworów (autor 2026-12-10): gra skanuje pliki serwera i zgłasza te, których nie da się
     // grać; nowe trafiają do dziennika administratora. Tylko zalogowany profil i tylko pliki, które są w folderze.

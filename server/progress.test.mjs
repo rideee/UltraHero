@@ -40,3 +40,22 @@ describe('postęp gracza', () => {
     expect(progressDiff(a, b).level).toBe(b.level > a.level ? b.level : null);
   });
 });
+
+describe('czas gry z podejść (0.4.55)', () => {
+  it('dodaje przegrane, przerwane i ćwiczenia, a zmierzonego wyniku nie liczy drugi raz', () => {
+    const p = progressOf(
+      [sc({ date: 1 }), sc({ date: 2, tracked: true, feats: { sec: 200 } })],
+      [],
+      [
+        { sec: 205, date: 2, kind: 'solo', outcome: 'finished' },
+        { sec: 60, date: 3, kind: 'solo', outcome: 'failed' },
+        { sec: 30, date: 4, kind: 'campaign', outcome: 'playing' },
+        { sec: 3200, date: 5, kind: 'practice', outcome: 'quit' },
+      ],
+    );
+    expect(p.time).toEqual({ finished: 205, failed: 60, quit: 30, practice: 3200, older: 210 });
+    expect(p.seconds).toBe(3705);
+    expect(p.achievements.hours1).toBe(5);
+    expect(p.plays).toBe(2);
+  });
+});

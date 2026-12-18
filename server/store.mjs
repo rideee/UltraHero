@@ -87,6 +87,11 @@ CREATE TABLE IF NOT EXISTS ultcoin_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, campaign_id TEXT, amount INTEGER NOT NULL,
   reason TEXT NOT NULL, song_id TEXT, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ultcoin_owner ON ultcoin_log(profile_id);
+CREATE TABLE IF NOT EXISTS play_sessions (
+  id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), kind TEXT NOT NULL, outcome TEXT NOT NULL,
+  title TEXT NOT NULL, artist TEXT NOT NULL, instrument TEXT NOT NULL, difficulty TEXT NOT NULL,
+  sec INTEGER NOT NULL, started INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS play_sessions_owner ON play_sessions(profile_id);
 CREATE TABLE IF NOT EXISTS profile_look (
   profile_id TEXT PRIMARY KEY REFERENCES profiles(id), avatar BLOB, avatar_type TEXT, avatar_v INTEGER NOT NULL DEFAULT 0,
   bio TEXT NOT NULL DEFAULT '', fav TEXT, updated INTEGER NOT NULL);
@@ -180,6 +185,10 @@ export class Store {
     // 0.4.32: wynik zagrany w setliście (autor 2026-12-17: zbierać wszystko do /stats), klucz setlisty; dawne bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'setlist')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN setlist TEXT');
+    }
+    // 0.4.55: id podejścia ze zmierzonym czasem (`play_sessions`); dawne bez.
+    if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'play')) {
+      this.db.exec('ALTER TABLE scores ADD COLUMN play TEXT');
     }
     // 0.4.52: wynik zagrany w kampanii (id kampanii); dawne bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'campaign')) {
@@ -293,8 +302,8 @@ export class Store {
   putScore(pid, key, r) {
     return Number(
       this.db
-        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist, feats, campaign) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null, r.feats ? JSON.stringify(r.feats) : null, typeof r.campaign === 'string' && r.campaign ? r.campaign : null).lastInsertRowid,
+        .prepare('INSERT INTO scores (profile_id, key, score, stars, rank, accuracy, max_combo, date, device, strum, sections, mods, analysis, timeline, setlist, feats, campaign, play) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(pid, key, r.score, r.stars, r.rank, r.accuracy, r.maxCombo, r.date, DEVICES.includes(r.device) ? r.device : 'keyboard', r.strum ? 1 : 0, Array.isArray(r.sections) && r.sections.length ? JSON.stringify(r.sections) : null, typeof r.mods === 'string' ? r.mods : '', r.analysis ? JSON.stringify(r.analysis) : null, r.timeline ? JSON.stringify(r.timeline) : null, typeof r.setlist === 'string' && r.setlist ? r.setlist : null, r.feats ? JSON.stringify(r.feats) : null, typeof r.campaign === 'string' && r.campaign ? r.campaign : null, typeof r.play === 'string' && r.play ? r.play : null).lastInsertRowid,
     );
   }
 
@@ -492,17 +501,39 @@ export class Store {
    */
   progress(profileId) {
     const scores = this.db
-      .prepare('SELECT key, score, stars, accuracy, date, mods, feats, CASE WHEN timeline IS NULL THEN 0 ELSE json_array_length(timeline) END AS tl FROM scores WHERE profile_id = ?')
+      .prepare('SELECT key, score, stars, accuracy, date, mods, feats, CASE WHEN timeline IS NULL THEN 0 ELSE json_array_length(timeline) END AS tl, EXISTS (SELECT 1 FROM play_sessions p WHERE p.id = scores.play AND p.profile_id = scores.profile_id) AS tracked FROM scores WHERE profile_id = ?')
       .all(profileId)
       .map((r) => {
         let feats = null;
         try {
           feats = r.feats ? JSON.parse(r.feats) : null;
         } catch {}
-        return { key: r.key, score: r.score, stars: r.stars, accuracy: r.accuracy, date: r.date, mods: r.mods, feats, timeline: r.tl > 1 ? { length: r.tl } : null };
+        return { key: r.key, score: r.score, stars: r.stars, accuracy: r.accuracy, date: r.date, mods: r.mods, feats, timeline: r.tl > 1 ? { length: r.tl } : null, tracked: !!r.tracked };
       });
     const runs = this.db.prepare('SELECT done, total, date FROM setlist_runs WHERE profile_id = ?').all(profileId);
-    return progressOf(scores, runs);
+    const sessions = this.db.prepare('SELECT sec, updated AS date, kind, outcome FROM play_sessions WHERE profile_id = ?').all(profileId);
+    return progressOf(scores, runs, sessions);
+  }
+
+  /**
+   * Podejście z czasem grania (0.4.55): gra wysyła je kilka razy (co 30 s i na końcu), więc czas tylko rośnie,
+   * a raz zapisany koniec się nie zmienia. Zwraca true, gdy ten zapis domknął podejście; null = cudze id.
+   */
+  savePlaySession(profileId, s) {
+    return this.tx(() => {
+      const old = this.db.prepare('SELECT profile_id, outcome FROM play_sessions WHERE id = ?').get(s.id);
+      if (old && old.profile_id !== profileId) return null;
+      const now = Date.now();
+      if (!old) {
+        this.db
+          .prepare('INSERT INTO play_sessions (id, profile_id, kind, outcome, title, artist, instrument, difficulty, sec, started, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+          .run(s.id, profileId, s.kind, s.outcome, s.title, s.artist, s.instrument, s.difficulty, s.sec, now - s.sec * 1000, now);
+        return s.outcome !== 'playing';
+      }
+      const open = old.outcome === 'playing';
+      this.db.prepare('UPDATE play_sessions SET sec = MAX(sec, ?), outcome = ?, updated = ? WHERE id = ?').run(s.sec, open ? s.outcome : old.outcome, now, s.id);
+      return open && s.outcome !== 'playing';
+    });
   }
 
   /** Dopisuje wynik (nic nie usuwa). Zwraca miejsce wśród wyników gracza na tej partii (od 0). */
