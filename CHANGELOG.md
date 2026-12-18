@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.69
+
+- 12 campaign achievements: finished campaigns (1, 3, 10), a tour without a failed song, the last offer played, 5 stars on every song, total earnings (10 thousand to 1 million Ultcoins) and 100,000 Ultcoins in one campaign. They count back for campaigns already played and stay after a campaign is deleted.
+- When several achievements come at once, the notices wait for their turn instead of disappearing.
+
 ## 0.4.68
 
 - /stats, profile editing: the About me field fills the height of its card.
@@ -852,6 +857,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.69
+
+- 12 osiągnięć kampanii: ukończone kampanie (1, 3, 10), trasa bez przegranego utworu, zagrana ostatnia propozycja, 5 gwiazdek w każdym utworze, łączny zarobek (od 10 tysięcy do miliona Ultcoinów) i 100 000 Ultcoinów w jednej kampanii. Liczą się wstecz za rozegrane kampanie i zostają po usunięciu kampanii.
+- Gdy wpada kilka osiągnięć naraz, dymki czekają na swoją kolej, zamiast znikać.
 
 ## 0.4.68
 

@@ -39,6 +39,11 @@ export function levelOf(xp) {
 const PLAYS = [1, 10, 100, 500, 1000];
 const HOURS = [1, 10, 50];
 const LEVELS = [5, 10, 25, 50];
+/** Kampanie (0.4.69): ukończone trasy i łączny zarobek w tysiącach UC. */
+export const CAMPAIGNS_DONE = [1, 3, 10];
+export const ULTCOINS_K = [10, 50, 100, 500, 1000];
+/** Zarobek w jednej kampanii na osiągnięcie `ucTour`. */
+export const TOUR_ULTCOINS = 100_000;
 const isPerfect = (s) => (s.accuracy ?? 0) >= 0.99995;
 const hasMod = (s, m) => String(s.mods ?? '').split('+').includes(m);
 
@@ -58,6 +63,12 @@ export const ACHIEVEMENTS = [
   { id: 'sudden', group: 'mods' },
   { id: 'tempo125', group: 'mods' },
   ...LEVELS.map((n) => ({ id: `level${n}`, group: 'level', n })),
+  ...CAMPAIGNS_DONE.map((n) => ({ id: `camp${n}`, group: 'campaign', n })),
+  { id: 'campClean', group: 'campaign' },
+  { id: 'campFinale', group: 'campaign' },
+  { id: 'campStars', group: 'campaign' },
+  ...ULTCOINS_K.map((n) => ({ id: `uc${n}`, group: 'campaign', n })),
+  { id: 'ucTour', group: 'campaign' },
 ];
 
 /** Długość gry wyniku w sekundach: zapisana przez grę, z przebiegu (próbka co sekundę) albo szacunek. */
@@ -79,9 +90,10 @@ export function timePart(x) {
  * Postęp gracza z jego wyników (`key`, `score`, `stars`, `accuracy`, `date`, `mods`, `feats`, `timeline`)
  * i przebiegów setlist (`done`, `total`, `date`). Osiągnięcia z datą zdobycia (pierwszy wynik, który je spełnił).
  * `sessions` (0.4.55) = podejścia ze zmierzonym czasem (`sec`, `date`, `kind`, `outcome`); wynik z `tracked` ma takie
- * podejście, więc jego długości nie szacujemy drugi raz.
+ * podejście, więc jego długości nie szacujemy drugi raz. `awards` = osiągnięcia kampanii (id → data) z tabeli
+ * `campaign_awards`: zapisane na stałe, więc usunięcie kampanii ich nie zabiera.
  */
-export function progressOf(scores, runs = [], sessions = []) {
+export function progressOf(scores, runs = [], sessions = [], awards = {}) {
   const list = [...scores].filter((s) => s && s.score > 0).sort((a, b) => (a.date ?? 0) - (b.date ?? 0));
   const got = {};
   const give = (id, date) => {
@@ -108,6 +120,7 @@ export function progressOf(scores, runs = [], sessions = []) {
     for (const n of LEVELS) if (lv >= n) give(`level${n}`, d);
   }
   if (firstSet !== null) give('setlist', firstSet);
+  for (const [id, t] of Object.entries(awards)) give(id, t);
   // Czas gry: zmierzone podejścia (także przegrane, przerwane i ćwiczenia) i dawne wyniki bez pomiaru, po kolei.
   const time = { finished: 0, failed: 0, quit: 0, practice: 0, older: 0 };
   let sec = 0;

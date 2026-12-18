@@ -122,7 +122,7 @@ Kampania dokłada własne osiągnięcia do listy z 0.4.43 (`ACHIEVEMENTS` w `ser
 5. **Statystyki**: panel kampanii, Ultcoiny w profilu, zakładka na /stats, dziennik w /admin. **Zrobione w 0.4.66**: zakładka STATYSTYKI za etapami, stan konta w menu PROFILE i na stronie gracza, zakładka Kampanie na /stats (ranking Ultcoinów, trasy ze szczegółami), średni pasek publiczności zapisywany przy wyniku; dziennik miał wpisy kampanii już od kroku 2.
 6. **Grafiki**: prompty dla autora, wpięcie gotowych grafik i ikonki Ultcoina.
 7. **Sklep**: katalog, zakupy na serwerze, ekran SKLEP z podglądem, przedmioty bez grafik; potem te z grafikami.
-8. **Osiągnięcia kampanii**: ukończenie i zarobione Ultcoiny (sekcja wyżej), razem z krokiem 5 albo zaraz po nim.
+8. **Osiągnięcia kampanii**: ukończenie i zarobione Ultcoiny (sekcja wyżej), razem z krokiem 5 albo zaraz po nim. **Zrobione w 0.4.69** (12 osiągnięć, wstecz, zostają po usunięciu kampanii).
 
 Niezależnie od kampanii: **logowanie na /stats i „Mój profil”** (sekcja niżej), część darmowa w dowolnej chwili, płatne style ze sklepem.
 

@@ -87,9 +87,16 @@ export class LiveFeed {
     else void fetch('/api/live/stop', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => undefined);
   }
 
+  /** Własne osiągnięcia i awanse czekają na miejsce (0.4.69: przy kilku naraz najstarsze znikały niezauważone). */
+  private waiting: LiveEvent[] = [];
+
   show(ev: LiveEvent): void {
     const own = ev.type === 'achievement' || ev.type === 'level';
     if (!own && !this.enabled()) return;
+    if (this.el.querySelectorAll('.lv-own').length >= MAX_BUBBLES) {
+      if (own) this.waiting.push(ev);
+      return;
+    }
     const b = document.createElement('div');
     b.className = own ? 'live-bubble lv-own' : 'live-bubble';
     if (ev.type === 'achievement') {
@@ -107,10 +114,17 @@ export class LiveFeed {
       b.innerHTML = `${noteIcon}<div class="lv-text">${esc(head)}${mode}<div class="lv-song">${esc(song)}</div></div>`;
     } else return;
     this.el.prepend(b);
-    while (this.el.children.length > MAX_BUBBLES) this.el.lastElementChild?.remove();
+    while (this.el.children.length > MAX_BUBBLES) {
+      const others = this.el.querySelectorAll('.live-bubble:not(.lv-own)');
+      (others[others.length - 1] ?? this.el.lastElementChild)?.remove();
+    }
     window.setTimeout(() => {
       b.classList.add('out');
-      window.setTimeout(() => b.remove(), 400);
+      window.setTimeout(() => {
+        b.remove();
+        const next = this.waiting.shift();
+        if (next) this.show(next);
+      }, 400);
     }, SHOW_MS);
   }
 }

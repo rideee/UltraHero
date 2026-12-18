@@ -249,6 +249,8 @@ export interface CampaignResult {
   finished: boolean;
   campaign: CampaignState;
   ultcoins: number;
+  /** Osiągnięcia kampanii (0.4.69). */
+  progress?: Progress;
 }
 
 export interface Session {
@@ -448,8 +450,10 @@ export class ProfileClient {
   private takeProgress(s: Session, p: Progress | undefined): void {
     if (!p) return;
     const before = s.progress;
-    s.progress = p;
-    this.onProgress(s, before, p);
+    // Wynik utworu i wynik kampanii idą równolegle: starsza odpowiedź nie może cofnąć tego, co już pokazaliśmy.
+    const newer = before && before.xp > p.xp ? before : p;
+    s.progress = { ...newer, achievements: { ...before?.achievements, ...p.achievements } };
+    this.onProgress(s, before, s.progress);
   }
 
   /** Zapisuje ustawienia gracza w bazie serwera. */
@@ -526,7 +530,13 @@ export class ProfileClient {
     await this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/play`, { songId }, this.campaignToken(profileId)).catch(() => undefined);
   }
   async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number; lengthMs?: number; gig?: number; crowd?: number; rivalScore?: number }): Promise<CampaignResult> {
-    return this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
+    const r = await this.call<CampaignResult>('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
+    const s = this.session(profileId);
+    if (s) {
+      s.ultcoins = r.ultcoins;
+      this.takeProgress(s, r.progress);
+    }
+    return r;
   }
   async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;

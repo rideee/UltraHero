@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { safeJoin, startServer } from './server.mjs';
 import { eventKind, songPay } from './campaignRules.mjs';
 
+const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
+
 describe('serwer gry', () => {
   const root = mkdtempSync(join(tmpdir(), 'uh-'));
   const songs = join(root, 'songs');
@@ -846,6 +848,56 @@ describe('Kampania (0.4.52)', () => {
       expect(JSON.stringify([pub, one, player])).not.toContain(id);
       expect((await send('GET', '/api/stats/campaign?nick=Obcy&created=1')).status).toBe(404);
       expect((await send('GET', '/api/stats')).totals.campaigns).toBe(1);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it('osiągnięcia kampanii zostają po usunięciu trasy (0.4.69)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-cach-'));
+    const open = () => startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    let srv = await open();
+    const send = async (m, p, b, tok) => {
+      const r = await fetch(`http://127.0.0.1:${srv.port}${p}`, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+      return r.json();
+    };
+    try {
+      const tok = (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).token;
+      const song = (id) => ({ id, title: id, artist: 'X' });
+      const start = async (seed) => (await send('POST', '/api/campaigns', { name: 'T', instrument: 'guitar', difficulty: 'expert', seed, stages: [[song('a'), song('b')]] }, tok)).id;
+      const play = (id, songId, body) => send('POST', `/api/campaigns/${id}/result`, { songId, stars: 4, score: 1000, accuracy: 0.9, ...body }, tok);
+      const got = async () => Object.keys((await send('GET', '/api/stats/player?nick=Kasia')).progress.achievements).sort();
+      // Przegrana oddana w wymianie dalej się liczy: trasa nie jest bezbłędna.
+      const one = await start(1);
+      await play(one, 'a', {});
+      expect((await play(one, 'b', { failed: true })).progress).toBeUndefined();
+      await send('PATCH', `/api/campaigns/${one}`, { swap: { old: 'b', song: song('c') } }, tok);
+      expect(Object.keys((await play(one, 'c', {})).progress.achievements)).toEqual(['camp1']);
+      const two = await start(2);
+      await play(two, 'a', { stars: 5 });
+      await play(two, 'b', { stars: 5 });
+      expect(await got()).toEqual(['camp1', 'campClean', 'campStars']);
+      // Przegrana po końcu trasy i usunięcie kampanii niczego nie zabierają; kolejne trasy liczą się razem z usuniętymi.
+      await play(two, 'a', { failed: true });
+      await send('DELETE', `/api/campaigns/${one}`, undefined, tok);
+      await send('DELETE', `/api/campaigns/${two}`, undefined, tok);
+      expect(await got()).toEqual(['camp1', 'campClean', 'campStars']);
+      const three = await start(3);
+      await play(three, 'a', {});
+      expect((await play(three, 'b', {})).progress.achievements).toHaveProperty('camp3');
+      // Wstecz: baza sprzed 0.4.69 dostaje osiągnięcia przy starcie serwera, zarobek liczy się z konta bez wydatków.
+      await srv.close();
+      const db = new DatabaseSync(join(root, 'data', 'ultrahero.db'));
+      const pid = db.prepare('SELECT id FROM profiles').get().id;
+      const log = db.prepare('INSERT INTO ultcoin_log (profile_id, amount, reason, t) VALUES (?, ?, ?, ?)');
+      log.run(pid, 60000, 'song', 111);
+      log.run(pid, -59000, 'reroll', 112);
+      log.run(pid, 40000, 'sponsor', 113);
+      db.exec("DELETE FROM campaign_awards; DELETE FROM meta WHERE key = 'campaignAwards'; UPDATE campaigns SET ultcoins = 100000");
+      db.close();
+      srv = await open();
+      expect(await got()).toEqual(['camp1', 'campClean', 'uc10', 'uc100', 'uc50', 'ucTour']);
+      expect((await send('GET', '/api/stats/player?nick=Kasia')).progress.achievements).toMatchObject({ uc50: 111, uc100: 113 });
     } finally {
       await srv.close();
     }

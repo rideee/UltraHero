@@ -913,7 +913,8 @@ export function startServer(opts) {
         }
         if (out.cleared) log.add({ type: 'campaignStage', nick: p.nick, name: c.name, stage: out.cleared, grade: out.grade, sponsor: out.sponsor });
         if (out.finished) log.add({ type: 'campaignFinish', nick: p.nick, name: c.name, ultcoins: c.ultcoins + out.paid + out.rival });
-        return sendJson(res, 200, { ...out, campaign: store.campaign(p.id, id), ultcoins: store.ultcoins(p.id) });
+        if (!r.failed || out.gig) store.awardCampaigns(p.id);
+        return sendJson(res, 200, { ...out, campaign: store.campaign(p.id, id), ultcoins: store.ultcoins(p.id), ...(!r.failed || out.gig ? { progress: store.progress(p.id) } : {}) });
       }
       if (!m[2] && method === 'PATCH') {
         const body = await readJson(req);

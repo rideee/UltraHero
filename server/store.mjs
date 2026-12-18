@@ -9,7 +9,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'no
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { progressOf } from './progress.mjs';
+import { CAMPAIGNS_DONE, progressOf, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
 import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, harderLevel, payImprovement, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
@@ -87,6 +87,8 @@ CREATE TABLE IF NOT EXISTS ultcoin_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, campaign_id TEXT, amount INTEGER NOT NULL,
   reason TEXT NOT NULL, song_id TEXT, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ultcoin_owner ON ultcoin_log(profile_id);
+CREATE TABLE IF NOT EXISTS campaign_awards (
+  profile_id TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, id));
 CREATE TABLE IF NOT EXISTS play_sessions (
   id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id), kind TEXT NOT NULL, outcome TEXT NOT NULL,
   title TEXT NOT NULL, artist TEXT NOT NULL, instrument TEXT NOT NULL, difficulty TEXT NOT NULL,
@@ -202,7 +204,15 @@ export class Store {
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'feats')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN feats TEXT');
     }
+    // 0.4.69: przegrane utworów oddanych w wymianie (osiągnięcie za trasę bez przegranej); osiągnięcia kampanii wstecz (raz).
+    if (!this.db.prepare('PRAGMA table_info(campaigns)').all().some((c) => c.name === 'lost')) {
+      this.db.exec('ALTER TABLE campaigns ADD COLUMN lost INTEGER NOT NULL DEFAULT 0');
+    }
     this.importOld();
+    if (!this.meta('campaignAwards')) {
+      for (const r of this.db.prepare('SELECT DISTINCT profile_id AS id FROM ultcoin_log').all()) this.awardCampaigns(r.id);
+      this.meta('campaignAwards', '1');
+    }
   }
 
   /** Wszystko albo nic. */
@@ -516,7 +526,9 @@ export class Store {
       });
     const runs = this.db.prepare('SELECT done, total, date FROM setlist_runs WHERE profile_id = ?').all(profileId);
     const sessions = this.db.prepare('SELECT sec, updated AS date, kind, outcome FROM play_sessions WHERE profile_id = ?').all(profileId);
-    return progressOf(scores, runs, sessions);
+    // `done:<kampania>` to tylko ślad ukończonej trasy do liczenia, nie osiągnięcie.
+    const awards = Object.fromEntries(this.db.prepare("SELECT id, t FROM campaign_awards WHERE profile_id = ? AND id NOT LIKE 'done:%'").all(profileId).map((r) => [r.id, Number(r.t)]));
+    return progressOf(scores, runs, sessions, awards);
   }
 
   /**
@@ -1090,6 +1102,7 @@ Object.assign(Store.prototype, {
     return this.tx(() => {
       if (!this.db.prepare('SELECT 1 FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid)) return false;
       if (this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return false;
+      this.keepLost(id, oldId);
       return (
         this.db
           .prepare('UPDATE campaign_songs SET song_id = ?, title = ?, artist = ?, stars = 0, score = 0, accuracy = 0, passed = 0, plays = 0, fails = 0, paid = 0, rival = 0, last = NULL WHERE campaign_id = ? AND song_id = ?')
@@ -1106,6 +1119,7 @@ Object.assign(Store.prototype, {
       if (!old || this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return 'song';
       if (old.passed || (!c.finished && Number(old.stage) > Number(c.stage))) return 'locked';
       if (this.ultcoins(pid) < REROLL_COST) return 'money';
+      this.keepLost(id, oldId);
       this.db
         .prepare('UPDATE campaign_songs SET song_id = ?, title = ?, artist = ?, stars = 0, score = 0, accuracy = 0, plays = 0, fails = 0, paid = 0, rival = 0, last = NULL WHERE campaign_id = ? AND song_id = ?')
         .run(song.id, song.title, song.artist, id, oldId);
@@ -1207,6 +1221,37 @@ Object.assign(Store.prototype, {
       songs: c.songs.map(({ id: _id, pos: _pos, last: _last, ...s }) => s),
       gigs: c.events.filter((e) => e.type === 'gig' && e.state !== 'offer' && e.state !== 'declined').map((g) => ({ stage: g.stage, kind: g.kind, state: g.state, title: g.song.title, artist: g.song.artist, stars: g.stars, score: g.score, paid: g.paid })),
     };
+  },
+
+  /** Wymiana zeruje licznik utworu; jego przegrane zostają przy kampanii. */
+  keepLost(id, songId) {
+    this.db.prepare('UPDATE campaigns SET lost = lost + COALESCE((SELECT fails FROM campaign_songs WHERE campaign_id = ? AND song_id = ?), 0) WHERE id = ?').run(id, songId, id);
+  },
+
+  /**
+   * Osiągnięcia kampanii (0.4.69, docs/kampania.md): sprawdza trasy i konto gracza i dopisuje nowe do `campaign_awards`.
+   * Raz zdobyte zostają, także po usunięciu kampanii, wydaniu pieniędzy albo przegranej po końcu trasy.
+   */
+  awardCampaigns(pid) {
+    const add = this.db.prepare('INSERT OR IGNORE INTO campaign_awards (profile_id, id, t) VALUES (?, ?, ?)');
+    const give = (id, t) => add.run(pid, id, Number(t));
+    for (const c of this.db.prepare('SELECT * FROM campaigns WHERE profile_id = ?').all(pid)) {
+      if (Number(c.ultcoins) >= TOUR_ULTCOINS) give('ucTour', c.last_play);
+      if (c.finished == null) continue;
+      give(`done:${c.id}`, c.finished);
+      const s = this.db.prepare('SELECT COALESCE(SUM(fails), 0) AS fails, MIN(CASE WHEN passed = 1 THEN stars ELSE 0 END) AS low FROM campaign_songs WHERE campaign_id = ?').get(c.id);
+      if (Number(s.fails) + Number(c.lost) === 0) give('campClean', c.finished);
+      if (Number(s.low) >= 5) give('campStars', c.last_play);
+      const finale = JSON.parse(c.events || '[]').find((e) => e.type === 'gig' && e.kind === 'finale' && e.state === 'done');
+      if (finale) give('campFinale', finale.t ?? c.last_play);
+    }
+    const done = this.db.prepare("SELECT t FROM campaign_awards WHERE profile_id = ? AND id LIKE 'done:%' ORDER BY t").all(pid);
+    for (const n of CAMPAIGNS_DONE) if (done.length >= n) give(`camp${n}`, done[n - 1].t);
+    let sum = 0;
+    for (const r of this.db.prepare(`SELECT amount, t FROM ultcoin_log WHERE profile_id = ? AND reason IN (${EARNINGS.map(() => '?').join(', ')}) ORDER BY id`).all(pid, ...EARNINGS)) {
+      sum += Number(r.amount);
+      for (const n of ULTCOINS_K) if (sum >= n * 1000) give(`uc${n}`, r.t);
+    }
   },
 
   ultcoins(pid) {
