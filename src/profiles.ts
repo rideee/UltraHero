@@ -1,4 +1,5 @@
 import type { PlayReport } from './game/playTime';
+import type { Difficulty, GigKind } from '../server/campaignRules.mjs';
 import type { Progress } from '../server/progress.mjs';
 import type { Ghost } from './game/ghost';
 import type { PlayedSetlist, SavedSetlistInfo, SetlistItemInfo, SetlistRun } from './game/setlist';
@@ -68,6 +69,8 @@ export interface LogEntry {
     | 'campaignStage'
     | 'campaignFinish'
     | 'campaignReroll'
+    | 'campaignEvent'
+    | 'campaignRival'
     | 'campaignDelete'
     | 'playEnd';
   nick?: string;
@@ -88,6 +91,10 @@ export interface LogEntry {
   stage?: number;
   sponsor?: number;
   ultcoins?: number;
+  /** `campaignEvent` / `campaignRival` (0.4.63): rodzaj, stan, wypłata. */
+  kind?: string;
+  state?: string;
+  uc?: number;
   /** `playEnd` (0.4.55): failed / quit / practice i sekundy grania. */
   what?: string;
   count?: number;
@@ -161,7 +168,7 @@ export interface CampaignSongState extends CampaignSongRef {
   last: number | null;
 }
 /** Zaliczony etap (0.4.58): ocena, gwiazdki i przedpłata z tej chwili; `seen` = historyjka obejrzana. */
-export interface CampaignEvent {
+export interface CampaignStageEvent {
   type: 'stage';
   /** Od 1. */
   stage: number;
@@ -171,6 +178,35 @@ export interface CampaignEvent {
   t: number;
   seen: boolean;
 }
+/** Występ po etapie `stage` (0.4.63): zdarzenie albo propozycja na koniec trasy. `lost` = przegrany zakład. */
+export interface CampaignGig {
+  type: 'gig';
+  stage: number;
+  kind: GigKind;
+  state: 'offer' | 'accepted' | 'declined' | 'done' | 'lost';
+  song: CampaignSongRef;
+  difficulty: Difficulty;
+  /** Utwór sponsora: mnożnik wypłaty. */
+  mult?: number;
+  /** Zakład: rywal z chwili propozycji i stawka. */
+  rival?: { nick: string; score: number; table: string };
+  stake?: number;
+  t: number;
+  paid: number;
+  stars: number;
+  score: number;
+  plays: number;
+}
+export type CampaignEvent = CampaignStageEvent | CampaignGig;
+export const stageEvent = (c: CampaignState, stage: number): CampaignStageEvent | undefined => c.events.find((e): e is CampaignStageEvent => e.type === 'stage' && e.stage === stage);
+export const gigAfter = (c: CampaignState, stage: number): CampaignGig | undefined => c.events.find((e): e is CampaignGig => e.type === 'gig' && e.stage === stage);
+/** Najlepszy przebieg innego gracza na utworze kampanii (`table` = pad / strum). */
+export interface CampaignRival {
+  id: string;
+  table: string;
+  nick: string;
+  score: number;
+}
 export interface CampaignState extends CampaignSummary {
   /** Konto Ultcoinów gracza (wspólne dla kampanii); `ultcoins` = zarobek tej kampanii. */
   bank: number;
@@ -179,6 +215,11 @@ export interface CampaignState extends CampaignSummary {
 }
 export interface CampaignResult {
   paid: number;
+  /** Premia za pokonanego rywala-ducha. */
+  rival: number;
+  /** Występ między etapami; `settled` = był już rozliczony wcześniej. */
+  gig?: CampaignGig;
+  settled?: boolean;
   sponsor: number;
   grade: 'great' | 'good' | 'barely' | null;
   /** Zaliczony etap (1-based) albo null. */
@@ -456,11 +497,18 @@ export class ProfileClient {
   async campaignPlay(profileId: string, id: string, songId: string): Promise<void> {
     await this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/play`, { songId }, this.campaignToken(profileId)).catch(() => undefined);
   }
-  async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number; lengthMs?: number }): Promise<CampaignResult> {
+  async campaignResult(profileId: string, id: string, body: { songId: string; failed?: boolean; stars?: number; score?: number; accuracy?: number; lengthMs?: number; gig?: number; crowd?: number; rivalScore?: number }): Promise<CampaignResult> {
     return this.call('POST', `/api/campaigns/${encodeURIComponent(id)}/result`, body, this.campaignToken(profileId));
   }
   async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;
+  }
+  async campaignRivals(profileId: string, id: string): Promise<CampaignRival[]> {
+    return (await this.call<{ rivals: CampaignRival[] }>('GET', `/api/campaigns/${encodeURIComponent(id)}/rivals`, undefined, this.campaignToken(profileId))).rivals;
+  }
+  /** Występ po etapie: `song` = propozycja, `accept` = odpowiedź. */
+  async campaignGig(profileId: string, id: string, body: { stage: number; song?: CampaignSongRef; table?: string; lengthMs?: number; accept?: boolean }): Promise<CampaignState> {
+    return (await this.call<{ campaign: CampaignState }>('POST', `/api/campaigns/${encodeURIComponent(id)}/gig`, body, this.campaignToken(profileId))).campaign;
   }
   async deleteCampaign(profileId: string, id: string): Promise<void> {
     await this.call('DELETE', `/api/campaigns/${encodeURIComponent(id)}`, undefined, this.campaignToken(profileId));

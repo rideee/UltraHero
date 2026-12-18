@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.63
+
+- Campaign: something can happen between stages. After a cleared stage you may get an offer, to accept, decline or leave for later: a song the crowd demands (bonus for a happy crowd), a song for the sponsor (×1.5 to ×2), live radio (Precision, bonus for accuracy), a bet with a rival's ghost (stake ×3 or half of it back), a sound failure (110% tempo, bonus for finishing) or a charity concert (no pay, but a higher next sponsor advance).
+- Campaign: challenge a rival. When another player has a saved run on a campaign song, F4 (View on a pad) plays it against their ghost; beating them pays an extra half of the song's pay, once per song. Losing costs nothing.
+- Campaign: one last offer after the final stage: a song one level harder than the campaign, paid ×3.
+- The limit of 20 campaigns per player is gone.
+- Admin page: the Campaign filter in the event log works.
+
 ## 0.4.62 (2026-12-18)
 
 - Campaign: the stage numbers are centred under the tour name.
@@ -818,6 +826,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.63
+
+- Kampania: między etapami coś się dzieje. Po zaliczonym etapie może przyjść propozycja, którą przyjmujesz, odrzucasz albo zostawiasz na później: utwór na żądanie publiczności (premia za zadowoloną salę), utwór dla sponsora (×1,5 do ×2), radio na żywo (Precyzja, premia za celność), zakład z duchem rywala (stawka ×3 albo połowa z powrotem), awaria nagłośnienia (tempo 110%, premia za dogranie) lub koncert charytatywny (bez wypłaty, ale wyższa następna przedpłata sponsora).
+- Kampania: wyzwanie rywala. Gdy inny gracz ma zapisany przebieg na utworze kampanii, F4 (View na padzie) uruchamia grę z jego duchem; wygrana daje dodatkowo połowę wypłaty za utwór, raz na utwór. Przegrana nic nie kosztuje.
+- Kampania: ostatnia propozycja po finałowym etapie: utwór o poziom trudniejszy niż kampania, płatny ×3.
+- Nie ma już limitu 20 kampanii na gracza.
+- Strona administratora: działa filtr Kampania w dzienniku zdarzeń.
 
 ## 0.4.62 (2026-12-18)
 

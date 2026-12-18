@@ -3,21 +3,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { t, type TKey } from '../i18n';
-import type { CampaignState } from '../profiles';
-import { GREAT_STARS, STAGE_STARS, stageGrade, stageStars, sponsorAdvance, type StageGrade } from '../game/campaign';
+import { gigAfter, stageEvent, type CampaignGig, type CampaignState } from '../profiles';
+import { BET_WIN, CHARITY_FAME, FINALE_MULT, GREAT_STARS, STAGE_STARS, gigPay, gigStage, stageGrade, stageStars, sponsorAdvance, type StageGrade } from '../game/campaign';
+import { gigText } from '../game/campaignGigs';
 import { finaleText, introText, nextText, sponsorOf, stageText, venueTier, type Lang } from '../game/campaignStory';
-import { contractArt, vanArt, venueArt } from './campaignArt';
+import { contractArt, gigArt, vanArt, venueArt } from './campaignArt';
 import { ucHtml } from './campaignScreen';
-import { esc, formatScore, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 
 export interface StoryActions {
   venue(c: CampaignState, stage: number): string;
   lang(): Lang;
+  /** Długość utworu (ms), jeśli znana; `has` = jest w bibliotece i da się zagrać. */
+  length(songId: string): number | undefined;
+  has(gig: CampaignGig, c: CampaignState): boolean;
+  /** Odpowiedź na występ (0.4.63); błąd = klucz tekstu. */
+  answer(c: CampaignState, gig: CampaignGig, accept: boolean): Promise<{ camp: CampaignState } | { error: TKey }>;
+  playGig(c: CampaignState, gig: CampaignGig): void;
   done(): void;
-  sfx(kind: 'move' | 'confirm' | 'back'): void;
+  sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
 }
 
 interface Page {
+  id: 'story' | 'contract' | 'gig' | 'venue' | 'finale' | 'stats';
   title: string;
   art: string;
   body: string;
@@ -36,6 +44,10 @@ export class CampaignStoryScreen extends Screen {
   private page = 0;
   private c: CampaignState | null = null;
   private after = 0;
+  /** Strona z występem: zaznaczona odpowiedź, błąd i trwający zapis. */
+  private accept = true;
+  private error = '';
+  private busy = false;
 
   constructor(
     parent: HTMLElement,
@@ -45,20 +57,111 @@ export class CampaignStoryScreen extends Screen {
     this.el.addEventListener('click', (e) => {
       const dot = (e.target as HTMLElement).closest<HTMLElement>('[data-page]');
       if (dot) return this.go(Number(dot.dataset.page));
+      const ans = (e.target as HTMLElement).closest<HTMLElement>('[data-answer]');
+      if (ans) {
+        this.accept = ans.dataset.answer === 'yes';
+        return void this.answer();
+      }
       if ((e.target as HTMLElement).closest('.st-next')) this.nav('confirm');
     });
   }
 
   /** Historia po zaliczeniu `after` etapów (0 = początek trasy). */
-  open(c: CampaignState, after: number): void {
+  open(c: CampaignState, after: number, from: 'start' | 'gig' | 'afterGig' = 'start'): void {
     this.c = c;
     this.after = after;
-    this.page = 0;
+    this.accept = true;
+    this.error = '';
+    this.busy = false;
+    this.pages = this.build(c, after);
+    const at = this.pages.findIndex((p) => p.id === 'gig');
+    this.page = from === 'start' || at < 0 ? 0 : Math.min(this.pages.length - 1, at + (from === 'afterGig' ? 1 : 0));
+  }
+
+  /** Kampania, o której jest historia (z odpowiedzią na występ). */
+  get state(): CampaignState | null {
+    return this.c;
+  }
+
+  /** Nowy stan z serwera (doszła propozycja występu): ta sama strona zostaje na ekranie. */
+  update(c: CampaignState): void {
+    if (this.c?.id !== c.id) return;
+    const id = this.pages[this.page]?.id;
+    this.c = c;
+    this.pages = this.build(c, this.after);
+    this.page = Math.max(0, this.pages.findIndex((p) => p.id === id));
+    if (this.isOpen) this.render();
+  }
+
+  /** Występ czekający na odpowiedź na bieżącej stronie. */
+  private offer(): CampaignGig | null {
+    const g = this.c && this.pages[this.page]?.id === 'gig' ? gigAfter(this.c, this.after) : undefined;
+    return g?.state === 'offer' ? g : null;
+  }
+
+  private async answer(): Promise<void> {
+    const c = this.c;
+    const gig = this.offer();
+    if (!c || !gig || this.busy) return;
+    const yes = this.accept;
+    if (yes && !this.actions.has(gig, c)) return this.fail('camp.gigMissing');
+    this.busy = true;
+    const r = await this.actions.answer(c, gig, yes);
+    this.busy = false;
+    if ('error' in r) return this.fail(r.error);
+    this.c = r.camp;
+    this.error = '';
+    if (!this.isOpen) return;
+    const now = gigAfter(r.camp, this.after);
+    if (yes && now) return this.actions.playGig(r.camp, now);
+    this.actions.sfx('back');
+    this.page++;
+    this.render();
+  }
+
+  private fail(key: TKey): void {
+    this.error = t(key);
+    this.actions.sfx('error');
+    if (this.isOpen) this.render();
+  }
+
+  private gigPage(c: CampaignState, g: CampaignGig): Page {
+    const lang = this.actions.lang();
+    const len = this.actions.length(g.song.id);
+    const stage = gigStage(g.stage, c.stages);
+    const pay = (stars: number): number => gigPay(g, { stars, accuracy: 1, crowd: 1, won: true }, stage, len);
+    const row = (label: string, value: string): string => `<div class="st-term"><span>${esc(label)}</span><b>${value}</b></div>`;
+    const tier = venueTier(Math.min(g.stage, c.stages - 1), c.stages);
+    const art =
+      g.kind === 'sponsor' ? contractArt(c.seed + g.stage * 31) : g.kind === 'crowd' || g.kind === 'finale' ? venueArt(g.kind === 'finale' ? 7 : tier, c.seed + g.stage * 31, true) : gigArt(g.kind, c.seed + g.stage);
+    const open = g.state === 'offer' || g.state === 'accepted';
+    const result = (): string => {
+      if (g.state === 'declined') return t('gig.st.declined');
+      if (g.state === 'lost') return t('gig.lostText', { uc: formatScore(g.paid) });
+      if (g.kind === 'charity') return t('gig.doneCharity', { stars: g.stars, pct: Math.round(g.stars * CHARITY_FAME * 100) });
+      return t('gig.doneText', { stars: g.stars, uc: formatScore(g.paid) });
+    };
+    const terms = open
+      ? (g.kind === 'charity' ? '' : row(t(g.kind === 'crowd' || g.kind === 'radio' ? 'gig.payMax' : 'gig.pay'), `${formatScore(pay(3))} / ${ucHtml(pay(5))}`)) +
+        (g.rival ? row(t('gig.rivalScore', { nick: g.rival.nick }), formatScore(g.rival.score)) + row(t('gig.stake'), ucHtml(g.stake ?? 0)) : '') +
+        (g.state === 'accepted' ? `<div class="st-gigst">${esc(t('gig.acceptedText'))}</div>` : '')
+      : `<div class="st-gigst">${esc(result())}</div>`;
+    const rule = t(`gig.rule.${g.kind}` as TKey, { mult: (g.mult ?? FINALE_MULT).toLocaleString(lang === 'pl' ? 'pl-PL' : 'en-US'), win: BET_WIN, level: t(`diff.${g.difficulty}` as TKey) });
+    return {
+      id: 'gig',
+      title: t(`gig.k.${g.kind}` as TKey),
+      art,
+      body:
+        par(gigText(c.seed, g.stage, g.kind, lang, { song: g.song.title, nick: g.rival?.nick ?? '' })) +
+        `<div class="st-gig"><b>${esc(g.song.title)}</b><i>${esc(g.song.artist)}${len ? ` · ${formatTime(len / 1000)}` : ''}</i></div>` +
+        `<div class="st-rule">${esc(rule)}</div>${terms}`,
+    };
   }
 
   private venuePage(c: CampaignState, stage: number): Page {
     const songs = c.songs.filter((s) => s.stage === stage).sort((a, b) => a.pos - b.pos);
     return {
+      id: 'venue',
       title: t('camp.stageN', { n: stage + 1 }),
       art: venueArt(venueTier(stage, c.stages), c.seed + stage),
       body:
@@ -76,6 +179,7 @@ export class CampaignStoryScreen extends Screen {
     const acc = passed.reduce((a, s) => a + s.accuracy, 0) / Math.max(1, passed.length);
     const row = (k: TKey, v: string): string => `<div><span>${esc(t(k))}</span><b>${v}</b></div>`;
     return {
+      id: 'stats',
       title: t('story.stats'),
       art: '',
       body:
@@ -99,26 +203,29 @@ export class CampaignStoryScreen extends Screen {
     const lang = this.actions.lang();
     if (after <= 0)
       return [
-        { title: c.name, art: vanArt(c.seed), body: par(introText(c.seed, lang, { name: c.name, venue: this.actions.venue(c, 0) })) + par(t('story.rules', { need: STAGE_STARS })) },
+        { id: 'story', title: c.name, art: vanArt(c.seed), body: par(introText(c.seed, lang, { name: c.name, venue: this.actions.venue(c, 0) })) + par(t('story.rules', { need: STAGE_STARS })) },
         this.venuePage(c, 0),
       ];
     const stage = after - 1;
     const songs = c.songs.filter((s) => s.stage === stage);
     // Ocena i przedpłata z chwili zaliczenia; kampanie sprzed 0.4.58 ich nie mają, więc liczymy z gwiazdek.
-    const ev = c.events.find((e) => e.type === 'stage' && e.stage === after);
+    const ev = stageEvent(c, after);
     const grade = ev?.grade ?? stageGrade(songs);
     const best = songs.filter((s) => s.passed).sort((a, b) => b.stars - a.stars || b.accuracy - a.accuracy)[0] ?? songs[0];
     const texts = stageText(c.seed, stage, c.stages, grade, lang, { venue: this.actions.venue(c, stage), best: best?.title ?? c.name });
     const pages: Page[] = [
       {
+        id: 'story',
         title: t('story.cleared', { n: after }),
         art: venueArt(venueTier(stage, c.stages), c.seed + stage, grade === 'great'),
         body: `<div class="st-grade ${grade}"><b>${esc(t(`story.grade.${grade}` as TKey))}</b><span>★ ${ev?.stars ?? stageStars(songs)}/${songs.length * 5}</span></div>${texts.map(par).join('')}`,
       },
     ];
+    const gig = gigAfter(c, after);
     if (after < c.stages) {
       const sp = sponsorOf(c.seed, stage);
       pages.push({
+        id: 'contract',
         title: t('story.contract'),
         art: contractArt(c.seed + stage),
         body:
@@ -126,11 +233,14 @@ export class CampaignStoryScreen extends Screen {
           par(t(`story.offer.${grade}` as TKey, { sponsor: sp.name, venue: this.actions.venue(c, after) })) +
           `<div class="st-pay"><span>${esc(t('story.advance'))}</span>${ucHtml(ev?.sponsor ?? sponsorAdvance(after, grade))}</div>`,
       });
+      if (gig) pages.push(this.gigPage(c, gig));
       pages.push(this.venuePage(c, after));
       return pages;
     }
+    if (gig) pages.push(this.gigPage(c, gig));
     const tg = tourGrade(c);
     pages.push({
+      id: 'finale',
       title: t('story.finale'),
       art: venueArt(7, c.seed, true),
       body: `<div class="st-venue">${esc(c.name)}</div>${par(finaleText(c.seed, tg, lang, { name: c.name }))}`,
@@ -146,22 +256,36 @@ export class CampaignStoryScreen extends Screen {
     this.page = Math.min(this.page, this.pages.length - 1);
     const pg = this.pages[this.page]!;
     const last = this.page === this.pages.length - 1;
+    const offer = this.offer();
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame"><div class="hx-title">${esc(pg.title)}</div>` +
       `<div class="st-main">${pg.art ? `<div class="st-art">${pg.art}</div>` : ''}<div class="st-text">${pg.body}</div></div>` +
       `<div class="st-foot"><div class="st-dots">${this.pages.map((_, i) => `<span data-page="${i}" class="${i === this.page ? 'on' : ''}"></span>`).join('')}</div>` +
-      `<div class="st-next">${esc(t(last ? (this.after >= c.stages ? 'story.end' : 'story.play') : 'story.next'))}</div></div></div>` +
-      `<div class="screen-hint">${esc(t('story.hint'))}</div>`;
+      (offer
+        ? `<div class="st-answer">${this.error ? `<em>${esc(this.error)}</em>` : ''}<div data-answer="yes" class="${this.accept ? 'on' : ''}">${esc(t('gig.accept'))}</div><div data-answer="no" class="${this.accept ? '' : 'on'}">${esc(t('gig.decline'))}</div></div>`
+        : `<div class="st-next">${esc(t(last ? (this.after >= c.stages ? 'story.end' : 'story.play') : 'story.next'))}</div>`) +
+      `</div></div><div class="screen-hint">${esc(t(offer ? 'gig.hint' : 'story.hint'))}</div>`;
   }
 
   private go(i: number): void {
     if (i < 0 || i >= this.pages.length || i === this.page) return;
     this.page = i;
+    this.error = '';
     this.actions.sfx('move');
     this.render();
   }
 
   nav(n: Nav): void {
+    if (this.busy) return;
+    if (this.offer()) {
+      // Przyciski stoją obok siebie: ← → wybiera (↑ ↓ też, dla gitary), strony pod PgUp / PgDn.
+      if (n === 'up' || n === 'down' || n === 'left' || n === 'right') {
+        this.accept = n === 'left' || n === 'right' ? n === 'left' : !this.accept;
+        this.actions.sfx('move');
+        return this.render();
+      }
+      if (n === 'confirm') return void this.answer();
+    }
     if (n === 'up' || n === 'down') return this.el.querySelector('.st-text')?.scrollBy({ top: n === 'up' ? -24 : 24 });
     if (n === 'left' || n === 'pageUp') return this.go(this.page - 1);
     if (n === 'right' || n === 'pageDown') return this.go(this.page + 1);

@@ -7113,3 +7113,122 @@ body.calib-video .banner-title {
 .cmp-stage .cmp-top .cmp-bank {
   justify-self: end;
 }
+/* Występy między etapami i rywal (0.4.63). */
+.cmp-songs {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(143, 107, 255, 0.6) transparent;
+}
+.cmp-song {
+  flex-shrink: 0;
+}
+.cmp-song.gig {
+  background: rgba(125, 255, 154, 0.08);
+}
+.cmp-song.gig.done,
+.cmp-song.gig.lost {
+  background: rgba(255, 255, 255, 0.03);
+}
+.cmp-song.gig.sel {
+  background: linear-gradient(to right, rgba(143, 227, 255, 0.22), rgba(125, 255, 154, 0.1));
+}
+.cmp-song.gig .cmp-info em {
+  color: #7dff9a;
+}
+.cmp-rv {
+  font-style: normal;
+  color: #d3a8ff;
+}
+.cmp-rv.ok {
+  color: #7dff9a;
+}
+.st-gig {
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border-left: 2px solid #ffc04a;
+  background: rgba(255, 255, 255, 0.05);
+}
+.st-gig b,
+.st-gig i {
+  display: block;
+  font-style: normal;
+}
+.st-gig b {
+  color: #fff;
+}
+.st-gig i {
+  font-size: 10px;
+  color: #a99de0;
+}
+.st-rule {
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #a6ecff;
+}
+.st-term {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+.st-term b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: #ffe9a8;
+}
+.st-gigst {
+  margin-top: 4px;
+  color: #ffd76a;
+}
+.st-answer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.st-answer em {
+  font-style: normal;
+  font-family: 'VT323', monospace;
+  font-size: 12px;
+  color: #ff9a8a;
+}
+.st-answer div {
+  padding: 3px 12px;
+  border: 1px solid rgba(143, 107, 255, 0.6);
+  border-radius: 5px;
+  background: rgba(143, 107, 255, 0.12);
+  font-family: 'New Rocker', 'Exo 2', serif;
+  font-size: 14px;
+  color: #a99de0;
+}
+.st-answer div.on {
+  border-color: #ffc04a;
+  background: rgba(255, 192, 74, 0.2);
+  color: #ffe9a8;
+}
+.st-term .uc {
+  font-size: 15px;
+}
+.cmp-n .cmp-ar {
+  display: flex;
+  gap: 8px;
+}
+.cmp-ar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmp-ar .cmp-rv {
+  flex-shrink: 0;
+}
+.st-term .uc b,
+.cmp-swrow > b,
+.cmp-swrow .uc b {
+  font-weight: normal;
+}
+.cmp-swrow > b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ffe9a8;
+}

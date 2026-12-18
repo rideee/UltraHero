@@ -165,3 +165,102 @@ export function vanArt(seed: number): string {
     r(5, 46, 5, 3, '#8d88a8', 0.35);
   });
 }
+
+/** Występy między etapami (0.4.63): radio, zakład, awaria i koncert charytatywny; reszta korzysta ze sceny i kontraktu. */
+export function gigArt(kind: 'radio' | 'bet' | 'sound' | 'charity', seed: number): string {
+  const rand = rng(seed >>> 0);
+  return draw((r) => {
+    if (kind === 'radio') {
+      r(0, 0, W, H, '#1b1530');
+      for (let y = 4; y < 52; y += 8) for (let x = (y % 16) / 4; x < W; x += 8) r(x, y, 6, 6, '#241c40');
+      r(60, 8, 30, 12, '#3a0d16');
+      r(62, 10, 26, 8, '#ff4d5e');
+      for (let i = 0; i < 5; i++) r(65 + i * 4, 12, 2, 4, '#ffe3e3');
+      r(0, 54, W, 18, '#4d3826');
+      r(0, 54, W, 2, '#7a5a3c');
+      // Mikrofon na wysięgniku i fale.
+      r(38, 14, 12, 18, '#c9c4e6');
+      for (let y = 16; y < 30; y += 3) r(38, y, 12, 1, '#8d88a8');
+      r(36, 32, 16, 3, '#5b5487');
+      r(43, 35, 3, 19, '#8d88a8');
+      r(36, 52, 17, 3, '#8d88a8');
+      for (const [d, h] of [[6, 8], [12, 14], [18, 20]] as const) {
+        r(36 - d, 23 - h / 2, 2, h, '#8fe3ff', 1 - d / 26);
+        r(50 + d, 23 - h / 2, 2, h, '#8fe3ff', 1 - d / 26);
+      }
+      for (let x = 6; x < 30; x += 4) r(x, 60 - Math.floor(rand() * 4), 2, 8, LIGHTS[(x / 2) % 5]!);
+      for (let x = 64; x < 90; x += 6) {
+        r(x, 58, 4, 4, '#1a1629');
+        r(x + 1, 59, 1, 2, '#ffd76a');
+      }
+    } else if (kind === 'bet') {
+      r(0, 0, W, H, '#2a1420');
+      for (let y = 0; y < 44; y += 6) r(0, y, W, 1, '#1d0d16');
+      r(40, 0, 16, 5, '#5b5487');
+      for (let s = 0; s < 8; s++) r(40 - s * 3, 5 + s * 5, 16 + s * 6, 5, '#ffd76a', 0.1);
+      r(0, 50, W, 22, '#6b4630');
+      r(0, 50, W, 2, '#9a6a48');
+      // Dwie gitary naprzeciw siebie, między nimi stos monet.
+      const guitar = (x: number, dir: number, c: string): void => {
+        for (let i = 0; i < 12; i++) r(x + dir * i, 34 - i * 2, 3, 3, '#a8741a');
+        r(x - 7, 34, 14, 12, c);
+        r(x - 5, 46, 10, 3, c);
+        r(x - 2, 38, 4, 4, '#14101f');
+        r(x + dir * 12 - 1, 8, 5, 5, '#1a1629');
+      };
+      guitar(22, 1, '#ff4d5e');
+      guitar(74, -1, '#4aa8ff');
+      for (let i = 0; i < 7; i++) {
+        const w = 14 - Math.floor(i / 2) * 2;
+        r(48 - w / 2, 58 - i * 2, w, 2, i % 2 ? '#ffd76a' : '#d99b2c');
+      }
+      r(47, 40, 2, 2, '#fff');
+    } else if (kind === 'sound') {
+      r(0, 0, W, H, '#0d0b18');
+      r(0, 56, W, 16, '#241c34');
+      for (const x of [10, 62]) {
+        r(x, 14, 24, 42, '#1a1629');
+        r(x, 14, 24, 1, '#5b5487');
+        r(x + 5, 18, 14, 12, '#35304f');
+        r(x + 9, 21, 6, 6, '#0d0b18');
+        r(x + 4, 34, 16, 16, '#35304f');
+        r(x + 9, 39, 6, 6, '#0d0b18');
+      }
+      // Dym i iskry z lewej kolumny, błyskawica pośrodku.
+      for (let i = 0; i < 16; i++) r(12 + Math.floor(rand() * 20), Math.floor(rand() * 18), 4, 3, '#8d88a8', 0.2 + rand() * 0.3);
+      for (let i = 0; i < 14; i++) r(8 + Math.floor(rand() * 30), 26 + Math.floor(rand() * 26), 1, 1, i % 2 ? '#ffd23f' : '#ff9a3c');
+      r(48, 14, 8, 10, '#ffd23f');
+      r(45, 24, 8, 8, '#ffd23f');
+      r(41, 30, 14, 4, '#ffd23f');
+      r(47, 34, 5, 8, '#ffd23f');
+      r(44, 42, 4, 8, '#ffd23f');
+      for (let x = 2; x < W; x += 9) r(x, 62 + Math.floor(rand() * 4), 7, 2, '#14101f');
+    } else {
+      r(0, 0, W, H, '#1f2a55');
+      r(0, 50, W, 22, '#2c4a3a');
+      for (let i = 0; i < 18; i++) r(Math.floor(rand() * W), Math.floor(rand() * 20), 1, 1, '#fff', 0.5);
+      // Buda z dziurawym dachem, pies i puszka z sercem.
+      for (let i = 0; i < 9; i++) r(16 - i, 24 + i, 22 + i * 2, 1, '#a04a3a');
+      r(10, 33, 34, 22, '#8a5f3c');
+      r(21, 40, 12, 15, '#1d1118');
+      r(30, 26, 5, 4, '#1f2a55');
+      r(50, 46, 12, 8, '#c99a62');
+      r(60, 40, 7, 7, '#c99a62');
+      r(60, 38, 2, 4, '#8a5f3c');
+      r(65, 43, 1, 1, '#14101f');
+      r(67, 44, 1, 1, '#14101f');
+      r(48, 42, 2, 5, '#c99a62');
+      r(51, 54, 2, 4, '#c99a62');
+      r(59, 54, 2, 4, '#c99a62');
+      r(74, 42, 14, 16, '#c9c4e6');
+      r(74, 42, 14, 2, '#8d88a8');
+      r(78, 40, 6, 1, '#14101f');
+      r(77, 47, 3, 3, '#ff4d5e');
+      r(82, 47, 3, 3, '#ff4d5e');
+      r(77, 49, 8, 2, '#ff4d5e');
+      r(79, 51, 4, 2, '#ff4d5e');
+      r(80, 53, 2, 1, '#ff4d5e');
+      r(79, 34, 4, 4, '#ffd76a');
+    }
+  });
+}

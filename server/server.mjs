@@ -296,9 +296,12 @@ export function cleanCampaign(body) {
 /** Wynik utworu w kampanii: gwiazdki i wynik z gry; wypłatę liczy serwer. */
 export function cleanCampaignResult(body) {
   if (!body || typeof body !== 'object' || !str(body.songId, 600) || !body.songId) return null;
-  if (body.failed) return { songId: body.songId, failed: true, stars: 0, score: 0, accuracy: 0 };
+  const lengthMs = num(body.lengthMs, 0, 3 * 3600e3) ? body.lengthMs : 0;
+  // Występ między etapami (0.4.63): numer etapu, po którym był zaproponowany.
+  const gig = Number.isInteger(body.gig) && body.gig >= 1 && body.gig <= 8 ? body.gig : undefined;
+  if (body.failed) return { songId: body.songId, failed: true, stars: 0, score: 0, accuracy: 0, lengthMs, gig };
   if (!num(body.stars, 0, 5) || !num(body.score, 0, 1e9) || !num(body.accuracy, 0, 1)) return null;
-  return { songId: body.songId, failed: false, stars: Math.floor(body.stars), score: Math.floor(body.score), accuracy: body.accuracy, lengthMs: num(body.lengthMs, 0, 3 * 3600e3) ? body.lengthMs : 0 };
+  return { songId: body.songId, failed: false, stars: Math.floor(body.stars), score: Math.floor(body.score), accuracy: body.accuracy, lengthMs, gig, crowd: num(body.crowd, 0, 1) ? body.crowd : 0, rivalScore: Number.isInteger(body.rivalScore) && body.rivalScore > 0 ? body.rivalScore : 0 };
 }
 
 export function cleanSavedSetlist(body) {
@@ -866,7 +869,7 @@ export function startServer(opts) {
         log.add({ type: 'campaignStart', nick: p.nick, name: c.name, instrument: c.instrument, difficulty: c.difficulty, songs: c.stages.flat().length });
         return sendJson(res, 200, { id, campaign: store.campaign(p.id, id) });
       }
-      const m = path.match(/^\/api\/campaigns\/([0-9a-f-]{36})(\/play|\/result)?$/);
+      const m = path.match(/^\/api\/campaigns\/([0-9a-f-]{36})(\/play|\/result|\/rivals|\/gig)?$/);
       if (!m || !CAMPAIGN_ID.test(m[1])) return sendJson(res, 404, { error: 'not-found' });
       const id = m[1];
       const c = store.campaign(p.id, id);
@@ -874,10 +877,26 @@ export function startServer(opts) {
       if (!m[2] && method === 'GET') return sendJson(res, 200, { campaign: c, ultcoins: store.ultcoins(p.id) });
       if (m[2] === '/play' && method === 'POST') {
         const { songId } = await readJson(req);
-        const s = c.songs.find((x) => x.id === songId);
+        const gig = c.events.find((e) => e.type === 'gig' && e.state === 'accepted' && e.song.id === songId);
+        const s = c.songs.find((x) => x.id === songId) ?? (gig && { ...gig.song, stage: Math.min(gig.stage, c.stages - 1) });
         if (!s) return sendJson(res, 404, { error: 'song' });
         log.add({ type: 'campaignPlay', nick: p.nick, name: c.name, stage: s.stage + 1, title: s.title, artist: s.artist });
         return sendJson(res, 200, { ok: true });
+      }
+      if (m[2] === '/rivals' && method === 'GET') return sendJson(res, 200, { rivals: store.rivals(p.id, c.instrument, c.difficulty) });
+      // Występ po etapie (0.4.63): `song` = propozycja (utwór wylosowała gra), `accept` = odpowiedź gracza.
+      if (m[2] === '/gig' && method === 'POST') {
+        const body = await readJson(req);
+        if (!Number.isInteger(body.stage)) return sendJson(res, 400, { error: 'stage' });
+        const song = body.song === undefined ? null : songRef(body.song);
+        if (body.song !== undefined && !song) return sendJson(res, 400, { error: 'song' });
+        if (!song && typeof body.accept !== 'boolean') return sendJson(res, 400, { error: 'gig' });
+        const g = song
+          ? store.offerGig(p.id, id, { stage: body.stage, song, table: body.table === 'strum' ? 'strum' : 'pad', lengthMs: num(body.lengthMs, 0, 3 * 3600e3) ? body.lengthMs : 0 })
+          : store.answerGig(p.id, id, body.stage, body.accept);
+        if (!g || typeof g === 'string') return sendJson(res, g === 'song' ? 400 : 409, { error: g ?? 'missing' });
+        if (!song) log.add({ type: 'campaignEvent', nick: p.nick, name: c.name, stage: g.stage, kind: g.kind, state: g.state, title: g.song.title, artist: g.song.artist, uc: 0 });
+        return sendJson(res, 200, { campaign: store.campaign(p.id, id) });
       }
       if (m[2] === '/result' && method === 'POST') {
         const r = cleanCampaignResult(await readJson(req));
@@ -885,8 +904,13 @@ export function startServer(opts) {
         const out = store.campaignResult(p.id, id, r);
         if (out === 'locked') return sendJson(res, 409, { error: 'locked' });
         if (!out) return sendJson(res, 404, { error: 'song' });
+        if (out.gig && out.gig.state !== 'accepted' && !out.settled) log.add({ type: 'campaignEvent', nick: p.nick, name: c.name, stage: out.gig.stage, kind: out.gig.kind, state: out.gig.state, title: out.gig.song.title, artist: out.gig.song.artist, uc: out.paid });
+        if (out.rival) {
+          const s = c.songs.find((x) => x.id === r.songId);
+          log.add({ type: 'campaignRival', nick: p.nick, name: c.name, stage: s.stage + 1, title: s.title, artist: s.artist, uc: out.rival });
+        }
         if (out.cleared) log.add({ type: 'campaignStage', nick: p.nick, name: c.name, stage: out.cleared, grade: out.grade, sponsor: out.sponsor });
-        if (out.finished) log.add({ type: 'campaignFinish', nick: p.nick, name: c.name, ultcoins: c.ultcoins + out.paid });
+        if (out.finished) log.add({ type: 'campaignFinish', nick: p.nick, name: c.name, ultcoins: c.ultcoins + out.paid + out.rival });
         return sendJson(res, 200, { ...out, campaign: store.campaign(p.id, id), ultcoins: store.ultcoins(p.id) });
       }
       if (!m[2] && method === 'PATCH') {

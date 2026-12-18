@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { progressOf } from './progress.mjs';
-import { payImprovement, sponsorAdvance, stageGrade, stagePassed, stageStars, REROLL_COST } from './campaignRules.mjs';
+import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, harderLevel, payImprovement, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -800,9 +800,6 @@ export class Store {
 // Metody dopięte do `Store` (poniżej), żeby nie rozdmuchiwać klasy: lista, tworzenie, wynik utworu z wypłatą,
 // zmiana nazwy, zamiana utworu, usuwanie, konto Ultcoinów.
 
-/** Najwięcej kampanii na profil (plan: do 20). */
-export const MAX_CAMPAIGNS = 20;
-
 function campaignRow(c) {
   return {
     id: c.id,
@@ -861,7 +858,6 @@ Object.assign(Store.prototype, {
 
   /** Nowa kampania (trasa z gry, po `cleanCampaign`). Zwraca id. */
   createCampaign(pid, c) {
-    if (Number(this.db.prepare('SELECT COUNT(*) AS n FROM campaigns WHERE profile_id = ?').get(pid).n) >= MAX_CAMPAIGNS) throw new UserError('campaignsFull');
     const id = randomUUID();
     const now = Date.now();
     this.tx(() => {
@@ -880,6 +876,7 @@ Object.assign(Store.prototype, {
    * null = brak kampanii albo utworu; 'locked' = utwór z etapu, który jeszcze nie jest otwarty.
    */
   campaignResult(pid, id, r) {
+    if (r.gig) return this.gigResult(pid, id, r);
     return this.tx(() => {
       const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
       if (!c) return null;
@@ -888,7 +885,7 @@ Object.assign(Store.prototype, {
       const stage = Number(s.stage);
       if (stage > Number(c.stage) && c.finished == null) return 'locked';
       const now = Date.now();
-      const out = { paid: 0, sponsor: 0, grade: null, cleared: null, finished: false };
+      const out = { paid: 0, rival: 0, sponsor: 0, grade: null, cleared: null, finished: false };
       if (r.failed) {
         this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + 1, last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
       } else {
@@ -901,8 +898,14 @@ Object.assign(Store.prototype, {
           )
           .run(r.stars, r.score, r.accuracy, out.paid, now, id, r.songId);
         if (out.paid) this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.paid, 'song', r.songId, now);
+        // Rywal-duch (0.4.63): premia raz na utwór; wynik rywala musi być w bazie (inny gracz, ta partia, bez modyfikatorów).
+        if (r.rivalScore && r.score > r.rivalScore && !s.rival && this.rivalExists(pid, `${r.songId}|${c.instrument}|${c.difficulty}`, r.rivalScore)) {
+          out.rival = rivalPay(r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs);
+          this.db.prepare('UPDATE campaign_songs SET rival = 1 WHERE campaign_id = ? AND song_id = ?').run(id, r.songId);
+          this.ultcoinLog(pid, id, out.rival, 'rival', r.songId, now);
+        }
       }
-      let ultcoins = Number(c.ultcoins) + out.paid;
+      let ultcoins = Number(c.ultcoins) + out.paid + out.rival;
       let cur = Number(c.stage);
       let finished = c.finished;
       let events = null;
@@ -912,20 +915,118 @@ Object.assign(Store.prototype, {
           out.grade = stageGrade(songs);
           out.cleared = stage + 1;
           const stars = stageStars(songs);
+          const all = JSON.parse(c.events || '[]');
           if (stage + 1 >= Number(c.stages)) {
             finished = now;
             out.finished = true;
           } else {
-            out.sponsor = sponsorAdvance(stage + 1, out.grade);
+            // Sława z koncertu charytatywnego podnosi najbliższą przedpłatę (raz).
+            const fame = all.find((e) => e.type === 'gig' && e.kind === 'charity' && e.state === 'done' && !e.used);
+            if (fame) fame.used = true;
+            out.sponsor = sponsorAdvance(stage + 1, out.grade, fame ? 1 + CHARITY_FAME * fame.stars : 1);
             cur = stage + 1;
             ultcoins += out.sponsor;
             this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.sponsor, 'sponsor', null, now);
           }
           // Historyjka między etapami (0.4.58): ocena i przedpłata z tej chwili, `seen` po obejrzeniu w grze.
-          events = [...JSON.parse(c.events || '[]'), { type: 'stage', stage: stage + 1, grade: out.grade, stars, sponsor: out.sponsor, t: now, seen: false }];
+          events = [...all, { type: 'stage', stage: stage + 1, grade: out.grade, stars, sponsor: out.sponsor, t: now, seen: false }];
         }
       }
       this.db.prepare('UPDATE campaigns SET ultcoins = ?, stage = ?, finished = ?, last_play = ?, events = ? WHERE id = ?').run(ultcoins, cur, finished ?? null, now, events ? JSON.stringify(events) : (c.events ?? '[]'), id);
+      return out;
+    });
+  },
+
+  ultcoinLog(pid, id, amount, reason, songId, t) {
+    if (amount) this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, amount, reason, songId, t);
+  },
+
+  /** Rywale gracza na partiach kampanii: najlepszy przebieg innego gracza na utwór i tryb strumu, bez modyfikatorów. */
+  rivals(pid, instrument, difficulty) {
+    const tail = `|${instrument}|${difficulty}`;
+    const best = new Map();
+    for (const r of this.db
+      .prepare(`SELECT s.key, s.score, s.strum, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id
+                WHERE s.profile_id != ? AND s.timeline IS NOT NULL AND COALESCE(s.mods, '') = '' AND substr(s.key, -length(?)) = ? ORDER BY s.score DESC, s.date ASC`)
+      .all(pid, tail, tail)) {
+      const table = r.strum ? 'strum' : 'pad';
+      const k = `${table} ${r.key}`;
+      if (!best.has(k)) best.set(k, { id: r.key.slice(0, -tail.length), table, nick: r.nick, score: Number(r.score) });
+    }
+    return [...best.values()];
+  },
+
+  rivalExists(pid, key, score) {
+    return !!this.db.prepare(`SELECT 1 FROM scores WHERE key = ? AND score = ? AND profile_id != ? AND timeline IS NOT NULL AND COALESCE(mods, '') = ''`).get(key, score, pid);
+  },
+
+  /**
+   * Występ po ostatnio zaliczonym etapie (0.4.63): zdarzenie albo propozycja na koniec trasy. Utwór losuje gra
+   * (zna bibliotekę), rodzaj, rywala, stawkę i mnożnik ustala serwer. Jeden na etap; powtórka nic nie zmienia.
+   */
+  offerGig(pid, id, { stage, song, table, lengthMs }) {
+    return this.tx(() => {
+      const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+      if (!c) return null;
+      const events = JSON.parse(c.events || '[]');
+      const stages = Number(c.stages);
+      if (stage < 1 || stage !== (c.finished == null ? Number(c.stage) : stages) || events.some((e) => e.type === 'gig' && e.stage === stage)) return 'state';
+      if (this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return 'song';
+      const gig = { type: 'gig', stage, kind: stage >= stages ? 'finale' : eventKind(Number(c.seed), stage, stages), state: 'offer', song, difficulty: c.difficulty, t: Date.now(), paid: 0, stars: 0, score: 0, plays: 0 };
+      if (gig.kind === 'finale') gig.difficulty = harderLevel(c.difficulty);
+      if (gig.kind === 'sponsor') gig.mult = sponsorMult(Number(c.seed), stage);
+      if (gig.kind === 'bet') {
+        const rival = this.rivals(pid, c.instrument, c.difficulty).find((r) => r.id === song.id && r.table === table);
+        // Nikt inny nie zostawił tu przebiegu: zamiast zakładu prośba publiczności.
+        if (rival) {
+          gig.rival = { nick: rival.nick, score: rival.score, table };
+          gig.stake = betStake(c.difficulty, gigStage(stage, stages), this.songLengthMs(song.id) ?? lengthMs);
+        } else gig.kind = 'crowd';
+      }
+      this.db.prepare('UPDATE campaigns SET events = ? WHERE id = ?').run(JSON.stringify([...events, gig]), id);
+      return gig;
+    });
+  },
+
+  /** Przyjęcie albo odrzucenie występu; stawka zakładu schodzi z konta od razu. Zwraca występ, 'state' albo 'money'. */
+  answerGig(pid, id, stage, accept) {
+    return this.tx(() => {
+      const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+      const events = c ? JSON.parse(c.events || '[]') : [];
+      const gig = events.find((e) => e.type === 'gig' && e.stage === stage);
+      if (!gig || gig.state !== 'offer') return 'state';
+      const stake = accept ? (gig.stake ?? 0) : 0;
+      if (stake && this.ultcoins(pid) < stake) return 'money';
+      gig.state = accept ? 'accepted' : 'declined';
+      this.ultcoinLog(pid, id, -stake, 'stake', gig.song.id, Date.now());
+      this.db.prepare('UPDATE campaigns SET events = ?, ultcoins = ultcoins - ? WHERE id = ?').run(JSON.stringify(events), stake, id);
+      return gig;
+    });
+  },
+
+  /**
+   * Wynik występu. Dograny do końca rozlicza się raz; przegrana nic nie płaci i można próbować dalej,
+   * ale zakład przegrywa się od razu. Występ już rozliczony = `settled` bez wypłaty.
+   */
+  gigResult(pid, id, r) {
+    return this.tx(() => {
+      const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+      if (!c) return null;
+      const events = JSON.parse(c.events || '[]');
+      const gig = events.find((e) => e.type === 'gig' && e.stage === r.gig);
+      if (!gig || gig.song.id !== r.songId) return null;
+      const out = { paid: 0, rival: 0, sponsor: 0, grade: null, cleared: null, finished: false, gig, settled: false };
+      if (gig.state === 'offer' || gig.state === 'declined') return 'locked';
+      if (gig.state !== 'accepted') return { ...out, settled: true };
+      const now = Date.now();
+      gig.plays++;
+      if (!r.failed || gig.kind === 'bet') {
+        const won = gig.kind === 'bet' ? !r.failed && r.score > gig.rival.score : true;
+        out.paid = gigPay(gig, { ...r, won }, gigStage(gig.stage, Number(c.stages)), this.songLengthMs(r.songId) ?? r.lengthMs);
+        Object.assign(gig, { state: won ? 'done' : 'lost', paid: out.paid, stars: r.stars, score: r.score, t: now });
+        this.ultcoinLog(pid, id, out.paid, gig.kind === 'finale' ? 'finale' : 'event', r.songId, now);
+      }
+      this.db.prepare('UPDATE campaigns SET events = ?, ultcoins = ultcoins + ?, last_play = ? WHERE id = ?').run(JSON.stringify(events), out.paid, now, id);
       return out;
     });
   },

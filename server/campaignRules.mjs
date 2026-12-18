@@ -61,8 +61,75 @@ export function stageGrade(songs) {
 }
 
 /** Przedpłata sponsora po zaliczeniu etapu `stage` (1-based). */
-export function sponsorAdvance(stage, grade) {
-  return round5(SPONSOR_BASE * stage * (SPONSOR_GRADE[grade] ?? 1));
+export function sponsorAdvance(stage, grade, fame = 1) {
+  return round5(SPONSOR_BASE * stage * (SPONSOR_GRADE[grade] ?? 1) * fame);
+}
+
+/** Zdarzenia między etapami (0.4.63): prośba publiczności, płatny utwór sponsora, radio, zakład, awaria, koncert charytatywny. */
+export const EVENT_KINDS = ['crowd', 'sponsor', 'radio', 'bet', 'sound', 'charity'];
+/** Publiczność: premia do tylu wypłaty utworu przy pełnym pasku przez cały utwór. */
+export const CROWD_BONUS = 0.5;
+/** Radio: premia do tylu wypłaty utworu przy celności 100%. */
+export const RADIO_BONUS = 1;
+/** Awaria: za dogranie do końca dochodzi wypłata jak za 3★. */
+export const SOUND_STARS = 3;
+/** Zakład: wygrana oddaje stawkę tyle razy, przegrana tylko tę część. */
+export const BET_WIN = 3;
+export const BET_LOSS = 0.5;
+/** Koncert charytatywny: o tyle za gwiazdkę rośnie następna przedpłata sponsora. */
+export const CHARITY_FAME = 0.2;
+
+/** Rodzaj zdarzenia po etapie `stage` (od 1): kolejność z ziarna kampanii, bez powtórek, póki starczy. */
+export function eventKind(seed, stage, stages) {
+  const kinds = [...EVENT_KINDS];
+  let a = (Number(seed) ^ 0x5bd1e995) >>> 0;
+  for (let i = kinds.length - 1; i > 0; i--) {
+    a = (Math.imul(a, 1664525) + 1013904223) >>> 0;
+    const j = Math.floor((a / 4294967296) * (i + 1));
+    [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+  }
+  const kind = kinds[(stage - 1) % kinds.length];
+  // Przed ostatnim etapem nie ma już sponsora, któremu można zaimponować.
+  return kind === 'charity' && stage >= stages - 1 ? 'crowd' : kind;
+}
+
+/** Mnożnik utworu sponsora: 1,5, 1,75 albo 2. */
+export const sponsorMult = (seed, stage) => 1.5 + (((Number(seed) >>> 0) + stage) % 3) * 0.25;
+
+/** Etap (od 1), według którego płaci występ po etapie `after`. */
+export const gigStage = (after, stages) => Math.min(stages, after + 1);
+
+/** Stawka zakładu: wypłata za 3★. */
+export const betStake = (difficulty, stage, lengthMs = 0) => songPay(3, difficulty, stage, lengthMs);
+
+/** Poziom propozycji na koniec trasy: o jeden trudniejszy. */
+export function harderLevel(difficulty) {
+  const all = Object.keys(PAY_DIFFICULTY);
+  return all[Math.min(all.length - 1, all.indexOf(difficulty) + 1)];
+}
+
+/**
+ * Wypłata za dograny występ. `r`: stars, accuracy (0–1), crowd (średni pasek publiczności 0–1), won (zakład).
+ * Stawka zakładu schodzi z konta przy przyjęciu, więc tu wraca wielokrotność albo część.
+ */
+export function gigPay(gig, r, stage, lengthMs = 0) {
+  const base = songPay(r.stars, gig.difficulty, stage, lengthMs);
+  switch (gig.kind) {
+    case 'crowd':
+      return round5(base * (1 + CROWD_BONUS * Math.max(0, Math.min(1, r.crowd ?? 0))));
+    case 'sponsor':
+      return round5(base * (gig.mult ?? 1.5));
+    case 'radio':
+      return round5(base * (1 + RADIO_BONUS * Math.max(0, Math.min(1, r.accuracy ?? 0))));
+    case 'sound':
+      return base + songPay(SOUND_STARS, gig.difficulty, stage, lengthMs);
+    case 'bet':
+      return r.won ? base + gig.stake * BET_WIN : round5(gig.stake * BET_LOSS);
+    case 'finale':
+      return base * FINALE_MULT;
+    default:
+      return 0;
+  }
 }
 
 /** Premia za pokonanie rywala-ducha w utworze. */

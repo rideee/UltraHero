@@ -277,6 +277,10 @@ export class ProfileScreen extends Screen {
       case 'campaignPlay':
       case 'campaignReroll':
         return t(`log.${e.type}` as TKey, { nick: e.nick ?? '', name: e.name ?? '', stage: String(e.stage ?? '?'), song: e.title ?? '' });
+      case 'campaignEvent':
+        return t(`log.campaignEvent.${e.state}` as TKey, { nick: e.nick ?? '', name: e.name ?? '', kind: t(`gig.k.${e.kind}` as TKey), song: e.title ?? '', uc: String(e.uc ?? 0) });
+      case 'campaignRival':
+        return t('log.campaignRival', { nick: e.nick ?? '', name: e.name ?? '', song: e.title ?? '', uc: String(e.uc ?? 0) });
       case 'campaignStage':
         return t('log.campaignStage', { nick: e.nick ?? '', name: e.name ?? '', stage: String(e.stage ?? '?'), uc: String(e.sponsor ?? 0) });
       case 'library':

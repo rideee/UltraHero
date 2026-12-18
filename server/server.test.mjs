@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { safeJoin, startServer } from './server.mjs';
+import { eventKind, songPay } from './campaignRules.mjs';
 
 describe('serwer gry', () => {
   const root = mkdtempSync(join(tmpdir(), 'uh-'));
@@ -766,6 +767,124 @@ describe('Mój profil na /stats (0.4.45)', () => {
 });
 
 describe('Kampania (0.4.52)', () => {
+  it('występy, rywal i brak limitu kampanii (0.4.63)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-gig-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const send = async (m, p, b, tok) => {
+      const r = await fetch(`http://127.0.0.1:${srv.port}${p}`, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    try {
+      const tok = (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).token;
+      const other = (await send('POST', '/api/profiles', { nick: 'Duch', password: 'haslo1' })).token;
+      const song = (id) => ({ id, title: id, artist: 'A' });
+      const stages = Array.from({ length: 8 }, (_, s) => [0, 1, 2].map((i) => song(`s-${s}-${i}`)));
+      const start = async (seed) => (await send('POST', '/api/campaigns', { name: 'X', instrument: 'guitar', difficulty: 'expert', seed, stages }, tok)).id;
+      const result = (id, songId, body) => send('POST', `/api/campaigns/${id}/result`, { songId, stars: 4, score: 1000, accuracy: 0.9, ...body }, tok);
+      const gig = (id, body, t = tok) => send('POST', `/api/campaigns/${id}/gig`, body, t);
+      const clear = async (id, s) => {
+        let r;
+        for (let i = 0; i < 3; i++) r = await result(id, `s-${s}-${i}`, {});
+        return r;
+      };
+      const ghost = (songId, score, t = other, strum = false) =>
+        send('POST', '/api/scores', { key: `${songId}|guitar|expert`, info: { title: songId, artist: 'A', instrument: 'guitar', difficulty: 'expert' }, rec: { score, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 10, device: 'guitar', strum, timeline: [0, Math.floor(score / 2), score] } }, t);
+      expect((await ghost('s-0-0', 900)).status).toBe(200);
+      await ghost('s-0-0', 700);
+      await ghost('s-0-1', 5000);
+      await ghost('s-0-2', 100, tok);
+      await ghost('zaklad', 2000);
+      const seedOf = (kind) => Array.from({ length: 500 }, (_, i) => i).find((x) => eventKind(x, 1, 8) === kind);
+
+      // Rywale: najlepszy przebieg innego gracza, bez własnych.
+      const bet = await start(seedOf('bet'));
+      const rv = (await send('GET', `/api/campaigns/${bet}/rivals`, undefined, tok)).rivals;
+      expect(rv).toContainEqual({ id: 's-0-0', table: 'pad', nick: 'Duch', score: 900 });
+      expect(rv.some((x) => x.id === 's-0-2' || x.score === 700)).toBe(false);
+      // Wygrana z rywalem: +50% raz; zmyślony wynik rywala nic nie daje; przegrana nic nie zabiera.
+      expect((await result(bet, 's-0-0', { rivalScore: 123 })).rival).toBe(0);
+      expect((await result(bet, 's-0-0', { rivalScore: 900 })).rival).toBe(225);
+      let r = await result(bet, 's-0-0', { rivalScore: 900 });
+      expect(r.rival).toBe(0);
+      expect(r.campaign.songs[0].rival).toBe(true);
+      expect((await result(bet, 's-0-1', { rivalScore: 5000 }))).toMatchObject({ rival: 0, paid: 450 });
+      // Propozycja tylko po zaliczonym etapie i tylko spoza trasy.
+      expect((await gig(bet, { stage: 1, song: song('zaklad'), table: 'pad' })).status).toBe(409);
+      await result(bet, 's-0-2', {});
+      expect((await gig(bet, { stage: 1, song: song('s-3-0'), table: 'pad' })).status).toBe(400);
+      expect((await gig(bet, { stage: 2, song: song('zaklad'), table: 'pad' })).status).toBe(409);
+      expect((await gig(bet, { stage: 1, song: song('zaklad'), table: 'pad' }, other)).status).toBe(404);
+      r = await gig(bet, { stage: 1, song: song('zaklad'), table: 'pad' });
+      let g = r.campaign.events.at(-1);
+      expect(g).toMatchObject({ type: 'gig', stage: 1, kind: 'bet', state: 'offer', rival: { nick: 'Duch', score: 2000 }, stake: 225 });
+      expect((await gig(bet, { stage: 1, song: song('drugi') })).status).toBe(409);
+      // Bez przyjęcia nie da się grać; stawka schodzi przy przyjęciu, przegrana oddaje pół, powtórka już nic.
+      expect((await result(bet, 'zaklad', { gig: 1 })).status).toBe(409);
+      const bank = r.campaign.bank;
+      const earned = r.campaign.ultcoins;
+      r = await gig(bet, { stage: 1, accept: true });
+      expect(r.campaign.bank).toBe(bank - g.stake);
+      expect((await gig(bet, { stage: 1, accept: false })).status).toBe(409);
+      expect((await send('POST', `/api/campaigns/${bet}/play`, { songId: 'zaklad' }, tok)).status).toBe(200);
+      r = await result(bet, 'zaklad', { gig: 1, score: 1500 });
+      expect(r).toMatchObject({ paid: 115, gig: { state: 'lost' } });
+      expect(r.ultcoins).toBe(bank - 225 + 115);
+      expect(r.campaign.ultcoins).toBe(earned - 225 + 115);
+      r = await result(bet, 'zaklad', { gig: 1, score: 9999 });
+      expect(r).toMatchObject({ settled: true, paid: 0, ultcoins: bank - 110 });
+
+      // Zakład bez rywala zamienia się w prośbę publiczności; wygrany zakład oddaje stawkę ×3.
+      const bet2 = await start(seedOf('bet'));
+      await clear(bet2, 0);
+      expect((await gig(bet2, { stage: 1, song: song('bez-ducha'), table: 'pad' })).campaign.events.at(-1)).toMatchObject({ kind: 'crowd' });
+      const bet3 = await start(seedOf('bet'));
+      await clear(bet3, 0);
+      await gig(bet3, { stage: 1, song: song('zaklad'), table: 'pad' });
+      await gig(bet3, { stage: 1, accept: true });
+      expect((await result(bet3, 'zaklad', { gig: 1, score: 2001 })).paid).toBe(songPay(4, 'expert', 2) + 3 * 225);
+
+      // Radio: przegrana nic nie kosztuje i można dalej; dograne płaci z premią za celność.
+      const radio = await start(seedOf('radio'));
+      await clear(radio, 0);
+      await gig(radio, { stage: 1, song: song('radio') });
+      await gig(radio, { stage: 1, accept: true });
+      expect(await result(radio, 'radio', { gig: 1, failed: true })).toMatchObject({ paid: 0, gig: { state: 'accepted', plays: 1 } });
+      expect((await result(radio, 'radio', { gig: 1, accuracy: 1 })).paid).toBe(songPay(4, 'expert', 2) * 2);
+      // Odrzucona propozycja zostaje odrzucona.
+      await clear(radio, 1);
+      await gig(radio, { stage: 2, song: song('inny') });
+      expect((await gig(radio, { stage: 2, accept: false })).campaign.events.at(-1).state).toBe('declined');
+      expect((await result(radio, 'inny', { gig: 2 })).status).toBe(409);
+
+      // Charytatywny: bez wypłaty, następny sponsor +20% za gwiazdkę, tylko raz.
+      const char = await start(seedOf('charity'));
+      await clear(char, 0);
+      await gig(char, { stage: 1, song: song('pies') });
+      await gig(char, { stage: 1, accept: true });
+      expect((await result(char, 'pies', { gig: 1, stars: 5 })).paid).toBe(0);
+      expect((await clear(char, 1)).sponsor).toBe(200 * 2 * 2);
+      expect((await clear(char, 2)).sponsor).toBe(200 * 3);
+
+      // Koniec trasy: propozycja ×3.
+      for (let s = 3; s < 8; s++) r = await clear(char, s);
+      expect(r.finished).toBe(true);
+      expect((await gig(char, { stage: 8, song: song('wielki') })).campaign.events.at(-1)).toMatchObject({ kind: 'finale', difficulty: 'expert' });
+      await gig(char, { stage: 8, accept: true });
+      expect((await result(char, 'wielki', { gig: 8 })).paid).toBe(songPay(4, 'expert', 8) * 3);
+
+      // Konto = suma zarobków kampanii (stawki odjęte), a kampanii może być ponad 20.
+      for (let i = 0; i < 22; i++) expect(await start(i)).toBeTruthy();
+      const list = await send('GET', '/api/campaigns', undefined, tok);
+      expect(list.campaigns).toHaveLength(27);
+      expect(list.ultcoins).toBe(list.campaigns.reduce((a, c) => a + c.ultcoins, 0));
+      const { token } = await send('POST', '/api/admin/login', { password: 'admin123' });
+      const types = (await send('GET', '/api/admin/log?types=campaignEvent,campaignRival', undefined, token)).entries.map((e) => e.state ?? e.type);
+      expect(types).toEqual(expect.arrayContaining(['accepted', 'declined', 'done', 'lost', 'campaignRival']));
+    } finally {
+      await srv.close();
+    }
+  });
+
   it('tworzy kampanię, płaci tylko za poprawę, otwiera etapy z przedpłatą sponsora, kończy trasę i liczy konto', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-camp-'));
     const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });

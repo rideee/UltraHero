@@ -23,8 +23,28 @@ export function payImprovement(oldStars: number, newStars: number, difficulty: D
 export function stageStars(songs: StageSong[]): number;
 export function stagePassed(songs: StageSong[]): boolean;
 export function stageGrade(songs: StageSong[]): StageGrade;
-export function sponsorAdvance(stage: number, grade: StageGrade): number;
+export function sponsorAdvance(stage: number, grade: StageGrade, fame?: number): number;
 export function rivalPay(stars: number, difficulty: Difficulty, stage: number, lengthMs?: number): number;
+export type EventKind = 'crowd' | 'sponsor' | 'radio' | 'bet' | 'sound' | 'charity';
+export type GigKind = EventKind | 'finale';
+export const EVENT_KINDS: EventKind[];
+export const CROWD_BONUS: number;
+export const RADIO_BONUS: number;
+export const SOUND_STARS: number;
+export const BET_WIN: number;
+export const BET_LOSS: number;
+export const CHARITY_FAME: number;
+export function eventKind(seed: number, stage: number, stages: number): EventKind;
+export function sponsorMult(seed: number, stage: number): number;
+export function gigStage(after: number, stages: number): number;
+export function betStake(difficulty: Difficulty, stage: number, lengthMs?: number): number;
+export function harderLevel(difficulty: Difficulty): Difficulty;
+export function gigPay(
+  gig: { kind: GigKind; difficulty: Difficulty; mult?: number; stake?: number },
+  r: { stars: number; accuracy?: number; crowd?: number; won?: boolean },
+  stage: number,
+  lengthMs?: number,
+): number;
 export const LONG_SONG_MS: number;
 export const USUAL_SONG_MS: number;
 export const LENGTH_MULT_MAX: number;

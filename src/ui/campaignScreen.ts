@@ -2,9 +2,10 @@
 // 5 utworów z gwiazdkami i wypłatą, postęp do następnego etapu). Grę, zapis i wypłaty robi `main.ts` przez `actions`.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { language, t, type TKey } from '../i18n';
-import type { CampaignState, CampaignSummary, CampaignSongState } from '../profiles';
-import { lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
+import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
+import { keyLabel } from '../input/input';
+import type { CampaignGig, CampaignState, CampaignSummary, CampaignSongState } from '../profiles';
+import { CHARITY_FAME, lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, rivalPay, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
@@ -16,7 +17,14 @@ export interface CampaignActions {
   open(id: string): Promise<CampaignState>;
   create(): void;
   remove(id: string): Promise<void>;
-  play(c: CampaignState, song: CampaignSongState): void;
+  /** `rival` = z duchem rywala (premia). */
+  play(c: CampaignState, song: CampaignSongState, rival?: boolean): void;
+  /** Występ między etapami (0.4.63): przyjęty = gra, propozycja = strona historii z odpowiedzią. */
+  gig(c: CampaignState, gig: CampaignGig): void;
+  hasGig(c: CampaignState, gig: CampaignGig): boolean;
+  /** Rywale na utworach kampanii (tryb strumu gracza): id utworu → najlepszy przebieg innego gracza. */
+  rivals(c: CampaignState): Promise<Map<string, { nick: string; score: number }>>;
+  favoriteKeys(): string[];
   /** Czy utwór jest w bibliotece (da się zagrać). */
   has(songId: string): boolean;
   /** Nazwa miejsca koncertu etapu (od 0). */
@@ -75,8 +83,10 @@ export class CampaignScreen extends Screen {
   private artsOf: string | null = null;
   private records = new Map<string, SongInfo['record']>();
   private infoOpen = false;
-  /** Okno wymiany utworu (0.4.60): id utworu, komunikat zamiast pytania, trwa zapis. */
-  private swap: { id: string; error: string; busy: boolean } | null = null;
+  private rivals = new Map<string, { nick: string; score: number }>();
+  private rivalsOf: string | null = null;
+  /** Okno wymiany utworu (0.4.60) albo wyzwania rywala (0.4.63): id utworu, komunikat zamiast pytania, trwa zapis. */
+  private swap: { kind: 'swap' | 'rival'; id: string; error: string; busy: boolean } | null = null;
 
   constructor(
     parent: HTMLElement,
@@ -190,9 +200,33 @@ export class CampaignScreen extends Screen {
     const s = this.stageSongs()[this.songSel];
     if (!this.canSwap || !c || !s) return;
     const error = s.passed ? t('camp.rerollPassed') : c.bank < REROLL_COST ? t('camp.rerollPoor', { have: formatScore(c.bank), need: formatScore(REROLL_COST) }) : '';
-    this.swap = { id: s.id, error, busy: false };
+    this.swap = { kind: 'swap', id: s.id, error, busy: false };
     this.actions.sfx(error ? 'error' : 'confirm');
     this.renderSwap();
+  }
+
+  /** Wyzwanie rywala-ducha (0.4.63): F4 / View na utworze etapu. */
+  private openRival(): void {
+    const s = this.stageSongs()[this.songSel];
+    if (!this.canSwap || !this.camp || !s || !this.actions.has(s.id)) return this.actions.sfx('error');
+    const error = s.rival ? t('camp.rivalBeaten') : this.rivals.has(s.id) ? '' : t('camp.rivalNone');
+    this.swap = { kind: 'rival', id: s.id, error, busy: false };
+    this.actions.sfx(error ? 'error' : 'confirm');
+    this.renderSwap();
+  }
+
+  private loadRivals(c: CampaignState): void {
+    if (this.rivalsOf === c.id) return;
+    this.rivalsOf = c.id;
+    this.rivals = new Map();
+    void this.actions
+      .rivals(c)
+      .catch(() => new Map<string, { nick: string; score: number }>())
+      .then((r) => {
+        if (this.rivalsOf !== c.id) return;
+        this.rivals = r;
+        if (this.isOpen && this.view === 'stage' && this.camp?.id === c.id && r.size) this.render();
+      });
   }
 
   private closeSwap(): void {
@@ -207,6 +241,11 @@ export class CampaignScreen extends Screen {
     const c = this.camp;
     const s = c?.songs.find((x) => x.id === w?.id);
     if (!w || w.busy || w.error || !c || !s) return;
+    if (w.kind === 'rival') {
+      this.swap = null;
+      this.renderSwap();
+      return this.actions.play(c, s, true);
+    }
     w.busy = true;
     const r = await this.actions.reroll(c, s);
     if (this.swap !== w) {
@@ -232,6 +271,22 @@ export class CampaignScreen extends Screen {
     const s = this.camp?.songs.find((x) => x.id === w?.id);
     box.hidden = !w || !s;
     if (!w || !s || !this.camp) return;
+    if (w.kind === 'rival') {
+      const g = this.rivals.get(s.id);
+      const pay = (stars: number): number => rivalPay(stars, this.camp!.difficulty as Difficulty, s.stage + 1, this.actions.length(s.id));
+      const line = (label: string, value: string): string => `<div class="cmp-swrow"><span>${esc(label)}</span><b>${value}</b></div>`;
+      box.innerHTML =
+        `<div class="si-box cmp-swap"><div class="cmp-swt">${esc(t('camp.rivalTitle'))}</div><div class="cmp-swsong"><b>${esc(s.title)}</b> ${esc(s.artist)}</div>` +
+        (w.error || !g
+          ? `<div class="cmp-swerr">${esc(w.error)}</div><div class="cmp-swbtn"><span data-swap="no">${esc(t('camp.rerollPoorHint'))}</span></div>`
+          : `<div>${esc(t('camp.rivalText'))}</div>${line(t('camp.rivalScore'), `${esc(g.nick)} · ${formatScore(g.score)}`)}${line(t('camp.rivalPay'), `${formatScore(pay(3))} / ${ucHtml(pay(5))}`)}` +
+            `<div class="cmp-swbtn">${t('camp.rivalHint')
+              .split(' · ')
+              .map((x, i) => `<span data-swap="${i ? 'no' : 'yes'}">${esc(x)}</span>`)
+              .join('')}</div>`) +
+        `</div>`;
+      return;
+    }
     const row = (label: string, uc: number): string => `<div class="cmp-swrow"><span>${esc(label)}</span>${ucHtml(uc)}</div>`;
     box.innerHTML =
       `<div class="si-box cmp-swap"><div class="cmp-swt">${esc(t('camp.rerollTitle'))}</div><div class="cmp-swsong"><b>${esc(s.title)}</b> ${esc(s.artist)}</div>` +
@@ -248,7 +303,7 @@ export class CampaignScreen extends Screen {
   /** Utwór pod zaznaczeniem gra po chwili (autor 2026-12-18, 0.4.56); na liście kampanii wraca muzyka menu. */
   private syncPreview(): void {
     if (!this.isOpen) return;
-    const id = this.view === 'stage' ? (this.stageSongs()[this.songSel]?.id ?? null) : null;
+    const id = this.view === 'stage' ? (this.stageSongs()[this.songSel]?.id ?? this.selGig()?.song.id ?? null) : null;
     if (this.view !== this.shownView) {
       this.shownView = this.view;
       this.actions.viewChanged();
@@ -272,13 +327,14 @@ export class CampaignScreen extends Screen {
   }
 
   /** Otwiera ekran etapu kampanii (nowa kampania, powrót po utworze). */
-  showCampaign(c: CampaignState, songId?: string): void {
+  showCampaign(c: CampaignState, songId?: string, stage?: number): void {
+    this.rivalsOf = null;
     this.camp = c;
     this.view = 'stage';
     // Po zagranym utworze rekord serwera mógł się zmienić.
     this.records.clear();
     const played = songId ? c.songs.find((s) => s.id === songId) : undefined;
-    this.stage = played ? played.stage : c.finished ? 0 : c.stage;
+    this.stage = played ? played.stage : (stage ?? (c.finished ? 0 : c.stage));
     const songs = this.stageSongs();
     this.songSel = played ? Math.max(0, songs.indexOf(played)) : Math.max(0, songs.findIndex((s) => !s.passed));
   }
@@ -319,6 +375,7 @@ export class CampaignScreen extends Screen {
       const c = await this.actions.open(id);
       if (token !== this.token) return;
       this.camp = c;
+      this.rivalsOf = null;
       this.view = 'stage';
       this.stage = c.finished ? 0 : c.stage;
       const songs = this.stageSongs();
@@ -370,8 +427,41 @@ export class CampaignScreen extends Screen {
     return (this.camp?.songs ?? []).filter((s) => s.stage === this.stage).sort((a, b) => a.pos - b.pos);
   }
 
+  /** Występy na tym etapie (0.4.63): propozycje i przyjęte po poprzednim etapie, po ostatnim propozycja na koniec. */
+  private stageGigs(): CampaignGig[] {
+    const c = this.camp;
+    return c ? c.events.filter((e): e is CampaignGig => e.type === 'gig' && e.state !== 'declined' && Math.min(e.stage, c.stages - 1) === this.stage) : [];
+  }
+
+  private selGig(): CampaignGig | undefined {
+    return this.stageGigs()[this.songSel - this.stageSongs().length];
+  }
+
+  private gigRow(c: CampaignState, g: CampaignGig, i: number): string {
+    const len = this.actions.length(g.song.id);
+    const over = g.state === 'done' || g.state === 'lost';
+    const missing = !over && !this.actions.hasGig(c, g);
+    this.loadArt(c, g.song.id);
+    const art = this.arts.get(g.song.id);
+    const state = missing ? t('camp.missing') : g.kind === 'charity' && g.state === 'done' ? `${t('story.advance')} +${Math.round(g.stars * CHARITY_FAME * 100)}%` : t(`gig.st.${g.state}` as TKey);
+    return (
+      `<div class="cmp-song gig ${g.state}${missing ? ' missing' : ''}" data-i="${i}"><span class="cmp-mark"></span>` +
+      `<span class="cmp-art" data-art="${esc(g.song.id)}">${art ? `<img src="${art}" alt="">` : ''}</span>` +
+      `<span class="cmp-n"><b>${esc(g.song.title)}</b><i>${esc(g.song.artist)}</i></span>` +
+      `<span class="cmp-len"><b>${len ? formatTime(len / 1000) : '–'}</b></span><span class="cmp-stars">${over ? starsHtml(g.stars) : ''}</span>` +
+      `<span class="cmp-info"><em>${esc(t(`gig.k.${g.kind}` as TKey))}</em><i>${esc(state)}</i></span>${g.paid ? ucHtml(g.paid, 'cmp-paid') : '<span class="cmp-paid none">–</span>'}</div>`
+    );
+  }
+
+  private favKeyName(): string {
+    if (currentDevice() !== 'keyboard') return iconToken('view');
+    const k = this.actions.favoriteKeys()[0];
+    return k ? keyLabel(k) : '—';
+  }
+
   private renderStage(c: CampaignState): void {
     const songs = this.stageSongs();
+    this.loadRivals(c);
     const unlocked = c.finished ? c.stages - 1 : c.stage;
     const tabs = Array.from({ length: c.stages }, (_, s) => {
       const st = c.songs.filter((x) => x.stage === s);
@@ -393,11 +483,12 @@ export class CampaignScreen extends Screen {
         const mult = lengthMult(len);
         const long = mult > 1;
         const hint = missing ? t('camp.missing') : best >= 5 ? t('camp.maxed') : t('camp.nextStar', { uc: formatScore(next) });
+        const rv = s.rival ? t('camp.rivalDone') : this.rivals.has(s.id) ? t('camp.rival', { nick: this.rivals.get(s.id)!.nick }) : '';
         const tried = s.plays ? t('camp.plays', { n: s.plays, fails: s.fails }) : t('camp.notPlayed');
         return (
           `<div class="cmp-song${missing ? ' missing' : ''}${long ? ' long' : ''}" data-i="${i}"><span class="cmp-mark"></span>` +
           `<span class="cmp-art" data-art="${esc(s.id)}">${art ? `<img src="${art}" alt="">` : ''}</span>` +
-          `<span class="cmp-n"><b>${esc(s.title)}</b><i>${esc(s.artist)}</i></span>` +
+          `<span class="cmp-n"><b>${esc(s.title)}</b><i class="cmp-ar"><span>${esc(s.artist)}</span>${rv ? `<em class="cmp-rv${s.rival ? ' ok' : ''}">${esc(rv)}</em>` : ''}</i></span>` +
           `<span class="cmp-len"><b>${len ? formatTime(len / 1000) : '–'}</b>${long ? `<i>${esc(t('camp.long', { mult: formatMult(mult) }))}</i>` : ''}</span>` +
           `<span class="cmp-stars">${starsHtml(best)}</span>` +
           `<span class="cmp-info"><em>${esc(hint)}</em><i>${esc(tried)}${s.score ? ` · ${formatScore(s.score)}` : ''}</i></span>${pay}</div>`
@@ -418,9 +509,9 @@ export class CampaignScreen extends Screen {
       `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))}</span>` +
       `<div class="cmp-tabs">${tabs}</div>${ucHtml(c.bank, 'cmp-bank')}</div>` +
       `<div class="cmp-venue"><span>${esc(t('camp.stageN', { n: stageNo }))}</span><b>${esc(this.actions.venue(c, this.stage))}</b><span class="cmp-earned">${ucHtml(earned)}</span></div>` +
-      `<div class="cmp-songs">${list}</div>` +
+      `<div class="cmp-songs">${list}${this.stageGigs().map((g, k) => this.gigRow(c, g, songs.length + k)).join('')}</div>` +
       `<div class="cmp-goal${cleared || passedAll ? ' ok' : ''}"><div class="cmp-bar"><i style="width:${(cleared ? 1 : pct) * 100}%"></i></div><span>${esc(goal)}</span></div></div>` +
-      `<div class="cmp-infobox" hidden></div><div class="cmp-infobox cmp-swapbox" hidden></div><div class="screen-hint">${esc(t('camp.stageHint'))}</div>`;
+      `<div class="cmp-infobox" hidden></div><div class="cmp-infobox cmp-swapbox" hidden></div><div class="screen-hint">${esc(t('camp.stageHint', { fav: this.favKeyName() }))}</div>`;
     this.markSel();
     this.renderInfo();
     this.renderSwap();
@@ -434,15 +525,27 @@ export class CampaignScreen extends Screen {
     this.syncPreview();
   }
 
+  /** Wiersze do wyboru: utwory etapu i występy (okno szczegółów przechodzi tylko po utworach). */
+  private rowCount(): number {
+    return this.stageSongs().length + (this.infoOpen ? 0 : this.stageGigs().length);
+  }
+
   private setStage(s: number): void {
     const c = this.camp;
     if (!c) return;
     const unlocked = c.finished ? c.stages - 1 : c.stage;
     if (s < 0 || s > unlocked || s === this.stage) return this.actions.sfx(s > unlocked ? 'error' : 'move');
     this.stage = s;
-    this.songSel = Math.min(this.songSel, Math.max(0, this.stageSongs().length - 1));
+    this.songSel = Math.min(this.songSel, Math.max(0, this.rowCount() - 1));
     this.actions.sfx('move');
     this.render();
+  }
+
+  key(e: KeyboardEvent): boolean {
+    if (this.view !== 'stage' || e.repeat || !this.actions.favoriteKeys().includes(e.code)) return false;
+    e.preventDefault();
+    this.nav('fav');
+    return true;
   }
 
   nav(n: Nav): void {
@@ -493,11 +596,12 @@ export class CampaignScreen extends Screen {
     }
     if (this.infoOpen && (n === 'back' || n === 'alt')) return this.closeInfo();
     if (n === 'alt') return this.openInfo();
+    if (n === 'fav') return this.openRival();
     // Zaliczony etap: co się po nim działo; otwarty: jak zespół tu trafił.
     if (n === 'del' && !this.infoOpen) return this.actions.story(c, this.stage < c.stage || c.finished ? this.stage + 1 : this.stage);
     if (n === 'left' || n === 'right' || n === 'pageUp' || n === 'pageDown') return this.setStage(this.stage + (n === 'left' || n === 'pageUp' ? -1 : 1));
     if (n === 'up' || n === 'down') {
-      const next = Math.max(0, Math.min(songs.length - 1, this.songSel + (n === 'up' ? -1 : 1)));
+      const next = Math.max(0, Math.min(this.rowCount() - 1, this.songSel + (n === 'up' ? -1 : 1)));
       if (next === this.songSel) return;
       this.songSel = next;
       this.actions.sfx('move');
@@ -506,6 +610,8 @@ export class CampaignScreen extends Screen {
     }
     if (n === 'confirm') {
       const s = songs[this.songSel];
+      const g = this.selGig();
+      if (g) return g.state === 'offer' || g.state === 'accepted' ? this.actions.gig(c, g) : this.actions.sfx('error');
       if (!s || !this.actions.has(s.id)) return this.actions.sfx('error');
       return this.actions.play(c, s);
     }

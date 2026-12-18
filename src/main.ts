@@ -48,9 +48,10 @@ import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, S
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
-import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, rerollChoices, tourShape, type TourCandidate } from './game/campaign';
+import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, rng, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, type TourCandidate } from './game/campaign';
+import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
 import { CAMPAIGN_NAMES, VENUES } from './game/campaignContent';
-import type { CampaignSongState, CampaignState } from './profiles';
+import type { CampaignGig, CampaignSongRef, CampaignSongState, CampaignStageEvent, CampaignState } from './profiles';
 import { INSTRUMENTS, type Difficulty, type Instrument } from './formats/model';
 import { SetlistSummaryScreen, type SetlistMpPlayer } from './ui/setlistSummary';
 import { progressDiff, progressOf, type Progress, type ScoreFeats } from '../server/progress.mjs';
@@ -63,7 +64,7 @@ import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
-import { ProfileClient } from './profiles';
+import { gigAfter, ProfileClient } from './profiles';
 import { Karaoke } from './ui/karaoke';
 import { LiveFeed } from './live';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
@@ -301,7 +302,7 @@ function newJudge(c: Chart, m: Mods = {}): Judge {
 
 /** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
 function wantedTempo(): number {
-  return mp ? (mp.memory.tempo ?? 1) : campRun ? 1 : tempoOf(prefs.mods(soloOwner()));
+  return mp ? (mp.memory.tempo ?? 1) : campRun ? tempoOf(gigMods(campRun.gig?.kind)) : tempoOf(prefs.mods(soloOwner()));
 }
 
 /**
@@ -767,7 +768,7 @@ function showResults(): void {
   mode = 'results';
   setStack([results]);
   if (setRun) startSetCountdown();
-  if (campDone) void submitCampaignResult(campDone, { stars, score: Math.floor(st.score), accuracy: acc });
+  if (campDone) void submitCampaignResult(campDone, { stars, score: Math.floor(st.score), accuracy: acc, crowd: crowdTime > 0 ? Math.min(1, crowdSum / crowdTime) : 0, rivalScore: !campDone.gig && ghost ? ghost.score : undefined });
   energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
   if (rank === 'S' || rank === 'A') {
     stage.celebrate(rank === 'S' ? 6 : 3);
@@ -837,6 +838,8 @@ function restartSong(): void {
   meter.reset();
   analysis.reset();
   timeline.reset();
+  crowdSum = 0;
+  crowdTime = 0;
   soloClean = false;
   // Stan postępu bez serwera przed zapisem wyniku (dymki osiągnięć po wyniku).
   if (!profiles.available && !localProg) localProg = localProgress();
@@ -844,7 +847,7 @@ function restartSong(): void {
   failOn = campRun ? true : prefs.failOn(soloOwner());
   failedAt = null;
   suddenFail = false;
-  soloMods = campRun ? {} : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
+  soloMods = campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
@@ -2092,8 +2095,17 @@ function cancelSetRun(): void {
 interface CampRun {
   profileId: string;
   camp: CampaignState;
-  song: CampaignSongState;
+  song: CampaignSongRef & { stage: number };
+  /** Występ między etapami (0.4.63). */
+  gig?: CampaignGig;
 }
+/** Średni pasek publiczności z podejścia (premia za zadowolenie publiczności). */
+let crowdSum = 0;
+let crowdTime = 0;
+/** Właśnie rozliczony występ: po wynikach historia idzie dalej od następnej strony. */
+let campGigDone: CampaignGig | null = null;
+/** Trwa pobieranie ducha przed grą. */
+let campLoading = false;
 let campRun: CampRun | null = null;
 /** `playSong` z kampanii nie kończy kampanii (jak `setlistStarting`). */
 let campStarting = false;
@@ -2188,7 +2200,16 @@ const campaignScreen = new CampaignScreen(ui.root, {
     sfx('back');
     await profiles.deleteCampaign(who.profile.id, id).catch(() => sfx('error'));
   },
-  play: (c, s) => playCampaignSong(c, s),
+  play: (c, s, rival) => void playCampaignSong(c, s, { rival }),
+  gig: (c, g) => (g.state === 'accepted' ? void playGig(c, g) : (sfx('confirm'), openStory(c, g.stage, 'gig'))),
+  hasGig: (c, g) => !!gigEntry(c, g),
+  rivals: async (c) => {
+    const who = campProfile();
+    const table = campTable();
+    const list = who ? await profiles.campaignRivals(who.profile.id, c.id) : [];
+    return new Map(list.filter((r) => r.table === table).map((r) => [r.id, { nick: r.nick, score: r.score }]));
+  },
+  favoriteKeys: () => settings.favoriteKeys,
   has: (songId) => {
     const c = campaignScreen.camp;
     const e = library.entries.find((x) => x.id === songId);
@@ -2217,22 +2238,77 @@ const campaignScreen = new CampaignScreen(ui.root, {
 const campStory = new CampaignStoryScreen(ui.root, {
   venue: (c, stage) => venueOf(c, stage),
   lang: () => (settings.language === 'pl' ? 'pl' : 'en'),
-  done: () => popScreen(),
+  done: () => {
+    // Ekran etapu pod spodem dostaje propozycję albo odpowiedź na nią.
+    const c = campStory.state;
+    if (c && campaignScreen.camp?.id === c.id) campaignScreen.update(c);
+    popScreen();
+  },
+  length: (id) => library.entries.find((x) => x.id === id)?.lengthMs,
+  has: (g, c) => !!gigEntry(c, g),
+  answer: (c, g, accept) => answerGig(c, g, accept),
+  playGig: (c, g) => void playGig(c, g),
   sfx,
 });
 /** Obejrzane w tej sesji: odpowiedź serwera sprzed oznaczenia nie otwiera historyjki drugi raz. */
 const storySeen = new Set<string>();
 
-function openStory(c: CampaignState, after: number): void {
+function openStory(c: CampaignState, after: number, from: 'start' | 'gig' | 'afterGig' = 'start'): void {
   menuAudio.stopPreview();
-  campStory.open(c, after);
+  campStory.open(c, after, from);
   pushScreen(campStory);
+  void offerGig(c, after).then((fresh) => fresh && campStory.update(fresh));
+}
+
+/** Utwór występu w bibliotece (z partią na poziomie występu). */
+function gigEntry(c: CampaignState, g: CampaignGig): { entry: LibraryEntry; part: Part } | null {
+  const entry = library.entries.find((e) => e.id === g.song.id);
+  const p = entry && !audioUnsupported(entry) ? campaignPartOf(entry, c.instrument, g.difficulty) : null;
+  return entry && p ? { entry, part: p } : null;
+}
+
+/**
+ * Propozycja występu po ostatnio zaliczonym etapie (0.4.63): utwór losuje gra, resztę ustala i zapisuje serwer.
+ * null = już jest, nie ten etap, brak utworu albo sieci.
+ */
+async function offerGig(c: CampaignState, after: number): Promise<CampaignState | null> {
+  const who = campProfile();
+  if (!who || after < 1 || after !== (c.finished ? c.stages : c.stage) || gigAfter(c, after)) return null;
+  const table = campTable();
+  const used = new Set([...c.songs.map((s) => s.id), ...c.events.flatMap((e) => (e.type === 'gig' ? [e.song.id] : []))]);
+  try {
+    let pick: TourCandidate | null;
+    if (after >= c.stages) pick = pickFinaleSong(campaignPool(c.instrument, harderLevel(c.difficulty as Difficulty)), c.difficulty === 'expert', used);
+    else {
+      const bet = eventKind(c.seed, after, c.stages) === 'bet';
+      const rivals = bet ? new Set((await profiles.campaignRivals(who.profile.id, c.id)).filter((r) => r.table === table).map((r) => r.id)) : null;
+      pick = pickEventSong(campaignPool(c.instrument, c.difficulty), c.stages, after, used, rivals);
+    }
+    if (!pick) return null;
+    const id = pick.id;
+    const lengthMs = library.entries.find((e) => e.id === id)?.lengthMs;
+    return await profiles.campaignGig(who.profile.id, c.id, { stage: after, song: { id, title: pick.title, artist: pick.artist }, table, lengthMs });
+  } catch {
+    return null;
+  }
+}
+
+async function answerGig(c: CampaignState, g: CampaignGig, accept: boolean): Promise<{ camp: CampaignState } | { error: TKey }> {
+  const who = campProfile();
+  if (!who) return { error: 'camp.loadErr' };
+  try {
+    const camp = await profiles.campaignGig(who.profile.id, c.id, { stage: g.stage, accept });
+    if (campaignScreen.camp?.id === camp.id) campaignScreen.update(camp);
+    return { camp };
+  } catch (e) {
+    return { error: (e as { code?: string }).code === 'money' ? 'gig.poor' : 'camp.loadErr' };
+  }
 }
 
 /** Ostatni zaliczony etap bez obejrzanej historyjki: pokaż ją (tylko znad ekranu etapu). */
 function showPendingStory(c: CampaignState): void {
   if (top() !== campaignScreen || campaignScreen.view !== 'stage') return;
-  const todo = c.events.filter((e) => e.type === 'stage' && !e.seen && !storySeen.has(`${c.id}:${e.stage}`));
+  const todo = c.events.filter((e): e is CampaignStageEvent => e.type === 'stage' && !e.seen && !storySeen.has(`${c.id}:${e.stage}`));
   const last = todo[todo.length - 1];
   if (!last) return;
   const who = campProfile();
@@ -2262,12 +2338,17 @@ function openCampaignAfterSong(): void {
   // Właśnie zaliczony etap: pokazujemy nowy etap, inaczej etap zagranego utworu z nim zaznaczonym.
   const played = campCleared ? undefined : campRun?.song.id;
   campCleared = false;
+  const gig = campRun?.gig;
+  const gigDone = campGigDone;
+  campGigDone = null;
   campRun = null;
   mode = 'menu';
-  if (c) campaignScreen.showCampaign(c, played);
+  if (c) campaignScreen.showCampaign(c, played, gig && Math.min(gig.stage, c.stages - 1));
   else campaignScreen.openList();
   setStack([mainMenu, campaignScreen]);
-  if (c) showPendingStory(c);
+  // Po rozliczonym występie dalszy ciąg historii: nowe miejsce albo koniec trasy.
+  if (c && gigDone && (gigDone.kind === 'finale' || gigDone.stage === c.stage)) openStory(c, gigDone.stage, 'afterGig');
+  else if (c) showPendingStory(c);
   const who = campProfile();
   if (c && who)
     void profiles
@@ -2280,19 +2361,39 @@ function openCampaignAfterSong(): void {
       .catch(() => undefined);
 }
 
-function playCampaignSong(c: CampaignState, s: CampaignSongState): void {
+/** Duch rywala: przebieg o tym wyniku albo najlepszy innego gracza w trybie strumu gracza, bez modyfikatorów. */
+async function rivalGhost(key: string, score?: number): Promise<Ghost | null> {
+  const me = campProfile()?.profile.nick;
+  const list = (await profiles.ghosts(key).catch(() => [])).filter((g) => g.nick !== me && g.table === campTable() && g.timeline.length).sort((a, b) => b.score - a.score);
+  return list.find((g) => g.score === score) ?? list[0] ?? null;
+}
+
+const playGig = (c: CampaignState, g: CampaignGig): Promise<void> => playCampaignSong(c, { ...g.song, stage: Math.min(g.stage, c.stages - 1) }, { gig: g, rival: g.kind === 'bet' });
+
+async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: number }, opts: { gig?: CampaignGig; rival?: boolean } = {}): Promise<void> {
   const who = campProfile();
   const entry = library.entries.find((e) => e.id === s.id);
-  const p = entry && campaignPartOf(entry, c.instrument, c.difficulty);
-  if (!who || !entry || !p) return sfx('error');
+  const p = entry && campaignPartOf(entry, c.instrument, opts.gig?.difficulty ?? c.difficulty);
+  if (!who || !entry || !p || campLoading) return sfx('error');
   sfx('confirm');
+  const gKey = scoreKey(entry.id, p.instrument, p.difficulty);
+  let ghost: Ghost | null = null;
+  if (opts.rival) {
+    const from = top();
+    campLoading = true;
+    ghost = await rivalGhost(gKey, opts.gig?.rival?.score);
+    campLoading = false;
+    // Gracz wyszedł z ekranu, zanim przyszedł duch.
+    if (top() !== from) return;
+  }
   disposeMp();
   multiMode = false;
   playerId = who.profile.id;
-  activeGhost = null;
+  activeGhost = ghost && { key: gKey, ghost };
   applySettings();
-  campRun = { profileId: who.profile.id, camp: c, song: s };
+  campRun = { profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
   campCleared = false;
+  campGigDone = null;
   void profiles.campaignPlay(who.profile.id, c.id, s.id);
   campStarting = true;
   try {
@@ -2303,20 +2404,35 @@ function playCampaignSong(c: CampaignState, s: CampaignSongState): void {
 }
 
 /** Wynik utworu do kampanii: serwer liczy wypłatę i etap; napis na wynikach i nowy stan ekranu etapu. */
-async function submitCampaignResult(run: CampRun, body: { failed?: boolean; stars?: number; score?: number; accuracy?: number }): Promise<void> {
+async function submitCampaignResult(run: CampRun, body: { failed?: boolean; stars?: number; score?: number; accuracy?: number; crowd?: number; rivalScore?: number }): Promise<void> {
   try {
-    const r = await profiles.campaignResult(run.profileId, run.camp.id, { songId: run.song.id, lengthMs: library.entries.find((e) => e.id === run.song.id)?.lengthMs, ...body });
+    const r = await profiles.campaignResult(run.profileId, run.camp.id, { songId: run.song.id, gig: run.gig?.stage, lengthMs: library.entries.find((e) => e.id === run.song.id)?.lengthMs, ...body });
     run.camp = r.campaign;
     if (r.cleared && !r.finished) campCleared = true;
+    if (r.gig && !r.settled && r.gig.state !== 'accepted') campGigDone = r.gig;
     campaignScreen.update(r.campaign);
     showPendingStory(r.campaign);
     if (body.failed) return;
+    if (r.gig) {
+      const uc = formatScore(r.paid);
+      const note = r.settled
+        ? t('camp.noteSettled')
+        : r.gig.kind === 'charity'
+          ? t('camp.noteCharity', { pct: Math.round(r.gig.stars * CHARITY_FAME * 100) })
+          : r.gig.kind === 'bet'
+            ? t(r.gig.state === 'done' ? 'camp.noteBetWon' : 'camp.noteBetLost', { uc })
+            : t('camp.noteGig', { kind: t(`gig.k.${r.gig.kind}` as TKey), uc });
+      if (top() === results) results.setNote(note);
+      return;
+    }
     const stage = run.song.stage + 1;
     const songs = r.campaign.songs.filter((x) => x.stage === run.song.stage);
     const vars = { stage, uc: formatScore(r.paid), stars: stageStars(songs), need: STAGE_STARS };
     let note = t(r.paid ? 'camp.notePaid' : 'camp.noteNoPay', vars);
     if (r.finished) note = t('camp.noteFinished', { uc: formatScore(r.campaign.ultcoins) });
     else if (r.cleared) note = t('camp.noteCleared', { stage: r.cleared, uc: formatScore(r.sponsor) });
+    if (r.rival) note += ` · ${t('camp.noteRival', { uc: formatScore(r.rival) })}`;
+    else if (body.rivalScore && (body.score ?? 0) <= body.rivalScore) note += ` · ${t('camp.noteRivalLost')}`;
     if (top() === results) results.setNote(note);
   } catch {
     if (!body.failed && top() === results) results.setNote(t('camp.noteErr'));
@@ -2423,7 +2539,7 @@ function openNewCampaign(): void {
       openStory(c, 0);
     } catch (e) {
       sfx('error');
-      menuNote(t((e as { code?: string }).code === 'campaignsFull' || String((e as Error).message) === 'campaignsFull' ? 'camp.full' : 'camp.loadErr'));
+      menuNote(t('camp.loadErr'));
     } finally {
       busy = false;
     }
@@ -3852,6 +3968,10 @@ function frame(now: number): void {
   highway.ultraActive = judge.ultraActive;
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
   if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
+  if (campRun && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
+    crowdSum += meter.value * dt;
+    crowdTime += dt;
+  }
   const ghost = mode === 'play' || mode === 'paused' ? ghostNow() : null;
   if (ghost) {
     const gs = ghostScoreAt(ghost.timeline, songTime);
@@ -3977,6 +4097,9 @@ requestAnimationFrame(frame);
   showMpResults,
   failSong,
   /** Kampania do testów (0.4.53): grany utwór, koniec utworu, ekran kampanii. */
+  get activeGhost() {
+    return activeGhost;
+  },
   get campRun() {
     return campRun;
   },
