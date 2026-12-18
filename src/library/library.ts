@@ -194,6 +194,11 @@ export class Library {
     return this.server ? !!desktopBridge() : folderLinkSupported();
   }
 
+  /** Czy wpis jest ukryty przez administratora serwera (0.4.51: wbudowane utwory i metronom; kalibracja dalej go używa). */
+  isHidden(e: LibraryEntry): boolean {
+    return !!this.server?.hiddenBuiltins?.includes(e.id);
+  }
+
   private applyServerInfo(): void {
     const s = this.server!;
     this.folderName = s.folder;

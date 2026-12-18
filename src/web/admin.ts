@@ -82,7 +82,9 @@ let scoreData: Page<ScoreRow> | null = null;
 let issues: { path: string; message: string; first: number }[] = [];
 interface Song {
   path: string;
-  kind: 'sng' | 'zip' | 'folder';
+  kind: 'sng' | 'zip' | 'folder' | 'builtin';
+  /** Utwór wbudowany w grę (0.4.51): tylko ukrywanie, bez pliku na serwerze. */
+  builtin?: boolean;
   size: number;
   mtime: number;
   files: number;
@@ -146,6 +148,7 @@ function songDetails(x: Song): string {
 }
 
 function songArt(x: Song): string {
+  if (x.builtin) return `<div class="song-art none" title="${esc(tr('Wbudowany w grę', 'Built into the game'))}">★</div>`;
   return x.art
     ? `<img class="song-art" loading="lazy" alt="" src="/api/admin/songs/art?${new URLSearchParams({ path: x.path, t: String(x.mtime), k: token ?? '' })}">`
     : `<div class="song-art none">♪</div>`;
@@ -560,10 +563,14 @@ function songRows(list: Song[]): string {
       (x) => `<tr class="${x.hidden ? 'faint' : ''}"><td class="art-cell">${songArt(x)}</td><td class="wrap-cell"><b>${esc(x.title)}</b>${x.hidden ? ` <span class="pill">${tr('ukryty', 'hidden')}</span>` : ''}${
         x.problem ? ` <span class="pill bad" title="${esc(x.problem)}">${tr('problem', 'problem')}</span>` : ''
       }<div class="muted small">${esc(x.artist)}${x.charter ? ` · ${esc(x.charter)}` : ''}</div>${songDetails(x)}</td>
-      <td class="wrap-cell muted small">${esc(x.path)}${x.kind === 'folder' ? ` <span class="pill">${tr('folder', 'folder')}</span>` : ''}</td>
-      <td class="n">${num(x.plays)}</td><td class="n muted">${bytes(x.size)}</td><td class="muted">${date(x.mtime)}</td>
+      <td class="wrap-cell muted small">${
+        x.builtin
+          ? `<span class="pill">${tr('wbudowany w grę', 'built into the game')}</span>${x.path === 'builtin:metronome' ? `<div>${tr('Ukryty znika z wyboru utworu; kalibracja dalej go używa.', 'Hidden = gone from song select; calibration still uses it.')}</div>` : ''}`
+          : `${esc(x.path)}${x.kind === 'folder' ? ` <span class="pill">${tr('folder', 'folder')}</span>` : ''}`
+      }</td>
+      <td class="n">${num(x.plays)}</td><td class="n muted">${x.builtin ? '–' : bytes(x.size)}</td><td class="muted">${x.builtin ? '–' : date(x.mtime)}</td>
       <td class="n actions-cell"><button class="btn small" data-hide="${esc(x.path)}" data-h="${x.hidden ? '0' : '1'}">${x.hidden ? tr('Pokaż', 'Show') : tr('Ukryj', 'Hide')}</button>
-      <button class="btn small danger" data-del-song="${esc(x.path)}" ${w ? '' : `disabled title="${esc(tr('Serwer nie ma zapisu do folderu', 'The server cannot write to the folder'))}"`}>${tr('Usuń', 'Delete')}</button></td></tr>`,
+      ${x.builtin ? '' : `<button class="btn small danger" data-del-song="${esc(x.path)}" ${w ? '' : `disabled title="${esc(tr('Serwer nie ma zapisu do folderu', 'The server cannot write to the folder'))}"`}>${tr('Usuń', 'Delete')}</button>`}</td></tr>`,
     )
     .join('');
 }
@@ -571,7 +578,7 @@ function songRows(list: Song[]): string {
 function libraryTab(): string {
   const d = songs;
   if (!d) return `<p class="sub">${tr('Wczytywanie…', 'Loading…')}</p>`;
-  if (!d.folder) return `<section class="card"><p class="empty">${tr('Serwer nie ma folderu z utworami.', 'The server has no song folder.')}</p></section>`;
+  if (!d.folder && !d.songs.length) return `<section class="card"><p class="empty">${tr('Serwer nie ma folderu z utworami.', 'The server has no song folder.')}</p></section>`;
   const list = filteredSongs(d);
   const pages = Math.max(1, Math.ceil(list.length / SONGS_PER_PAGE));
   songF.page = Math.min(Math.max(0, songF.page), pages - 1);
@@ -596,7 +603,7 @@ function libraryTab(): string {
        <div class="hb-t"><div class="hb-b" style="width:${Math.round((upload.done / Math.max(1, upload.total)) * 100)}%;background:var(--violet)"></div></div></div>`
     : '';
   return `<div class="tiles">
-      ${tile(tr('Utwory', 'Songs'), num(d.songs.length), esc(d.folder))}
+      ${tile(tr('Utwory', 'Songs'), num(d.songs.length), esc(d.folder ?? tr('bez folderu', 'no folder')))}
       ${tile(tr('Ukryte', 'Hidden'), num(hiddenN))}
       ${tile(tr('Z problemem', 'With a problem'), num(problemN))}
       ${tile(tr('Rozmiar', 'Size'), bytes(total))}

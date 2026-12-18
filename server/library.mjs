@@ -71,6 +71,20 @@ export function groupEntries(files) {
   return [...entries.values()];
 }
 
+/**
+ * Utwory wbudowane w grę (0.4.51, autor 2026-12-18: w /admin ich nie było, więc nie dało się ich ukryć).
+ * `path` w `hidden_songs` z przedrostkiem `builtin:`, `id` = id wpisu w bibliotece gry.
+ */
+export const BUILTIN_SONGS = [
+  { path: 'builtin:rock-theme-song', id: 'builtin:rock-theme-song', title: 'Rock Theme Song', artist: 'Umplix', charter: 'Ultra Hero', album: 'OpenGameArt', genre: 'Rock', year: '2022', lengthMs: 30500, parts: ['guitar', 'bass'] },
+  { path: 'builtin:metronome', id: 'metronome', title: 'Metronom 120 BPM', artist: 'test synchronizacji', charter: 'Ultra Hero', parts: ['guitar'] },
+];
+
+/** Id wpisów gry dla ukrytych wbudowanych utworów (gra chowa je w wyborze utworu). */
+export function hiddenBuiltinIds(hidden) {
+  return BUILTIN_SONGS.filter((b) => hidden.includes(b.path)).map((b) => b.id);
+}
+
 /** Czy plik (ścieżka względna) należy do ukrytego utworu. */
 export function hiddenBy(path, hidden) {
   for (const h of hidden) if (path === h || path.startsWith(`${h}/`)) return true;

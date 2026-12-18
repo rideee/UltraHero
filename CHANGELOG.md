@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.51 (2026-12-18)
+
+- Admin panel, Library: the songs built into the game (Rock Theme Song and the 120 BPM metronome) are now on the list, at the top, marked "built into the game", and can be hidden (they have no file on the server, so there is no Delete). A hidden one disappears from song select on that server; calibration still uses the metronome.
+
 ## 0.4.50 (2026-12-18)
 
 - The mouse cursor hides as soon as you use the keyboard, a gamepad or a guitar (everywhere, not only during a song) and comes back instantly when you move, click or scroll the mouse.
@@ -761,6 +765,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.51 (2026-12-18)
+
+- Panel administratora, Biblioteka: utwory wbudowane w grę (Rock Theme Song i metronom 120 BPM) są na liście, na górze, z oznaczeniem „wbudowany w grę”, i można je ukryć (nie mają pliku na serwerze, więc bez Usuń). Ukryty znika z wyboru utworu na tym serwerze; kalibracja dalej używa metronomu.
 
 ## 0.4.50 (2026-12-18)
 

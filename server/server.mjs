@@ -12,7 +12,7 @@ import { adminStats, filteredLog, playerPage, profileDetail, publicStats, scoreL
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { rm } from 'node:fs/promises';
-import { emptyTrash, entryArt, entryMeta, groupEntries, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
+import { BUILTIN_SONGS, emptyTrash, entryArt, entryMeta, groupEntries, hiddenBuiltinIds, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
 const RELEVANT = /^(notes\.(mid|chart)|song\.ini|album\.(png|jpe?g)|.+\.(ogg|opus|mp3|wav|webm|mp4|m4v|ogv|sng|zip))$/i;
@@ -899,8 +899,10 @@ export function startServer(opts) {
       // --- Biblioteka utworów (autor 2026-12-10): lista, ukrywanie, wgrywanie, kosz ---
       if (path === '/api/admin/songs' && method === 'GET') {
         const dir = songsDir();
-        if (!dir) return sendJson(res, 200, { folder: null, writable: false, songs: [], trash: [] });
         const hidden = hiddenSet();
+        // Wbudowane w grę (0.4.51): zawsze na liście, tylko do ukrywania.
+        const builtins = BUILTIN_SONGS.map(({ id: _id, ...b }) => ({ ...b, kind: 'builtin', builtin: true, size: 0, mtime: 0, hidden: hidden.includes(b.path), problem: null, plays: 0 }));
+        if (!dir) return sendJson(res, 200, { folder: null, writable: false, songs: builtins, trash: [] });
         const issues = new Map();
         for (const i of store.db.prepare('SELECT path, message FROM library_issues').all()) issues.set(i.path, i.message);
         const plays = new Map();
@@ -914,6 +916,8 @@ export function startServer(opts) {
           songs.push({ ...e, ...m, hidden: hidden.includes(e.path), problem, plays: plays.get(`${m.title.toLowerCase()}|${m.artist.toLowerCase()}`) ?? 0 });
         }
         songs.sort((a, b) => a.artist.localeCompare(b.artist, 'pl') || a.title.localeCompare(b.title, 'pl'));
+        for (const b of builtins) b.plays = plays.get(`${b.title.toLowerCase()}|${b.artist.toLowerCase()}`) ?? 0;
+        songs.unshift(...builtins);
         const trash = store.db.prepare('SELECT name, path, t, size FROM song_trash ORDER BY t DESC').all();
         return sendJson(res, 200, { folder: songsName || basename(resolve(dir)), writable: await writable(dir), songs, trash });
       }
@@ -931,6 +935,7 @@ export function startServer(opts) {
       if (path === '/api/admin/songs/hide' && method === 'POST') {
         const { path: rel, hidden } = await readJson(req);
         if (typeof rel !== 'string' || !rel || rel.length > 1000) return sendJson(res, 400, { error: 'path' });
+        if (rel.startsWith('builtin:') && !BUILTIN_SONGS.some((b) => b.path === rel)) return sendJson(res, 400, { error: 'path' });
         if (hidden) store.db.prepare('INSERT OR REPLACE INTO hidden_songs (path, t) VALUES (?, ?)').run(rel, Date.now());
         else store.db.prepare('DELETE FROM hidden_songs WHERE path = ?').run(rel);
         log.add({ type: hidden ? 'adminSongHide' : 'adminSongShow', path: rel });
@@ -1086,6 +1091,8 @@ export function startServer(opts) {
           folder: dir ? songsName || basename(resolve(dir)) || dir : null,
           profiles: !!store,
           admin: adminState(),
+          // Wbudowane utwory ukryte przez administratora (0.4.51): id wpisów gry.
+          hiddenBuiltins: store ? hiddenBuiltinIds(hiddenSet()) : [],
         });
       }
       if (path === '/api/songs') {

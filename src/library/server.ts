@@ -13,6 +13,8 @@ export interface ServerInfo {
   mode: 'home' | 'local';
   /** Nazwa folderu z utworami albo null, gdy nie wybrany. */
   folder: string | null;
+  /** Id wbudowanych utworów ukrytych przez administratora (0.4.51); wybór utworu ich nie pokazuje. */
+  hiddenBuiltins?: string[];
 }
 
 /** Most do aplikacji Electron (`electron/preload.cjs`): okno wyboru folderu na dysku, pełny ekran okna. */

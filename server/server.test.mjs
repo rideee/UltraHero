@@ -28,7 +28,7 @@ describe('serwer gry', () => {
   });
 
   it('podaje informacje i listę plików utworów (bez innych plików)', async () => {
-    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off' });
+    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off', hiddenBuiltins: [] });
     const { files } = await (await fetch(`${base}/api/songs`)).json();
     expect(files.map((f) => f.path)).toEqual(['Band - Song/notes.chart', 'Band - Song/song.ogg', 'pack.sng']);
     expect(files[0].size).toBe(10);
@@ -657,16 +657,27 @@ describe('biblioteka utworów w panelu /admin', () => {
       let l = await list();
       expect(l.writable).toBe(true);
       expect(l.songs.map((s) => [s.path, s.kind, s.title, s.artist])).toEqual([
+        ['builtin:rock-theme-song', 'builtin', 'Rock Theme Song', 'Umplix'],
+        ['builtin:metronome', 'builtin', 'Metronom 120 BPM', 'test synchronizacji'],
         ['Band - Folder Song', 'folder', 'Folder Song', 'Band'],
         ['x.sng', 'sng', 'Sng Song', 'Sng Artist'],
       ]);
+
+      // Wbudowane w grę (0.4.51): ukrywanie trafia do /api/info jako id wpisów gry; nieznany wbudowany odrzucony.
+      expect((await (await fetch(`${base}/api/info`)).json()).hiddenBuiltins).toEqual([]);
+      await send('POST', '/api/admin/songs/hide', { path: 'builtin:metronome', hidden: true }, admin);
+      expect((await (await fetch(`${base}/api/info`)).json()).hiddenBuiltins).toEqual(['metronome']);
+      expect((await list()).songs.find((s) => s.path === 'builtin:metronome').hidden).toBe(true);
+      expect((await send('POST', '/api/admin/songs/hide', { path: 'builtin:nope', hidden: true }, admin)).status).toBe(400);
+      await send('POST', '/api/admin/songs/hide', { path: 'builtin:metronome', hidden: false }, admin);
+      expect((await (await fetch(`${base}/api/info`)).json()).hiddenBuiltins).toEqual([]);
 
       // Ukrycie: gra nie dostaje plików utworu ani samego pliku.
       await send('POST', '/api/admin/songs/hide', { path: 'Band - Folder Song', hidden: true }, admin);
       const files = (await (await fetch(`${base}/api/songs`)).json()).files.map((f) => f.path);
       expect(files).toEqual(['x.sng']);
       expect((await fetch(`${base}/api/songs/file?p=${encodeURIComponent('Band - Folder Song/notes.chart')}`)).status).toBe(404);
-      expect((await list()).songs[0].hidden).toBe(true);
+      expect((await list()).songs.find((s) => s.path === 'Band - Folder Song').hidden).toBe(true);
       await send('POST', '/api/admin/songs/hide', { path: 'Band - Folder Song', hidden: false }, admin);
       expect((await (await fetch(`${base}/api/songs`)).json()).files).toHaveLength(4);
 

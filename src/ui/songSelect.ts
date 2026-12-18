@@ -797,7 +797,7 @@ export class SongSelect extends Screen {
     if (title.querySelector('img')?.getAttribute('src') !== src) title.innerHTML = `<img src="${src}" alt="${esc(t('ss.title'))}" draggable="false">`;
     this.search.placeholder = t('ss.search');
     const q = this.search.value.trim().toLocaleLowerCase();
-    const all = this.library.entries;
+    const all = this.library.entries.filter((e) => !this.library.isHidden(e));
     const found = q ? all.filter((e) => `${e.title} ${e.artist} ${e.album}`.toLocaleLowerCase().includes(q)) : all;
     const ctx: SortContext = {
       favorites: this.favorites,
