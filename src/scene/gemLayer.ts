@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OPEN_LANE, type NoteKind } from '../game/chart';
 import { ultraBeam, type UltraLook } from '../game/shopLook';
-import { lightGems, model, paint, palette, shine, sustain, templates } from './gemAssets';
+import { lightKey, lightGems, model, paint, palette, shine, sustain, templates } from './gemAssets';
 import { rawLaneX } from './trackSurface';
 
 const colors = paint.map(([r,g,b])=>new T.Color(r,g,b));
@@ -99,7 +99,7 @@ export class GemLayer {
   }
 
   press(lane:number,held:boolean,flash:number){
-    this.frets[lane].key.position.y=held?-1:-Math.min(1,flash*2);
+    return lightKey(this.frets[lane].key,this.laneColors[lane],held,flash);
   }
 
   note(lane:number,x:number,z:number,kind:NoteKind,star:boolean,miss:boolean,time:number,at:number){
@@ -116,7 +116,6 @@ export class GemLayer {
       const h=this.halos[k][i]??=halo(this.root,open);
       h.root.visible=true;
       h.root.position.set(x,0,z);
-      h.root.scale.setScalar(open ? 1 : .95);
       h.update(time+at);
     }
   }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TRACK_DEFAULT, trackLook, trackTile, ultraAt, type TrackPattern, type UltraLook, type Worn } from '../game/shopLook';
+import { TRACK_DEFAULT, trackLook, trackTile, ultraAt, ultraBeam, type TrackPattern, type UltraLook, type Worn } from '../game/shopLook';
 
 export const LANE_W = 0.5;
 export const LANES = 5;
@@ -8,10 +8,51 @@ export const NEAR_Z = 0.9;
 /** Koniec toru. Wyznacza, jak daleko widać nuty, niezależnie od ekranu. */
 export const FAR_Z = -10;
 /** Kolory deski i krawędzi; Ultra i motywy ze sklepu: `src/game/shopLook.ts`. */
-const BOARD_COLOR = TRACK_DEFAULT.board;
+
 const EDGE_COLOR = TRACK_DEFAULT.edge;
-/** Ile kafli wzoru (kwadrat o boku deski) mieści się na długości toru. */
-const PATTERN_REPEAT = (NEAR_Z - FAR_Z) / (HALF * 2 + 0.2);
+const WIDTH = HALF * 2 + .2;
+
+// World coordinates keep the inlay continuous on the multiplayer extension.
+function deckMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      mask: { value: null as THREE.Texture | null }, scroll: { value: 0 },
+      base: { value: new THREE.Color() }, accent: { value: new THREE.Color() },
+      charge: { value: 0 }, power: { value: 0 }, flash: { value: 0 },
+      pulse: { value: 0 }, seconds: { value: 0 }, outOfPlay: { value: false },
+    },
+    vertexShader: `
+      varying vec2 deck;
+      void main() {
+        deck = (modelMatrix * vec4(position,1.)).xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 deck;
+      uniform sampler2D mask;
+      uniform vec3 base, accent;
+      uniform float scroll, charge, power, flash, pulse, seconds;
+      uniform bool outOfPlay;
+      void main() {
+        vec2 st = vec2(.5,scroll) + vec2(deck.x,${NEAR_Z}-deck.y)/${WIDTH};
+        float relief = texture2D(mask,st).r;
+        float along = smoothstep(-5.4-power*2.7,.28,deck.y);
+        float focus = exp(-abs(deck.y-.16)*1.12);
+        float side = smoothstep(.15,1.34,abs(deck.x));
+        float shimmer = .5+.5*cos(deck.y*4.+abs(deck.x)*3.-seconds*4.);
+        float highlight = pow(.5+.5*cos(9.*length(vec2(deck.x,fract(st.y)*2.7-1.35))-seconds*3.),4.);
+        relief *= 1.+along*highlight*(.16+.21*charge+.25*power);
+        float intensity = .11 + along*(.09+charge*(.27+.055*pulse));
+        intensity += power*along*(.31+.16*shimmer+.14*flash);
+        vec3 rgb = vec3(.024,.022,.032) + base*(.28+.28*along);
+        rgb += accent*(relief*intensity*(.77+.23*side)
+          + focus*(.055*charge+.13*power+.1*flash) + side*along*power*.075);
+        if(outOfPlay) rgb = vec3(.08+.06*relief);
+        gl_FragColor = vec4(pow(clamp(rgb,0.,1.),vec3(2.2)),1.);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
 
 export function rawLaneX(lane: number): number {
   return -HALF + LANE_W * (lane + 0.5);
@@ -48,9 +89,64 @@ export function beatLine(scene: THREE.Scene) {
   return line;
 }
 
+/** Two narrow strips. The sparks travel in track space, independently of note speed. */
+function ultraRails(scene: THREE.Scene) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { seconds: { value: 0 }, ink: { value: new THREE.Color() } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      varying vec2 coord;
+      void main() {
+        coord = vec2(position.x, position.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 coord;
+      uniform float seconds;
+      uniform vec3 ink;
+      void main() {
+        float z = coord.y;
+        float x = coord.x;
+        float u = z + seconds * 4.7;
+        float pulse = pow(.5+.5*cos(u*3.), 6.);
+        float arc = .026*sin(14.*u) + .014*sin(39.*u+seconds*18.) + .009*sin(73.*u);
+        float width = max(.005, fwidth(x)*.5);
+        float bolt = exp(-abs(x-arc*(.4+pulse))/width);
+        float glow = exp(-abs(x)*21.);
+        float streaks = 0.;
+        for(int i=0;i<5;i++){
+          float k = float(i);
+          float p = fract(z*.54+seconds*(2.+.24*k)+k*.38);
+          float dx = (.018+.032*k)*(1.-p)*cos(k*9.+z*1.7+seconds*3.);
+          streaks += exp(-abs(x-dx)/width)*smoothstep(.72,.98,p)*(1.-smoothstep(.97,1.,p));
+        }
+        float energy = glow*(.65+pulse) + bolt + streaks;
+        gl_FragColor = vec4(ink*energy*1.8 + vec3(.63)*(bolt+streaks), min(1.,energy*3.) * (.62+.38*smoothstep(-5.45,4.55,-z)));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const geometry = new THREE.PlaneGeometry(.38, NEAR_Z-FAR_Z);
+  const group = new THREE.Group();
+  for (const sign of [-1,1]) {
+    const mesh = new THREE.Mesh(geometry,material);
+    mesh.rotation.x = -Math.PI/2;
+    mesh.position.set(sign*(HALF+.08),.009,(NEAR_Z+FAR_Z)/2);
+    mesh.renderOrder = 2;
+    group.add(mesh);
+  }
+  group.visible = false;
+  scene.add(group);
+  return { group, uniforms: material.uniforms };
+}
+
 /** Wspólna deska gry i podglądu modeli, z osobnym przesunięciem wzoru na każdym torze. */
 export class TrackSurface {
-  readonly board: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly rails: ReturnType<typeof ultraRails>;
+  private lastMs = -1;
+  private active = false;
+  private powerColor = new THREE.Color();
+  readonly deck = deckMaterial();
+  readonly board: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly edges: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[];
   private readonly strings: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly patterns = new Map<TrackPattern, THREE.Texture>();
@@ -58,6 +154,7 @@ export class TrackSurface {
   preset?: string;
 
   constructor(scene: THREE.Scene) {
+    this.rails = ultraRails(scene);
     // Tylko krawędzie zanikają w oddali. Deska całkowicie zasłania scenę.
     const c = document.createElement('canvas');
     c.width = 1;
@@ -73,7 +170,7 @@ export class TrackSurface {
 
     const board = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.2, NEAR_Z - FAR_Z),
-      new THREE.MeshBasicMaterial({ color: BOARD_COLOR }),
+      this.deck,
     );
     this.board = board;
     board.rotation.x = -Math.PI / 2;
@@ -91,32 +188,46 @@ export class TrackSurface {
     };
     this.strings = this.laneLines();
     scene.add(this.strings);
+    this.setLook({});
     this.edges = [strip(-HALF - 0.08, 0.06, EDGE_COLOR, 0.9), strip(HALF + 0.08, 0.06, EDGE_COLOR, 0.9)];
   }
 
-  get apronColor() {
-    const color=this.board.material.color.getHex();
-    if(color!==0xffffff) return color;
-    return this.track.pattern==='ice' ? 0x15344a : this.track.pattern==='lava' ? 0x281414 : color;
+  reset(): void {
+    this.lastMs = -1;
+    this.active = false;
+    this.deck.uniforms.flash.value = 0;
   }
 
   setLook(worn: Worn): void {
     this.preset = worn.track;
     this.track = trackLook(worn);
     this.strings.material.uniforms.ink.value.setHex(this.track.lines);
-    const board = this.board.material;
-    const scan = this.track.pattern ? this.patternTexture(this.track.pattern) : null;
-    if (board.map !== scan) {
-      board.map = scan;
-      board.needsUpdate = true;
-    }
+    this.deck.uniforms.mask.value = this.patternTexture(this.track.pattern);
+    const base = this.deck.uniforms.base.value.setHex(this.track.board).convertLinearToSRGB();
+    base.multiplyScalar(Math.min(.55, .13/Math.max(base.r,base.g,base.b)));
   }
 
-  update(t: number, ups: number, ultra: UltraLook | null, out: boolean, ms: number): void {
-    const pattern = this.board.material.map;
-    if (pattern) pattern.offset.y = this.track.still ? 0 : ((t * ups) / (HALF * 2 + 0.2)) % 1;
-    this.board.material.color.setHex(out ? 0x1c1c22 : ultra?.board ?? this.track.board);
+  update(t: number, ups: number, ultra: UltraLook | null, out: boolean, ms: number, multiplier: number, pulse: number): void {
+    const u = this.deck.uniforms;
+    const dt = this.lastMs < 0 || ms < this.lastMs ? 1 : (ms-this.lastMs)/1000;
+    this.lastMs = ms;
     const glow = ultra && !out ? ultraAt(ultra, ms) : null;
+    u.scroll.value = this.track.still ? 0 : (t * ups / WIDTH) % 1;
+    u.seconds.value = ms / 1000;
+    u.outOfPlay.value = out;
+    u.pulse.value = pulse;
+    u.charge.value = THREE.MathUtils.damp(u.charge.value, (multiplier-1)/3, 12, dt);
+    u.power.value = THREE.MathUtils.damp(u.power.value, glow ? 1 : 0, 15, dt);
+    u.flash.value = glow ? (this.active ? u.flash.value*Math.exp(-dt*5) : 1) : 0;
+    this.active = !!glow;
+    u.accent.value.setHex(this.track.edge).convertLinearToSRGB();
+    if (ultra && glow) this.powerColor.setRGB(...ultraBeam(ultra,ms));
+    u.accent.value.lerp(this.powerColor, u.power.value);
+    this.rails.group.visible = !!glow;
+    if (ultra && glow) {
+      this.rails.uniforms.seconds.value = ms / 1000;
+      this.rails.uniforms.ink.value.setRGB(...ultraBeam(ultra,ms), THREE.SRGBColorSpace);
+    }
     for (const edge of this.edges) {
       if (glow) edge.material.color.setRGB(...glow, THREE.SRGBColorSpace);
       else edge.material.color.setHex(out ? 0x55555c : this.track.edge);
@@ -128,14 +239,7 @@ export class TrackSurface {
     let tex = this.patterns.get(p);
     if (!tex) {
       tex = new THREE.CanvasTexture(trackTile(p));
-      if (p === 'ice' || p === 'lava') tex.colorSpace = THREE.SRGBColorSpace;
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(1, PATTERN_REPEAT);
-      if (p === 'grid') {
-        // The two margins are outside the five lanes. Align the texture with the fret centres.
-        tex.repeat.x = (HALF + .1) / HALF;
-        tex.offset.x = (1 - tex.repeat.x) / 2;
-      }
       tex.anisotropy = 8;
       this.patterns.set(p, tex);
     }

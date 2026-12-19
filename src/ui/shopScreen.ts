@@ -75,7 +75,7 @@ export class ShopScreen extends Screen {
   }
 
   private owns(x: ShopItem | null, owned: string[]): boolean {
-    return !x || (x.id === RANDOM ? ownedOf(owned, this.kind).length >= RANDOM_MIN : owned.includes(x.id));
+    return !x || (x.id === RANDOM ? ownedOf(owned, this.kind).length >= RANDOM_MIN : x.price === 0 || owned.includes(x.id));
   }
 
   private setKind(k: ShopKind): void {
@@ -93,12 +93,12 @@ export class ShopScreen extends Screen {
     const list = this.items();
     const old = this.el.querySelector('.shop-list');
     const scroll = old?.getAttribute('data-of') === this.kind ? old.scrollTop : 0;
-    const name = (x: ShopItem | null): string => t((x ? `shop.${x.id}` : 'shop.default') as TKey);
+    const name = (x: ShopItem | null): string => t((x ? `shop.${x.id}` : this.kind === 'sparks' ? 'shop.sparksBlaze' : 'shop.default') as TKey);
     const rows = list
       .map((x, i) => {
         const on = (st.worn[this.kind] ?? null) === (x?.id ?? null);
         const own = this.owns(x, st.owned);
-        const state = x?.id === RANDOM && !on ? `<span class="shop-own">${own ? '' : esc(t('shop.randomNeed'))}</span>` : on ? `<span class="shop-on">✔ ${esc(t('shop.worn'))}</span>` : own ? `<span class="shop-own">${esc(t(x ? 'shop.owned' : 'shop.free'))}</span>` : ucHtml(x!.price, x!.price > st.ultcoins ? 'shop-poor' : '');
+        const state = x?.id === RANDOM && !on ? `<span class="shop-own">${own ? '' : esc(t('shop.randomNeed'))}</span>` : on ? `<span class="shop-on">✔ ${esc(t('shop.worn'))}</span>` : own ? `<span class="shop-own">${esc(t(x?.price ? 'shop.owned' : 'shop.free'))}</span>` : ucHtml(x!.price, x!.price > st.ultcoins ? 'shop-poor' : '');
         const label = this.kind === 'nick' && x ? paintNick(esc(name(x)), x.id) : esc(name(x));
         return `<div class="cmp-row shop-row${i === this.sel ? ' sel' : ''}" data-i="${i}"><span class="shop-n">${label}</span>${state}</div>`;
       })
@@ -122,7 +122,7 @@ export class ShopScreen extends Screen {
     box.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     if (track) {
       this.el.querySelector('.shop-view')!.prepend(this.preview.canvas);
-      this.preview.show(worn, this.kind === 'ultra', st.owned);
+      this.preview.show(worn, this.kind === 'ultra', st.owned, this.kind === 'sparks');
     } else this.preview.stop();
   }
 

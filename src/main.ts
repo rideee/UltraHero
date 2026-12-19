@@ -35,7 +35,7 @@ import { METRONOME_BPM } from './audio/metronome';
 import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type GameAction, type InputEvent, type InputSlot, type NavAction } from './input/input';
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { CrowdMeter } from './game/crowdMeter';
-import { BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
+import { baseMultiplier, BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
@@ -152,7 +152,8 @@ const soloOwner = () => prefs.owner(soloPlayer());
 /** Ulubione utwory należą do profilu domyślnego na urządzeniu (autor 2026-12-11), bez zalogowanych do przeglądarki. */
 const favoritesOwner = () => prefs.owner(profiles.sessions[0]?.profile.id ?? null);
 /** Profil sterowania używany teraz (wybierany przed grą w okienku „Kto gra?”; 0.2.14: z profilu gracza). */
-const controls = () => prefs.lastChoice(soloPlayer()).cp;
+let campRun: CampRun | null = null;
+const controls = () => campRun?.choice.cp ?? prefs.lastChoice(soloPlayer()).cp;
 // Wyciszenie (F8) działa do przeładowania strony; głośność na stałe jest w ustawieniach.
 settings.muted = false;
 setLanguage(settings.language);
@@ -2149,6 +2150,7 @@ function cancelSetRun(): void {
 // --- Kampania (autor 2026-12-17/18, docs/kampania.md krok 3) ---
 /** Grany utwór kampanii (null = zwykła gra). */
 interface CampRun {
+  choice: ControlChoice;
   profileId: string;
   camp: CampaignState;
   song: CampaignSongRef & { stage: number };
@@ -2162,7 +2164,7 @@ let crowdTime = 0;
 let campGigDone: CampaignGig | null = null;
 /** Trwa pobieranie ducha przed grą. */
 let campLoading = false;
-let campRun: CampRun | null = null;
+
 /** `playSong` z kampanii nie kończy kampanii (jak `setlistStarting`). */
 let campStarting = false;
 /** Ostatni wynik zaliczył etap (po DALEJ ekran pokazuje nowy etap). */
@@ -2388,7 +2390,19 @@ async function showMissingGig(c: CampaignState): Promise<void> {
 }
 
 /** Tabela wyników kampanii: tryb strumu gracza, zawsze bez modyfikatorów. */
-const campTable = (): string => currentTable().split('|')[0]!;
+const campaignChoices = new Map<string, ControlChoice>();
+function campaignChoice(id: string) {
+  const list = prefs.choicesFor(id);
+  const saved = campaignChoices.get(id);
+  return (saved && list.find(c => choiceKey(c) === choiceKey(saved))) ?? fitDevice(prefs.lastChoice(id), list);
+}
+const campTable = (): string => {
+  const who = campProfile();
+  const cp = campRun?.choice.cp ?? (who && campaignChoice(who.profile.id).cp);
+  return cp ? tableOf({strum: !cp.gamepadMode, mods: ''}).split('|')[0]! : currentTable().split('|')[0]!;
+};
+const campControls = new ListMenu(ui.root, 'playerpick', () => t('ps.controls'), [],
+  () => (sfx('back'), popScreen()), () => sfx('move'));
 
 function openCampaigns(): void {
   if (!campProfile()) return sfx('error');
@@ -2443,31 +2457,50 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
   const entry = library.entries.find((e) => e.id === s.id);
   const p = entry && campaignPartOf(entry, c.instrument, opts.gig?.difficulty ?? c.difficulty);
   if (!who || !entry || !p || campLoading) return sfx('error');
-  sfx('confirm');
-  const gKey = scoreKey(entry.id, p.instrument, p.difficulty);
-  let ghost: Ghost | null = null;
-  if (opts.rival) {
-    const from = top();
-    campLoading = true;
-    ghost = await rivalGhost(gKey, opts.gig?.rival?.score);
-    campLoading = false;
-    // Gracz wyszedł z ekranu, zanim przyszedł duch.
-    if (top() !== from) return;
-  }
-  disposeMp();
-  multiMode = false;
-  playerId = who.profile.id;
-  activeGhost = ghost && { key: gKey, ghost };
-  applySettings();
-  campRun = { profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
-  campCleared = false;
-  campGigDone = null;
-  void profiles.campaignPlay(who.profile.id, c.id, s.id);
-  campStarting = true;
-  try {
-    playSong(entry, p);
-  } finally {
-    campStarting = false;
+  const id = who.profile.id;
+  const list = prefs.choicesFor(id);
+  const selected = campaignChoice(id);
+  campControls.subtitle = () => entry.title;
+  campControls.items = list.map(choice => ({
+    label: () => prefs.label(choice, id),
+    value: () => t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'),
+    valueIcon: () => deviceIcon(profileDevice(choice.cp, onlyGuitarPad())),
+    run: () => {
+      campaignChoices.set(id, choice);
+      popScreen();
+      void begin(choice);
+    },
+  }));
+  campControls.selected = Math.max(0, list.findIndex(cp => choiceKey(cp) === choiceKey(selected)));
+  pushScreen(campControls);
+  async function begin(choice: ControlChoice) {
+    if (!who || !entry || !p || campLoading || who !== campProfile()) return;
+    sfx('confirm');
+    const gKey = scoreKey(entry.id, p.instrument, p.difficulty);
+    let ghost: Ghost | null = null;
+    if (opts.rival) {
+      const from = top();
+      campLoading = true;
+      ghost = await rivalGhost(gKey, opts.gig?.rival?.score);
+      campLoading = false;
+      // Gracz wyszedł z ekranu, zanim przyszedł duch.
+      if (top() !== from) return;
+    }
+    disposeMp();
+    multiMode = false;
+    playerId = who.profile.id;
+    activeGhost = ghost && { key: gKey, ghost };
+    campRun = { choice, profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
+    applySettings();
+    campCleared = false;
+    campGigDone = null;
+    void profiles.campaignPlay(who.profile.id, c.id, s.id);
+    campStarting = true;
+    try {
+      playSong(entry, p);
+    } finally {
+      campStarting = false;
+    }
   }
 }
 
@@ -4058,6 +4091,7 @@ function frame(now: number): void {
   highway.held = input.held;
   highway.whammy = input.whammy;
   updateWhammyAudio();
+  highway.baseMultiplier = baseMultiplier(judge.stats.combo);
   highway.ultraActive = judge.ultraActive;
   hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
   if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
@@ -4115,6 +4149,7 @@ function frame(now: number): void {
     for (const L of mp.lanes) {
       L.highway.held = input.heldOf(L.slot);
       L.highway.whammy = input.whammyOf(L.slot);
+      L.highway.baseMultiplier = baseMultiplier(L.judge.stats.combo);
       L.highway.ultraActive = L.judge.ultraActive;
       L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive, L.judge.ultraActive && L.judge.ultraFactor > ULTRA_FACTOR);
       L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));

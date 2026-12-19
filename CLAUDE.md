@@ -4,6 +4,16 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Status
 
+- 0.4.78. campControls w main.ts wybiera ControlChoice na czas CampRun. lightKey i approachWhammy w gemAssets.ts są wspólne dla gry i podglądu. Wszystkie motywy przesuwają się z nutami.
+
+- 0.4.77. Skala STRUM, HOPO i TAP jest wspólna dla każdego kształtu. Sprawdza to eksport w tools/gems/studio.py. Jodełkę TAP nakłada src/scene/gemAssets.ts przy ładowaniu modeli, a w 2D shader w Highway.noteMaterial.
+
+- 0.4.76. Wzory toru to maski z ornament.ts, spiderTile.ts i mineralTile.ts. TrackSurface nakłada je również na przedłużenie toru. Highway dostaje bazowy mnożnik serii w solo i osobno na każdym torze MP. Ultra jest niezależne. Podgląd modeli ma wybór ×1–×4. Poświata w HitSparks leży na przycisku na wysokości 0,068 nad Press, zgodnie ze studio.py.
+
+- 0.4.75. Brak `worn.sparks` oznacza Ogień Ultra. Dawne `sparksBlaze` jest odczytywane jako domyślny efekt. `sparksClassic` ma cenę 0, można je założyć bez zakupu. Opcja losowa wciąż wymaga dwóch kupionych rzeczy. W 3D `HitSparks.followKey` korzysta z położenia węzła Press. Zachować zgodność wyboru w grze, na /stats i w podglądzie modeli.
+
+- 0.4.74. Katalog ma 94 pozycje. `src/game/spiderTile.ts` rysuje trzy motywy. `src/game/blaze.ts` animuje efekt trafień dla `HitSparks` i podglądu sklepu. W `TrackSurface` dwie wstęgi z shaderem świecą tylko w aktywnym Ultra na danym torze. Testowe przyznanie przedmiotów to operacja na lokalnych danych, bez wyjątku w kodzie gry.
+
 - 0.4.73 (2026-12-19). Nieprzezroczysta deska, struny i wspólne linie rytmu `beatLine` w `src/scene/trackSurface.ts`. Czasy z chartu w grze, stały rozstaw w podglądzie. Pełna poświata HOPO od wejścia nuty, korekta perspektywy końcówki ogona w shaderze `gemAssets.ts`.
 
 - 0.4.72 (2026-12-18). Domyślne nuty i progi 3D w `src/scene/highway.ts`. Wspólne dla urządzenia `settings.models3D` pozwala wrócić do 2D. Każdy tor ma własną warstwę `gemLayer.ts` i wygląd z profilu. Gra i podgląd używają `gemAssets.ts`, `trackSurface.ts` i `hitSparks.ts`. Vite importuje oba GLB oraz style.json z `tools/gems/`, zachować je w repo. Generator i test w `tools/gems/README.md`. Blender tylko w tle, kadry pokazywać w rozmowie. Lawa i lód korzystają z `src/game/mineralTile.ts`. Do sprawdzenia na sprzęcie graczy wydajność gęstych partii przy czterech torach.

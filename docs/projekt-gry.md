@@ -1,5 +1,27 @@
 # Ultra Hero — dokument projektowy
 
+## Kampania i efekty gryfu (0.4.78)
+
+Przed każdym utworem i występem kampanii gracz wybiera schemat. Wybór zapamiętany w sesji oddzielnie od solo. Wciśnięcie podświetla próg, trafienie wysuwa przycisk. Whammy narasta i gaśnie płynnie. Wszystkie tory się przesuwają. Ultra rozświetla pełne krawędzie i większą część graweru.
+
+## Czytelność nut (0.4.77, 2026-12-19)
+
+STRUM, HOPO i TAP w obrębie danego kształtu zawsze mają równą skalę. HOPO odróżnia biała poświata w 3D, TAP ma grafitowy czubek i ciemniejszą jodełkę w barwie nuty. Dotyczy też gwiazdek. W 2D pozostają osobne arkusze z wyrównaną skalą i wzorem TAP.
+
+Sceny koncertowe 3D są do rozważenia. [Warunki YARC](https://yarg.in/legal/terms) odsyłają do licencji poszczególnych repozytoriów. W [Venue-Releases](https://github.com/YARC-Official/Venue-Releases) nie potwierdzono licencji pozwalającej na redystrybucję paczek w Ultra Hero. Propozycja to własna scena w Blenderze i Three.js z materiałami CC0.
+
+## Podświetlenie gryfu (0.4.76, 2026-12-19)
+
+Domyślny tor i 19 motywów ze sklepu mają ciemne tło i grawer. Seria ×2–×4 stopniowo rozświetla wzór przy progach, który pulsuje w rytm bitów. Po zerwaniu serii efekt wygasa. Aktywne Ultra niezależnie rozświetla dół gryfu i iskry w kolorze z profilu. Własne wzory inspirowane dynamiką YARG. Bez zmian punktacji. Zamiast desek, szachownicy i taśmy są Gotycka katedra, Celtycki splot i Runy północy z tymi samymi identyfikatorami i cenami. Lawa i lód mają subtelniejsze szczeliny. Podstawa ognia dopasowana do perspektywy progu.
+
+## Domyślny efekt trafienia (0.4.75, 2026-12-19)
+
+Decyzją autora Ogień Ultra działa domyślnie, także bez profilu. Dawny efekt pozostaje w sklepie jako darmowe Klasyczne iskry. Gracze z wybranym innym efektem zachowują go. W 3D podstawa ognia śledzi ruch przycisku progu. Miękka elipsa wypełnia środek i pozostawia widoczną obręcz.
+
+## Motywy z pająkami i ogień (0.4.74, 2026-12-19)
+
+Na podstawie wskazówek autora i obserwacji rozgrywki Raining Blood powstały trzy własne desenie. Srebrny tkacz, Krwawa wdowa i Szmaragdowy jad są dostępne wśród torów. Ogień Ultra w kategorii iskier pojawia się po trafieniu. Zwykle jest złoty, w Ultra przejmuje kolor gracza. Dotychczasowe Płomienie pozostają osobnym efektem. Podczas Ultra na obu krawędziach każdego toru widać smugi i iskry niezależnie od zakupu efektu trafienia. Kolor pochodzi z bieżącej palety Ultra, także przy animowanych kolorach.
+
 ## Nuty i progi 3D (0.4.73, 2026-12-19)
 
 Na prośbę autora deska zasłania scenę na całej długości. Gra i podgląd mają wspólne wygładzone struny i linie rytmu. Podgląd ma równe odstępy, a gra zachowuje czasy i akcenty z utworu. Poświata HOPO jest widoczna od wejścia nuty. Kształt końcówki ogona uwzględnia skrót perspektywiczny, a OPEN zachowuje miękki zanik.

@@ -914,6 +914,15 @@ describe('Kampania (0.4.52)', () => {
       const tok = (await send('POST', '/api/profiles', { nick: 'Ola', password: 'haslo1' })).token;
       expect((await send('POST', '/api/shop/buy', { item: 'nickRed' })).status).toBe(401);
       expect((await send('POST', '/api/shop/buy', { item: 'nickRed' }, tok)).error).toBe('money');
+      const classic = { kind: 'sparks', item: 'sparksClassic' };
+      expect(await send('PUT', '/api/shop/wear', classic, tok)).toMatchObject({
+        status: 200, ultcoins: 0, shop: { owned: [], worn: { sparks: 'sparksClassic' } },
+      });
+      expect((await send('GET', '/api/shop', undefined, tok)).shop.worn.sparks).toBe('sparksClassic');
+      expect((await send('POST', '/api/shop/buy', classic, tok)).error).toBe('owned');
+      expect((await send('PUT', '/api/shop/wear', { ...classic, kind: 'track' }, tok)).status).toBe(400);
+      expect((await send('PUT', '/api/shop/wear', { ...classic, item: 'sparksFire' }, tok)).status).toBe(400);
+      expect((await send('PUT', '/api/shop/wear', { ...classic, item: null }, tok)).shop.worn).toEqual({});
       const db = new DatabaseSync(join(root, 'data', 'ultrahero.db'));
       const pid = db.prepare('SELECT id FROM profiles').get().id;
       db.prepare('INSERT INTO ultcoin_log (profile_id, amount, reason, t) VALUES (?, ?, ?, ?)').run(pid, 100000, 'song', 1);

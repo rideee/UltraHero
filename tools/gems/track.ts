@@ -2,7 +2,7 @@ import '@fontsource/exo-2/latin-ext-500.css';
 import '@fontsource/exo-2/latin-500.css';
 import '@fontsource/jersey-10/latin-400.css';
 import * as T from 'three';
-import { loadGems, lightGems, model, shine, sustain, palette } from '../../src/scene/gemAssets';
+import { lightKey, approachWhammy, loadGems, lightGems, model, shine, sustain, palette } from '../../src/scene/gemAssets';
 import { verticalFovFor } from '../../src/render/viewport';
 import { ULTRA_DEFAULT, ULTRA_LOOKS, ultraBeam, ultraAt, SPARK_LOOKS, sparkLook, TRACK_LOOKS } from '../../src/game/shopLook';
 import { TrackSurface, rawLaneX, HALF, NEAR_Z, FAR_Z, beatLine } from '../../src/scene/trackSurface';
@@ -63,15 +63,19 @@ function strip(x:number, y:number, z:number, w:number, d:number, color:number) {
   return mesh;
 }
 const surface = new TrackSurface(scene);
-const apron = strip(0,0,NEAR_Z+1,HALF*2+.2,2,0);
+const apron = new T.Mesh(new T.PlaneGeometry(HALF*2+.2,2),surface.deck);
+apron.rotation.x = -Math.PI/2;
+apron.position.z = NEAR_Z+1;
+scene.add(apron);
+const combo = document.querySelector<HTMLSelectElement>('#combo')!;
 const activeUltra = ()=>enabled('power') ? themes[theme.value]??equipped : null;
 function updateTrack(time:number){
   const id=trackSelect.value||equippedTrack;
   if(surface.preset!==id) surface.setLook({track:id});
-  surface.update(time,5,activeUltra(),false,time*1000);
-  apron.material.color.setHex(surface.apronColor);
+  surface.update(time,5,activeUltra(),false,performance.now(),Number(combo.value),Math.max(0,1-time%.5/.12));
+  document.body.dataset.charge=String(surface.deck.uniforms.charge.value);
   document.body.dataset.track=id;
-  document.body.dataset.scroll=String(surface.board.material.map?.offset.y??0);
+  document.body.dataset.scroll=String(surface.deck.uniforms.scroll.value);
 }
 strip(0,.004,0,2.5,.018,0xfdeabe);
 const beats = Array.from({length:10},(_,i)=>{
@@ -120,7 +124,7 @@ async function start(){
   for(let i=0;i<6;i++) add(15.25+i,5,i%3,i>=3,i%3===0?.73:0);
   for(const lane of [0,2,4]) add(21.3,lane,0,false,1.98);
   // Replay only the last half-second after a seek or a preset change.
-  let prev=performance.now(), lastTime=-1, lastPreset='', lastPower:ReturnType<typeof activeUltra>=null;
+  let wave=0, prev=performance.now(), lastTime=-1, lastPreset='', lastPower:ReturnType<typeof activeUltra>=null;
   const sparkTint=new T.Color();
   function updateSparks(auto:boolean){
     const preset=auto?(sparkSelect.value||equippedSparks):'off';
@@ -145,7 +149,8 @@ async function start(){
       for(const {at,lane} of notes){
         if(at<=lastTime || at>t) continue;
         advance(at);
-        const tint=power?sparkTint.setRGB(...ultraAt(power,at*1000),T.SRGBColorSpace):undefined;
+        const colorAt = sparks.usesFlame ? ultraBeam : ultraAt;
+        const tint=power?sparkTint.setRGB(...colorAt(power,at*1000),T.SRGBColorSpace):undefined;
         for(let i=0;i<5;i++) if(i===lane||lane===5) sparks.burst(pos(i),palette[i],true,tint);
       }
       advance(t);
@@ -157,14 +162,15 @@ async function start(){
   }
   renderer.setAnimationLoop(now=>{
     if(running) t=(t+Math.max(0,Math.min(.1,(now-prev)/1000))*Number(speed.value))%duration;
+    wave=approachWhammy(wave,+enabled('wave'),(now-prev)/1000);
     prev=now;
     seek.value=String(t);
     $('time').textContent=t.toFixed(1).replace('.',',')+' / 24 s';
-    const auto=enabled('hit'), whammy=enabled('wave');
+    const auto=enabled('hit');
     updateTrack(t);
     updateSparks(auto);
     let nearest=Infinity, label='', detail='';
-    for(const key of keys) key.position.y=0;
+    keys.forEach((key,i)=>lightKey(key,new T.Color(palette[i]),false,0));
     beats.forEach((b,i)=>{
       b.position.z=1-((1+i*1.25-t*5+125)%12.5);
       b.visible=b.position.z>=FAR_Z && b.position.z<=NEAR_Z;
@@ -183,7 +189,7 @@ async function start(){
       }
       if(auto && !drop && dt>=0 && dt<len+.14){
         const press=Math.min(1,(len+.14-dt)/.09);
-        keys.forEach((key,i)=>{if(i===lane||lane===5) key.position.y=-press;});
+        keys.forEach((key,i)=>{if(i===lane||lane===5) lightKey(key,new T.Color(palette[i]),press>0,Math.max(0,1-dt/.15));});
       }
       const distance=held?0:Math.abs(dt);
       if(distance<nearest){
@@ -200,11 +206,12 @@ async function start(){
       tail.mesh.position.z=tail.uniform.headZ.value=head;
       const u=tail.uniform;
       u.lengthZ.value=lengthZ; u.clock.value=t;
-      u.held.value=+held; u.wave.value=+(held&&whammy); u.broken.value=+(dt>=0&&!held);
+      u.held.value=+held; u.wave.value=held?wave:0; u.broken.value=+(dt>=0&&!held);
       if(ultra && u.wave.value) u.tint.value.setRGB(...ultraColor,T.SRGBColorSpace);
       else u.tint.value.setHex(palette[lane]);
       if(ultra && held) document.body.dataset.whammyColor=u.tint.value.getHexString();
     }
+    keys.forEach((key,i)=>sparks.followKey(pos(i),key));
     $('kind').textContent=label;
     $('detail').textContent=detail;
     renderer.render(scene,camera);

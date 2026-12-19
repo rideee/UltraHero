@@ -4,6 +4,32 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.78
+
+- Pick controls before playing a campaign song or gig, independently of solo.
+- Pressed keys light up and hits lift the buttons. Hit particles burst from the raised fret and whammy ramps smoothly.
+- Refined moving highway engravings, full-length Ultra rails and longer lighting falloff.
+
+## 0.4.77
+
+- HOPO and TAP notes now match strum notes in size in both 3D and 2D. HOPO keeps its white glow. TAP has a dark cap and a subtle chevron pattern in the lane colour.
+
+## 0.4.76
+
+- All 20 highways now have textured inlays that brighten with the streak and pulse on the beat. Ultra lights the lower neck in the player's chosen colour.
+- Gothic cathedral, Celtic knot and Northern runes replace the planks, checkerboard and tape. Existing purchases carry over. Lava and ice have quieter cracks.
+- Hit flames cast a soft glow on each moving fret button.
+
+## 0.4.75
+
+- Ultra Blaze is now the default hit effect. Classic sparks remain free in the game and on the stats page. Other equipped effects stay selected.
+- Flames follow the moving fret button with a soft oval glow at the base.
+
+## 0.4.74
+
+- Three new shop tracks feature spiders and webs. Choose Silver Weaver, Crimson Widow or Emerald Venom.
+- Sparks run along both edges during Ultra in each player's chosen colour. Ultra Blaze adds golden flames to successful hits and changes colour during Ultra.
+
 ## 0.4.73
 
 - The highway is opaque. Smoother strings and thinner beat lines match the model preview while following the song's timing.
@@ -880,6 +906,32 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.78
+
+- Wybór sterowania przed utworem i występem w kampanii, niezależnie od solo.
+- Wciśnięte progi świecą, po trafieniu przyciski unoszą się wraz z rozbłyskiem. Więcej cząstek i płynne whammy.
+- Odświeżone ruchome wzory torów i dłuższe podświetlenie Ultra z żarzącymi się krawędziami na całej długości.
+
+## 0.4.77
+
+- HOPO i TAP mają teraz rozmiar zwykłych nut w 3D i 2D. HOPO zachowują białą poświatę. TAP wyróżnia ciemny czubek i delikatna jodełka w kolorze nuty.
+
+## 0.4.76
+
+- Wszystkie 20 torów ma wzory rozświetlane przez serię trafień i pulsujące w rytm muzyki. Ultra podświetla dół toru w kolorze z profilu.
+- Gotycka katedra, Celtycki splot i Runy północy zastępują deski, szachownicę i taśmę. Zakupy pozostają na kontach. Stonowano lawę i lód.
+- Płomienie rzucają miękką poświatę na ruchome przyciski progów.
+
+## 0.4.75
+
+- Ogień Ultra jest teraz domyślnym efektem trafienia. Klasyczne iskry można wybrać bezpłatnie w grze i na stronie statystyk. Pozostałe założone efekty pozostają aktywne.
+- Płomień porusza się razem z przyciskiem progu i ma u podstawy miękką, owalną poświatę.
+
+## 0.4.74
+
+- W sklepie pojawiły się trzy tory z pająkami i sieciami. Do wyboru są Srebrny tkacz, Krwawa wdowa i Szmaragdowy jad.
+- W czasie Ultra po krawędziach toru biegną iskry w kolorze wybranym przez gracza. Nowy efekt trafienia „Ogień Ultra” zmienia złote płomienie w ogień w kolorze Ultra.
 
 ## 0.4.73
 

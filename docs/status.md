@@ -1,5 +1,29 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.4.78
+
+Zamknięcie etapu 0.4.74–78. Poprawki gryfu, cząstek, whammy i wyboru sterowania w kampanii. Przeszły 242 testy, build i typy podglądu. Do oceny na sprzęcie gitara, pad i kilka osób. Dalej nowy interfejs 0.5 i prototyp sceny 3D.
+
+## Gra 0.4.77
+
+Lokalnie wyrównano rozmiary STRUM, HOPO i TAP oraz dodano wzór TAP. Zmiany 0.4.74–77 bez commita i pushu. Eksport obu GLB z kontrolą skali, 242 testy, build, typy podglądu i ukryty test Electron przeszły. Porównano w grze mieszane rzędy nut, gwiazdki i tryb 2D na sztucznej sekwencji. Dalej ocena czytelności podczas szybkiego utworu i test wieloosobowy. Sceny 3D pozostają propozycją, bez importu zasobów YARG.
+
+## Gra 0.4.76
+
+Lokalnie przebudowano wszystkie tory, reakcję na mnożnik i Ultra oraz poświatę ognia. Zmiany 0.4.74–76 bez commita i pushu. Przeszły 242 testy, build, typy gry i podglądu oraz ukryty test Electron wszystkich motywów, mnożników i stylów trafień. Sprawdzono kadry z gry z symulowanym akordem. Pozostaje ocena podczas gry kilku osób z różnymi kolorami Ultra i seriami. Przed testem na 8090 zrestartować starszy proces po zakończeniu bieżącej sesji.
+
+## Gra 0.4.75
+
+Lokalnie, bez commita i publikacji. Ogień Ultra jest domyślny. Podstawa płomienia śledzi przycisk 3D i rozjaśnia go owalną poświatą. Klasyczne iskry można założyć za darmo w grze i na /stats. Konto testowe ma dostęp do wszystkich 94 pozycji katalogu.
+
+Przeszły 242 testy (w tym zakładanie bez środków i powrót do ognia), build, typy podglądu i ukryty test Electron. Porównano kadry z trafieniami na trzech progach, także w Ultra i z klasycznymi iskrami. Sprawdzono wersję 0.4.75 na porcie tymczasowym. Działający proces 8090 był w wersji 0.4.74 i wymaga ponownego uruchomienia do zmiany wyposażenia. Nie przerywano sesji gracza. Kolejny krok to ocena w ruchu po restarcie i test kilku graczy.
+
+## Gra 0.4.74
+
+Lokalnie, bez commita i publikacji. Dodano trzy tory z pająkami, Ogień Ultra w iskrach i smugi na brzegach toru w kolorze Ultra. Na profilu testowym w lokalnej bazie serwera 8090 przyznano jednorazowo wszystkie 94 pozycje sklepu bez obciążenia konta. Nie zmieniano kampanii ani danych innych graczy.
+
+Sprawdzono 241 testów, build, typy podglądu, ukryty test Electron wszystkich motywów i iskier oraz sześć kadrów gry z symulowanym trafieniem i trzema paletami Ultra. Odczyt wyposażenia przez sklep i kontrola SQLite poprawne. Serwer 8090 podczas testu udostępniał 0.4.74 i nowe pozycje. Nie testowano logowania na rzeczywistym koncie ani kilku graczy jednocześnie. Dalej ocena efektów w ruchu i test kilku palet w grze wieloosobowej.
+
 ## Gra 0.4.73
 
 Wersja źródłowa 0.4.73 obejmuje również integrację z 0.4.72. Gra i podgląd mają wspólny sposób wygładzania strun i linii rytmu, pełne krycie deski, wyrównany motyw siatki oraz zaokrąglone końce ogonów z korektą perspektywy. Poświata HOPO ma pełny rozmiar od pierwszej widocznej klatki.

@@ -36,22 +36,19 @@ export function mineralTile(lava: boolean): HTMLCanvasElement {
     const gap=Math.sqrt(second)-Math.sqrt(first);
     const out=image.data;
     if(lava){
-      const heat=Math.exp(-gap*(17+22*clouds));
+      const heat=Math.exp(-gap*(35+32*clouds));
       const ember=Math.exp(-gap*6)*(.35+clouds);
       const stone=7+16*plate+16*grain+7*noise(u,v,64);
-      out[k]=stone+95*ember+134*heat;
-      out[k+1]=stone*.55+24*ember+110*heat*heat;
-      out[k+2]=stone*.59+17*heat;
+      out[k]=stone+38*ember+165*heat;
     }else{
       const crack=Math.exp(-gap*67);
       const facet=Math.exp(-gap*13)*(plate-.35);
       const frost=15+36*clouds+15*grain+23*plate+37*facet;
       const vein=Math.exp(-Math.abs(noise(u,v,8)-.5)*75)*clouds;
       const shine=crack*115+vein*54;
-      out[k]=frost*.38+shine;
-      out[k+1]=frost+shine*1.1;
-      out[k+2]=frost*1.38+shine;
+      out[k]=frost*.47+shine*1.45;
     }
+    out[k+1]=out[k+2]=out[k];
     out[k+3]=255;
   }
   ctx.putImageData(image,0,0);

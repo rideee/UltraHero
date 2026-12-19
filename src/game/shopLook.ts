@@ -3,39 +3,44 @@
  * używa tor (`highway.ts`) i podgląd w sklepie (`shopPreview.ts`). Bez założonej rzeczy = dotychczasowy wygląd.
  */
 import { ownedOf, RANDOM, RANDOM_KINDS, type ShopState } from '../../server/shop.mjs';
+import { ornament, type Ornament } from './ornament';
 import { mineralTile } from './mineralTile';
+import { spiderTile, type SpiderTheme } from './spiderTile';
 
 export type Worn = ShopState['worn'];
 
-export type TrackPattern = 'scan' | 'check' | 'hazard' | 'stars' | 'grid' | 'wood' | 'ice' | 'lava' | 'waves';
+export type TrackPattern = Ornament | SpiderTheme | 'ice' | 'lava';
 
 export interface TrackLook {
   board: number;
   edge: number;
   /** Mnożnik koloru strun (biały = bez zmian). */
   lines: number;
-  /** Wzór deski (mnoży jej kolor, więc kolor jest wtedy jaśniejszy). */
-  pattern?: TrackPattern;
+  /** Maska graweru. */
+  pattern: TrackPattern;
   /** Wzór stoi w miejscu; inaczej jedzie razem z nutami. */
   still?: boolean;
 }
-export const TRACK_DEFAULT: TrackLook = { board: 0x15121f, edge: 0x9a7aff, lines: 0xffffff };
+export const TRACK_DEFAULT: TrackLook = { board: 0x15121f, edge: 0x9a7aff, lines: 0xffffff, pattern: 'scroll' };
 export const TRACK_LOOKS: Record<string, TrackLook> = {
-  trackChrome: { board: 0x1f242b, edge: 0xe4edf6, lines: 0xffffff },
-  trackForest: { board: 0x0c1f14, edge: 0x7ed957, lines: 0xa8ffb0 },
-  trackOcean: { board: 0x071d33, edge: 0x36d6e7, lines: 0x9be7ff },
-  trackBlood: { board: 0x28060c, edge: 0xff2a3f, lines: 0xff9aa6 },
-  trackCandy: { board: 0x2c1030, edge: 0xff9ad5, lines: 0xa6ecff },
-  trackNeon: { board: 0x140626, edge: 0xff3df0, lines: 0x7dfaff },
-  trackWood: { board: 0x4a2c16, edge: 0xd79a5a, lines: 0xffe0b8, pattern: 'wood' },
-  trackCheck: { board: 0x34343f, edge: 0xffffff, lines: 0xffffff, pattern: 'check' },
-  trackHazard: { board: 0x4a3a08, edge: 0xffd21f, lines: 0xffffff, pattern: 'hazard' },
-  trackCrt: { board: 0x0c2a1a, edge: 0x3dff8c, lines: 0x7dffb0, pattern: 'scan', still: true },
+  trackChrome: { board: 0x1f242b, edge: 0xe4edf6, lines: 0xffffff, pattern: 'wing' },
+  trackForest: { board: 0x0c1f14, edge: 0x7ed957, lines: 0xa8ffb0, pattern: 'leaf' },
+  trackOcean: { board: 0x071d33, edge: 0x36d6e7, lines: 0x9be7ff, pattern: 'tide' },
+  trackBlood: { board: 0x28060c, edge: 0xff2a3f, lines: 0xff9aa6, pattern: 'rose' },
+  trackCandy: { board: 0x2c1030, edge: 0xff9ad5, lines: 0xa6ecff, pattern: 'bloom' },
+  trackNeon: { board: 0x140626, edge: 0xff3df0, lines: 0x7dfaff, pattern: 'prism' },
+  trackWood: { board: 0x4a2c16, edge: 0xd79a5a, lines: 0xffe0b8, pattern: 'cathedral' },
+  trackCheck: { board: 0x34343f, edge: 0xffffff, lines: 0xffffff, pattern: 'knot' },
+  trackHazard: { board: 0x4a3a08, edge: 0xffd21f, lines: 0xffffff, pattern: 'rune' },
+  trackCrt: { board: 0x0c2a1a, edge: 0x3dff8c, lines: 0x7dffb0, pattern: 'scan' },
   trackGrid: { board: 0x5a1a78, edge: 0x2ee6ff, lines: 0xff8af0, pattern: 'grid' },
   trackWaves: { board: 0x0d4258, edge: 0x7df0ff, lines: 0xb8f8ff, pattern: 'waves' },
-  trackIce: { board: 0xffffff, edge: 0xc8f4ff, lines: 0xffffff, pattern: 'ice' },
-  trackLava: { board: 0xffffff, edge: 0xff6a1f, lines: 0xffb08a, pattern: 'lava' },
-  trackGold: { board: 0x4a360a, edge: 0xffd75a, lines: 0xfff0b0, pattern: 'waves', still: true },
+  trackIce: { board: 0x12304d, edge: 0xc8f4ff, lines: 0xffffff, pattern: 'ice' },
+  trackLava: { board: 0x401510, edge: 0xff6a1f, lines: 0xffb08a, pattern: 'lava' },
+  trackWeaver: { board: 0x777e8d, edge: 0xb9c6d6, lines: 0xd0d5df, pattern: 'weaver' },
+  trackWidow: { board: 0x962939, edge: 0xdf4655, lines: 0xffbeb8, pattern: 'widow' },
+  trackVenom: { board: 0x24765f, edge: 0x60dcac, lines: 0xcaffea, pattern: 'venom' },
+  trackGold: { board: 0x4a360a, edge: 0xffd75a, lines: 0xfff0b0, pattern: 'sun' },
   trackSpace: { board: 0x6a5ab8, edge: 0xb49aff, lines: 0xc8c0ff, pattern: 'stars' },
 };
 
@@ -65,13 +70,14 @@ export const ULTRA_LOOKS: Record<string, UltraLook> = {
 
 export type SparkShape = 'dot' | 'square' | 'star' | 'note' | 'heart' | 'bolt' | 'skull' | 'diamond' | 'pick' | 'snow' | 'ring' | 'coin';
 export interface SparkLook {
+  flame?: boolean;
   shape: SparkShape;
   /** Rozmiar względem zwykłej iskry. */
   size: number;
   /** Kolory losowane na iskrę; brak = kolor progu. */
   colors?: number[];
 }
-export const SPARK_DEFAULT: SparkLook = { shape: 'dot', size: 1 };
+export const SPARK_DEFAULT: SparkLook = { shape: 'dot', size: 1.25, flame: true };
 const RAINBOW = [0xff6b6b, 0xffd166, 0x7dff8a, 0x5ad8ff, 0xc08aff, 0xff7ad8];
 export const SPARK_LOOKS: Record<string, SparkLook> = {
   sparksStars: { shape: 'star', size: 4.5 },
@@ -82,6 +88,7 @@ export const SPARK_LOOKS: Record<string, SparkLook> = {
   sparksPicks: { shape: 'pick', size: 4.5 },
   sparksSnow: { shape: 'snow', size: 4.5, colors: [0xffffff, 0xc8f0ff, 0x9bd8ff] },
   sparksFire: { shape: 'dot', size: 2, colors: [0xfff0a0, 0xffb52e, 0xff6a1f, 0xff3010] },
+  sparksClassic: { shape: 'dot', size: 1 },
   sparksDiamonds: { shape: 'diamond', size: 4.5, colors: [0xd8fbff, 0x8fe8ff, 0xffffff] },
   sparksBolts: { shape: 'bolt', size: 5.5, colors: [0xffff8a, 0xfff0c0, 0x9be7ff] },
   sparksSkulls: { shape: 'skull', size: 5.5, colors: [0xffffff, 0xe8e0d0] },
@@ -138,82 +145,15 @@ export const ultraBeam = (u: UltraLook, ms: number): [number, number, number] =>
 
 const tiles = new Map<TrackPattern, HTMLCanvasElement>();
 
-/** Kafel wzoru deski (kwadrat o boku deski, w pionie bez szwu): szarości mnożące kolor deski. */
 export function trackTile(p: TrackPattern): HTMLCanvasElement {
-  // Equal pixel widths for all five grid cells, including their centre lines.
-  const TILE = p === 'grid' ? 120 : 128;
-  const known = tiles.get(p);
-  if (known) return known;
-  if(p==='ice'||p==='lava'){
-    const tile=mineralTile(p==='lava');
-    tiles.set(p,tile);
-    return tile;
+  let tile = tiles.get(p);
+  if (!tile) {
+    if (p === 'weaver' || p === 'widow' || p === 'venom') tile = spiderTile(p);
+    else if (p === 'ice' || p === 'lava') tile = mineralTile(p === 'lava');
+    else tile = ornament(p);
+    tiles.set(p, tile);
   }
-  const c = document.createElement('canvas');
-  c.width = c.height = TILE;
-  const g = c.getContext('2d')!;
-  let seed = 7;
-  const rnd = (): number => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const fill = (v: number): void => {
-    g.fillStyle = `rgb(${v} ${v} ${v})`;
-    g.fillRect(0, 0, TILE, TILE);
-    g.fillStyle = g.strokeStyle = '#fff';
-  };
-  if (p === 'scan') {
-    fill(90);
-    for (let y = 0; y < TILE; y += 4) g.fillRect(0, y, TILE, 2);
-  } else if (p === 'check') {
-    fill(80);
-    const s = TILE / 8;
-    for (let y = 0; y < 8; y++) for (let x = y % 2; x < 8; x += 2) g.fillRect(x * s, y * s, s, s);
-  } else if (p === 'hazard') {
-    fill(70);
-    const s = TILE / 4;
-    for (let i = -4; i < 4; i++) {
-      g.beginPath();
-      g.moveTo(i * s, TILE);
-      g.lineTo(i * s + s / 2, TILE);
-      g.lineTo(i * s + s / 2 + TILE, 0);
-      g.lineTo(i * s + TILE, 0);
-      g.fill();
-    }
-  } else if (p === 'stars') {
-    fill(38);
-    for (let i = 0; i < 70; i++) {
-      const s = rnd() < 0.2 ? 2 : 1;
-      g.globalAlpha = 0.4 + rnd() * 0.6;
-      g.fillRect(Math.floor(rnd() * TILE), Math.floor(rnd() * (TILE - 2)), s, s);
-    }
-  } else if (p === 'grid') {
-    fill(55);
-    for (let i = 0; i < 5; i++) {
-      g.fillRect(i * (TILE / 5) + TILE / 10 - 1, 0, 2, TILE);
-      g.fillRect(0, i * (TILE / 5), TILE, 2);
-    }
-  } else if (p === 'wood') {
-    fill(150);
-    const w = TILE / 5;
-    for (let i = 0; i < 5; i++) {
-      const v = 120 + Math.floor(rnd() * 60);
-      g.fillStyle = `rgb(${v} ${v} ${v})`;
-      g.fillRect(i * w, 0, w, TILE);
-      g.fillStyle = 'rgb(0 0 0 / 0.16)';
-      for (let k = 0; k < 4; k++) g.fillRect(Math.floor(i * w + 3 + rnd() * (w - 5)), 0, 1, TILE);
-      g.fillStyle = 'rgb(0 0 0 / 0.6)';
-      g.fillRect(Math.round(i * w), 0, 1, TILE);
-      g.fillRect(Math.round(i * w), Math.floor(rnd() * (TILE - 2)), Math.ceil(w), 2);
-    }
-  } else {
-    // Fale: jasność z sinusa w poprzek kafla, pełne okresy w pionie.
-    for (let y = 0; y < TILE; y++)
-      for (let x = 0; x < TILE; x += 2) {
-        const v = Math.round(150 + 80 * Math.sin((y / TILE) * Math.PI * 8 + Math.sin((x / TILE) * Math.PI * 4) * 1.6));
-        g.fillStyle = `rgb(${v} ${v} ${v})`;
-        g.fillRect(x, y, 2, 1);
-      }
-  }
-  tiles.set(p, c);
-  return c;
+  return tile;
 }
 
 /** Kształt iskry w kwadracie o boku `s` (biały, kolor nakłada cząstka albo podgląd). */

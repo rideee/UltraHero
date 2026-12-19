@@ -15,7 +15,6 @@ OUT.mkdir(parents=True, exist_ok=True)
 FILE = OUT / "UltraHero.blend"
 NOTE_SCALE = 1.075  # diameter 0.430 on a lane of width 0.5
 FRET_SCALE = .93    # diameter 0.42966, keep vertical travel unchanged
-SMALL_SCALE = .90
 scene = bpy.context.scene
 
 
@@ -262,8 +261,6 @@ def comparison():
                         slot.link = 'OBJECT'
                         slot.material = mat
             copies[root].location = (i*.5-1,y,0)
-            if kind in ('HOPO','TAP'):
-                copies[root].scale *= SMALL_SCALE
     for obj in scene.objects:
         if obj.name.endswith('STRUM'):
             obj['size'] = obj.scale.x
@@ -330,8 +327,7 @@ def specials():
         for i,col in enumerate(('Candy','Red','Yellow','Blue','Orange')):
             root = link(col+' Ultra '+kind,None,group)
             root.location = (i*.5-1,2.04-row*.67,0)
-            root['size'] = 1 if not row else SMALL_SCALE
-            root.scale = (root['size'],)*3
+            root['size'] = 1
             plate(group,root,'Sole',star(.249),0,.033,.009,ink)
             plate(group,root,'Silver',star(.252),.016,.047,.01,metal)
             plate(group,root,'Glow',star(.231),.044,.056,.004,ice)
@@ -420,6 +416,8 @@ def export_models():
                 roots[name.split()[1] if name.startswith('Green') else name] = obj
         assert len(roots) == (9 if special else 4), roots
         for key,root in roots.items():
+            if key.endswith(('HOPO','TAP')):
+                assert root.scale == roots[key.rsplit('_',1)[0]+'_STRUM' if '_' in key else 'STRUM'].scale
             root.name = 'UH_'+key
             root.location = (0,0,0)
             for obj in [root,*root.children_recursive]:

@@ -1234,9 +1234,12 @@ Object.assign(Store.prototype, {
 
   /** Kupione rzeczy i założone (najwyżej jedna z rodzaju). */
   shop(pid) {
+    const worn = Object.fromEntries(this.db.prepare('SELECT kind, item FROM shop_worn WHERE profile_id = ?').all(pid).map((r) => [r.kind, r.item]));
+    // The former store item is now the default. Keep purchase history intact.
+    if (worn.sparks === 'sparksBlaze') delete worn.sparks;
     return {
-      owned: this.db.prepare('SELECT item FROM shop_items WHERE profile_id = ? ORDER BY t, item').all(pid).map((r) => r.item),
-      worn: Object.fromEntries(this.db.prepare('SELECT kind, item FROM shop_worn WHERE profile_id = ?').all(pid).map((r) => [r.kind, r.item])),
+      owned: this.db.prepare('SELECT item FROM shop_items WHERE profile_id = ? ORDER BY t, item').all(pid).map((r) => r.item).filter(id => shopItem(id)?.price > 0),
+      worn,
     };
   },
 
@@ -1244,6 +1247,7 @@ Object.assign(Store.prototype, {
   buyItem(pid, id) {
     const item = shopItem(id);
     if (!item) return 'missing';
+    if (item.price === 0) return 'owned';
     return this.tx(() => {
       if (this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return 'owned';
       if (this.ultcoins(pid) < item.price) return 'money';
@@ -1263,7 +1267,11 @@ Object.assign(Store.prototype, {
     }
     if (id === RANDOM) {
       if (!RANDOM_KINDS.includes(kind) || ownedOf(this.shop(pid).owned, kind).length < RANDOM_MIN) return false;
-    } else if (shopItem(id)?.kind !== kind || !this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return false;
+    } else {
+      const item = shopItem(id);
+      if (!item || item.kind !== kind) return false;
+      if (item.price !== 0 && !this.db.prepare('SELECT 1 FROM shop_items WHERE profile_id = ? AND item = ?').get(pid, id)) return false;
+    }
     this.db.prepare('INSERT OR REPLACE INTO shop_worn (profile_id, kind, item) VALUES (?, ?, ?)').run(pid, kind, id);
     return true;
   },

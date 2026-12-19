@@ -2,6 +2,8 @@
 
 Tryb kariery na wzór Guitar Hero 3: trasa koncertowa z etapami coraz trudniejszych utworów, pieniądze w Ultcoinach, historia między etapami, zapis wielu kampanii na serwerze. Dokument opisuje plan; po każdym zrobionym kroku dopisujemy „zrobione w 0.x.y”.
 
+W 0.4.78 dodano wybór schematu sterowania przed piosenką i występem. Zmiana nie nadpisuje preferencji solo.
+
 ## Co wiemy o karierze w Guitar Hero 3 (research 2026-12-17)
 
 - Kariera solo ma **8 poziomów** (miejsc koncertowych), w każdym zestaw utworów. Liczba utworów do zaliczenia w poziomie zależy od wybranej trudności kariery; potem jest **bis** (utwór odblokowany dopiero po reszcie).

@@ -30,18 +30,26 @@ app.whenReady().then(async()=>{
   if(!await js('document.body.dataset.ready')) throw Error(await js('document.body.innerText'));
   const presets=await js("Array.from(document.querySelector('#sparks').options, o=>o.value).filter(Boolean)");
   const tracks=await js("Array.from(document.querySelector('#track').options, o=>o.value).filter(Boolean)");
-  if(tracks.length<17) throw Error('Missing track options');
-  if(presets.length<15) throw Error('Missing spark options');
+  if(tracks.length<20) throw Error('Missing track options');
+  if(presets.length<16) throw Error('Missing spark options');
   await js("document.querySelector('#sample').click()");
   for(let i=0;i<Math.max(presets.length,tracks.length);i++){
     const id=presets[i]??'default', track=tracks[i]??'default';
     await js(`document.querySelector('#sparks').value=${JSON.stringify(id)};document.querySelector('#track').value=${JSON.stringify(track)}`);
     await js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))');
     const data=await js('({...document.body.dataset})');
-    if(data.sparks!==id || data.particles!=='42') throw Error('Preset: '+id);
+    if(data.sparks!==id || data.particles!==(id==='default'?'15':'66')) throw Error('Preset: '+id);
     if(data.track!==track) throw Error('Track: '+track);
-    const moving=['trackWood','trackCheck','trackHazard','trackGrid','trackWaves','trackIce','trackLava','trackSpace'];
-    if(Boolean(Number(data.scroll))!==moving.includes(track)) throw Error('Scroll: '+track);
+    const moving=true;
+    if(Boolean(Number(data.scroll))!==moving) throw Error('Scroll: '+track);
+  }
+  for (const m of [2,3,4,1]) {
+    await js(`document.querySelector('#combo').value='${m}'`);
+    for (let frame=0;frame<60;frame++) {
+      if (Math.abs(Number(await js('document.body.dataset.charge'))-(m-1)/3)<.03) break;
+      if (frame===59) throw Error('Combo: '+m);
+      await wait(60);
+    }
   }
   log('Tracks: '+tracks.join(', '));
   log('Spark presets: '+presets.join(', '));
@@ -63,7 +71,7 @@ app.whenReady().then(async()=>{
     log([w,h,t,await js('document.querySelector("#kind").textContent')]);
     if(t===21.43 || t===21.44){
       const {sparks,particles}=await js('({...document.body.dataset})');
-      if(sparks!==(t===21.43?'sparksRainbow':'sparksBolts') || Number(particles)!==42) throw Error('Sparks: '+sparks+' / '+particles);
+      if(sparks!==(t===21.43?'sparksRainbow':'sparksBolts') || Number(particles)!==66) throw Error('Sparks: '+sparks+' / '+particles);
     }
     if(t===.38 && await js('Number(document.body.dataset.particles)')) throw Error('Miss emitted particles');
     if(t===10.58 || t===10.82){

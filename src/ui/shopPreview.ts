@@ -1,5 +1,6 @@
 /** Podgląd toru w sklepie (0.4.70): mały tor rysowany na canvasie z nutami, trafieniami i przełączaniem Ultra. */
-import { cssHex, cycleWorn, drawSpark, sparkLook, trackLook, trackTile, ultraAt, ultraLook, type Worn } from '../game/shopLook';
+import { cssHex, cycleWorn, drawSpark, sparkLook, trackLook, trackTile, ultraAt, ultraBeam, ultraLook, type Worn } from '../game/shopLook';
+import { BLAZE_LIFE, drawBlaze } from '../game/blaze';
 
 const LANES = ['#3ddc5a', '#ff4a4a', '#ffd23f', '#3fa9ff', '#ff9a2e'];
 /** Nuty w pętli: [chwila w s, próg, fraza Ultra]. */
@@ -22,12 +23,15 @@ interface Spark {
 export class ShopPreview {
   readonly canvas = document.createElement('canvas');
   private raf = 0;
+  private tile = document.createElement('canvas');
+  private tileKey = '';
   private last = 0;
   private time = 0;
   private sparks: Spark[] = [];
   private worn: Worn = {};
   private owned: string[] = [];
   private ultraOnly = false;
+  private showFlameColors = false;
 
   constructor() {
     this.canvas.className = 'shop-cv';
@@ -36,7 +40,8 @@ export class ShopPreview {
   }
 
   /** `ultra` = zawsze pokazuj tryb Ultra (zakładka Ultra). */
-  show(worn: Worn, ultra: boolean, owned: string[] = []): void {
+  show(worn: Worn, ultra: boolean, owned: string[] = [], showFlameColors = false): void {
+    this.showFlameColors = showFlameColors;
     this.worn = worn;
     this.owned = owned;
     this.ultraOnly = ultra;
@@ -68,6 +73,8 @@ export class ShopPreview {
     const tr = trackLook(worn);
     const ul = ultraLook(worn);
     const sp = sparkLook(worn);
+    const power = this.ultraOnly || (this.showFlameColors && sp.flame && this.time % 4 >= 2);
+    const beam = 'rgb(' + ultraBeam(ul, now).map(v => Math.round(v*255)).join(' ') + ')';
     const light = `rgb(${ultraAt(ul, now).map((v) => Math.round(v * 255)).join(' ')})`;
     const hitY = H - 46;
     const topY = 16;
@@ -87,20 +94,33 @@ export class ShopPreview {
     g.lineTo(W / 2 + half * near.k, near.y);
     g.lineTo(W / 2 - half * near.k, near.y);
     g.closePath();
-    g.fillStyle = this.ultraOnly ? cssHex(ul.board) : cssHex(tr.board);
+    g.fillStyle = '#0c0b12';
     g.fill();
-    if (tr.pattern) {
+    {
       // Kafel kładziony wiersz po wierszu: szerokość i miejsce na kaflu z tej samej perspektywy co nuty.
-      const tile = trackTile(tr.pattern);
+      const tile = this.tile;
+      const tint = power ? beam : cssHex(tr.edge);
+      if (this.tileKey !== tr.pattern+tint) {
+        this.tileKey = tr.pattern+tint;
+        const mask = trackTile(tr.pattern);
+        tile.width = tile.height = mask.width;
+        const ctx = tile.getContext('2d')!;
+        ctx.drawImage(mask,0,0);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = tint;
+        ctx.fillRect(0,0,tile.width,tile.height);
+      }
       const S = tile.width;
-      g.globalCompositeOperation = 'multiply';
+      g.globalCompositeOperation = 'screen';
       for (let y = Math.ceil(far.y); y < near.y; y += 2) {
         const k = 0.3125 + (0.6875 * (y - topY)) / (hitY - topY);
         const d = (1 / k - 1) / 2.2;
         const v = d * PREVIEW_TILES + (tr.still ? 0 : (this.time * PREVIEW_TILES) / AHEAD);
         const row = Math.floor((1 - (v - Math.floor(v))) * S) % S;
+        g.globalAlpha = .11 + Math.min(1,k*k)*(power ? .64 : .30);
         g.drawImage(tile, 0, row, S, 1, W / 2 - half * k, y, half * 2 * k, 2);
       }
+      g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
     }
     for (let lane = 0; lane < 5; lane++) {
@@ -113,13 +133,29 @@ export class ShopPreview {
       g.stroke();
       g.globalAlpha = 1;
     }
-    g.strokeStyle = this.ultraOnly ? light : cssHex(tr.edge);
+    g.strokeStyle = power ? light : cssHex(tr.edge);
     g.lineWidth = 5;
     for (const side of [-1, 1]) {
       g.beginPath();
       g.moveTo(W / 2 + side * half * far.k, far.y);
       g.lineTo(W / 2 + side * half * near.k, near.y);
       g.stroke();
+      if (power) {
+        g.save();
+        g.strokeStyle = beam;
+        g.shadowColor = beam;
+        g.shadowBlur = 9;
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let i=0; i<10; i++) {
+          const d = (i/10 + 1 - this.time*.6 % 1) % 1;
+          const a = at(d), b = at(d+.045);
+          g.moveTo(W/2 + side*half*a.k,a.y);
+          g.lineTo(W/2 + side*(half+15)*b.k,b.y);
+        }
+        g.stroke();
+        g.restore();
+      }
     }
     LANES.forEach((c, lane) => {
       g.strokeStyle = c;
@@ -133,7 +169,7 @@ export class ShopPreview {
       if (wait < AHEAD) {
         const { y, k } = at(wait / AHEAD);
         g.globalAlpha = Math.min(1, (AHEAD - wait) * 4);
-        g.fillStyle = phrase || this.ultraOnly ? light : LANES[lane]!;
+        g.fillStyle = phrase || power ? light : LANES[lane]!;
         g.beginPath();
         g.ellipse(laneX(lane, k), y, 26 * k, 11 * k, 0, 0, Math.PI * 2);
         g.fill();
@@ -143,8 +179,32 @@ export class ShopPreview {
         g.fill();
         g.globalAlpha = 1;
       }
-      if (Math.floor((from - t0) / LOOP) !== Math.floor((this.time - t0) / LOOP)) {
-        for (let i = 0; i < 14; i++) {
+      const flash = (this.time-t0+LOOP)%LOOP;
+      if (!sp.flame && flash < .21) {
+        g.save();
+        g.translate(laneX(lane,1),hitY);
+        g.scale(1,.66);
+        const halo = g.createRadialGradient(0,0,0,0,0,32+flash*130);
+        halo.addColorStop(0,'white');
+        halo.addColorStop(.42,power ? light : sp.colors ? cssHex(sp.colors[0]) : LANES[lane]!);
+        halo.addColorStop(1,'transparent');
+        g.fillStyle = halo;
+        g.globalAlpha = 1-flash/.21;
+        g.fillRect(-62,-62,124,124);
+        g.restore();
+      }
+      if (sp.flame) {
+        const age = (this.time - t0 + LOOP) % LOOP;
+        if (age < BLAZE_LIFE) {
+          g.save();
+          g.translate(laneX(lane,1),hitY);
+          g.scale(.64,.64);
+          g.translate(-64,-144);
+          drawBlaze(g,age,power ? beam : undefined, lane*3.5);
+          g.restore();
+        }
+      } else if (Math.floor((from - t0) / LOOP) !== Math.floor((this.time - t0) / LOOP)) {
+        for (let i = 0; i < 22; i++) {
           const a = Math.random() * Math.PI;
           const v = 110 + Math.random() * 170;
           const color = sp.colors ? cssHex(sp.colors[Math.floor(Math.random() * sp.colors.length)]!) : this.ultraOnly ? light : LANES[lane]!;

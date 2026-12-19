@@ -13,11 +13,55 @@ export function loadGems() {
     for(const file of files) for(const root of file.scene.children) templates.set(root.name,root);
     for(const prefix of ['', 'Open_', 'Ultra_', 'Ultra_Open_']) {
       for(const kind of ['STRUM','HOPO','TAP']) {
-        if(!templates.has('UH_'+prefix+kind)) throw new Error('Missing model: '+prefix+kind);
+        const root = templates.get('UH_'+prefix+kind);
+        if (!root) throw new Error('Missing model: '+prefix+kind);
+        if (kind === 'TAP') root.traverse(textureTap);
       }
     }
     if(!templates.get('UH_FRET')?.getObjectByName('Press')) throw new Error('Missing fret');
   })();
+}
+
+// A colourless herringbone darkens the existing lane paint, including custom palettes.
+// Map in model space once, before the preview clones or the game batches the parts.
+let weave: T.CanvasTexture | undefined;
+function tapWeave() {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 128;
+  const g = tile.getContext('2d')!;
+  g.fillStyle = '#fff';
+  g.fillRect(0,0,128,128);
+  g.strokeStyle = '#888';
+  g.lineWidth = 19;
+  for (let y=-64; y<=128; y+=64) {
+    g.beginPath();
+    g.moveTo(-2,y-2);
+    g.lineTo(64,y+51);
+    g.lineTo(130,y-2);
+    g.stroke();
+  }
+  const map = new T.CanvasTexture(tile);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.anisotropy = 4;
+  return map;
+}
+
+function textureTap(ob: T.Object3D) {
+  if (!(ob instanceof T.Mesh)) return;
+  const mat = ob.material as T.MeshStandardMaterial;
+  if (!['Candy','Violet','Black steel'].includes(mat.name)) return;
+  // Geometry and materials can be shared with STRUM and the fret button.
+  const geo = ob.geometry = ob.geometry.clone();
+  const pos = geo.getAttribute('position');
+  const uv = new T.BufferAttribute(new Float32Array(pos.count*2),2);
+  for (let i=0; i<pos.count; i++) {
+    uv.setXY(i, pos.getX(i)*11+.5, pos.getZ(i)*9-pos.getY(i)*5);
+  }
+  geo.setAttribute('uv',uv);
+  const surface = ob.material = mat.clone();
+  surface.map = weave ??= tapWeave();
+  surface.roughnessMap = weave;
+  surface.roughness = mat.name === 'Black steel' ? .61 : .39;
 }
 
 const environments = new WeakMap<T.WebGLRenderer,T.Texture>();
@@ -80,6 +124,7 @@ export function model(scene:T.Object3D,id:string,lane:number) {
   root.traverse(ob=>{
     if (!(ob instanceof T.Mesh)) return;
     const mat = ob.material as T.MeshStandardMaterial;
+    if (id==='FRET' && mat.name==='Black steel') ob.material=mat.clone();
     if (lane<5 && (mat.name==='Candy'||mat.name==='LED')) {
       const m = ob.material = mat.clone();
       const [r,g,b] = paint[lane];
@@ -92,6 +137,27 @@ export function model(scene:T.Object3D,id:string,lane:number) {
   });
   scene.add(root);
   return root;
+}
+
+// Press is in travel units (22 mm). A hit rises above a held key, then settles.
+export function lightKey(key:T.Object3D, color:T.Color, held:boolean, flash:number) {
+  key.position.y = (held ? -.86 : 0) + flash * (held ? 3.9 : 3.05);
+  const cap = key.userData.cap ??= (() => {
+    let material: T.MeshStandardMaterial | undefined;
+    key.traverse(child => {
+      if(child instanceof T.Mesh && child.material.name==='Black steel') material = child.material;
+    });
+    return material;
+  })();
+  if (cap) {
+    cap.emissive.copy(color).multiplyScalar((held ? 1.35 : 0)+flash*1.6);
+    cap.emissive.addScalar((held ? .065 : 0)+flash*.35);
+  }
+  return key;
+}
+
+export function approachWhammy(value:number, target:number, dt:number) {
+  return T.MathUtils.damp(value, target, target > value ? 8 : 13, Math.max(0,dt));
 }
 
 // Local UV runs from the hit end to the free end. Never stretch the wave with length.
@@ -107,7 +173,7 @@ export function sustain(scene:T.Object3D,lane:number) {
         void main(){
           v=vec2(position.x/halfW,uv.y);
           float z=uv.y*lengthZ;
-          float bend=sin(z*8.-clock*15.)*wave*.046*smoothstep(0.,.22,z);
+          float bend=(sin(z*7.-clock*13.)+.22*sin(z*13.-clock*19.))*wave*.057*smoothstep(0.,.32,z);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x+bend,.014,-z,1.);
         }`,
       fragmentShader:`

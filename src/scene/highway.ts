@@ -1,3 +1,4 @@
+import { approachWhammy } from './gemAssets';
 import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
 import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
@@ -5,7 +6,7 @@ import { NoteState, TailState } from '../game/judge';
 import { HitSparks } from './hitSparks';
 import { loadGems } from './gemAssets';
 import { GemLayer } from './gemLayer';
-import { sparkLook, TRACK_DEFAULT, ULTRA_DEFAULT, ultraAt, ultraBeam, ultraLook, type UltraLook, type Worn } from '../game/shopLook';
+import { sparkLook, ULTRA_DEFAULT, ultraAt, ultraBeam, ultraLook, type UltraLook, type Worn } from '../game/shopLook';
 import { TrackSurface, HALF, LANES, LANE_W, NEAR_Z, FAR_Z, rawLaneX, beatLine } from './trackSurface';
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
@@ -197,6 +198,7 @@ export class Highway {
     return this.surface.preset;
   }
   /** Tryb Ultra włączony (tor zmienia kolor). */
+  baseMultiplier = 1;
   ultraActive = false;
   private shade!: THREE.Mesh;
   /** Gracz odpadł (gra wieloosobowa): tor szary i przyciemniony. */
@@ -211,6 +213,7 @@ export class Highway {
   private meterStep = -1;
   /** Wychylenie whammy 0–1 (drganie trzymanego ogona). */
   whammy = 0;
+  private wave = 0;
   /** Maska wciśniętych progów. */
   held = 0;
   /** Czas utworu ostatniego trafienia w każdym torze (do rozbłysku krążka). */
@@ -233,6 +236,8 @@ export class Highway {
   }
 
   setChart(chart: Chart, noteState: Uint8Array | null = null, tailState: Uint8Array | null = null): void {
+    this.surface.reset();
+    this.wave = 0;
     this.chart = chart;
     this.noteState = noteState;
     this.tailState = tailState;
@@ -299,13 +304,16 @@ export class Highway {
       if (!(mask & (1 << lane))) continue;
       if (t - this.lastHit[lane] > 0.05) this.hitSpin[lane]++;
       this.lastHit[lane] = t;
-      this.sparks.burst(laneX(lane), LANE_COLORS[lane], perfect,
-        this.ultraActive ? this.ultraColor(this.sparkColor) : undefined);
+      const tint = this.sparks.usesFlame
+        ? this.sparkColor.setRGB(...ultraBeam(this.ultraStyle, performance.now()), THREE.SRGBColorSpace)
+        : this.ultraColor(this.sparkColor);
+      this.sparks.burst(laneX(lane), LANE_COLORS[lane], perfect, this.ultraActive ? tint : undefined, !!(this.useGems && this.gems));
     }
   }
 
   /** Efekty w czasie rzeczywistym (iskry), niezależnie od czasu utworu. */
   tick(dt: number, t: number): void {
+    this.wave = approachWhammy(this.wave, this.whammy, dt);
     this.sparks.update(dt, t);
   }
 
@@ -415,9 +423,7 @@ export class Highway {
         if (usedSprites >= NOTE_POOL) continue;
         const sp = this.noteSprites[usedSprites++];
         sp.visible = true;
-        const small = n.kind === 'hopo' || n.kind === 'tap';
-        const sz = small ? 0.85 : 1;
-        this.placeFloorSprite(sp, laneX(n.lane), small ? 0.035 : 0.05, z, sz);
+        this.placeFloorSprite(sp, laneX(n.lane), 0.05, z, 1);
         const sm = sp.material as THREE.MeshBasicMaterial;
         // Tap (autor 2026-12-16): ta sama nuta z czarnym środkiem, jak w innych grach tego typu.
         // HOPO (autor 2026-12-16, 0.3.34): własny jaśniejszy arkusz zamiast rozbielania w shaderze.
@@ -438,7 +444,7 @@ export class Highway {
           stm.color.setScalar(1 + 0.1 * pulse);
         }
         // HOPO wyraźnie bielsza (autor: mnożenie koloru prawie nie było widać na nasyconych nutach), tap ciemna.
-        (sm.userData.white as { value: number }).value = 0;
+        (sm.userData.tap as { value: boolean }).value = n.kind === 'tap';
         if (state === NoteState.Missed) sm.color.setRGB(0.35, 0.33, 0.4);
         else sm.color.setRGB(1, 1, 1);
         sm.opacity = fadeFor(z);
@@ -453,10 +459,9 @@ export class Highway {
       const mat = mesh.material as THREE.MeshBasicMaterial;
       if (state !== NoteState.Missed && this.inPhrase[i]) this.ultraColor(mat.color);
       else mat.color.setHex(state === NoteState.Missed ? MISSED_COLOR : open ? OPEN_COLOR : LANE_COLORS[n.lane]);
-      // HOPO: jaśniejsza i niższa; tap: ciemna i niska. Strum: pełna.
+      // Wszystkie rodzaje mają taki sam rozmiar.
       if (state !== NoteState.Missed && n.kind === 'hopo') mat.color.lerp(WHITE, 0.45);
       if (state !== NoteState.Missed && n.kind === 'tap') mat.color.multiplyScalar(0.35);
-      if (n.kind === 'hopo' || n.kind === 'tap') mesh.scale.y *= 0.55;
       mat.opacity = fadeFor(z);
       const sh = this.noteShadows[used - 1];
       sh.visible = true;
@@ -501,7 +506,7 @@ export class Highway {
       if (gems) {
         if (modelTails++ >= TAIL_POOL) break;
         gems.tail(n.lane, open ? 0 : laneX(n.lane), zStart, zStart - zEnd, t, holding,
-          grey, this.whammy, this.inPhrase[i] ? this.ultraStyle : null);
+          grey, this.wave, this.inPhrase[i] ? this.ultraStyle : null);
         continue;
       }
       if (!open && !colorblindOn) {
@@ -509,11 +514,11 @@ export class Highway {
         if (usedTailSprites >= TAIL_POOL) continue;
         const sp = this.tailSprites[usedTailSprites++];
         sp.visible = true;
-        const wob = holding ? 1 + 0.35 * this.whammy * Math.sin(t * 40) : 1;
+        const wob = holding ? 1 + 0.35 * this.wave * Math.sin(t * 40) : 1;
         const length = zStart - zEnd;
         sp.scale.set(TAIL_SPRITE_W * wob, 1, length);
         sp.position.set(laneX(n.lane), 0.01, (zStart + zEnd) / 2);
-        const kind = holding ? (this.whammy > 0.1 ? 2 : 1) : 0;
+        const kind = holding ? (this.wave > 0.1 ? 2 : 1) : 0;
         // Nuta z gwiazdką z whammy (autor 2026-12-16): ogon w niebieskim kolorze Ultra (fala z niebieskiego toru).
         const ultraTail = kind === 2 && !!this.inPhrase[i];
         const map = (sp.material as THREE.MeshBasicMaterial).map!;
@@ -533,7 +538,7 @@ export class Highway {
       if (used >= TAIL_POOL) continue;
       const mesh = this.tailPool[used++];
       mesh.visible = true;
-      const wobble = holding ? 1 + 0.5 * this.whammy * Math.sin(t * 40) : 1;
+      const wobble = holding ? 1 + 0.5 * this.wave * Math.sin(t * 40) : 1;
       mesh.scale.set((open ? LANE_W * LANES * 0.9 : TAIL_W) * wobble, 1, zStart - zEnd);
       mesh.position.set(open ? 0 : laneX(n.lane), 0.01, (zStart + zEnd) / 2);
       const mat = mesh.material as THREE.MeshBasicMaterial;
@@ -546,10 +551,9 @@ export class Highway {
     for (let i = used; i < TAIL_POOL; i++) this.tailPool[i].visible = false;
     for (let i = usedTailSprites; i < TAIL_POOL; i++) this.tailSprites[i].visible = false;
 
-    this.surface.update(t, ups, this.ultraActive ? this.ultraStyle : null, this.out, performance.now());
+    this.surface.update(t, ups, this.ultraActive ? this.ultraStyle : null, this.out, performance.now(), this.baseMultiplier, this.beatFlash(t));
     this.shade.visible = this.out;
     this.apron.visible = this.apronOn;
-    (this.apron.material as THREE.MeshBasicMaterial).color.setHex(this.surface.apronColor);
     const showMeter = this.crowd !== null;
     this.meterBack.visible = this.meterFill.visible = showMeter;
     if (showMeter) {
@@ -575,7 +579,8 @@ export class Highway {
       for (let lane = 0; lane < LANES; lane++) {
         this.fretBase[lane].visible = this.fretHit[lane].visible = false;
         const since = t - this.lastHit[lane];
-        gems.press(lane, !!(this.held & (1 << lane)), since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME));
+        const key = gems.press(lane, !!(this.held & (1 << lane)), since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME));
+        this.sparks.followKey(laneX(lane), key);
       }
     } else this.updateLegacyFrets(t);
 
@@ -584,6 +589,7 @@ export class Highway {
 
   private updateLegacyFrets(t: number): void {
     this.strikers.forEach((s, lane) => {
+      this.sparks.followKey(laneX(lane));
       const since = t - this.lastHit[lane];
       const flash = since >= 0 && since < FLASH_TIME ? 1 - since / FLASH_TIME : 0;
       const mat = s.material as THREE.MeshBasicMaterial;
@@ -597,11 +603,15 @@ export class Highway {
     this.updateFretSprites(t);
   }
 
-  private updateStrikeLine(t: number): void {
+  private beatFlash(t: number): number {
     const beats = this.chart.beats;
     // Linia trafień błyska na każdy bit.
     const lastBeat = lowerBound(beats, t + 1e-6) - 1;
-    const beatFlash = lastBeat >= 0 ? Math.max(0, 1 - (t - beats[lastBeat].time) / 0.12) : 0;
+    return lastBeat >= 0 ? Math.max(0, 1 - (t - beats[lastBeat].time) / 0.12) : 0;
+  }
+
+  private updateStrikeLine(t: number): void {
+    const beatFlash = this.beatFlash(t);
     const sinceMiss = t - this.lastMiss;
     const miss = sinceMiss >= 0 && sinceMiss < MISS_FLASH ? 1 - sinceMiss / MISS_FLASH : 0;
     const line = (this.strikeLine.material as THREE.MeshBasicMaterial).color;
@@ -632,7 +642,7 @@ export class Highway {
     // prześwitywała publiczność. Ten sam kolor co deska, bez zaniku.
     const apron = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.2, APRON_LEN),
-      new THREE.MeshBasicMaterial({ color: TRACK_DEFAULT.board }),
+      this.surface.board.material,
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(0, 0, NEAR_Z + APRON_LEN / 2);
@@ -751,18 +761,23 @@ export class Highway {
     this.laneLean = dy !== 0 ? dx / dy : 0;
   }
 
-  /** Materiał nuty z mieszaniem do bieli (`userData.white.value` 0–1, dla HOPO); jeden program dla wszystkich. */
-  private static whitenableMaterial(): THREE.MeshBasicMaterial {
+  /** The legacy sheet uses the same dark chevrons, in local cell coordinates. */
+  private static noteMaterial(): THREE.MeshBasicMaterial {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false });
-    const white = { value: 0 };
-    mat.userData.white = white;
+    const tap = mat.userData.tap = { value: false };
     mat.onBeforeCompile = (sh) => {
-      sh.uniforms.uWhite = white;
-      sh.fragmentShader = sh.fragmentShader
-        .replace('void main() {', 'uniform float uWhite;\nvoid main() {')
-        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0), uWhite);');
+      sh.uniforms.uTap = tap;
+      sh.fragmentShader = 'uniform bool uTap;\n' + sh.fragmentShader.replace(
+        '#include <map_fragment>', `#include <map_fragment>
+        #ifdef USE_MAP
+          if (uTap) {
+            vec2 p = fract(vMapUv * vec2(${NOTE_SHEET.cols}.,${NOTE_SHEET.rows}.));
+            float wave = 6.283185 * (p.y*6. - abs(fract(p.x*7.)-.5)*1.6);
+            float fade = 1. - smoothstep(2.,5.,fwidth(wave));
+            diffuseColor.rgb *= 1. - .36*fade*smoothstep(.15,.7,cos(wave));
+          }
+        #endif`);
     };
-    mat.customProgramCacheKey = () => 'note-whiten';
     return mat;
   }
 
@@ -784,7 +799,7 @@ export class Highway {
     cells(Highway.sheet(notesHopoUrl), this.noteHopoTex);
     const geo = new THREE.PlaneGeometry(NOTE_SPRITE_W, NOTE_SPRITE_W * (NOTE_SHEET.cellH / NOTE_SHEET.cellW));
     for (let i = 0; i < NOTE_POOL; i++) {
-      const m = new THREE.Mesh(geo, Highway.whitenableMaterial());
+      const m = new THREE.Mesh(geo, Highway.noteMaterial());
       m.visible = false;
       m.matrixAutoUpdate = false;
       m.renderOrder = 2.5;

@@ -23,7 +23,7 @@ let back = false;
 const preview = new ShopPreview();
 
 const uc = (n: number): string => `<span class="uc-w">${ucIcon}${num(n)}</span>`;
-const name = (id: string | null): string => tGame((id ? `shop.${id}` : 'shop.default') as TKey);
+const name = (id: string | null): string => tGame((id ? `shop.${id}` : kind === 'sparks' ? 'shop.sparksBlaze' : 'shop.default') as TKey);
 
 /** Czy logowanie zaczęło się w sklepie (jednorazowo). */
 export function takeShopReturn(): boolean {
@@ -55,7 +55,8 @@ export function shopHtml(): string {
       const id = x?.id ?? null;
       const on = !!st && (worn[kind] ?? null) === id;
       const rnd = id === RANDOM;
-      const own = !x || (rnd ? many : !!st?.shop.owned.includes(x.id));
+      const free = !x || (!rnd && x.price === 0);
+      const own = free || (rnd ? many : !!st?.shop.owned.includes(x.id));
       const label = kind === 'nick' && x ? paintNick(esc(name(id)), x.id) : esc(name(id));
       const dis = busy ? ' disabled' : '';
       const poor = !!st && !!x && x.price > st.ultcoins;
@@ -66,7 +67,7 @@ export function shopHtml(): string {
           : own
             ? `<button class="btn small" data-shop="wear"${dis}>${tr('Załóż', 'Use')}</button>`
             : `<button class="btn small${sure === id ? ' primary' : ''}" data-shop="buy"${dis || (poor ? ' disabled' : '')}>${poor ? tr('Za mało Ultcoinów', 'Not enough Ultcoins') : sure === id ? tr('Na pewno kupić?', 'Really buy?') : tr('Kup', 'Buy')}</button>`;
-      return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}"><b>${label}</b><span>${!x ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame(many ? 'shop.d.random' : 'shop.randomNeed'))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
+      return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}"><b>${label}</b><span>${free ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame(many ? 'shop.d.random' : 'shop.randomNeed'))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
     })
     .join('');
   const flat = kind === 'nick' || kind === 'title';
@@ -88,7 +89,7 @@ export function shopHtml(): string {
 export function mountShop(root: HTMLElement): void {
   if (kind === 'nick' || kind === 'title') return;
   root.querySelector('#shop-prev')?.prepend(preview.canvas);
-  preview.show({ ...(loggedIn() ? mine?.shop.worn : {}), [kind]: sel ?? undefined }, kind === 'ultra', loggedIn() ? mine?.shop.owned : []);
+  preview.show({ ...(loggedIn() ? mine?.shop.worn : {}), [kind]: sel ?? undefined }, kind === 'ultra', loggedIn() ? mine?.shop.owned : [], kind === 'sparks');
 }
 
 export const stopShop = (): void => preview.stop();
