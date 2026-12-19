@@ -118,9 +118,18 @@ export function shine(parent:T.Object3D, open:boolean){
     glint.material.opacity=.44+.55*Math.pow(Math.sin(phase),6);
   };
 }
+const stemGeometry = new T.CylinderGeometry(.137, .134, .096, 64, 1, true);
 export function model(scene:T.Object3D,id:string,lane:number) {
   const root = templates.get('UH_'+id)!.clone();
   root.position.x = pos(lane);
+  if (id === 'FRET') {
+    // Bridge the socket and the underside of the cap throughout its travel.
+    const key = root.getObjectByName('Press')!;
+    const plunger = key.getObjectByName('Plunger') as T.Mesh;
+    const stem = new T.Mesh(stemGeometry, plunger.material);
+    stem.position.y = .0275 - .096 / 2;
+    key.add(stem);
+  }
   root.traverse(ob=>{
     if (!(ob instanceof T.Mesh)) return;
     const mat = ob.material as T.MeshStandardMaterial;

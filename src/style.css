@@ -1504,8 +1504,8 @@ body.game-paused .hud-hint {
 .ss-rank,
 .ht-rank {
   font-family: 'Barlow Semi Condensed', 'Exo 2', sans-serif;
-  font-style: italic;
-  font-weight: 900;
+  font-style: normal;
+  font-weight: 700;
 }
 .hud-judgement {
   font-family: 'Exo 2', system-ui, sans-serif;

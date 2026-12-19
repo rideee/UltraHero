@@ -2,6 +2,10 @@
 
 Spis cudzych plików w repozytorium: skąd są i na jakiej licencji. Licencje sprawdzone na stronach źródłowych 2026-12-09.
 
+## The Underground
+
+`assets/stage/female.glb` i `assets/stage/male.glb` — adaptacje Superhero Female i Male z [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html), Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Kopia źródłowych glTF Standard](https://github.com/olccamy/CanvasPro/tree/master/assets/characters/quaternius/universal-base). Licencja sprawdzona 2026-12-19. Skrypt `tools/venue.py` łączy elementy postaci, dodaje kolorystykę strojów i eksportuje szkielety z geometrią. Gra dodaje fryzury, instrumenty i pozy.
+
 ## Muzyka
 
 | Plik | Utwór | Autor | Źródło | Licencja |
@@ -24,7 +28,7 @@ Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez z
 
 | Czcionka | Autor | Źródło | Licencja |
 |---|---|---|---|
-| Barlow Semi Condensed (700, nicki graczy oraz 900 italic, rangi) | The Barlow Project Authors | paczka npm `@fontsource/barlow-semi-condensed` | SIL Open Font License 1.1 |
+| Barlow Semi Condensed (700, nicki graczy i rangi) | The Barlow Project Authors | paczka npm `@fontsource/barlow-semi-condensed` | SIL Open Font License 1.1 |
 | Exo 2 (400, 700; łacina i łacina rozszerzona): menu, HUD | Natanael Gama | paczka npm `@fontsource/exo-2` (Google Fonts) | SIL Open Font License 1.1 |
 | VT323 (400): stopka, podpowiedzi | Peter Hull | paczka npm `@fontsource/vt323` (Google Fonts) | SIL Open Font License 1.1 |
 | Jersey 10 (400): wynik, mnożnik, liczniki trafień, „ULTRA GOTOWE” w HUD | Sarah Cadigan-Fried | paczka npm `@fontsource/jersey-10` (Google Fonts) | SIL Open Font License 1.1 |

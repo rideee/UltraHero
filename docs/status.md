@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.7
+
+Lokalnie 0.5.7 na 8090, GitHub 0.5.4. Przeszło 248 testów w 44 plikach, build oraz kontrola typów podglądu toru. Ukryty Electron potwierdził wagę 700, brak kursywy, położenie gwiazdek, trzymanie dwóch progów i działanie sceny w 16:9 oraz 32:9 z Ultra. Dwa modele Standard, sześć póz widowni, ręce muzyków dopasowane do gitar. Gesty widzów są stałe w obrębie kołyszącej się sylwetki. Dalej sprawdzić wydajność podczas całego utworu na docelowej karcie i ocenić ruch palców.
+
 ## Gra 0.5.6
 
 Lokalnie 0.5.6 na 8090, GitHub 0.5.4. Przeszło 248 testów, build i kontrola typów podglądu toru. Ukryty Electron z przykładowymi rangami potwierdził wagę 900 i stałe położenie gwiazdek na liście. Wyniki i poradnik bez nowej kontroli wizualnej. Autor ocenia sylwetki muzyków jako zbyt obłe. Propozycja do próby w The Underground to MPFB z pakietami CC0 dla muzyków i Low Poly People Davida Jalberta dla tłumu. Bez importu modeli. Następny krok to sprawdzenie jednego gitarzysty w ruchu.

@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.7
+
+Wysunięte progi mają pełne boki w kolorze pasa. Rangi używają prostego Barlow Semi Condensed Bold. Muzycy i publiczność w The Underground korzystają z modeli Quaternius.
+
 ## Od 0.5.6
 
 Litery rang na liście utworów, w wynikach i poradniku mają krój Barlow Semi Condensed Black Italic.

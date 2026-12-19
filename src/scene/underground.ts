@@ -1,4 +1,8 @@
 import * as T from 'three';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import female from '../../assets/stage/female.glb?url';
+import male from '../../assets/stage/male.glb?url';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { verticalFovFor } from '../render/viewport';
 import { ultraBeam } from '../game/shopLook';
@@ -162,96 +166,109 @@ function contour(rows:Ring[], n=12) {
   return geo;
 }
 
-function guitarist(scene:T.Scene,side:number) {
-  const root=new T.Group(),body=new T.Group(),head=new T.Group();
-  scene.add(root);root.add(body);body.add(head);
-  root.position.set(side*3.48,.86,.74);
-  root.rotation.y=-side*.26;
-  root.scale.setScalar(1.16);
-  body.position.y=.84;
-  head.position.set(0,.745,.021);
-  const lead=side<0;
-  const skin=lead?0xe5a185:0xad6446, hair=lead?0x792414:0x160f1c;
-  const denim=lead?0x272d47:0x141629, leather=0x14131e, ivory=0xf7dfbf;
-  const legs=buildSet(root);
-  for(const k of [-1,1]){
-    const x=k*.31, z=k*side*.084;
-    legs.form(denim,[[.09,.083,.086,x,z],[.23,.073,.079,x*.94,z],
-      [.39,.09,.092,k*.245,.056],[.46,.092,.098,k*.23,.078],
-      [.51,.085,.09,k*.204,.063],[.75,.12,.132,k*.12],[.91,.099,.105,k*.09]]);
-    legs.form(leather,[[0,.106,.174,x,z+.061],[.065,.104,.177,x,z+.062],
-      [.115,.096,.105,x,z],[.23,.092,.098,x*.94,z]]);
-    legs.box(steel,x,.167,z+.095,.042,.024,.01);
-    for(const y of [.435,.47]) legs.box(lead?0x626080:0x46425c,k*.23,y,.17,.101,.009,.006);
+// Pose in model coordinates so the same targets work with both skeletons.
+function pose(source:T.Group,style:number) {
+  const root=clone(source);
+  const bone=(name:string)=>root.getObjectByName(name) as T.Bone;
+  const point=(name:string)=>bone(name).getWorldPosition(new T.Vector3());
+  function aim(from:string,to:string,x:number,y:number,z:number){
+    const joint=bone(from);
+    const dir=point(to).sub(point(from)).normalize();
+    const turn=new T.Quaternion().setFromUnitVectors(dir,new T.Vector3(x,y,z).normalize());
+    const parent=joint.parent!.getWorldQuaternion(new T.Quaternion());
+    joint.quaternion.premultiply(parent.clone().invert().multiply(turn).multiply(parent));
   }
-  legs.finish();
-  const b=buildSet(body), jacket=lead?0x1e2337:0x821837;
-  b.form(jacket,[[-.024,.199,.135],[.14,.168,.126],[.32,.194,.136],
-    [.49,.245,.153],[.572,.267,.129],[.631,.202,.095],[.66,.08,.08]]);
-  b.form(lead?ivory:leather,[[.03,.095,.026,0,.115],[.38,.092,.03,0,.123],
-    [.55,.135,.034,0,.115],[.626,.09,.041,0,.074]]);
-  b.form(skin,[[.56,.024,.034,0,.124],[.635,.093,.092],[.799,.066,.077,0,.02]]);
-  b.form(leather,[[.034,.192,.141],[.093,.184,.139]]);
-  b.box(steel,0,.068,.14,.085,.049,.016);
-  for(const k of [-1,1]){
-    b.form(jacket,[[.28,.006,.014,.078*k,.156],[.51,.05,.024,k*.135,.142],
-      [.588,.035,.027,k*.119,.13],[.669,.013,.024,k*.099,.066]]);
-    b.bar(steel,[.077*k,.29,.166],[k*.165,.52,.159],.005);
-    b.bar(steel,[k*.079,.632,.121],[0,.465,.17],.004);
-    b.ball(steel,k*.149,.518,.168,.012,.012,.012);
-    b.form(lead?jacket:skin,[[.259,.059,.062,k*.328,.154],[.343,.073,.078,k*.309,.1],
-      [.48,.081,.09,k*.264,.037],[.56,.079,.094,k*.244],[.615,.035,.062,k*.213]]);
-    b.ball(lead?jacket:skin,k*.328,.267,.155,.06,.062,.062);
-    if(!lead) b.bar(leather,[k*.288,.422,.065],[k*.297,.394,.078],.083);
-  }
-  b.ball(steel,0,.46,.17,.018,.024,.01);
-  b.bar(leather,[.14,.627,.123],[-.186,.099,.21],.032);
-  b.bar(0xc89359,[.126,.603,.162],[-.162,.126,.239],.005);
-  b.bar(skin,[.328,.267,.155],[.464,.337,.289],.056);
-  b.bar(leather,[.378,.295,.205],[.429,.322,.255],.062);
-  b.finish();
-
-  const f=buildSet(head);
-  f.form(skin,[[-.044,.045,.056,0,.067],[-.002,.097,.097,0,.035],
-    [.096,.126,.137,0,.011],[.201,.122,.133],[.257,.073,.083]]);
-  f.form(skin,[[.041,.026,.023,0,.144],[.066,.017,.031,0,.139],[.119,.01,.009,0,.14]]);
-  f.bar(0x53242b,[-.035,.014,.134],[.03,.013,.134],.006);
-  f.form(hair,[[.102,.139,.118,0,-.038],[.193,.15,.156,0,-.012],
-    [.255,.125,.133],[.295,.066,.079,-.027]]);
-  for(const k of [-1,1]){
-    f.ball(skin,.123*k,.074,0,.021,.039,.023);
-    f.ball(steel,.133*k,.037,.012,.012,.019,.008);
-    f.bar(hair,[k*.017,.115,.149],[k*.092,.133,.119],.012);
-    if(lead){
-      f.ball(ivory,k*.055,.09,.139,.028,.011,.008);
-      f.ball(leather,k*.053,.09,.146,.011,.012,.006);
-      for(let j=0;j<4;j++){
-        const z=.096-j*.064;
-        f.form(j%2?hair:0xad4222,[[-.24+j*.023,.005,.006,k*(.158+j*.017),z+.11],
-          [-.085,.054,.045,k*.157,z+.025],[.079,.039,.054,k*.131,z],
-          [.193,.051,.056,k*.114,z],[.264,.045,.061,k*.071,z-.009]],8);
-      }
-    } else {
-      f.ball(steel,.057*k,.089,.142,.059,.043,.01);
-      f.ball(0x101326,.057*k,.09,.15,.054,.038,.012);
-      f.bar(leather,[k*.102,.1,.146],[k*.127,.103,0],.008);
-      f.bar(hair,[k*.103,.053,.085],[k*.06,-.022,.119],.016);
+  for(const s of ['l','r']){
+    const k=s==='l'?1:-1;
+    const raised=style>=0 && (style===4 || (style===1 && k>0) || (style===3 && k<0));
+    const arm='upperarm_'+s, elbow='lowerarm_'+s, wrist='hand_'+s;
+    if(style<0){
+      aim('thigh_'+s,'calf_'+s,k*.32,-1,.18);
+      aim('calf_'+s,'foot_'+s,k*.16,-1,-.15);
+      // Two-link IK in the bind frame. Bend elbows away from the torso.
+      const shoulder=point(arm);
+      const target=k>0?new T.Vector3(.364,1.155,.179):new T.Vector3(-.163,1.078,.301);
+      const axis=target.clone().sub(shoulder);
+      const d=axis.length(),u=point(elbow).distanceTo(shoulder),v=point(wrist).distanceTo(point(elbow));
+      const along=(u*u-v*v+d*d)/(2*d);
+      axis.normalize();
+      const bend=new T.Vector3(k*.79,-1,-.28);
+      bend.addScaledVector(axis,-bend.dot(axis)).setLength(Math.sqrt(Math.max(0,u*u-along*along)));
+      const upper=axis.multiplyScalar(along).add(bend);
+      aim(arm,elbow,upper.x,upper.y,upper.z);
+      const lower=target.sub(point(elbow));
+      aim(elbow,wrist,lower.x,lower.y,lower.z);
+      if(k>0) aim(wrist,'middle_01_l',.35,.61,.71);
+      else aim(wrist,'middle_01_r',.58,-.78,-.31);
+    }else if(raised){
+      aim(arm,elbow,k*.56,.83,.3);
+      aim(elbow,wrist,-k*.27,1,.17);
+      aim(wrist,'middle_01_'+s,-k*.2,1,.08);
+    }else{
+      aim(arm,elbow,k*.24,-1,.18);
+      aim(elbow,wrist,-k*.07,-.92,.47);
+    }
+    for(const finger of ['index','middle','ring','pinky']){
+      if(raised && (finger==='index'||finger==='pinky')) continue;
+      for(const i of [1,2,3]) bone(finger+'_0'+i+'_'+s).rotateX(.54);
     }
   }
-  if(lead){
-    f.form(hair,[[.03,.004,.01,-.128,.134],[.155,.076,.044,-.072,.124],
-      [.212,.106,.056,-.015,.104],[.281,.073,.057,.032,.056]]);
-  } else {
-    f.box(leather,0,.097,.148,.046,.014,.013);
-    f.form(hair,[[-.075,.029,.03,0,.091],[-.029,.079,.049,0,.088],[.001,.051,.018,0,.128]]);
-    for(let i=0;i<6;i++) f.form(i%2?0x75253b:0xaf3046,[
-      [.207,.055,.049,0,.116-i*.048],[.307,.043,.039,.012,.123-i*.051],
-      [.397-i*.014,.003,.006,.042,.067-i*.052]],7);
-  }
-  f.finish();
+  root.updateMatrixWorld(true);
+  let skin!:T.SkinnedMesh;
+  root.traverse(o=>{if(o instanceof T.SkinnedMesh) skin=o;});
+  skin.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.79});
+  return {root,skin,bone,point};
+}
 
-  const guitar=new T.Group();body.add(guitar);
-  guitar.position.set(-.17,.12,.246);guitar.rotation.z=.33;
+function hairdo(style:number){
+  const b=buildSet();
+  const color=[0x782713,0x15101d,0x9c6636,0x2d1914,0x191624,0x56263b][style];
+  b.form(color,[[.036,.086,.084,0,-.028],[.116,.099,.125,0,-.004],
+    [.181,.09,.107],[.225,.057,.071],[.235,.01,.023]]);
+  if(style===0 || style===2 || style===5){
+    b.form(color,[[-.19,.125,.043,0,-.141],[-.07,.116,.067,0,-.091],
+      [.1,.097,.077,0,-.065],[.18,.075,.05,0,-.044]]);
+    for(const k of [-1,1]){
+      for(let j=0;j<3;j++){
+        const z=.072-j*.057;
+        b.form(j===0 && style===0?0xaa4420:color,[
+          [-.237+j*.047,.003,.008,k*(.145+j*.016),z+.095],
+          [-.069,.037,.047,k*.113,z+.012],[.074,.027,.049,k*.093,z],
+          [.16,.036,.051,k*.079,z],[.209,.033,.058,k*.046,z-.02]],8);
+      }
+    }
+    b.form(color,[[.072,.002,.009,-.092,.1],[.146,.053,.026,-.058,.092],
+      [.185,.077,.037,-.015,.082],[.224,.052,.044,.02,.048]]);
+  }else if(style===1){
+    for(let i=0;i<6;i++) b.form(i%2?0x75253b:0xaf3046,[
+      [.149,.044,.04,0,.088-i*.039],[.235,.031,.034,.012,.091-i*.041],
+      [.327-i*.012,.004,.006,.036,.055-i*.043]],7);
+    for(const k of [-1,1]){
+      b.ball(steel,.04*k,.065,.114,.044,.028,.01);
+      b.ball(0x101326,.04*k,.065,.12,.041,.025,.012);
+      b.bar(dark,[k*.074,.077,.114],[k*.094,.079,0],.006);
+    }
+    b.box(dark,0,.07,.111,.044,.009,.012);
+  }else if(style===4){
+    b.form(0x432d4b,[[.077,.107,.133],[.16,.114,.139],[.248,.092,.098],[.295,.041,.051,0,-.048]]);
+  }
+  return b.colored();
+}
+
+function guitarist(scene:T.Scene,side:number,source:T.Group) {
+  const {root,skin,bone,point}=pose(source,-1);
+  const lead=side<0, ivory=0xf7dfbf,leather=0x14131e;
+  const head=bone('Head'),body=bone('spine_01'),arm=bone('lowerarm_r');
+  const hair=new T.Mesh(hairdo(lead?0:1),skin.material);
+  hair.position.copy(point('Head'));
+  head.attach(hair);
+  const guitar=new T.Group();
+  guitar.position.set(-.154,1.015,.206);
+  guitar.rotation.z=.33;
+  const outfit=buildSet(guitar);
+  outfit.bar(leather,[-.063,.115,-.041],[.453,.332,-.121],.029);
+  outfit.bar(0xbd8d50,[-.063,.115,-.012],[.453,.332,-.092],.004);
+  outfit.finish();
   const inst=buildSet(guitar), lacquer=lead?0x04aabc:0xf09325;
   const outline=new T.Shape();
   outline.moveTo(-.25,0);
@@ -274,72 +291,57 @@ function guitarist(scene:T.Scene,side:number) {
   }
   for(const x of [-.094,.012,.106]) inst.box(x<0?steel:0x231e21,x,0,.05,.034,.098,.012);
   for(const x of [-.105,-.061]) inst.ball(steel,x,-.107,.046,.016,.016,.009);
-  inst.ball(skin,.665,0,-.023,.078,.074,.051);
-  for(let j=0;j<4;j++) inst.bar(skin,[.621+j*.03,-.051,.004],[.61+j*.03,.005,.071],.015);
   inst.finish();
-  const arm=new T.Group();body.add(arm);arm.position.set(-.328,.267,.155);
-  const fore=buildSet(arm);
-  fore.bar(skin,[0,0,0],[.18,-.103,.166],.054);
-  fore.bar(leather,[.104,-.061,.096],[.153,-.088,.141],.06);
-  fore.ball(skin,.194,-.117,.18,.059,.052,.034);
-  for(let j=0;j<4;j++) fore.ball(skin,.169+.018*j,-.141,.196,.012,.028,.016);
-  fore.finish();
+  body.attach(guitar);
+  const strumAxis=new T.Vector3(0,0,1).applyQuaternion(arm.getWorldQuaternion(new T.Quaternion()).invert());
+  const rest=[body,head,arm].map(o=>o.quaternion.clone());
+  root.position.set(side*3.48,.83,.74);
+  root.rotation.y=-side*.26;
+  root.scale.setScalar(1.19);
+  scene.add(root);
   return (beat:number,energy:number)=>{
     const phase=beat*Math.PI;
-    body.rotation.z=.065*Math.sin(phase+side);
-    body.rotation.x=.102+.073*Math.cos(phase*2)*energy;
-    head.rotation.set(.16+.14*Math.sin(phase*2+side)*energy,-side*.22+.19*Math.sin(phase*.5),.09*Math.cos(phase));
-    arm.rotation.z=-.12+.31*Math.cos(phase*4);
+    body.quaternion.copy(rest[0]);
+    body.rotateX(.061+.05*Math.cos(phase*2)*energy);
+    body.rotateZ(.047*Math.sin(phase+side));
+    head.quaternion.copy(rest[1]);
+    head.rotateX(.11+.13*Math.sin(phase*2+side)*energy);
+    head.rotateY(-side*.16+.16*Math.sin(phase*.5));
+    arm.quaternion.copy(rest[2]);
+    arm.rotateOnAxis(strumAxis,.177*Math.cos(phase*4));
   };
 }
 
-// Each variant shares its full vertex-coloured mesh across the room.
-function spectator(style:number,count:number,arm=false) {
-  const b=buildSet();
-  const skin=[0x724b43,0x523439,0x453031,0x805241][style%4];
-  const shirt=[0x17121e,0x342245,0x182338,0x432236,0x171622,0x25212b][style];
-  const hair=[0x21141d,0x5e3028,0x16131e,0x755041,0x14111a,0x362439][style];
-  if(arm){
-    b.form(shirt,[[-.035,.069,.076],[.08,.089,.092,.019],[.19,.069,.07,.051]],8);
-    b.form(skin,[[.16,.065,.063,.045],[.29,.06,.062,.091,-.04],
-      [.388,.065,.06,.079,-.04],[.58,.038,.041,.039]],8);
-    b.form(0x171324,[[.467,.061,.061,.064,-.023],[.538,.049,.05,.046,-.009]],8);
-    b.form(style?0x97466b:0x448290,[[.513,.055,.055,.053,-.013],[.529,.052,.052,.05,-.012]],8);
-    b.form(skin,[[.566,.041,.039,.037],[.636,.067,.042,.032],[.68,.056,.031,.035]],8);
-    for(let i=0;i<4;i++){
-      const x=-.009+i*.028;
-      const extended=style===0 ? i===0||i===3 : style===1;
-      b.form(skin,[[.652,.016,.026,x],[.69,.016,.026,x],[extended?.78:.71,.009,.012,x+(i-1.5)*(extended?.019:.005),-.015]],6);
-    }
-    b.form(skin,[[.599,.023,.022,.079],[.668,.017,.021,.111]],6);
-  }else{
-    b.form(shirt,[[0,.274,.175],[.81,.214,.14],[1.14,.278,.175],[1.255,.304,.151],[1.335,.239,.131],[1.383,.111,.097]]);
-    for(const k of [-1,1]){
-      b.form(shirt,[[.82,.069,.083,k*.309],[1.161,.094,.111,k*.274],[1.291,.066,.094,k*.25]],8);
-      b.form(skin,[[1.46,.018,.021,k*.129],[1.56,.024,.032,k*.133]],6);
-    }
-    b.form(skin,[[1.33,.102,.107],[1.446,.084,.085],[1.523,.136,.143],[1.65,.135,.141],[1.72,.092,.097]]);
-    b.form(hair,[[1.46,.085,.064,0,.048],[1.529,.147,.14,0,.024],
-      [1.655,.159,.171],[1.742,.126,.133],[1.78,.057,.063]]);
-    if(style===1||style===3||style===5){
-      const end=style===3?1.27:style===5?1.39:1.04;
-      const sweep=style===5?-.07:.035;
-      b.form(hair,[[end,.091,.022,sweep,.178],[end+.048,.169,.052,sweep,.17],
-        [1.476,.166,.099,0,.097],[1.61,.156,.132,0,.056],[1.716,.121,.094,0,.047]]);
-      for(const k of [-1,1]){
-        b.form(hair,[[end+k*.042,.005,.009,sweep+.179*k,.158],
-          [1.456,.041,.087,k*.144,.09],[1.617,.031,.083,k*.125,.023]],7);
-      }
-    }else if(style===2){
-      b.form(0x503358,[[1.567,.166,.178],[1.628,.177,.183],[1.767,.149,.136],[1.836,.068,.066,0,.056]]);
-      b.form(0x281e32,[[1.562,.171,.179],[1.641,.18,.189]]);
-    }else if(style===0){
-      b.form(shirt,[[1.118,.128,.045,0,.153],[1.263,.221,.102,0,.135],[1.382,.149,.062,0,.099]]);
-    }else if(style===4){
-      b.form(hair,[[1.66,.076,.085,0,.117],[1.743,.102,.097,0,.167],[1.817,.043,.05,0,.167]]);
-    }
+// Bake posed vertices once. Each group in the audience costs one draw call.
+function spectator(source:T.Group,style:number,count:number) {
+  const {skin,point}=pose(source,style);
+  const geo=skin.geometry;
+  const pos=geo.getAttribute('position'),colors=geo.getAttribute('color');
+  const vertices=new Float32Array(pos.count*3),rgb=new Float32Array(vertices.length);
+  const p=new T.Vector3();
+  for(let i=0;i<pos.count;i++){
+    skin.applyBoneTransform(i,p.fromBufferAttribute(pos,i)).toArray(vertices,i*3);
+    const r=colors.getX(i),g=colors.getY(i),b=colors.getZ(i);
+    const shirt=r>.18 && g<.02 && b<.06;
+    if(shirt && style===3) rgb.set([.024,.048,.095],i*3);
+    else if(shirt && style===5) rgb.set([.038,.033,.042],i*3);
+    else rgb.set([r,g,b],i*3);
   }
-  return new T.InstancedMesh(b.colored(),new T.MeshStandardMaterial({vertexColors:true}),count);
+  const body=new T.BufferGeometry();
+  body.setAttribute('position',new T.BufferAttribute(vertices,3));
+  body.setAttribute('color',new T.BufferAttribute(rgb,3));
+  const indices=geo.getIndex()!, visible:number[]=[];
+  // The floor and lower legs are outside the field of view.
+  for(let i=0;i<indices.count;i+=3){
+    const a=indices.getX(i),b=indices.getX(i+1),c=indices.getX(i+2);
+    if(Math.max(vertices[a*3+1],vertices[b*3+1],vertices[c*3+1])>.55) visible.push(a,b,c);
+  }
+  body.setIndex(visible);
+  body.computeVertexNormals();
+  const h=point('Head');
+  const hair=hairdo(style).translate(h.x,h.y,h.z);
+  const material=new T.MeshStandardMaterial({vertexColors:true,color:0x888096,roughness:.87});
+  return new T.InstancedMesh(mergeGeometries([body,hair]),material,count);
 }
 
 export class Underground {
@@ -348,9 +350,11 @@ export class Underground {
   private fixtures:ReturnType<typeof fixture>[]=[];
   private musicians:ReturnType<typeof guitarist>[]=[];
   private people:T.InstancedMesh[]=[];
-  private hands:T.InstancedMesh[]=[];
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
+  private view=new T.Frustum();
+  private viewProjection=new T.Matrix4();
+  private guestBounds=new T.Sphere(new T.Vector3(),1.35);
   private fills=[new T.PointLight(),new T.PointLight()];
   private accent=new T.Color();
   private bars=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),80);
@@ -458,7 +462,7 @@ export class Underground {
       bar(steel,[x,2.46,1.14],[x+.205*side,2.62,1.05],.014);
       ball(dark,x+.205*side,2.62,1.05,.067,.033,.036);
       for(const d of [-1,1]) bar(steel,[x,1,1.14],[x+d*.235,.87,1.14],.018);
-      this.musicians.push(guitarist(scene,side));
+
     }
     // Drum riser, chrome rims, toms and hammered brass cymbals.
     box(dark,0,1,-1.35,3.45,.38,2.6);
@@ -495,13 +499,17 @@ export class Underground {
       const phase=i*97.1+row*79.7;
       this.guest.push({x:i*.666+(row%2)*.31,y:-.04+.07*Math.sin(phase),z:2.55+row*.75+.09*Math.sin(i),phase,size:.93+.1*Math.cos(phase)});
     }
-    this.people=Array.from({length:6},(_,i)=>spectator(i,this.guest.length));
-    this.hands=Array.from({length:3},(_,i)=>spectator(i,this.guest.length,true));
-    for(const mesh of [...this.people,...this.hands]){
-      mesh.frustumCulled=false;
-      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      scene.add(mesh);
-    }
+    const loader=new GLTFLoader();
+    Promise.all([loader.loadAsync(female),loader.loadAsync(male)]).then(([a,b])=>{
+      this.musicians.push(guitarist(scene,-1,a.scene),guitarist(scene,1,b.scene));
+      this.people=Array.from({length:6},(_,i)=>spectator(i%2?b.scene:a.scene,i,this.guest.length));
+      for(const mesh of this.people){
+        mesh.count=0;
+        mesh.frustumCulled=false;
+        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+        scene.add(mesh);
+      }
+    }).catch(error=>console.error('Underground models',error));
     this.bars.frustumCulled=false;
   }
 
@@ -536,30 +544,23 @@ export class Underground {
     }
     this.bars.instanceMatrix.needsUpdate=this.bars.instanceColor!.needsUpdate=true;
     for(const mesh of this.people) mesh.count=0;
-    for(const mesh of this.hands) mesh.count=0;
+    if(!this.people.length) return;
+    camera.updateMatrixWorld();
+    this.view.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     this.guest.forEach(({x,y,z,phase,size},i)=>{
+      this.guestBounds.center.set(x,y+1.4,z);
+      if(!this.view.intersectsSphere(this.guestBounds)) return;
       const sway=Math.sin(beat*Math.PI+phase);
       const px=x+.049*sway;
       const py=y+energy*.18*Math.max(0,sway);
-      const yaw=-.32*Math.sin(phase)+Math.atan2(x,z+3);
+      const yaw=Math.PI-.19*Math.sin(phase)+Math.atan2(x,z+3)+.108*sway;
       swing.position.set(px,py,z);
       swing.scale.setScalar(size);
-      swing.rotation.set(-.054,yaw,.027*sway,'YXZ');
+      swing.rotation.set(-.054,yaw,.055*sway,'YXZ');
       swing.updateMatrix();
-      const person=this.people[Math.floor(Math.abs(Math.cos(i*17.31))*173)%this.people.length];
+      const person=this.people[(i+Math.floor(i/7)*3+Math.floor(i/37))%this.people.length];
       person.setMatrixAt(person.count++,swing.matrix);
-      if(i%3===1 || i%7===0){
-        const side=i%2?1:-1;
-        const lift=.48+.37*energy+.23*Math.cos(beat*Math.PI+phase);
-        swing.position.set(side*.24,1.235,0).applyMatrix4(swing.matrix);
-        swing.rotation.set(-.45+.16*sway,yaw,side*(lift-1.08)+.18*sway,'YXZ');
-        if(side<0) swing.rotateY(Math.PI);
-        swing.updateMatrix();
-        const hand=this.hands[Math.floor(i/2)%3];
-        hand.setMatrixAt(hand.count++,swing.matrix);
-      }
     });
     for(const mesh of this.people) mesh.instanceMatrix.needsUpdate=true;
-    for(const mesh of this.hands) mesh.instanceMatrix.needsUpdate=true;
   }
 }
