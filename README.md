@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
+  <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.4.78 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.0 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
-  <b>An open source rhythm guitar game with a live club stage, played with your own Clone Hero songs.</b><br>
+  <b>An open source rhythm guitar game with a modern interface and 3D notes, played with your own Clone Hero songs.</b><br>
   In the browser, as a Windows desktop app, or on your own home server.
 </p>
 
@@ -33,7 +33,7 @@
 
 ## Features
 
-- **A live club stage.** An illustrated club with an animated band (guitarist, singer, bassist, drummer) and a crowd of individually animated people seen from behind, all moving to the song's tempo. The better you play, the more of the crowd cheers and jumps; Ultra turns the lights blue. Menus show the empty hall with just the guitarist, and the whole club fills up when a song starts (*Dynamic club*, the default; *Empty club*, *Club*, the old pixel *Stage* and *Dark* are in Options → Background). A song's music video (`video.webm` / `.mp4`) plays on the LED screen behind the band.
+- **Modern interface.** Panoramic menus and a neon logo, with a matching HUD, stats and admin dashboard. Choose the menu panorama, black, dark or a Legacy stage under Options → Background. Legacy clubs retain their animated crowd, band and music videos on the LED screen.
 - **Your music.** Reads songs in the Clone Hero format: a folder with `notes.chart` or `notes.mid` plus `song.ini`, a `.zip`, or a `.sng` file. Multi-track audio (guitar, bass, drums, vocals as separate stems) plays in sync.
 - **Full mechanics.** Chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points, charged by special phrases), solos with a bonus, section names.
 - **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).
@@ -298,4 +298,5 @@ Created by Michał Kątnik.
 - **0.2 (done):** local multiplayer for 2–4 players, co-op with band Ultra and a team leaderboard, control profiles. See [CHANGELOG.md](CHANGELOG.md).
 - **0.3 (done):** USB guitar wizard, player settings stored on the server, `/stats` and `/admin` pages, live notices, SQLite database, every score kept with device and strum icons.
 - **0.4 (done):** the live club stage with an animated band and crowd, music videos on the stage's LED screen, practice mode and karaoke, favourites and sorting, Chart Forge.
+- **0.5:** modern interface and 3D venues.
 - **Next:** more stages and backgrounds.

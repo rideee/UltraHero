@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Interfejs od 0.5.0
+
+Grafiki dostarczone przez autora. assets/ui/venue.webp to panorama 32:9, neon.webp to logo, frame.webp jest ramką menu. Ciemny wariant ikony trafia do electron/icon.png, public/icon.png i public/favicon.png. Poniższe starsze plany dotyczą grafiki Legacy.
+
 Lista grafik, które dziś gra rysuje kodem (placeholdery z etapu 8), z wymiarami w **pikselach sztuki**.
 Gra renderuje obraz 640×360 (16:9) i powiększa go ostrym filtrem; na ekranach 32:9 obraz ma 1280×360, na 4:3 640×480.
 Dlatego grafiki rysujemy 1:1 w tych pikselach, bez wygładzania.

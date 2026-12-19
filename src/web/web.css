@@ -61,7 +61,7 @@ select {
   display: block;
 }
 .top h1 {
-  font: 400 45px/1 'New Rocker', 'Exo 2', serif;
+  font: 700 33px/1 'Exo 2', sans-serif;
   margin: 0;
   color: var(--gold);
   letter-spacing: 0.5px;
@@ -120,7 +120,7 @@ select {
   border: 1px solid var(--line);
   background: transparent;
   cursor: pointer;
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', sans-serif;
   font-size: 27px;
   line-height: 1;
 }
@@ -189,7 +189,7 @@ select {
   padding: 16px 24px;
 }
 .tile-v {
-  font: 400 51px/1 'Jersey 10', 'Exo 2', sans-serif;
+  font: 700 38px/1 'Exo 2', sans-serif;
   color: var(--text);
 }
 .tile-l {
@@ -359,7 +359,7 @@ tr.clickable {
   color: var(--faint);
 }
 .rank {
-  font: 400 30px/1 'Jersey 10', sans-serif;
+  font: 700 22px/1 'Exo 2', sans-serif;
   display: inline-block;
   min-width: 27px;
   text-align: center;
@@ -647,7 +647,7 @@ dialog dd {
   color: var(--faint);
   font-size: 18px;
   text-align: center;
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', sans-serif;
   font-size: 24px;
 }
 .board-songs {
@@ -709,7 +709,7 @@ table.compact.players-t th {
 }
 .board h3 {
   margin: 0;
-  font: 400 33px/1.2 'New Rocker', serif;
+  font: 700 24px/1.2 'Exo 2', sans-serif;
   color: var(--gold);
 }
 .medal-1 {
@@ -1099,7 +1099,7 @@ dialog.score-detail {
 }
 .score-detail .dt-title h3 {
   margin: 0;
-  font: 400 40px/1.1 'New Rocker', 'Exo 2', serif;
+  font: 700 30px/1.1 'Exo 2', sans-serif;
   color: var(--gold);
   text-shadow: 0 2px 0 #4a2a00, 0 0 18px rgba(255, 210, 90, 0.25);
   overflow: hidden;
@@ -1117,7 +1117,7 @@ dialog.score-detail {
 }
 .score-detail .dt-score b {
   display: block;
-  font: 400 58px/0.95 'Jersey 10', sans-serif;
+  font: 700 43px/0.95 'Exo 2', sans-serif;
   color: #fff;
   letter-spacing: 1px;
   text-shadow: 0 0 16px rgba(139, 108, 240, 0.6);
@@ -1133,7 +1133,7 @@ dialog.score-detail {
   border-radius: 18px;
   border: 2px solid currentColor;
   background: rgba(0, 0, 0, 0.25);
-  font: 400 62px/1 'Jersey 10', sans-serif;
+  font: 700 46px/1 'Exo 2', sans-serif;
   box-shadow: 0 0 18px -4px currentColor inset, 0 0 14px -6px currentColor;
 }
 .score-detail .dt-x {
@@ -1203,7 +1203,7 @@ dialog.score-detail {
   letter-spacing: 1px;
 }
 .dt-tile b {
-  font: 400 42px/1 'Jersey 10', sans-serif;
+  font: 700 31px/1 'Exo 2', sans-serif;
   color: #fff;
 }
 .dt-tile b small {
@@ -1270,7 +1270,7 @@ dialog.score-detail {
   align-items: baseline;
   gap: 12px;
   margin: 0 0 12px;
-  font: 400 30px/1 'Jersey 10', sans-serif;
+  font: 700 22px/1 'Exo 2', sans-serif;
   color: #ffc94a;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -1320,7 +1320,7 @@ dialog.score-detail {
   color: var(--muted);
 }
 .dt-big b {
-  font: 400 38px/1.05 'Jersey 10', sans-serif;
+  font: 700 28px/1.05 'Exo 2', sans-serif;
   color: #fff;
 }
 .dt-big.e b { color: #6fb6ff; }
@@ -1375,7 +1375,7 @@ dialog.score-detail {
   white-space: nowrap;
 }
 .dt-lane b {
-  font: 400 40px/1 'Jersey 10', sans-serif;
+  font: 700 30px/1 'Exo 2', sans-serif;
   color: #7ce38f;
 }
 .dt-lane b.miss {
@@ -1419,7 +1419,7 @@ dialog.score-detail {
 }
 .dt-type b {
   text-align: right;
-  font: 400 26px/1 'Jersey 10', sans-serif;
+  font: 700 19px/1 'Exo 2', sans-serif;
 }
 .dt-type em {
   font-style: normal;
@@ -1721,7 +1721,7 @@ dialog.score-detail {
   border-width: 2px;
 }
 .pl-pic .pl-lv b {
-  font: 400 27px/1 'Jersey 10', monospace;
+  font: 700 20px/1 'Exo 2', sans-serif;
   letter-spacing: -0.5px;
 }
 .pl-bio {
@@ -1784,7 +1784,7 @@ table.compact.recent-t th {
   letter-spacing: 1px;
 }
 .dt-tour header b {
-  font: 400 30px/1.1 'New Rocker', 'Exo 2', serif;
+  font: 700 22px/1.1 'Exo 2', sans-serif;
   color: var(--gold);
 }
 .tour-state {

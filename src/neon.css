@@ -1,0 +1,211 @@
+/* Ultra Hero 0.5. Screen coordinates use a 360-unit reference height. */
+:root {
+  --glass: linear-gradient(126deg,rgba(26,44,68,.93),rgba(8,15,29,.94) 75%);
+  --rim: rgba(136,192,234,.36);
+  --ice: #72f5ff;
+  --mist: #b6cadd;
+  --shine: linear-gradient(105deg,#afffff,#58e8ff 36%,#ce8aff);
+  --tile: linear-gradient(115deg,rgba(43,68,96,.68),rgba(23,36,57,.8));
+  --focus: linear-gradient(103deg,rgba(25,168,195,.38),rgba(46,102,148,.33) 58%,rgba(75,57,132,.34));
+}
+body .screen-dim.on {
+  background: linear-gradient(#060d1d94,#08122457 48%,#050914bd);
+}
+body .screen-dim.pause {background:#020817b5}
+body .screen {color:#eef8ff; font-variant-numeric:tabular-nums}
+body .screen :is(button,input,select) {
+  border-radius:3px; border-color:var(--rim); background:#192b41; color:#e7f6ff;
+}
+body .screen :is(button,input,select):is(:hover,:focus-visible) {
+  background:#233e58; border-color:var(--ice); color:white;
+}
+body .screen :is(.hx-frame,.lb-frame,.menu-box,.screen-panel,.ss-head,.ss-details,.rs-panel,.si-box,.pf-box,.hx-detail-box,.res-panel,.ctl-wait,.shop-view,.menu-list,.set-pick,.ss-pick) {
+  background:var(--glass); border:.65px solid var(--rim); border-radius:6px;
+  box-shadow:0 6px 22px #0005,inset 0 .65px #c5eeff15;
+  backdrop-filter:blur(4px);
+}
+body .screen :is(.hx-frame,.lb-frame,.ss-head,.rs-panel,.menu-box,.si-box,.hx-detail-box) {
+  background:
+    linear-gradient(115deg,transparent 11%,#59f7ff 12%,#9f87ff 89%,transparent 90%) 3% top / 57px 1.4px no-repeat,
+    linear-gradient(115deg,transparent 11%,#9f87ff 12%,#59f7ff 89%,transparent 90%) 97% bottom / 57px 1.4px no-repeat,
+    var(--glass);
+}
+body .screen :is(.ss-title,.hx-title,.lb-title,.screen-title,.menu-title,.rs-title,.hx-dtitle,.wiz-title) {
+  font:700 14px/1.26 'Exo 2',sans-serif;
+  letter-spacing:.45px; text-transform:uppercase; color:var(--ice);
+  text-shadow:0 0 7px #34ccee44;
+}
+body .screen :is(.hx-title,.lb-title)::before,
+body .screen :is(.hx-title,.lb-title)::after {
+  background:linear-gradient(90deg,transparent,#61eaff); box-shadow:none; height:.7px;
+}
+body .screen :is(.hx-title,.lb-title)::after {transform:rotate(180deg)}
+body .screen :is(.ss-title,.lb-title,.menu-title,.rs-title) {
+  background:var(--shine); background-clip:text; color:transparent;
+}
+body .screen .ss-title {font-size:12px}
+body .screen :is(.menu-item.two,.ss-row,.set-row,.ctl-row,.hx-row,.cmp-row,.slb-row,.pf-arow,.lb-card,.rs-row,.sls-row) {
+  background:var(--tile); border-color:#87bdec47; border-radius:3px;
+  box-shadow:inset 0 .5px #bdeaff0f; text-shadow:none;
+}
+body .screen :is(.set-row,.ctl-row,.hx-row,.cmp-row,.ss-row,.lb-card,.lb-row,.menu-item,.slb-row,.pf-arow,.rs-row,.sls-row):is(.sel,.cur) {
+  background:var(--focus); border-color:#58ecff;
+  box-shadow:inset 2px 0 #72ffff,inset 0 0 8px #48eeff22,0 0 5px #2cdeff25;
+  color:#fff;
+}
+body .screen :is(.ss-row,.cmp-row,.set-row,.ctl-row,.hx-row,.lb-row,.menu-item.two):hover {border-color:#a1e7ff}
+body .screen :is(.mi-v,.lb-value,.ss-search,.set-value,.pf-input,.hx-search) {
+  background:#0d192bbd; border-color:#88bbe14f; color:#d5efff; border-radius:3px; text-shadow:none;
+}
+body .screen :is(.mi-l,.lb-label,.set-label,.ss-name,.ss-d-title,.lb-stitle,.pf-label) {color:#f3faff;text-shadow:none}
+body .screen :is(.ss-d-title,.lb-stitle) {font-size:13px;font-weight:700}
+body .screen :is(.ss-d-artist,.ss-artist,.lb-desc,.shop-desc,.menu-sub,.menu-footer,.screen-hint,.hx-head,.ctl-head) {
+  color:var(--mist); text-shadow:none; letter-spacing:.08px;
+}
+body .screen :is(.ss-details,.shop-view,.lb-card) {border-radius:5px}
+body .screen :is(.ss-art,.si-art) {border:1px solid #55efff99;box-shadow:0 0 8px #54dfff35;border-radius:4px;overflow:hidden}
+body .screen .ss-art img {image-rendering:auto}
+body .screen :is(.hx-tabs,.rs-tabs,.cmp-tabs,.res-tabs) :is(span,button),
+body .screen :is(.ss-tab,.ss-diff,.lb-join,.ss-footer button) {
+  color:#eafaff; border:.65px solid #75b2d583; background:#172a40; border-radius:3px;
+  text-shadow:none; box-shadow:none;
+}
+body .screen :is(.hx-tabs,.rs-tabs,.cmp-tabs,.res-tabs) :is(.on,.sel,.active),
+body .screen :is(.ss-tab,.ss-diff):is(.on,.sel,.active) {
+  border-color:#ffc969; color:#ffdd8a; background:#604722; box-shadow:inset 0 0 5px #ffbd4536;
+}
+body .screen :is(.ss-play,.pf-act:not(.danger).sel,.cmp-swbtn .sel) {
+  background:linear-gradient(110deg,#3bdae8,#82faff);
+  color:#061928; border:1px solid #80ffff; font-weight:700; text-shadow:none;
+  box-shadow:0 0 6px #46eaff44;
+}
+body .screen .lb-empty {background:#101b3075;border:1px dashed #7ac5e866}
+body .screen .lb-card.cur {box-shadow:0 0 6px #53deff46}
+body .screen .lb-row.sel .lb-value {color:var(--ice)}
+body .screen .shop-on {color:#63f1b6}
+body .screen .shop-view {background:radial-gradient(ellipse at 50% 70%,#273654,#0e1828);border-color:#77dbee66}
+body .screen .shop-desc {color:var(--ice)}
+body .screen .screen-hint {font-size:7.4px;line-height:1.26}
+body .screen .screen-hint button {background:none;border:none}
+body .screen * {scrollbar-color:#527e9c #0914246b}
+body .screen .rs-banner img {visibility:hidden}
+body .screen .rs-banner-m {background:linear-gradient(90deg,transparent,#173c57,transparent);border:none}
+body .screen .rs-title {font-size:16px}
+body .screen .menu-item {font-size:10px}
+body .screen .menu-item.two .mi-v {font-size:9px;font-weight:700}
+body .screen .menu-item.two .mi-l {font-size:9px;letter-spacing:.25px}
+body .mainmenu .logo {height:calc(124px - var(--logo-cut,0px)); top:14px; animation:none;filter:none; image-rendering:auto}
+body .mainmenu .menu-box {
+  top:calc(138px - var(--logo-cut,0px)); width:244px; min-height:132px;
+  padding:12px 21px; border:0; background:none; box-shadow:none; backdrop-filter:none;
+  display:flex; flex-direction:column;justify-content:center;isolation:isolate;
+}
+body .mainmenu .menu-box::before {
+  content:"";position:absolute;inset:-9px -10px -8px; z-index:-1;
+  background:url('../assets/ui/frame.webp') center / 100% 100% no-repeat;
+  pointer-events:none;
+}
+body .mainmenu .menu-box .menu-item {
+  font:700 10.1px/1.57 'Exo 2',sans-serif; letter-spacing:.44px;
+  text-shadow:0 1px 3px #010817;
+}
+body .mainmenu .menu-box .menu-item.sel {
+  background:linear-gradient(90deg,transparent,#25d8fc40,transparent);
+  color:var(--ice); text-shadow:0 0 6px #34eaffb5;box-shadow:none;
+}
+body .mainmenu .menu-box .menu-item.sel::before {content:'❯';color:#73ffff}
+body .mainmenu .menu-box .menu-item.sel::after {content:'❮';color:#73ffff}
+body .mainmenu .menu-footer {font-size:6.4px;letter-spacing:.24px;color:#93a8c0}
+body .mainmenu .menu-press {
+  font:700 14px 'Exo 2',sans-serif;letter-spacing:1px;color:#defeff;
+  text-shadow:0 0 9px #0fdaff;animation:invite 2s ease-in-out infinite alternate;
+  background:linear-gradient(90deg, transparent 20%, #071326d9,transparent 80%);padding:10px 0;
+}
+@keyframes invite {from{opacity:.68}to{opacity:1}}
+body .mainmenu .menu-players {font-size:8px;color:var(--ice)}
+body .hud .hud-score-value {
+  background:linear-gradient(112deg,#18384be6,#091224ed);
+  border:.65px solid #76eaff99; border-left:2px solid #5aefff; border-radius:4px;
+  box-shadow:0 2px 10px #02071366; color:white; padding:3px 7px;
+  font:700 15px/1.12 'Exo 2',sans-serif; font-variant-numeric:tabular-nums;letter-spacing:.6px;
+}
+body .hud .hud-score .hud-mult {color:#78f5ff;font-size:13px;font-weight:700;text-shadow:0 0 7px #0daddc}
+body .hud .hud-score .hud-mult.ultra {color:var(--ultra)}
+body .hud .hud-score .hud-combo {font-size:9px;color:#fff;letter-spacing:.4px}
+body :is(.hud-status,.hud-section,.hud-ghost,.hud-countdown,.hud-judgement,.hud-ultra-ready,.hud-counters,.hud-banner) {
+  font-family:'Exo 2',sans-serif;font-weight:700;text-shadow:0 1px 4px #010818;
+}
+body .hud .hud-ultra {border:.7px solid #98d7ff70;background:#070e20dc;box-shadow:0 0 5px #090f1a}
+body .hud-ultra .hud-ultra-fill {border-radius:3px;background:linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff))}
+body .hud-progress .hud-progress-bar i {background:var(--shine)}
+body .karaoke {
+  border:.65px solid #89e8ff44;background:linear-gradient(115deg,#11273edf,#0a1224de);
+  padding:4px 11px; border-radius:5px; box-shadow:0 3px 10px #04081b66;
+}
+body .karaoke .kar-line {font:700 11px/1.22 'Exo 2',sans-serif}
+body .karaoke .kar-line span.kc {color:var(--ice);text-shadow:0 0 6px #3eeaff90}
+body .karaoke .kar-next {font-size:8px;color:#9ebbd1}
+@media (prefers-reduced-motion:reduce) {body .mainmenu .menu-press {animation:none}}
+
+body .screen .ss-details .ss-playrow .ss-play {
+  font:700 8px/1.6 'Exo 2',sans-serif; letter-spacing:.2px;
+  padding:1px 3px; white-space:nowrap; min-width:29px;
+}
+body .screen .ss-details .ss-playrow .ss-practice:not(.on) {
+  color:#e4f6ff; background:#1b334d; border-color:#4c708f; box-shadow:none;
+}
+body .screen .ss-details .ss-playrow .ss-play.on {box-shadow:0 0 6px #65edff88;outline:.7px solid white}
+body .screen .ss-details :is(.ss-tab,.ss-diff) {font-size:7.6px; padding:2px 3px}
+body .screen :is(.set-btn,.set-key) {
+  font:700 8px/1.38 'Exo 2',sans-serif;
+  color:#092137; background:var(--shine);border:0;
+}
+body .screen :is(.set-desc,.lm-pick,.ctl-bind,.lb-pick,.hx-block,.hx-song,.pf-form,.pf-center,.howto-body,.credits-body) {
+  background:#102036e8; border-color:var(--rim); border-radius:5px;
+}
+body .screen .set-desc-title {color:var(--ice)}
+body .screen .set-desc-text {color:#cedce8; line-height:1.45}
+body .hud .hud-hint,body .hud .hud-section,body .lane-info .lh-score {
+  background:linear-gradient(112deg,#18384be6,#091224ed);
+  border:.65px solid #76eaff77; border-left:2px solid #5aefff; border-radius:4px;
+  box-shadow:0 2px 9px #0006; color:#f4faff; text-shadow:none;
+}
+body .hud-hint {font-size:8.7px;line-height:1.4;padding:5px 8px}
+body .hud .hud-mult:not(:empty) {display:table;padding:0 6px;border-radius:4px;background:#071a2ad6}
+body .hud .hud-status span {background:#0b1528bf}
+body .hud .hud-countdown {color:#effcff;text-shadow:0 0 8px #64eaff}
+body .hud .hud-banner {background:var(--glass);border-color:var(--rim);border-radius:5px}
+body .hud-progress-bar,body .lh-ultra {border-color:#5cdfffa8;background:#071324}
+body .lh-ultra-fill {background:linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff))}
+body .lane-info .lh-value {font:700 11px/1.2 'Exo 2';letter-spacing:.3px}
+body .lane-info .lh-mult:not(.ultra) {color:var(--ice)}
+body .lane-hud :is(.lh-combo,.lh-ready,.lh-grade) {font-weight:700;text-shadow:0 1px 4px #041226}
+body .karaoke .kar-line span.sung {color:var(--ice);text-shadow:0 0 6px #43efff75}
+body .star-run {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffcb5b' stroke='%23ffe9a8' stroke-linejoin='round' d='M12 2 15 9 23 10 17 15 19 22 12 18 5 22 7 15 1 10 9 9Z'/%3E%3C/svg%3E");
+  filter:drop-shadow(0 0 1px #ffae4855);
+}
+body .star-run.off {filter:grayscale(1);opacity:.37}
+body .screen .ss-search {color-scheme:dark;font-size:9px}
+body .screen .ss-search::placeholder {color:#aec3d9}
+body .mainmenu .menu-keys {color:#c6dff1}
+body .screen .pf-logo {animation:none;filter:none}
+
+body .screen .menu-box .menu-title {color:#b4f8ff;text-shadow:0 0 6px #3adaff66;font-size:15px}
+body .screen .menu-box .menu-title::before,body .screen .menu-box .menu-title::after {
+  background:linear-gradient(90deg,transparent,#87eaff); box-shadow:none;height:.65px;
+}
+body .screen .menu-box .menu-title::after {transform:rotate(180deg)}
+body .profiles .pf-box .menu-item.pf-act:not(.danger),
+body :is(.playerpick,.practicemenu,.failmenu) .menu-box .menu-item:not(.two) {
+  background:var(--tile);border:.6px solid var(--rim);border-radius:4px;
+  color:#e7faff;font-size:10px;font-weight:700;text-shadow:none;
+}
+body .profiles .pf-box .menu-item.pf-act.sel:not(.danger),
+body :is(.playerpick,.practicemenu,.failmenu) .menu-box .menu-item.sel:not(.two) {
+  background:var(--focus);border-color:var(--ice); color:var(--ice);
+  box-shadow:inset 2px 0 #72ffff,0 0 5px #4ddeff33;
+}
+body .screen .hx-grupa {background:#0d1b2ebd;border-color:#76bbe655}
+body .screen .menu-icon {display:none}
+body .screen.failmenu .menu-box {top:50%;transform:translate(-50%,-50%)}

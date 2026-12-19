@@ -5,13 +5,11 @@ import { fileToScanFile, type ScanFile } from '../library/scan';
 import { bestScore, scoreKey, type ScoreTable } from '../game/highScores';
 import { tableLabel } from '../game/modifiers';
 import type { BoardRow } from '../profiles';
-import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
+import { currentDevice, iconToken, t, type TKey } from '../i18n';
 import { favHeartIcon, favHeartOutline, gaugeIcon, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
 import { ratingLevel } from '../game/difficulty';
 import { groupOf, playStats, SONG_SORTS, sortSongs, type SongGroup, type SongSort, type SortContext } from '../library/songSort';
 import { keyLabel } from '../input/input';
-import songSelectArtUrl from '../../assets/ui/songselect.webp';
-import songSelectArtEnUrl from '../../assets/ui/songselect-en.webp';
 import { esc, formatScore, formatTime, marquee, Screen, starsHtml, type Nav } from './screens';
 
 /**
@@ -790,11 +788,7 @@ export class SongSelect extends Screen {
   }
 
   render(): void {
-    // Grafika autora w języku gry: „WYBÓR UTWORU” albo „SONG SELECT”.
-    const title = this.el.querySelector('.ss-title')!;
-    const src = language() === 'pl' ? songSelectArtUrl : songSelectArtEnUrl;
-    title.classList.add('art');
-    if (title.querySelector('img')?.getAttribute('src') !== src) title.innerHTML = `<img src="${src}" alt="${esc(t('ss.title'))}" draggable="false">`;
+    this.el.querySelector('.ss-title')!.textContent = t('ss.title');
     this.search.placeholder = t('ss.search');
     const q = this.search.value.trim().toLocaleLowerCase();
     const all = this.library.entries.filter((e) => !this.library.isHidden(e));

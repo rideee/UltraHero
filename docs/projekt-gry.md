@@ -1,5 +1,9 @@
 # Ultra Hero — dokument projektowy
 
+## Styl 0.5
+
+Od 0.5.0 nowoczesny interfejs na podstawie makiet autora. Panoramiczne stałe tło menu, neonowe ramki i logo, ciemna ikona, spójne statystyki i administracja. W grze wybór czerni, statycznej panoramy i starych scen Legacy. Dotychczasowy wybór tła pozostaje zapisany.
+
 ## Kampania i efekty gryfu (0.4.78)
 
 Przed każdym utworem i występem kampanii gracz wybiera schemat. Wybór zapamiętany w sesji oddzielnie od solo. Wciśnięcie podświetla próg, trafienie wysuwa przycisk. Whammy narasta i gaśnie płynnie. Wszystkie tory się przesuwają. Ultra rozświetla pełne krawędzie i większą część graweru.

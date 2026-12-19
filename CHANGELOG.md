@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.0
+
+- New panoramic main menu, neon branding and dark desktop icon. Updated game screens, HUD, lyrics, stats and administration.
+- Choose a black or static menu backdrop for gameplay. Previous stages remain available as Legacy.
+
 ## 0.4.78
 
 - Pick controls before playing a campaign song or gig, independently of solo.
@@ -906,6 +911,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.0
+
+- Panoramiczne menu, neonowe logo i ciemna ikona aplikacji. Odświeżone ekrany gry, HUD, teksty piosenek, statystyki i panel administracyjny.
+- Czarne lub statyczne tło z menu podczas gry. Dotychczasowe sceny są dostępne jako Legacy.
 
 ## 0.4.78
 

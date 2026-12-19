@@ -515,8 +515,8 @@ input[type='range']::-moz-range-thumb {
   bottom: 6px;
   text-align: center;
   /* Drobne napisy: pikselowa VT323 (wygląda na mniejszą, stąd większy rozmiar). */
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #bdb6e6;
 }
 /* Podpowiedzi na dole wszystkich ekranów wyglądają jak w menu głównym (autor 2026-12-09): pikselowy napis
@@ -538,8 +538,8 @@ input[type='range']::-moz-range-thumb {
   margin-left: 8px;
 }
 .screen-hint-inline {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #bdb6e6;
 }
 
@@ -648,8 +648,8 @@ body.game-paused .hud-hint {
   top: 196px;
   text-align: center;
   /* Pikselowy napis (VT323), większy; twardy cień jak w pixel arcie. */
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 26px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 20.5px;
   letter-spacing: 1px;
   color: #ffe36a;
   text-shadow: 1px 1px 0 #ff3bd4, 2px 2px 0 #2a0a50;
@@ -664,8 +664,8 @@ body.game-paused .hud-hint {
   right: 0;
   bottom: 6px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #bdb6e6;
 }
 
@@ -738,9 +738,9 @@ body.game-paused .hud-hint {
   /* Ikonka i napis razem na środku przycisku (autor 2026-12-11). */
   justify-content: center;
   gap: 4px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 11px;
+  font-size: 8.7px;
   line-height: 1;
   white-space: nowrap;
   padding: 2px 5px;
@@ -1142,8 +1142,8 @@ body.game-paused .hud-hint {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   letter-spacing: 0.5px;
   color: #a6ecff;
   text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
@@ -1209,8 +1209,8 @@ body.game-paused .hud-hint {
 }
 .set-desc-title {
   margin-bottom: 4px;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   line-height: 1.25;
   color: #ffe36a;
 }
@@ -1224,8 +1224,8 @@ body.game-paused .hud-hint {
   margin-top: 5px;
   padding-top: 4px;
   border-top: 1px solid rgba(130, 140, 230, 0.25);
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #8fe3ff;
 }
 .ctl-list {
@@ -1413,9 +1413,9 @@ body.game-paused .hud-hint {
 }
 .credits-body h3 {
   margin: 0 0 4px;
-  font-family: 'New Rocker', 'Exo 2', serif;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 12px;
+  font-size: 9.5px;
   color: #ffc04a;
   text-shadow: 0 0 5px rgba(255, 160, 40, 0.45);
 }
@@ -1479,7 +1479,7 @@ body.game-paused .hud-hint {
 .hud-mult,
 .hud-status,
 .hud-ultra-ready {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
 .hud-score-value {
@@ -1503,7 +1503,7 @@ body.game-paused .hud-hint {
 .hud-judgement,
 .res-rank,
 .ss-rank {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
 .hud-judgement {
@@ -1658,8 +1658,8 @@ body.game-paused .hud-hint {
   line-height: 1;
   bottom: 5px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #9fd4ff;
   text-shadow: 1px 1px 0 #120a24;
 }
@@ -1680,7 +1680,7 @@ body.game-paused .hud-hint {
 .menu-box .menu-item,
 .menu-box .menu-title,
 .res-title {
-  font-family: 'New Rocker', 'Exo 2', system-ui, serif;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
   letter-spacing: 0.3px;
 }
@@ -1771,8 +1771,8 @@ body.game-paused .hud-hint {
   margin: 0;
 }
 .ht-title {
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffc04a;
   text-shadow: 0 0 5px rgba(255, 160, 40, 0.45);
   margin-bottom: 2px;
@@ -1815,8 +1815,8 @@ body.game-paused .hud-hint {
   width: 30px;
   top: 1px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, monospace;
-  font-size: 9px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.1px;
   color: #bdb6e6;
 }
 .ht-art {
@@ -1824,8 +1824,8 @@ body.game-paused .hud-hint {
   align-items: center;
 }
 .howto-body kbd {
-  font-family: 'VT323', ui-monospace, monospace;
-  font-size: 9px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.1px;
   color: #ffe36a;
   background: #241a4e;
   border: 1px solid #5a4ab0;
@@ -1854,8 +1854,8 @@ body.game-paused .hud-hint {
   font-size: 11px;
 }
 .ht-big {
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 28px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 22.1px;
   color: #ffe36a;
   text-shadow: 2px 2px 0 #120a24;
   line-height: 1;
@@ -1878,8 +1878,8 @@ body.game-paused .hud-hint {
   gap: 10px;
 }
 .ht-rank {
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 30px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 23.7px;
   line-height: 1;
 }
 
@@ -1895,9 +1895,9 @@ body.game-paused .hud-hint {
 /* --- Wybór utworu, poprawki autora 2026-12-09: tytuł czcionką menu, wykonawca, partie, poziomy, GRAJ, szukanie
    i informacje w stopce pikselową VT323 (lista utworów zostaje w Exo 2 dla czytelności). --- */
 .ss-d-title {
-  font-family: 'New Rocker', 'Exo 2', serif;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 15px;
+  font-size: 11.9px;
 }
 .ss-d-artist,
 .ss-tab,
@@ -1905,7 +1905,7 @@ body.game-paused .hud-hint {
 .ss-play,
 .ss-search,
 .ss-pix {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
 .ss-d-artist {
@@ -1915,7 +1915,7 @@ body.game-paused .hud-hint {
 .screen .ss-tab,
 .screen .ss-diff,
 .screen .ss-play {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
 .screen .ss-tab,
@@ -1946,9 +1946,9 @@ body.game-paused .hud-hint {
 }
 /* Przyciski w stopce wyboru utworu (skanuj, dodaj, folder) pikselową czcionką jak reszta stopki. */
 .screen .ss-footer button {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 7.9px;
 }
 .ss-pix {
   font-size: 10px;
@@ -1980,25 +1980,25 @@ body.game-paused .hud-hint {
 /* Pikselowe napisy (autor 2026-12-09): tytuły ekranów (ustawienia, informacje, jak grać, sterowanie, administrator)
    i combo w grze czcionką Jersey 10 jak reszta HUD-u. */
 .screen-title {
-  font-family: 'Jersey 10', 'VT323', ui-monospace, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 22px;
+  font-size: 17.4px;
   letter-spacing: 1.5px;
   padding: 1px 0 2px;
 }
 .hud-combo {
-  font-family: 'Jersey 10', 'VT323', ui-monospace, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 11.1px;
   letter-spacing: 0.5px;
 }
 
 /* Profile (autor 2026-12-09): „Wybierz profil domyślny” i komunikat „Profil główny: …” pikselowo. */
 .pf-info.pf-pix,
 .pf-notice {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 9.5px;
 }
 
 /* Wyciszenie F8: znaczek w prawym górnym rogu nad wszystkimi ekranami. */
@@ -2008,8 +2008,8 @@ body.game-paused .hud-hint {
   top: 4px;
   z-index: 50;
   padding: 0 5px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #ff8a8a;
   background: rgba(20, 12, 40, 0.75);
   border: 1px solid #6a3a6a;
@@ -2049,8 +2049,8 @@ body.game-paused .hud-hint {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   letter-spacing: 0.5px;
   color: #a6ecff;
   text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
@@ -2083,8 +2083,8 @@ body.game-paused .hud-hint {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: 'VT323', monospace;
-  font-size: 18px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 14.2px;
   line-height: 1;
   text-shadow: 1px 1px 0 #000;
   white-space: nowrap;
@@ -2092,7 +2092,7 @@ body.game-paused .hud-hint {
 .lh-score {
   flex: none;
   white-space: nowrap;
-  font-family: 'Jersey 10', 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
 }
 .lh-value {
   display: inline-block;
@@ -2164,8 +2164,8 @@ body.game-paused .hud-hint {
   right: 0;
   top: 46px;
   text-align: center;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   color: #8ff0ff;
   text-shadow: 1px 1px 0 #000;
   animation: lh-pulse 1s ease-in-out infinite alternate;
@@ -2177,8 +2177,8 @@ body.game-paused .hud-hint {
   right: 0;
   bottom: 20px;
   text-align: center;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffb84a;
   text-shadow: 1px 1px 0 #000;
 }
@@ -2188,8 +2188,8 @@ body.game-paused .hud-hint {
   right: 0;
   bottom: 4px;
   text-align: center;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   letter-spacing: 1px;
   opacity: 0;
   text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
@@ -2245,8 +2245,8 @@ body.mp .hud-countdown {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 17px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 13.4px;
   line-height: 1.2;
   letter-spacing: 0.3px;
   color: #ffc04a;
@@ -2267,8 +2267,8 @@ body.mp .hud-countdown {
   max-width: 100%;
   margin-top: 1px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   line-height: 13px;
   color: #c9c3e6;
   white-space: nowrap;
@@ -2277,8 +2277,8 @@ body.mp .hud-countdown {
 }
 /* Tytuł utworu czcionką menu głównego (New Rocker), wykonawca dalej pikselowy (autor 2026-12-10). */
 .lobby .lb-stitle {
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffe36a;
 }
 /* GRA i PRZEGRANA obok siebie (autor 2026-12-17, 0.4.1). */
@@ -2295,8 +2295,8 @@ body.mp .hud-countdown {
 .lobby .lb-desc {
   margin-top: 2px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 11px;
   color: #9a93bf;
 }
@@ -2330,8 +2330,8 @@ body.mp .hud-countdown {
 .lobby .lb-join {
   padding: 6px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   line-height: 1.1;
   color: #9a93bf;
 }
@@ -2339,14 +2339,14 @@ body.mp .hud-countdown {
   display: flex;
   flex-direction: column;
   margin: 0 0 4px 2px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   line-height: 1;
   letter-spacing: 0.5px;
 }
 .lobby .lb-head small {
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #9a93bf;
 }
 .lobby .lb-row {
@@ -2387,8 +2387,8 @@ body.mp .hud-countdown {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   line-height: 1.1;
   letter-spacing: 0.5px;
   color: #a6ecff;
@@ -2460,8 +2460,8 @@ body.mp .hud-countdown {
   box-sizing: border-box;
   padding: 1px 10px 0;
   text-align: center;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   line-height: 1.35;
   color: #ffc04a;
   text-shadow: 0 0 6px rgba(255, 160, 40, 0.6), 0 1px 0 #7a3a00;
@@ -2487,8 +2487,8 @@ body.mp .hud-countdown {
 .lobby .lb-info {
   min-height: 11px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   line-height: 11px;
   color: #ff8a8a;
 }
@@ -2501,8 +2501,8 @@ body.mp .hud-countdown {
   left: 0;
   right: 0;
   text-align: center;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 22px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 17.4px;
   color: #ffe36a;
   text-shadow: 1px 1px 0 #000;
 }
@@ -2540,14 +2540,14 @@ body.mp .hud-countdown {
   color: #9a93bf;
 }
 .mpresults .mr-name {
-  font-family: 'VT323', monospace;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
 }
 .mpresults .mr-score,
 .mpresults .mr-rank,
 .mpresults .mr-place {
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
 }
 .mpresults .mr-stars {
   font-size: 9px;
@@ -2569,8 +2569,8 @@ body.mp .hud-countdown {
   right: 8px;
   display: flex;
   gap: 9px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 10px;
   color: #bdb6e6;
   opacity: 0.55;
@@ -2602,8 +2602,8 @@ body.on-main-menu .mute-badge {
   gap: 5px;
   padding: 2px 7px;
   transform: translateX(-50%);
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #e8e4ff;
   background: rgba(20, 12, 40, 0.75);
   border: 1px solid #4a3a7a;
@@ -2649,8 +2649,8 @@ body.on-main-menu .mute-badge {
 .lh-keys {
   flex: 1 0 100%;
   margin-top: 2px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   line-height: 11px;
   text-align: center;
   white-space: nowrap;
@@ -2693,8 +2693,8 @@ body.on-main-menu .mute-badge {
   max-width: 170px;
   padding: 3px 6px 4px 5px;
   margin: 0 2px 3px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   line-height: 10px;
   color: #f2ecff;
   background: #24163f;
@@ -2816,8 +2816,8 @@ body.on-main-menu .mute-badge {
   right: 0;
   top: 40px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #bdb6e6;
 }
 .pf-log {
@@ -2833,8 +2833,8 @@ body.on-main-menu .mute-badge {
   align-items: baseline;
   gap: 8px;
   padding: 1px 6px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 11px;
   border-bottom: 1px solid #221d48;
 }
@@ -2874,8 +2874,8 @@ body.on-main-menu .mute-badge {
   font-weight: 400;
 }
 .ctl-wiz .wiz-title {
-  font-family: 'Jersey 10', monospace;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
   color: #ffb347;
   margin-bottom: 4px;
 }
@@ -2883,8 +2883,8 @@ body.on-main-menu .mute-badge {
 .ctl-wiz .wiz-note,
 .ctl-wiz .wiz-hint,
 .ctl-wiz .wiz-list {
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #a9a3d6;
 }
 .ctl-wiz .wiz-prompt {
@@ -2920,8 +2920,8 @@ body.on-main-menu .mute-badge {
   padding: 6px 8px 2px;
   border-top: 1px solid rgba(255, 227, 106, 0.25);
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   line-height: 1.1;
   color: #ffe36a;
 }
@@ -2949,8 +2949,8 @@ body.on-main-menu .mute-badge {
   gap: 8px;
   min-width: 150px;
   padding: 7px 12px 8px 10px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
   line-height: 14px;
   color: #ffe36a;
   white-space: nowrap;
@@ -2981,8 +2981,8 @@ body.on-main-menu .mute-badge {
   z-index: 60;
   min-width: 150px;
   padding: 6px 8px 7px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
   line-height: 15px;
   color: #d8d2ff;
   white-space: nowrap;
@@ -3075,8 +3075,8 @@ body.on-main-menu .mute-badge {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 10px;
   color: #bdb6e6;
   opacity: 0.55;
@@ -3128,9 +3128,9 @@ body.on-main-menu .mute-badge {
 }
 .screen .res-tabs button {
   flex: 1 1 0;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 7.9px;
   padding: 1px 0;
   color: #bdb6e6;
   background: rgba(34, 26, 80, 0.55);
@@ -3153,8 +3153,8 @@ body.on-main-menu .mute-badge {
   align-items: center;
   gap: 4px;
   padding: 1px 3px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 1.2;
   color: #d8d2f4;
   border: 1px solid transparent;
@@ -3250,9 +3250,9 @@ body.on-main-menu .mute-badge {
 }
 .ss-notes .ss-gen-note {
   margin-top: 1px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 9px;
+  font-size: 7.1px;
   line-height: 1.1;
 }
 .ss-stem-note {
@@ -3281,7 +3281,7 @@ body.on-main-menu .mute-badge {
   max-width: 340px;
   padding: 2px 9px 3px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   pointer-events: none;
   background: rgba(14, 10, 36, 0.72);
   border: 1px solid rgba(139, 108, 240, 0.55);
@@ -3337,9 +3337,9 @@ body.on-main-menu .mute-badge {
   max-width: 300px;
   margin: 0 auto;
   padding: 1px 9px 2px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 13px;
+  font-size: 10.3px;
   line-height: 1.05;
   letter-spacing: 0.5px;
   white-space: nowrap;
@@ -3387,8 +3387,8 @@ body.on-main-menu .mute-badge {
 .rs-title {
   white-space: nowrap;
   padding: 0 6px 1px;
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
-  font-size: 17px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 13.4px;
   line-height: 1;
   color: #9cf0ff;
   text-shadow: 1px 1px 0 #0a2a44, 0 0 6px rgba(120, 220, 255, 0.45);
@@ -3441,8 +3441,8 @@ body.on-main-menu .mute-badge {
 .rs-shield span {
   position: relative;
   margin-top: -6px;
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
-  font-size: 46px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 36.3px;
   line-height: 1;
   color: currentColor;
   text-shadow: 1px 1px 0 #0a1a10, 2px 2px 0 rgba(0, 0, 0, 0.6), 0 0 8px currentColor;
@@ -3492,9 +3492,9 @@ body.on-main-menu .mute-badge {
 .screen .rs-tabs button {
   height: 15px;
   padding: 0;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 9.5px;
   letter-spacing: 1px;
   color: #c9c4ee;
   background: rgba(30, 30, 72, 0.9);
@@ -3512,7 +3512,7 @@ body.on-main-menu .mute-badge {
   align-items: baseline;
   justify-content: space-between;
   padding: 0 3px;
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
 }
 .rs-total span {
   font-size: 19px;
@@ -3533,8 +3533,8 @@ body.on-main-menu .mute-badge {
   height: 10px;
   padding-right: 3px;
   text-align: right;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 9px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.1px;
   line-height: 10px;
   color: #8aff9a;
   border-bottom: 1px solid rgba(140, 130, 220, 0.35);
@@ -3578,9 +3578,9 @@ body.on-main-menu .mute-badge {
   display: flex;
   align-items: center;
   gap: 3px;
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 11.1px;
   color: #fff;
   white-space: nowrap;
 }
@@ -3631,9 +3631,9 @@ body.on-main-menu .mute-badge {
 .rs-bar span,
 .rs-bar b {
   position: relative;
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 11.1px;
   color: #fff;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
 }
@@ -3656,8 +3656,8 @@ body.on-main-menu .mute-badge {
   border-bottom: 1px solid rgba(140, 130, 220, 0.35);
 }
 .rs-head span {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
-  font-size: 18px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 14.2px;
   line-height: 1;
   color: #ffc94a;
   text-shadow: 1px 1px 0 #4a2a00;
@@ -3665,8 +3665,8 @@ body.on-main-menu .mute-badge {
 }
 .rs-head em {
   font-style: normal;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 1;
   padding: 2px 6px;
   color: #e6e0ff;
@@ -3701,20 +3701,20 @@ body.on-main-menu .mute-badge {
   box-shadow: 0 0 5px rgba(255, 190, 70, 0.35);
 }
 .rs-n {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #c9c4ee;
 }
 .rs-nick {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .rs-sc {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffd27a;
   white-space: nowrap;
 }
@@ -3738,8 +3738,8 @@ body.on-main-menu .mute-badge {
 .rs-empty,
 .rs-note {
   padding: 4px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #b8b2e0;
 }
 .results .screen-hint {
@@ -3759,9 +3759,9 @@ body.game-paused .hud .hud-section {
   top: 118px;
   text-align: left;
   padding: 3px 7px 4px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 9.5px;
   line-height: 1.05;
   color: #fff3c4;
   text-shadow: 1px 1px 0 #2a0e4a;
@@ -3781,9 +3781,9 @@ body.game-paused .hud .hud-section {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 11px;
+  font-size: 8.7px;
   line-height: 1;
   letter-spacing: 0.5px;
 }
@@ -3798,14 +3798,14 @@ body.game-paused .hud .hud-section {
 }
 .ss-details .ss-stat {
   align-items: baseline;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 9.5px;
   line-height: 1;
   letter-spacing: 0.5px;
 }
 .ss-details .ss-stat b {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
 /* W grze wieloosobowej po prawej stoi tor, więc napis idzie na środek, między tory. */
@@ -3819,9 +3819,9 @@ body.mp .hud .hud-hint {
 }
 /* Pikselowo (autor 2026-12-11, 0.3.16): liczniki trafień w HUD i napisy pustych list najlepszych wyników. */
 .hud .hud-counters {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 11px;
+  font-size: 8.7px;
   line-height: 1;
   letter-spacing: 0.5px;
   padding: 2px 5px 1px;
@@ -3843,16 +3843,16 @@ body.mp .hud .hud-hint {
 }
 /* Licznik solówki pikselowo. */
 .hud .hud-solo {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 17px;
+  font-size: 13.4px;
   line-height: 1;
   letter-spacing: 0.5px;
 }
 .hud .hud-solo small {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 9.5px;
 }
 body.game-paused .hud .hud-solo {
   visibility: hidden;
@@ -3916,9 +3916,9 @@ body.game-paused .hud .hud-solo {
 }
 /* Odliczanie do nut przy długiej przerwie pikselową czcionką, jak liczniki w HUD (autor 2026-12-11). */
 .hud .hud-countdown {
-  font-family: 'Jersey 10', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 26px;
+  font-size: 20.5px;
   letter-spacing: 1px;
 }
 
@@ -3952,8 +3952,8 @@ body.game-paused .hud .hud-solo {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 1;
   color: #d8cff5;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
@@ -3988,8 +3988,8 @@ body.mp .hud-progress {
   right: 6px;
   z-index: 1;
   padding: 0 3px;
-  font-family: 'VT323', monospace;
-  font-size: 8px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 6.5px;
   line-height: 7px;
   color: #10122a;
   background: #8ff0ff;
@@ -4004,8 +4004,8 @@ body.mp .hud-progress {
   min-width: 46px;
   z-index: 5;
   padding: 4px 10px;
-  font-family: 'Jersey 10', monospace;
-  font-size: 34px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 26.9px;
   line-height: 1;
   text-align: center;
   color: #8ff0ff;
@@ -4059,7 +4059,7 @@ body.mp .hud-progress {
   background: #f0443a;
 }
 .ss-dbar.none {
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   color: #a99fd0;
 }
 
@@ -4116,8 +4116,8 @@ body.calib-video .banner-title {
   right: 0;
   top: 45%;
   text-align: center;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 26px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 20.5px;
   color: #ff4a5a;
   text-shadow: 2px 2px 0 #000;
 }
@@ -4139,8 +4139,8 @@ body.calib-video .banner-title {
   background: #ff4a5a;
 }
 .menu-sub {
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #c9c2ef;
   margin: -2px 0 4px;
 }
@@ -4191,9 +4191,9 @@ body.calib-video .banner-title {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 13px;
+  font-size: 10.3px;
   letter-spacing: 0.6px;
   color: #a6ecff;
   text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
@@ -4329,8 +4329,8 @@ body.calib-video .banner-title {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 17px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 13.4px;
   line-height: 1.2;
   color: #ffc04a;
   text-shadow: 0 0 6px rgba(255, 160, 40, 0.65), 0 1px 0 #7a3a00;
@@ -4364,8 +4364,8 @@ body.calib-video .banner-title {
 .hx-tabs span {
   padding: 2px 7px 1px;
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   letter-spacing: 0.5px;
   color: #8f88b8;
   white-space: nowrap;
@@ -4402,8 +4402,8 @@ body.calib-video .banner-title {
   border: none;
   outline: none;
   box-shadow: none;
-  font-family: 'VT323', ui-monospace, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #e8e4ff;
 }
 .hx-search::placeholder {
@@ -4456,20 +4456,20 @@ body.calib-video .banner-title {
   overflow: hidden;
 }
 .hx-st {
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffe36a;
 }
 .hx-sa {
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #c9c3e6;
 }
 .hx-cnt {
   margin-left: auto;
   margin-right: 3px;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #8f88b8;
 }
 .hx-row {
@@ -4497,8 +4497,8 @@ body.calib-video .banner-title {
 }
 .hx-place {
   text-align: center;
-  font-family: 'Jersey 10', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #8f88b8;
 }
 .hx-place.p1 {
@@ -4525,8 +4525,8 @@ body.calib-video .banner-title {
   text-overflow: ellipsis;
 }
 .hx-nick {
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   letter-spacing: 0.5px;
   color: #e8e4ff;
   white-space: nowrap;
@@ -4543,8 +4543,8 @@ body.calib-video .banner-title {
   color: #ffd23f;
 }
 .hx-when {
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #c9c3e6;
   white-space: nowrap;
 }
@@ -4563,15 +4563,15 @@ body.calib-video .banner-title {
 .hx-rst {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #ffe36a;
 }
 .hx-rs small {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #a9a2d2;
 }
 .hx-ic {
@@ -4590,8 +4590,8 @@ body.calib-video .banner-title {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   letter-spacing: 0.5px;
   color: #a6ecff;
   text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
@@ -4602,8 +4602,8 @@ body.calib-video .banner-title {
 }
 .hx-rank {
   text-align: center;
-  font-family: 'Jersey 10', monospace;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   text-shadow: 0 0 5px currentColor;
 }
 .hx-stars {
@@ -4621,8 +4621,8 @@ body.calib-video .banner-title {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  font-family: 'Jersey 10', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #e8e4ff;
   white-space: nowrap;
 }
@@ -4630,9 +4630,9 @@ body.calib-video .banner-title {
   color: #a6ecff;
 }
 .hx-member i {
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-style: normal;
-  font-size: 10px;
+  font-size: 7.9px;
   color: #8f88b8;
 }
 .hx-member small {
@@ -4647,8 +4647,8 @@ body.calib-video .banner-title {
 .hx-more {
   padding: 26px 20px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #bdb6e6;
 }
 .hx-more {
@@ -4697,8 +4697,8 @@ body.calib-video .banner-title {
 }
 .hx-dwhen {
   margin: 1px 0 4px;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #8f88b8;
 }
 .hx-dmember {
@@ -4706,8 +4706,8 @@ body.calib-video .banner-title {
   align-items: center;
   gap: 6px;
   margin-bottom: 3px;
-  font-family: 'Jersey 10', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   color: #a6ecff;
 }
 .hx-dmember svg {
@@ -4716,9 +4716,9 @@ body.calib-video .banner-title {
 }
 .hx-dmember i,
 .hx-dplay {
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-style: normal;
-  font-size: 10px;
+  font-size: 7.9px;
   color: #8f88b8;
 }
 .hx-dcells {
@@ -4745,9 +4745,9 @@ body.calib-video .banner-title {
   color: #cfc9f2;
 }
 .hx-dcell b {
-  font-family: 'Jersey 10', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 15px;
+  font-size: 11.9px;
   color: #a6ecff;
   text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
 }
@@ -4762,8 +4762,8 @@ body.calib-video .banner-title {
   align-items: center;
 }
 .hx-dsech {
-  font-family: 'New Rocker', serif;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #ffc04a;
   margin-bottom: 2px;
 }
@@ -4790,8 +4790,8 @@ body.calib-video .banner-title {
   gap: 5px;
   padding: 1px 4px;
   border-radius: 3px;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #c9c3e6;
 }
 .hx-dsrow.weak {
@@ -4833,15 +4833,15 @@ body.calib-video .banner-title {
 .hx-dnone {
   padding: 8px 6px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #8f88b8;
 }
 .hx-dhint {
   margin-top: 5px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #8f88b8;
 }
 .hx-dcell b .hx-rank {
@@ -4855,9 +4855,9 @@ body.calib-video .banner-title {
 /* PROFILE i WYLOGUJ (autor 2026-12-17, 0.4.17): w stylu „Kto gra?”: gracze jako wiersze-panele z okienkiem
    (★ GŁÓWNY złote, USTAW GŁÓWNY przygaszone, WYLOGUJ czerwone), pozostałe pozycje jako panele-akcje. */
 .profiles .pf-box .menu-item.pf-player .mi-l {
-  font-family: 'Jersey 10', 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 14px;
+  font-size: 11.1px;
   letter-spacing: 0.6px;
   color: #e8e4ff;
 }
@@ -4994,9 +4994,9 @@ body.calib-video .banner-title {
   padding-bottom: 0;
   background: none;
   border-color: transparent;
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 10px;
+  font-size: 7.9px;
   color: #8f88b8;
   text-align: center;
 }
@@ -5013,9 +5013,9 @@ body.calib-video .banner-title {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 12px;
+  font-size: 9.5px;
   letter-spacing: 0.5px;
   color: #a6ecff;
   text-shadow: 0 0 4px rgba(95, 228, 255, 0.45);
@@ -5048,9 +5048,9 @@ body.calib-video .banner-title {
   display: block;
   margin-top: 4px;
   text-align: center;
-  font-family: 'New Rocker', 'Exo 2', serif;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 11px;
+  font-size: 8.7px;
   color: #ffc04a;
   text-shadow: 0 0 5px rgba(255, 160, 40, 0.5);
 }
@@ -5088,8 +5088,8 @@ body.calib-video .banner-title {
   border-color: #8fe3ff;
 }
 .controls .ctl-wiz .wiz-title {
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 15px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.9px;
   color: #ffc04a;
   text-shadow: 0 0 5px rgba(255, 160, 40, 0.5);
 }
@@ -5143,8 +5143,8 @@ body.calib-video .banner-title {
   box-shadow: 0 0 6px rgba(143, 227, 255, 0.45), inset 0 0 8px rgba(143, 227, 255, 0.12);
 }
 .profiles .pf-xframe .pf-prow .pf-pnick {
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   color: #a6ecff;
 }
 .profiles .pf-xframe .pf-info,
@@ -5183,8 +5183,8 @@ body.calib-video .banner-title {
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   letter-spacing: 0.5px;
   color: #a6ecff;
 }
@@ -5200,8 +5200,8 @@ body.calib-video .banner-title {
 .profiles .pf-buttons button {
   min-width: 90px;
   padding: 1px 10px 0;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   line-height: 1.35;
   color: #ffc04a;
   text-shadow: 0 0 6px rgba(255, 160, 40, 0.6), 0 1px 0 #7a3a00;
@@ -5296,8 +5296,8 @@ body.calib-video .banner-title {
   white-space: nowrap;
   text-overflow: ellipsis;
   padding: 2px 7px 1px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #ffd27a;
   background: rgba(8, 8, 26, 0.78);
   border: 1px solid rgba(224, 160, 60, 0.55);
@@ -5310,8 +5310,8 @@ body.calib-video .banner-title {
   line-height: 10px;
   margin-right: 3px;
   padding: 0 3px;
-  font-family: 'VT323', monospace;
-  font-size: 9px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.1px;
   color: #ffd27a;
   border: 1px solid rgba(224, 160, 60, 0.5);
   border-radius: 3px;
@@ -5319,8 +5319,8 @@ body.calib-video .banner-title {
 .rs-table {
   margin: -2px 0 3px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #ffd27a;
 }
 
@@ -5331,8 +5331,8 @@ body.calib-video .banner-title {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #4a3d92 transparent;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #d8d2ff;
   padding-right: 2px;
 }
@@ -5348,9 +5348,9 @@ body.calib-video .banner-title {
   text-transform: uppercase;
 }
 .an-head b {
-  font-family: 'Jersey 10', ui-monospace, Consolas, monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
-  font-size: 15px;
+  font-size: 11.9px;
   color: #ffd23f;
 }
 .an-head em {
@@ -5473,8 +5473,8 @@ body.calib-video .banner-title {
 .lobby .lb-calib {
   margin-top: 1px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 11px;
   color: #ffd98a;
 }
@@ -5490,8 +5490,8 @@ body.calib-video .banner-title {
 /* Pojedynek z duchem (autor 2026-12-17, 0.4.27): różnica do rywala pod combo i rozstrzygnięcie na wynikach. */
 .hud-ghost {
   margin-top: 1px;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   letter-spacing: 0.5px;
   text-shadow: 1px 1px 0 #000;
   white-space: nowrap;
@@ -5628,8 +5628,8 @@ body.calib-video .banner-title {
 }
 .lm-pick.gh-pick .gh-r {
   text-align: center;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
 }
 .lm-pick.gh-pick .gh-st {
   font-size: 9px;
@@ -5667,8 +5667,8 @@ body.calib-video .banner-title {
   padding: 0;
 }
 .lm-pick.gh-pick .lm-head span {
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
 }
 
 /* Setlisty (autor 2026-12-17, 0.4.30): przycisk w panelu utworu, ekran SETLISTA, napis na wynikach, podsumowanie. */
@@ -5753,8 +5753,8 @@ body.calib-video .banner-title {
   right: 0;
   bottom: 17px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #ffd76a;
   text-shadow: 1px 1px 0 #000;
   translate: 0 var(--ui-extra, 0px);
@@ -5774,8 +5774,8 @@ body.calib-video .banner-title {
 }
 .sls-name {
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #d8d2ff;
 }
 /* Tabela setlisty (0.4.32): przebiegi w tym samym trybie, bieżący wyróżniony. */
@@ -5793,14 +5793,14 @@ body.calib-video .banner-title {
   justify-content: space-between;
   gap: 4px;
   margin-bottom: 3px;
-  font-family: 'New Rocker', serif;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #ffc04a;
 }
 .sls-bhead em {
   font-style: normal;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #a6ecff;
 }
 .sls-brow {
@@ -5810,8 +5810,8 @@ body.calib-video .banner-title {
   align-items: center;
   padding: 1px 3px;
   border-radius: 3px;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #d8d2ff;
 }
 .sls-brow b {
@@ -5831,13 +5831,13 @@ body.calib-video .banner-title {
 }
 .sls-bscore {
   text-align: right;
-  font-family: 'Jersey 10', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffd76a;
 }
 .sls-bnote {
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #a99de0;
 }
 /* Lista WCZYTAJ (0.4.32): tabela setlist jak wybór ducha. */
@@ -5883,8 +5883,8 @@ body.calib-video .banner-title {
   grid-template-columns: 18px minmax(0, 1fr) 196px;
 }
 .sls-n {
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #a99de0;
 }
 .sls-t {
@@ -5904,14 +5904,14 @@ body.calib-video .banner-title {
 }
 .sls-t em {
   font-style: normal;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #b3a8e8;
 }
 .sls-r {
   text-align: center;
-  font-family: 'Jersey 10', monospace;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
 }
 .sls-st {
   font-size: 8px;
@@ -5919,16 +5919,16 @@ body.calib-video .banner-title {
 .sls-a,
 .sls-s {
   text-align: right;
-  font-family: 'Jersey 10', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
 }
 .sls-s {
   color: #ffd76a;
 }
 .sls-fail {
   text-align: right;
-  font-family: 'Jersey 10', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   color: #ff7a7a;
 }
 .sls-total {
@@ -5939,13 +5939,13 @@ body.calib-video .banner-title {
   margin-top: 5px;
   padding: 4px 8px;
   border-top: 1px solid rgba(255, 179, 71, 0.5);
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #d8d2ff;
 }
 .sls-total b {
-  font-family: 'Jersey 10', monospace;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   color: #fff;
 }
 .sls-total .sls-sum b {
@@ -5962,8 +5962,8 @@ body.calib-video .banner-title {
   padding: 3px 12px;
   border: 1px solid rgba(130, 140, 230, 0.45);
   border-radius: 5px;
-  font-family: 'New Rocker', serif;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ffc04a;
   cursor: inherit;
 }
@@ -6035,8 +6035,8 @@ body.calib-video .banner-title {
 .textprompt .tp-hint {
   margin-top: 5px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #a99de0;
 }
 /* Kampania (0.4.53, docs/kampania.md krok 3): lista kampanii i ekran etapu w ramce jak przeglądarka setlist. */
@@ -6063,8 +6063,8 @@ body.calib-video .banner-title {
   align-items: center;
   gap: 2px;
   white-space: nowrap;
-  font-family: 'Jersey 10', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   color: #ffd76a;
 }
 .uc b {
@@ -6080,8 +6080,8 @@ body.calib-video .banner-title {
   gap: 8px;
   padding: 2px 4px 4px;
   border-bottom: 1px solid rgba(143, 107, 255, 0.5);
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #a6ecff;
 }
 .cmp-top .cmp-who {
@@ -6107,8 +6107,8 @@ body.calib-video .banner-title {
   padding: 3px 6px;
   border-radius: 4px;
   border-left: 2px solid transparent;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #d8d2ff;
 }
 .cmp-row {
@@ -6183,8 +6183,8 @@ body.calib-video .banner-title {
 .cmp-note {
   padding: 10px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #a99de0;
 }
 /* Etapy: numerki, zamknięte z kłódką, zaliczone zielone. */
@@ -6199,8 +6199,8 @@ body.calib-video .banner-title {
   text-align: center;
   border: 1px solid rgba(143, 107, 255, 0.55);
   border-radius: 4px;
-  font-family: 'Jersey 10', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #d8d2ff;
 }
 .cmp-tabs span.done {
@@ -6221,14 +6221,14 @@ body.calib-video .banner-title {
   align-items: baseline;
   gap: 8px;
   margin: 6px 4px 4px;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #a99de0;
 }
 .cmp-venue b {
-  font-family: 'New Rocker', 'Exo 2', serif;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 15px;
+  font-size: 11.9px;
   color: #ffe9a8;
 }
 .cmp-venue .cmp-earned {
@@ -6278,8 +6278,8 @@ body.calib-video .banner-title {
   gap: 3px;
   margin-top: 6px;
   padding: 0 4px;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #d8d2ff;
 }
 .cmp-goal.ok {
@@ -6338,8 +6338,8 @@ body.calib-video .banner-title {
 .slb-head {
   padding: 0 6px 2px;
   border-bottom: 1px solid rgba(143, 107, 255, 0.5);
-  font-family: 'VT323', monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #a99de0;
 }
 .slb-head span:nth-child(n + 4),
@@ -6356,8 +6356,8 @@ body.calib-video .banner-title {
   padding: 3px 6px;
   border-radius: 4px;
   border-left: 2px solid transparent;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #d8d2ff;
 }
 .slb-row.sel {
@@ -6401,15 +6401,15 @@ body.calib-video .banner-title {
   color: #a6ecff;
 }
 .slb-b {
-  font-family: 'Jersey 10', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   color: #ffd76a;
 }
 .slb-b em {
   display: block;
   font-style: normal;
-  font-family: 'VT323', monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   color: #a99de0;
 }
 .slb-del {
@@ -6421,8 +6421,8 @@ body.calib-video .banner-title {
 .slb-note {
   padding: 8px;
   text-align: center;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #a99de0;
 }
 
@@ -6544,8 +6544,8 @@ body.calib-video .banner-title {
   border: 1px solid rgba(120, 200, 255, 0.3);
   border-radius: 4px;
   box-shadow: none;
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 13px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 10.3px;
   letter-spacing: 0.6px;
   text-align: center;
   color: #a6ecff;
@@ -6580,8 +6580,8 @@ body.calib-video .banner-title {
   border: 1px solid rgba(143, 227, 255, 0.8);
   border-radius: 6px;
   box-shadow: 0 0 10px rgba(143, 227, 255, 0.45);
-  font-family: 'Jersey 10', 'VT323', monospace;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
   letter-spacing: 0.6px;
   color: #ffffff;
   text-shadow: 0 0 5px rgba(95, 228, 255, 0.6);
@@ -6624,8 +6624,8 @@ body.calib-video .banner-title {
   right: 0;
   top: 324px;
   text-align: center;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 11px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 8.7px;
   color: #ffd76a;
   text-shadow: 1px 1px 0 #000;
   translate: 0 var(--ui-extra, 0px);
@@ -6699,8 +6699,8 @@ body.calib-video .banner-title {
   border-radius: 4px;
   box-shadow: 0 0 8px rgba(122, 140, 255, 0.4);
   pointer-events: none;
-  font-family: 'VT323', ui-monospace, Consolas, monospace;
-  font-size: 10px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 7.9px;
   line-height: 1.05;
   color: #d8d2ff;
 }
@@ -6760,8 +6760,8 @@ body.calib-video .banner-title {
   border: 1.5px solid rgba(122, 140, 255, 0.85);
   border-radius: 8px;
   box-shadow: 0 0 14px rgba(122, 140, 255, 0.45);
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   line-height: 1.05;
   color: #d8d2ff;
 }
@@ -6779,8 +6779,8 @@ body.calib-video .banner-title {
   min-width: 0;
 }
 .si-title {
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 16px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 12.6px;
   line-height: 1.1;
   color: #ffe9a8;
 }
@@ -6903,8 +6903,8 @@ body.calib-video .banner-title {
 }
 .st-venue {
   margin-bottom: 4px;
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 19px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 15.0px;
   line-height: 1.15;
   color: #ffe9a8;
 }
@@ -6919,8 +6919,8 @@ body.calib-video .banner-title {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 8px;
-  font-family: 'Jersey 10', monospace;
-  font-size: 22px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 17.4px;
   line-height: 1.1;
   color: #8fe3ff;
 }
@@ -6958,8 +6958,8 @@ body.calib-video .banner-title {
   line-height: 1.5;
 }
 .st-songs > span {
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #a6ecff;
 }
 .st-songs div {
@@ -6993,9 +6993,9 @@ body.calib-video .banner-title {
   color: #a99de0;
 }
 .st-stats b {
-  font-family: 'Jersey 10', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 18px;
+  font-size: 14.2px;
   line-height: 1.2;
   color: #fff;
 }
@@ -7035,8 +7035,8 @@ body.calib-video .banner-title {
   border: 1px solid #ffc04a;
   border-radius: 5px;
   background: rgba(255, 192, 74, 0.16);
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   color: #ffe9a8;
 }
 
@@ -7074,8 +7074,8 @@ body.calib-video .banner-title {
   text-align: center;
 }
 .cmp-swt {
-  font-family: 'New Rocker', serif;
-  font-size: 17px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 13.4px;
   color: #ffc454;
 }
 .cmp-swsong b {
@@ -7190,8 +7190,8 @@ body.calib-video .banner-title {
 }
 .st-answer em {
   font-style: normal;
-  font-family: 'VT323', monospace;
-  font-size: 12px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 9.5px;
   color: #ff9a8a;
 }
 .st-answer div {
@@ -7199,8 +7199,8 @@ body.calib-video .banner-title {
   border: 1px solid rgba(143, 107, 255, 0.6);
   border-radius: 5px;
   background: rgba(143, 107, 255, 0.12);
-  font-family: 'New Rocker', 'Exo 2', serif;
-  font-size: 14px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.1px;
   color: #a99de0;
 }
 .st-answer div.on {
@@ -7273,9 +7273,9 @@ body.calib-video .banner-title {
 }
 .cs-tile > b,
 .cs-tile .uc b {
-  font-family: 'Jersey 10', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 18px;
+  font-size: 14.2px;
   line-height: 1;
   color: #ffe9a8;
 }
@@ -7285,9 +7285,9 @@ body.calib-video .banner-title {
 }
 .cs-side h4 {
   margin: 0 0 4px;
-  font-family: 'VT323', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 12px;
+  font-size: 9.5px;
   color: #a6ecff;
 }
 .cs-side .cs-row + h4 {
@@ -7326,9 +7326,9 @@ body.calib-video .banner-title {
 .cs-row .uc,
 .cs-row > b {
   justify-self: end;
-  font-family: 'Jersey 10', monospace;
+  font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: normal;
-  font-size: 12px;
+  font-size: 9.5px;
   color: #ffe9a8;
 }
 .cs-row .uc b {
@@ -7417,15 +7417,15 @@ body.calib-video .banner-title {
   height: 177px;
 }
 .shop-nick {
-  font-family: 'VT323', monospace;
-  font-size: 34px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 26.9px;
   line-height: 1.1;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 .shop-title {
-  font-family: 'VT323', monospace;
-  font-size: 15px;
+  font-family: 'Exo 2', system-ui, sans-serif;
+  font-size: 11.9px;
   color: #ffd76a;
 }
 .shop-desc {

@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/ui/logo.webp" alt="Ultra Hero" width="420">
+  <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.4.78 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.0 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
-  <b>Otwarta gra rytmiczna z gitarą i żywą sceną w klubie, w którą grasz własnymi utworami z Clone Hero.</b><br>
+  <b>Otwarta gra rytmiczna z gitarą, nowoczesnym interfejsem i nutami 3D, w którą grasz własnymi utworami z Clone Hero.</b><br>
   W przeglądarce, jako aplikacja na Windows albo na własnym serwerze domowym.
 </p>
 
@@ -33,7 +33,7 @@
 
 ## Co potrafi
 
-- **Żywa scena w klubie.** Ilustrowany klub z animowanym zespołem (gitarzysta, wokalista, basista, perkusista) i publicznością z osobno animowanych ludzi widzianych od tyłu, wszystko w tempie utworu. Im lepiej grasz, tym więcej osób wiwatuje i skacze; Ultra zmienia światła na niebieskie. W menu pusta sala z samym gitarzystą, a po starcie utworu klub się zapełnia (*Klub dynamicznie*, domyślnie; *Pusty klub*, *Klub*, dawna pikselowa *Scena* i *Ciemne* są w Ustawienia → Tło). Teledysk utworu (`video.webm` / `.mp4`) leci na ekranie LED za zespołem.
+- **Nowoczesny interfejs.** Panoramiczne menu z neonowym logo, wspólny styl gry, statystyk i panelu administratora. W Ustawienia → Tło możesz wybrać panoramę menu, czerń, ciemne tło albo sceny Legacy. Kluby Legacy zachowują animowaną publiczność, zespół i teledyski na ekranie LED.
 - **Twoja muzyka.** Czyta utwory w formacie Clone Hero: folder z `notes.chart` albo `notes.mid` i `song.ini`, plik `.zip` albo `.sng`. Utwory z osobnymi ścieżkami (gitara, bas, perkusja, wokal) grają razem, równo.
 - **Pełne mechaniki.** Akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty, ładowane specjalnymi frazami), solówki z bonusem, nazwy sekcji.
 - **Dwa style gry.** *Gamepad mode* (nutę gra samo wciśnięcie progu, wygodne na klawiaturze i padzie) albo klasyczny *tryb ze strumem* (trzymasz próg i uderzasz strum).
@@ -298,4 +298,5 @@ Autor: Michał Kątnik.
 - **0.2 (gotowe):** gra wieloosobowa dla 2–4 graczy, kooperacja z Ultra zespołu i tabelą drużyn, profile sterowania. Zobacz [CHANGELOG.md](CHANGELOG.md#polski).
 - **0.3 (gotowe):** kreator gitary USB, ustawienia graczy na serwerze, strony `/stats` i `/admin`, powiadomienia na żywo, baza SQLite, każdy wynik zapisany z ikonkami urządzenia i strumu.
 - **0.4 (gotowe):** żywa scena w klubie z animowanym zespołem i publicznością, teledyski na ekranie LED sceny, tryb ćwiczeń i karaoke, ulubione i sortowanie, Chart Forge.
+- **0.5:** nowy interfejs i sceny 3D.
 - **Dalej:** kolejne sceny i tła.

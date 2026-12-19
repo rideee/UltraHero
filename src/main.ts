@@ -2,10 +2,8 @@
 import type { TKey } from './i18n';
 import { desktopBridge } from './library/server';
 import { allGamepads, desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
-import pauseArtUrl from '../assets/ui/pause.webp';
 import { deviceIcon, strumIcon } from './ui/playIcons';
 import failIconUrl from '../assets/ui/fail.webp';
-import pauseArtEnUrl from '../assets/ui/pause-en.webp';
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
 import '@fontsource/exo-2/latin-700.css';
@@ -19,6 +17,8 @@ import '@fontsource/new-rocker/latin-400.css';
 import '@fontsource/new-rocker/latin-ext-400.css';
 import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
+import './neon.css';
+import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
@@ -176,6 +176,19 @@ const profiles = new ProfileClient();
 const prefs = new PrefsManager(settings, profiles, () => saveSettings(settings));
 const darkScene = new THREE.Scene();
 darkScene.background = new THREE.Color(0x0b0a1a);
+const blackScene = new THREE.Scene();
+blackScene.background = new THREE.Color(0);
+const house = new THREE.Scene();
+const panorama = new THREE.TextureLoader().load(venueUrl);
+panorama.colorSpace = THREE.SRGBColorSpace;
+house.background = panorama;
+function renderHouse(gl: THREE.WebGLRenderer) {
+  const {renderW, renderH} = pixels.viewport;
+  const ratio = renderW/renderH / (32/9);
+  panorama.repeat.set(Math.min(1,ratio),Math.min(1,1/ratio));
+  panorama.offset.set((1-panorama.repeat.x)/2,(1-panorama.repeat.y)/2);
+  gl.render(house,stage.camera);
+}
 
 // Bieżący utwór. Zaczynamy od metronomu; biblioteka (wbudowane, zapisane, folder) dochodzi w tle.
 const library = new Library();
@@ -1239,7 +1252,6 @@ const pauseMenu = new ListMenu(
 );
 pauseMenu.hintKey = 'pause.hint';
 // Grafika autora „PAUZA” (po polsku); po angielsku zostaje napis.
-pauseMenu.titleImage = () => (settings.language === 'pl' ? pauseArtUrl : pauseArtEnUrl);
 pauseMenu.onAdjust = (step) => {
   setMasterVolume(settings.masterVolume + step * 0.05);
   sfx('move');
@@ -4112,7 +4124,8 @@ function frame(now: number): void {
     highway.setCrowd(practice || mode === 'calibrate' ? null : meter.value, meter.warning);
   }
   freeBeat += dt * 2;
-  if (settings.background === 'stage' || isClub(settings.background)) {
+  const backdrop = mode === 'menu' ? 'house' : settings.background;
+  if (backdrop === 'stage' || isClub(backdrop)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
@@ -4179,7 +4192,7 @@ function frame(now: number): void {
     karaoke.setLines(chart.lyrics);
   }
   karaoke.update(songTime, inGame && !mp && settings.karaoke);
-  const clubOn = isClub(settings.background);
+  const clubOn = isClub(backdrop);
   // Teledysk utworu na ekranie LED sceny KLUB (autor 0.3.48: tylko przy tej scenie; wyłącza go ustawienie TELEDYSKI).
   const withVideo = clubOn && settings.videoBg && (mode === 'play' || mode === 'paused' || mode === 'results') ? (currentEntry?.pkg ?? null) : null;
   songVideo.setSource(withVideo);
@@ -4187,13 +4200,14 @@ function frame(now: number): void {
   if (clubOn) club.setVideo(songVideo.showing ? songVideo.texture : null, songVideo.aspect);
   pixels.render(
     (gl) => {
-      if (settings.background === 'dark') gl.render(darkScene, stage.camera);
-      else if (!clubOn) gl.render(stage.scene, stage.camera);
+      if (backdrop === 'dark') gl.render(darkScene, stage.camera);
+      else if (backdrop === 'black') gl.render(blackScene, stage.camera);
+      else if (backdrop === 'stage') gl.render(stage.scene, stage.camera);
       gl.clearDepth();
       overlay.render(gl);
     },
     inGame ? drawHighways : undefined,
-    clubOn ? (gl) => gl.render(club.scene, club.camera) : undefined,
+    clubOn ? (gl) => gl.render(club.scene, club.camera) : backdrop === 'house' ? renderHouse : undefined,
   );
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);

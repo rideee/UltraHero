@@ -1,0 +1,75 @@
+/* Shared venue and visual language for the public and administrative dashboards. */
+:root {
+  --bg:#070e1c;--surface:#112137;--surface-2:#1b324c;--line:#35506b;
+  --text:#f2faff;--muted:#bdcfdf;--faint:#95adbf;--violet:#9276f8;
+  --info:#54e4f2;--good:#58dfb5;--bad:#ff687d;--radius:10px;
+}
+html {background:var(--bg)}
+body {
+  background:linear-gradient(#050f20aa,#050f207d 48%,#050d1de3),
+    url('../../assets/ui/venue.webp') center / cover fixed;
+  font-size:clamp(16px,1.12vw,20px); font-variant-numeric:tabular-nums;
+}
+.wrap {width:min(97%,1640px);padding:0 2% 72px}
+.top {padding:16px 0;gap:18px;border-bottom:1px solid #78d5ed42}
+.brand img,.login img {height:66px;image-rendering:auto;object-fit:contain}
+.top h1 {font:700 clamp(20px,2vw,32px) 'Exo 2',sans-serif;letter-spacing:1px;text-transform:uppercase;
+  color:#e7faff;text-shadow:0 0 16px #75ebff61}
+.top h1::before {content:'/';color:#638099;margin-right:18px;font-weight:400}
+a {color:#81e7ff}
+.top nav a,.btn,.lang,.chip,.tab,body input,body select {
+  font:inherit;font-size:.92em; border-radius:6px; border:1px solid #486481;
+  padding:7px 14px; color:var(--text); background:#16283b;
+}
+.btn.primary,.tab.on,.chip.on {background:#16425b;border-color:#65e8ff;color:#acfbff;box-shadow:inset 0 -2px #52efff}
+.btn.danger {border-color:#e35e78;background:#552538;color:#fff}
+.top nav a:hover,.btn:not(:disabled):hover,.tab:hover,.chip:hover {background:#244661;border-color:var(--info)}
+.tabs {gap:5px;border-bottom:1px solid #759fc44d;background:#0a1326bc;padding:6px; border-radius:8px}
+.tabs .tab {background:none;border-color:transparent;border-radius:4px;padding:8px 14px}
+.tabs .tab.on,.tabs .tab:hover {background:#205b704a;color:#a0faff}
+.grid,.tiles {gap:16px}
+.tiles {grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+.g2 {grid-template-columns:repeat(auto-fit,minmax(min(510px,100%),1fr))}
+.g3 {grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.card,.tile,.shop-prev,.login form {
+  background:
+    linear-gradient(112deg,transparent 5%,#51fff8 8%,#ad74ff 92%,transparent 95%) 94% top/74px 3px no-repeat,
+    linear-gradient(128deg,#20364ddb,#0c1729f2);
+  border:1px solid #7ba6cc66; border-radius:var(--radius);
+  box-shadow:inset 0 1px 0 #c4eeff1a,0 8px 28px #02071144;
+  backdrop-filter:blur(8px);padding:18px 20px;
+}
+.tile {text-align:center;
+  background:linear-gradient(112deg,transparent 6%,#66fff8 10%,#ac73ff 90%,transparent 95%) 92% top/52px 3px no-repeat,
+    linear-gradient(140deg,#1d3956ed,#101c30ed);padding:16px 10px}
+.tile-v {font:700 clamp(28px,2vw,38px)/1.15 'Exo 2',sans-serif;color:#77f3ff;text-shadow:0 0 16px #38d7fb55}
+.tile-l {margin-top:5px;color:#e3f6ff;font-size:1em}
+.tile-n,.card .hint {font-size:.87em}
+.card h2 {font-size:1.13em}
+.chart .gl {stroke:#accfff22}
+.chart .base {stroke:#7190b1}
+.chart .bar,.hb-b {filter:drop-shadow(0 0 4px #60d3ff33)}
+.hb-b {border-radius:3px;box-shadow:inset 0 0 0 1px #fff3}
+th {background:#112236;color:#a8e8f4}
+td,th {border-color:#57739742}
+tbody tr:hover,.shop-item.sel {background:#43cdff18}
+.shop-item {border-radius:6px;border-color:#57739766}
+.shop-item.sel {border-color:#62eaff;box-shadow:inset 3px 0 #70f8ff}
+@media(max-width:720px){
+  .wrap {width:100%;padding:0 12px 40px}
+  .top {gap:9px}.top nav{margin-left:0;gap:6px}
+  .top h1::before{margin-right:8px}
+  .brand img {height:49px}
+  .tabs .tab,.btn,.top nav a {padding:7px 9px}
+  .card {padding:14px}.grid,.tiles{gap:10px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile-v{font-size:24px}
+}
+
+body {display:flow-root}
+body .login {margin:0 auto;padding:8vh 12px}
+body .login img {height:112px;width:auto;max-width:80vw}
+body .login h1 {font:700 clamp(20px,3vw,34px)/1.2 'Exo 2',sans-serif;color:#d4fcff;text-align:center;margin:15px 0}
+body .login input {background:#0a1729;border:1px solid #4d7999;border-radius:6px;color:#f1faff;font-size:18px}
+body .login input:focus {outline:1px solid #61eafa}
+body .chart .bar {stroke:currentColor;stroke-width:.7;stroke-opacity:.55;fill-opacity:.78}

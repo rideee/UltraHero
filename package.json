@@ -1,8 +1,8 @@
 {
   "name": "ultra-hero",
-  "version": "0.4.78",
+  "version": "0.5.0",
   "private": true,
-  "description": "Przeglądarkowa gra rytmiczna z gitarą i żywą sceną w klubie (three.js)",
+  "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {

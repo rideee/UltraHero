@@ -1,4 +1,4 @@
-import logoUrl from '../../assets/ui/logo.webp';
+import logoUrl from '../../assets/ui/neon.webp';
 import { language, t, type TKey } from '../i18n';
 import { ProfileError, type AdminProfile, type LogEntry, type ProfileClient } from '../profiles';
 import { ucIcon } from './icons';

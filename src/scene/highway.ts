@@ -105,11 +105,11 @@ const OPEN_COLOR = 0xb45aff;
 const FLASH_TIME = 0.15;
 /** Pasek publiczności przy prawej krawędzi toru: od trochę przed linią krążków w głąb toru. */
 const METER_X = HALF + 0.19;
-const METER_W = 0.06;
+const METER_W = 0.047;
 const METER_NEAR = 0.55;
 const METER_LEN = 2.5;
 const METER_LOW = new THREE.Color(0xffb84a);
-const METER_HIGH = new THREE.Color(0x7dff8a);
+const METER_HIGH = new THREE.Color(0x43fada);
 const METER_WARN = new THREE.Color(0xff4a5a);
 /** Przedłużenie deski w stronę gracza (gra wieloosobowa). */
 const APRON_LEN = 8;
@@ -569,7 +569,7 @@ export class Highway {
       const fm = this.meterFill.material as THREE.MeshBasicMaterial;
       if (this.crowdWarn) fm.color.copy(METER_WARN).multiplyScalar(0.7 + 0.3 * Math.sin(performance.now() / 90));
       else fm.color.copy(METER_LOW).lerp(METER_HIGH, Math.min(1, v / 0.8));
-      (this.meterBack.material as THREE.MeshBasicMaterial).color.setHex(this.crowdWarn ? 0x3a0a14 : 0x0a0618);
+      (this.meterBack.material as THREE.MeshBasicMaterial).color.setHex(this.crowdWarn ? 0x3a0a14 : 0x14283c);
     }
 
     // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.

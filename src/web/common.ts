@@ -12,7 +12,8 @@ import '@fontsource/new-rocker/latin-ext-400.css';
 import '@fontsource/jersey-10/latin-400.css';
 import '@fontsource/jersey-10/latin-ext-400.css';
 import './web.css';
-import LOGO from '../../assets/ui/logo.webp';
+import './neon.css';
+import LOGO from '../../assets/ui/neon.webp';
 
 export { LOGO };
 

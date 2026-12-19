@@ -421,7 +421,7 @@ const uptime = (s: number): string => {
 
 // --- Logowanie ---
 function renderLogin(msg = ''): void {
-  root.innerHTML = `<div class="login"><img src="${LOGO}" alt="Ultra Hero"><h1 style="font:400 42px 'New Rocker',serif;color:var(--gold);margin:16px 0 0">${tr('Panel administratora', 'Administrator panel')}</h1>
+  root.innerHTML = `<div class="login"><img src="${LOGO}" alt="Ultra Hero"><h1>${tr('Panel administratora', 'Administrator panel')}</h1>
     <form id="login"><input type="password" name="password" autocomplete="current-password" placeholder="${tr('Hasło administratora', 'Administrator password')}" required autofocus>
     <button class="btn primary" type="submit">${tr('Zaloguj', 'Log in')}</button><div class="error">${esc(msg)}</div></form>
     <p class="faint" style="font-size:19px">${tr('Hasło administratora serwera, to samo co w panelu w grze.', 'The server administrator password, the same as in the in-game panel.')}</p>

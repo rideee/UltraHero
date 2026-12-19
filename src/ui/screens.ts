@@ -4,7 +4,7 @@ import type { NavAction } from '../input/input';
 import { btn, language, t, type Key } from '../i18n';
 /** `t` dla kluczy składanych w locie (nazwy tabel i modyfikatorów). */
 const tAny = t as (key: string, vars?: Record<string, string | number>) => string;
-import logoUrl from '../../assets/ui/logo.webp';
+import logoUrl from '../../assets/ui/neon.webp';
 import { tableOf, type ScoreRecord, type ScoreTable, type SongTeams, type TeamPlayer } from '../game/highScores';
 import { modsTag, tableLabel } from '../game/modifiers';
 import { CALIB_MIN_SHIFT, NOTE_TYPES, type Analysis } from '../game/analysis';

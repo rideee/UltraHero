@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.0
+
+0.4.78 wysłano na master w 57e3e94. Nowy wygląd 0.5 lokalnie, sprawdzono menu w 16:9 i 32:9, wybór utworu, ustawienia, wyniki, czarne tło, panoramę, statystyki i ekran logowania administratora. Następny krok to prototyp sceny 3D.
+
 ## Gra 0.4.78
 
 Zamknięcie etapu 0.4.74–78. Poprawki gryfu, cząstek, whammy i wyboru sterowania w kampanii. Przeszły 242 testy, build i typy podglądu. Do oceny na sprzęcie gitara, pad i kilka osób. Dalej nowy interfejs 0.5 i prototyp sceny 3D.
