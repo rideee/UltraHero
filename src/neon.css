@@ -88,9 +88,7 @@ body .screen .shop-desc {color:var(--ice)}
 body .screen .screen-hint {font-size:7.4px;line-height:1.26}
 body .screen .screen-hint button {background:none;border:none}
 body .screen * {scrollbar-color:#527e9c #0914246b}
-body .screen .rs-banner img {visibility:hidden}
 body .screen .rs-banner-m {background:linear-gradient(90deg,transparent,#173c57,transparent);border:none}
-body .screen .rs-title {font-size:16px}
 body .screen .menu-item {font-size:10px}
 body .screen .menu-item.two .mi-v {font-size:9px;font-weight:700}
 body .screen .menu-item.two .mi-l {font-size:9px;letter-spacing:.25px}
@@ -209,3 +207,131 @@ body :is(.playerpick,.practicemenu,.failmenu) .menu-box .menu-item.sel:not(.two)
 body .screen .hx-grupa {background:#0d1b2ebd;border-color:#76bbe655}
 body .screen .menu-icon {display:none}
 body .screen.failmenu .menu-box {top:50%;transform:translate(-50%,-50%)}
+
+/* Compact type for the 640 × 360 layout. Keep list heights fixed for virtual scrolling. */
+body .screen :is(.hx-title,.lb-title,.rs-title,.screen-title,.wiz-title),
+body .screen .menu-box .menu-title {font-size:12px;letter-spacing:.35px}
+body .screen .screen-hint {font-size:7.6px;line-height:1.28;color:#c3d6e8}
+body .screen :is(.menu-item.two .mi-l,.menu-item.two .mi-v,.set-label,.set-value,.ctl-row,.lb-value) {
+  font-size:9px;letter-spacing:.12px;
+}
+body .screen :is(.set-desc-text,.ctl-head,.lb-desc,.pf-info,.menu-sub,.menu-note,.shop-desc) {
+  font-size:8.3px;line-height:1.35;color:#bfd3e6;
+}
+body .screen :is(.hx-tabs,.rs-tabs,.cmp-tabs,.res-tabs) :is(button,span) {font-size:8.3px;letter-spacing:.1px}
+body .screen :is(.hx-tabs,.rs-tabs,.cmp-tabs,.res-tabs) :is(.on,.sel,.active) {
+  color:var(--ice);background:#144459;border-color:#65e8f6;box-shadow:inset 0 -1px #71edff;
+}
+body .screen :is(.hx-row,.mr-row,.sls-row,.slb-row,.rs-row,.hx-dsrow) {font-size:8.6px}
+body .screen :is(.hx-dhint,.hx-head,.mr-head,.rs-note,.sls-bnote,.slb-note,.hx-part) {font-size:7.7px}
+body .screen :is(.mr-score,.sls-t b,.slb-n b,.hx-song,.mr-name,.hx-dtitle) {font-size:9.5px}
+body .screen :is(.mr-winner,.mr-team,.st-venue,.st-pay,.cmp-venue b,.cmp-swt) {font-size:11px}
+body .screen :is(.pi,.play-icons) {align-items:center;vertical-align:middle}
+body .screen .play-icons {gap:3px}
+body .screen .play-icons svg {width:10px;height:10px}
+body .screen .bicon {vertical-align:-2px}
+body .screen .pf-box {box-shadow:0 6px 20px #0005}
+
+/* Library */
+body .songselect .ss-row {background-color:#0a1a2e}
+body .songselect .ss-row .ss-name {font-size:8.7px;line-height:1.08}
+body .songselect .ss-name small {font-size:7.15px;color:#c0d3e6;line-height:1.12}
+body .songselect .ss-fav .kheart-outline {opacity:.52}
+body .songselect .ss-fav:hover .kheart-outline {opacity:1}
+body .songselect .ss-row.sel .ss-icon {filter:none}
+body .songselect .ss-details .ss-d-title {font-size:11.5px}
+body .songselect .ss-details .ss-d-artist {font-size:9.5px;color:#a6eafa;overflow-wrap:anywhere}
+body .songselect .ss-details .ss-pick {margin:0 0 2px;padding:1px 2px}
+body .songselect .ss-details .ss-pick.on {border-color:var(--ice);background:#12354c}
+body .songselect .ss-details :is(.ss-tab,.ss-diff) {padding:2px;font-size:7.4px}
+body .songselect .ss-details :is(.ss-tab,.ss-diff).on {background:#155470;border-color:#5ce8ff;color:white;box-shadow:none}
+body .songselect .ss-details :is(.ss-tab,.ss-diff):disabled {opacity:.42}
+body .songselect .ss-details .ss-playrow {gap:2px}
+body .songselect .ss-details .ss-playrow .ss-play {font-size:7.7px;padding:1px 2px;letter-spacing:0}
+body .songselect .ss-details .ss-stat {font-size:8.25px;line-height:1.42;border-color:#34546e;color:var(--mist)}
+body .songselect .ss-stat span:last-child {font-weight:700;color:#f1f8ff}
+body .songselect .ss-details .ss-facts {font-size:7.7px;line-height:1.24;color:var(--mist)}
+body .songselect .ss-pix {font-size:8.2px;color:var(--mist)}
+body .songselect .ss-sortitem {font-size:9px}
+body .songselect .ss-art,body .campaign .si-art {
+  background:radial-gradient(circle,#98e4ff 0 3%,#153551 4% 10%,#83cdee 11% 12%,transparent 13%),
+    repeating-radial-gradient(circle,#213c55 0 1px,#14293d 1px 3px,#0b172a 3px 4px) center / 100% 100%;
+}
+
+/* Campaign, store and stories */
+body .screen :is(.cmp-top,.cmp-note,.cmp-info,.cmp-goal,.cmp-venue,.cmp-swrow,.cmp-swsong,.cmp-paid,.cmp-n i,.cmp-info i,.cmp-len,.cmp-row,.shop-own,.shop-on) {font-size:8.5px}
+body .screen :is(.cmp-song .cmp-n b,.cmp-row .cmp-n b,.shop-n,.cmp-row .uc,.cmp-song .uc) {font-size:9.4px}
+body .screen :is(.cmp-info i,.cmp-n i,.cmp-note,.cmp-swsong,.st-desc) {color:var(--mist)}
+body .screen .cmp-top .cmp-bank {font-size:11px}
+body .screen .cmp-len b {font-size:9.5px}
+body .campaign:has(.cmp-infobox:not([hidden])) > .screen-hint {visibility:hidden}
+body .campaign .st-art {border-color:var(--rim);box-shadow:0 0 12px #49bfee24}
+body .campaign .st-next {font-size:9px;color:var(--ice);background:#144459;border-color:#65e8f6}
+body .campaign .st-dots span.on {background:var(--ice)}
+body .screen .shop-poor {opacity:.78}
+body .setlistmenu .menu-box .menu-item.two:not(.sl-item) :is(.mi-l,.mi-v) {font-size:8.6px}
+body .setlistmenu .menu-box > .menu-item.two:not(.sl-item) .mi-v {width:62%}
+body .setlistmenu .menu-box .menu-group[data-group='actions'] .menu-item {font-size:8.6px}
+body .screen .cmp-song {background-color:#14263a99;border-color:#72add933;border-radius:4px}
+body .screen .cmp-song.sel {background:var(--focus);border-color:var(--ice);box-shadow:inset 2px 0 var(--ice)}
+body .screen .cmp-tabs span.lock {opacity:.85;color:#9ebcd6}
+.stage-lock {vertical-align:-1px;width:8px;height:8px;pointer-events:none}
+body .screen .shop-nick {font-size:19px}
+body .screen .st-text {font-size:9px;line-height:1.4}
+body .screen :is(.st-desc,.st-songs,.st-stats,.st-best,.st-grade span) {font-size:8.4px;line-height:1.35}
+
+/* Help diagrams */
+body .screen :is(.credits-body > *,.ht-sec,.ht-art) {background:#112339;border-color:#36526e;color:#d4e4f1}
+body .screen :is(.credits-body h3,.ht-title) {font-size:9.6px;font-weight:700;color:var(--ice)}
+body .screen :is(.credits-body p,.credits-body li,.ht-text,.ht-intro) {font-size:8.25px;line-height:1.42}
+body .screen .ht-sec.sel {background:var(--focus);border-color:var(--ice);box-shadow:inset 2px 0 var(--ice)}
+body .screen .ht-board {
+  background:repeating-linear-gradient(90deg,transparent 0 31px,#94c8ed30 31px 32px) 3px 0,#081224;
+  border-color:var(--rim);
+}
+body .howto-body kbd {background:#0b1c2f;color:#c2f7ff;border-color:#457894}
+.ht-gem,.ht-fret {
+  width:26px;height:12px;border-radius:50%;
+  background:linear-gradient(110deg,#0007,transparent 30%,#fff5 40%,transparent 56%,#0007),var(--lane);
+  box-shadow:0 1px #0a0d15,0 2.5px #ccdaec;
+}
+.ht-gem::after,.ht-fret::after {
+  content:"";position:absolute;inset:-1px 7px 6px;border-radius:50%;
+  background:linear-gradient(white,#bdc8dd);border:1px solid #131828;
+}
+.ht-gem.hopo::after {background:white;box-shadow:0 0 5px 2px white}
+.ht-gem.tap::after {background:linear-gradient(#525965,#11151b)}
+.ht-gem.tap {background:repeating-linear-gradient(125deg,#0003 0 1px,transparent 1px 3px),var(--lane)}
+.ht-gem.star {height:16px;clip-path:polygon(50% 0,64% 30%,100% 34%,75% 60%,83% 98%,50% 80%,17% 98%,25% 60%,0 34%,36% 30%)}
+.ht-gem.star::after {inset:5px 8px}
+.ht-fret {width:28px;height:11px;box-shadow:0 1px #000}
+.ht-fret::after {inset:1px 4px 2px;background:linear-gradient(#4b5260,#080c14);border:1.5px solid #b8c5d3}
+.ht-fret.pressed::after {background:var(--lane);box-shadow:0 0 5px var(--lane)}
+
+/* Result panels and analysis */
+body .results .rs-total span,body .results .rs-head span {
+  font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--ice);text-shadow:none;
+}
+body .results .rs-total b {font-size:26px;font-weight:700}
+body .results :is(.rs-tile,.rs-head em),body .highscores .hx-dtile {background:#132740;border-color:var(--rim)}
+body .results .rs-tile > span {color:#bcd3e9;font-size:7.15px;white-space:normal;line-height:1.15}
+body .results .rs-tile b {font-weight:700;font-size:10px;white-space:nowrap}
+body .results .rs-bar {background:#0a192a;border-color:color-mix(in srgb,var(--c) 55%,#18304a);box-shadow:none}
+body .results .rs-bar i {opacity:.32;border-bottom:1.5px solid var(--c)}
+body .results .rs-bar :is(span,b) {font-weight:700;text-shadow:none;font-size:9px}
+body .results .rs-panel .rs-grid {gap:5px}
+body .results .rs-sc small {font-size:8px}
+body .results .rs-nick {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .results .rs-row {grid-template-columns:12px minmax(0,1fr) auto 38px 36px}
+body .screen :is(.hx-dbody,.an,.mr-table,.slb-list) {font-variant-numeric:tabular-nums}
+
+body .mpresults .mr-row {grid-template-columns:37px minmax(0,1.4fr) minmax(0,1.6fr) 1fr 64px 22px 46px 40px}
+body .mpresults .mr-row :is(.mr-name,.mr-part) {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body .mpresults .mr-head {color:var(--mist)}
+body .mpresults .screen-title {border:.7px solid var(--rim);background:var(--glass);box-shadow:none}
+body .screen :is(.tp-input,.pf-input) {font-size:10px}
+body .screen input::selection {background:#206385;color:white}
+body .setlistbrowse .slb-n i {color:var(--mist);font-size:8px}
+body .setlistsum .sls-btns .menu-item {color:#dcf4ff;font-size:9px}
+body .setlistsum .sls-btns .menu-item.sel {color:var(--ice)}
+body .setlistsum .sls-btns .menu-item::before,body .setlistsum .sls-btns .menu-item::after {display:none}

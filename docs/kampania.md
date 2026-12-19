@@ -105,7 +105,7 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 - **Sponsorzy**: ok. 80 wymyślonych firm (struny, wzmacniacze, napoje energetyczne, busy, kable, kostki), z krótkim opisem do kontraktu.
 - **Miejsca**: 8 poziomów × ok. 10 miejsc, od „Remiza OSP na wsi”, „Urodziny wujka w ogródku” przez kluby i festiwale po stadiony i „Koncert na orbicie”.
 - **Historyjki**: szablony tekstów na każdy etap i wynik (świetnie / dobrze / ledwo) oraz na zdarzenia, w PL i EN.
-- **Grafiki** (prompty do Gemini jak przy scenie KLUB, w `local/prompty/kampania/`): 8 miejsc (po jednym na poziom), kontrakt sponsora, start trasy, zdarzenia (prośba publiczności, radio, awaria, rywale), koniec trasy, ikonka Ultcoina (moneta z kostką gitarową i błyskawicą, kilka rozmiarów). Do czasu grafik: pikselowe zastępcze.
+- **Grafiki** (prompty do Gemini jak przy scenie KLUB, w `local/prompty/kampania/`): 8 miejsc (po jednym na poziom), kontrakt sponsora, start trasy, zdarzenia (prośba publiczności, radio, awaria, rywale), koniec trasy, ikonka Ultcoina (moneta z kostką gitarową i błyskawicą, kilka rozmiarów). Od 0.5.2 ilustracje trasy i moneta są wektorowe. Dawne prompty pikselowe traktować jako archiwalne.
 
 ## Osiągnięcia kampanii (autor 2026-12-17)
 

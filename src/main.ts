@@ -77,7 +77,7 @@ import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { iconize } from './ui/buttonIcons';
 import { CreditsScreen, esc, formatScore, HighScoresScreen, playIconsHtml, starsHtml, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
-import { fullscreenIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
+import { fullscreenIcon, ghostIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported } from './fullscreen';
 import { type ControlProfile } from './input/controlProfiles';
 import { choiceKey, PrefsManager, type ControlChoice } from './playerPrefs';
@@ -1502,7 +1502,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     items.push({
       label: () => t('gh.row'),
       value: () => gLabel(),
-      valueIcon: () => (gPicked() ? '<span class="mi-ghost">👻</span>' : ''),
+      valueIcon: () => (gPicked() ? ghostIcon : ''),
       run: () => play(),
       list: () => {
         const opts = gOptions();

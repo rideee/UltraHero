@@ -1,266 +1,86 @@
-// Zastępcze obrazki kampanii (0.4.58, docs/kampania.md krok 4): pikselowe, rysowane kodem, do czasu grafik autora (krok 6).
 // SPDX-License-Identifier: GPL-3.0-or-later
-
+// Campaign postcards in the 4:3 story panel. Seeded scenery stays stable across renders.
 import { rng } from '../game/campaign';
 
-const W = 96;
-const H = 72;
-type Rect = (x: number, y: number, w: number, h: number, c: string, o?: number) => void;
+type Random = () => number;
+const repeat = (n: number, draw: (i: number) => string) => Array.from({length:n}, (_,i) => draw(i)).join('');
 
-function draw(paint: (r: Rect) => void): string {
-  let out = '';
-  paint((x, y, w, h, c, o) => (out += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${o != null ? ` opacity="${o.toFixed(2)}"` : ''}/>`));
-  return `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+function postcard(seed: number, paint: (r: Random) => string, accent = '#8b5cff'): string {
+  const r = rng(seed >>> 0);
+  const defs = [
+    ['sky','#040f27',accent], ['road','#232747','#050a19'], ['metal','#eefaff','#76b9db'],
+    ['glow','#66f7ff','#548cff00'], ['sun','#ffe5bb','#ff649b'],
+  ].map(([id,a,b]) => `<linearGradient id="tour-${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('');
+  return `<svg viewBox="0 0 400 300" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+    <defs>${defs}</defs><path fill="url(#tour-sky)" d="M0 0H400V300H0Z"/>
+    ${repeat(60,()=>`<circle cx="${r()*400}" cy="${r()*165}" r="${r()+.2}" fill="#caf8ff" opacity=".8"/>`)}
+    <circle cx="305" cy="105" r="63" fill="url(#tour-sun)"/>
+    ${repeat(6,i=>`<path stroke="${accent}" stroke-width="${i+1}" d="M240 ${102+i*10}h130"/>`)}
+    <path fill="#292956" d="M0 141 63 87 90 112 121 97 202 154 245 126 316 164 400 93V250H0Z"/>
+    ${repeat(27,i=>{
+      const y = 110+r()*62;
+      return `<g transform="translate(${i*16-7},${y})"><rect width="17" height="100" fill="#121b38"/>
+      <path d="M4 7h3m5 7h1M5 26h3m2 14h2" stroke="#81eefc" opacity=".7" stroke-width="2"/></g>`;
+    })}
+    <path fill="url(#tour-road)" d="M0 188H400V300H0Z"/>${paint(r)}</svg>`;
 }
 
-const LIGHTS = ['#3ddc5a', '#ff4d5e', '#ffd23f', '#4aa8ff', '#ff9a3c'];
-/** Niebo i ściana: od podwórka przez kluby po orbitę. */
-const SKY = ['#2b3f5c', '#33203f', '#2a1c48', '#1f2a55', '#27184f', '#1a1d4c', '#141a44', '#05060f'];
-const HAIR = ['#14101f', '#1d1730', '#251a2c', '#19213a'];
-
-/** Scena miejsca koncertu: im wyższy poziom (0–7), tym większa scena, więcej świateł i ludzi. */
-export function venueArt(tier: number, seed: number, confetti = false): string {
-  const rand = rng((seed + tier * 977) >>> 0);
-  const half = 14 + tier * 4;
-  const cx = W / 2;
-  const top = 30 - tier * 3;
-  return draw((r) => {
-    r(0, 0, W, H, SKY[tier]!);
-    // Gwiazdy na dworze i na orbicie.
-    if (tier === 0 || tier >= 3) for (let i = 0; i < 10 + tier * 5; i++) r(Math.floor(rand() * W), Math.floor(rand() * 26), 1, 1, '#fff', 0.35 + rand() * 0.5);
-    if (tier === 7) {
-      r(72, 1, 18, 6, '#2f6fd0');
-      r(76, 1, 7, 3, '#58c46a');
-    }
-    // Rama sceny i tył.
-    r(cx - half, top, half * 2, 2, '#5b5487');
-    r(cx - half, top, 2, 52 - top, '#5b5487');
-    r(cx + half - 2, top, 2, 52 - top, '#5b5487');
-    r(cx - half + 2, top + 2, half * 2 - 4, 48 - top, '#0e0b1e');
-    if (tier > 1) {
-      const sw = half - 4;
-      for (let i = 0; i < sw; i += 3) {
-        const h = 2 + Math.floor(rand() * (8 + tier));
-        r(Math.round(cx - sw / 2) + i, 36 - h, 2, h, LIGHTS[(i / 3) % 5]!, 0.55);
-      }
-    }
-    // Snopy świateł: schodki w dół.
-    const lamps = 2 + Math.floor(tier / 2);
-    const step = Math.floor((46 - top) / 6);
-    for (let i = 0; i < lamps; i++) {
-      const x = Math.round(cx - half + 5 + (i * (half * 2 - 12)) / Math.max(1, lamps - 1));
-      const c = LIGHTS[(i + tier) % 5]!;
-      const dir = x < cx ? 1 : -1;
-      for (let s = 0; s < 6; s++) r(x + dir * s - Math.floor(s / 2), top + 4 + s * step, 2 + s, step, c, 0.28);
-      r(x - 1, top + 2, 4, 2, c);
-    }
-    // Zespół: gitara, bas, a na większych scenach także perkusja.
-    const man = (x: number, c: string): void => {
-      r(x, 38, 3, 3, '#e8b48c');
-      r(x, 37, 3, 1, '#6b4630');
-      r(x - 1, 41, 5, 5, c);
-      r(x - 1, 46, 2, 4, '#3a4a78');
-      r(x + 2, 46, 2, 4, '#3a4a78');
-    };
-    if (tier > 2) {
-      man(cx - 1, '#9a55c4');
-      r(cx - 6, 44, 4, 5, '#c9c4e6');
-      r(cx + 4, 44, 4, 5, '#c9c4e6');
-      r(cx - 2, 45, 6, 5, '#ff4d5e');
-    }
-    man(cx - 12, '#6a62b0');
-    r(cx - 15, 43, 8, 1, '#ffb84a');
-    r(cx - 12, 42, 4, 3, '#ffb84a');
-    man(cx + 10, '#a04a64');
-    r(cx + 7, 43, 8, 1, '#4aa8ff');
-    r(cx + 9, 42, 4, 3, '#4aa8ff');
-    r(cx - half - 1, 50, half * 2 + 2, 3, '#7a5a3c');
-    r(cx - half - 1, 53, half * 2 + 2, 2, '#4d3826');
-    for (const x of [cx - half - 6, cx + half]) {
-      r(x, 40, 6, 15, '#1a1629');
-      r(x + 1, 42, 4, 4, '#4b4570');
-      r(x + 1, 48, 4, 4, '#4b4570');
-    }
-    // Publiczność: rzędy głów, część z rękami w górze.
-    const rows = 1 + Math.ceil(tier / 3);
-    for (let row = 0; row < rows; row++) {
-      const y = 64 - (rows - 1 - row) * 4;
-      for (let x = (row % 2) * 3 - 1; x < W; x += tier === 0 ? 11 : 7) {
-        if (tier === 0 && rand() < 0.25) continue;
-        const c = HAIR[Math.floor(rand() * HAIR.length)]!;
-        r(x, y, 4, 4, c);
-        r(x - 1, y + 4, 6, 8, c);
-        if (rand() < 0.35) {
-          r(x - 1, y - 4, 1, 8, c);
-          r(x + 4, y - 4, 1, 8, c);
-        }
-      }
-    }
-    if (confetti) for (let i = 0; i < 60; i++) r(Math.floor(rand() * W), Math.floor(rand() * 60), 1 + (i % 2), 1, LIGHTS[i % 5]!);
-  });
-}
-
-/** Kontrakt: kartka z tekstem, pieczęć i podpis. */
-export function contractArt(seed: number): string {
-  const rand = rng(seed >>> 0);
-  return draw((r) => {
-    r(0, 0, W, H, '#2a1a22');
-    for (let y = 0; y < H; y += 9) r(0, y, W, 1, '#1d1118');
-    r(23, 7, 54, 62, '#000', 0.4);
-    r(20, 4, 54, 62, '#f1e6c8');
-    r(20, 4, 54, 2, '#d8c79a');
-    r(34, 10, 26, 3, '#8a2d3f');
-    for (let i = 0; i < 8; i++) r(26, 18 + i * 4, 20 + Math.floor(rand() * 22), 1, '#8d8064');
-    r(26, 60, 20, 1, '#8d8064');
-    [0, 2, 4, 1, 3, 5, 2, 4, 1, 3].forEach((p, i) => r(27 + i * 2, 57 - p, 2, 2, '#26357a'));
-    // Pieczęć z błyskawicą.
-    r(56, 50, 12, 12, '#c8334a');
-    r(54, 52, 16, 8, '#c8334a');
-    r(62, 51, 3, 3, '#ffd76a');
-    r(60, 54, 5, 2, '#ffd76a');
-    r(60, 56, 3, 4, '#ffd76a');
-    // Kostka i moneta na stole.
-    r(4, 50, 10, 6, '#ffb84a');
-    r(6, 56, 6, 3, '#ffb84a');
-    r(8, 59, 2, 2, '#ffb84a');
-    r(82, 14, 8, 10, '#ffd76a');
-    r(81, 16, 10, 6, '#ffd76a');
-    r(85, 16, 2, 6, '#a8741a');
-  });
-}
-
-/** Początek trasy: bus zespołu na nocnej drodze. */
 export function vanArt(seed: number): string {
-  const rand = rng(seed >>> 0);
-  return draw((r) => {
-    r(0, 0, W, H, '#141433');
-    r(0, 26, W, 14, '#33204f');
-    for (let i = 0; i < 26; i++) r(Math.floor(rand() * W), Math.floor(rand() * 24), 1, 1, '#fff', 0.4 + rand() * 0.6);
-    r(74, 6, 9, 9, '#ffe9a8');
-    r(72, 8, 13, 5, '#ffe9a8');
-    for (let x = 0; x < W; x += 8) {
-      const h = 3 + Math.floor(rand() * 12);
-      r(x, 40 - h, 8, h, '#1d1638');
-    }
-    r(0, 40, W, 32, '#221d33');
-    for (let x = 2; x < W; x += 16) r(x, 63, 8, 2, '#ffd23f');
-    // Bus ze wzmacniaczem i gitarą na dachu.
-    r(24, 24, 12, 6, '#1a1629');
-    r(26, 25, 4, 4, '#5b5487');
-    r(40, 27, 18, 2, '#a8741a');
-    r(54, 25, 8, 5, '#ff4d5e');
-    r(16, 30, 56, 22, '#d9502e');
-    r(72, 38, 8, 14, '#d9502e');
-    r(16, 42, 64, 3, '#ffe9a8');
-    r(20, 33, 11, 7, '#8fe3ff');
-    r(34, 33, 11, 7, '#8fe3ff');
-    r(62, 33, 9, 8, '#8fe3ff');
-    r(78, 45, 3, 3, '#fff2b0');
-    for (let i = 0; i < 5; i++) r(81 + i * 3, 45 - i, 3, 4 + i * 2, '#fff2b0', 0.4 - i * 0.07);
-    for (const x of [25, 62]) {
-      r(x, 48, 9, 9, '#0c0a14');
-      r(x + 3, 51, 3, 3, '#8d88a8');
-    }
-    r(10, 49, 4, 2, '#8d88a8', 0.6);
-    r(5, 46, 5, 3, '#8d88a8', 0.35);
-  });
+  return postcard(seed,()=>`
+    <path stroke="#64eaff" stroke-width="2" d="M0 190H400M0 195H400"/>
+    <path stroke="#bfffff" opacity=".6" stroke-width="4" stroke-dasharray="80 35" d="M-50 262H400"/>
+    <path stroke="#fc74bf" stroke-width="3" d="M0 210h87M0 217h101M40 225h80"/>
+    <ellipse cx="198" cy="239" rx="148" ry="12" fill="#030818"/>
+    <path fill="#c6edff44" d="M320 202 400 184V231L320 211Z"/>
+    <path fill="url(#tour-metal)" d="M69 218V131Q69 120 84 120H245Q260 120 266 130L294 171 324 180Q332 183 332 196V227H67Z"/>
+    <path fill="#101c3a" d="M78 132H204V170H78ZM215 132H254L280 170H215Z"/>
+    <path fill="#3991ba" opacity=".35" d="M139 132H179L146 170H106ZM241 132H254L263 146 236 170H215Z"/>
+    <path fill="#192649" d="M67 189H332V226H67Z"/>
+    <path fill="#14dbee" d="M67 183H235L210 204H67Z"/>
+    <path fill="#7864f5" d="M67 204H194L180 217H67Z"/>
+    <path stroke="#142344" stroke-width="6" d="M109 116h105M148 130v42M215 179h10"/>
+    <rect x="136" y="99" width="70" height="16" rx="4" fill="#202c4c" stroke="#60d9ef"/>
+    <rect x="311" y="196" width="21" height="11" rx="3" fill="#f3ffff"/>
+    <rect x="67" y="189" width="8" height="21" rx="2" fill="#ff5173"/>
+    ${[120,279].map(x=>`<circle cx="${x}" cy="222" r="24" fill="#050b1b"/><circle cx="${x}" cy="222" r="15" fill="url(#tour-metal)"/><circle cx="${x}" cy="222" r="8" fill="#213353"/>`).join('')}`);
 }
 
-/** Występy między etapami (0.4.63): radio, zakład, awaria i koncert charytatywny; reszta korzysta ze sceny i kontraktu. */
+export function venueArt(tier: number, seed: number, confetti = false): string {
+  const half = 79 + tier*15;
+  return postcard(seed+tier*977,r=>`
+    <path fill="#091329" d="M${200-half} 202V84L200 ${65-tier*5}L${200+half} 84V202Z"/>
+    <path stroke="#87cafa" fill="none" stroke-width="4" d="M${200-half} 202V84L200 ${65-tier*5}L${200+half} 84V202M${200-half} 92h${half*2}"/>
+    ${repeat(4+tier,i=>`<path fill="url(#tour-glow)" opacity=".68" d="M${205-half+i*(2*half-10)/(3+tier)} 94l${i%2?34:-76} 111h60Z"/>`)}
+    ${repeat(39,i=>`<rect x="${104+i*5}" y="128" width="3" height="${6+r()*40}" rx="1.5" fill="${i%2?'#da91ff':'#83faff'}"/>`)}
+    <path stroke="#f4baff" stroke-width="4" d="M0 204H400"/>
+    ${repeat(30+tier*9,i=>{
+      const x=r()*400,y=214+r()*60;
+      return `<g transform="translate(${x} ${y})" fill="#060d22"><circle r="11"/><rect x="-16" y="10" width="32" height="88" rx="13"/>
+        ${i%3?'':'<path stroke="#060d22" stroke-width="8" d="M0 29 -21 3 -25 -19"/>'}</g>`;
+    })}
+    ${confetti?repeat(70,i=>`<path stroke="${i%2?'#ffbc67':'#fc94ff'}" stroke-width="3" d="M${r()*400} ${r()*213}l3 5"/>`):''}
+  `, ['#5b67a6','#945384','#764dcd','#286891','#5b52b4','#904fbd','#4347af','#293788'][tier]);
+}
+
+export function contractArt(seed: number): string {
+  return postcard(seed,r=>`<g transform="rotate(-10 200 150)">
+    <rect x="120" y="44" width="168" height="220" rx="7" fill="#06112a" opacity=".6"/>
+    <rect x="112" y="35" width="168" height="220" rx="7" fill="url(#tour-metal)"/>
+    <path stroke="#1b4162" stroke-width="9" d="M135 65h75"/>
+    ${repeat(7,i=>`<path stroke="#3d6889" stroke-width="4" d="M135 ${91+i*13}h${78+r()*42}"/>`)}
+    <path fill="none" stroke="#31517b" stroke-width="3" d="M129 225q75-90 23-5 28-37 18-3l29-10"/>
+    <circle cx="244" cy="219" r="23" fill="#7345a1" stroke="#ffc87f" stroke-width="5"/>
+    <path stroke="#ffdb9a" stroke-width="5" d="m233 218 8 8 13-16" fill="none"/></g>`);
+}
+
 export function gigArt(kind: 'radio' | 'bet' | 'sound' | 'charity', seed: number): string {
-  const rand = rng(seed >>> 0);
-  return draw((r) => {
-    if (kind === 'radio') {
-      r(0, 0, W, H, '#1b1530');
-      for (let y = 4; y < 52; y += 8) for (let x = (y % 16) / 4; x < W; x += 8) r(x, y, 6, 6, '#241c40');
-      r(60, 8, 30, 12, '#3a0d16');
-      r(62, 10, 26, 8, '#ff4d5e');
-      for (let i = 0; i < 5; i++) r(65 + i * 4, 12, 2, 4, '#ffe3e3');
-      r(0, 54, W, 18, '#4d3826');
-      r(0, 54, W, 2, '#7a5a3c');
-      // Mikrofon na wysięgniku i fale.
-      r(38, 14, 12, 18, '#c9c4e6');
-      for (let y = 16; y < 30; y += 3) r(38, y, 12, 1, '#8d88a8');
-      r(36, 32, 16, 3, '#5b5487');
-      r(43, 35, 3, 19, '#8d88a8');
-      r(36, 52, 17, 3, '#8d88a8');
-      for (const [d, h] of [[6, 8], [12, 14], [18, 20]] as const) {
-        r(36 - d, 23 - h / 2, 2, h, '#8fe3ff', 1 - d / 26);
-        r(50 + d, 23 - h / 2, 2, h, '#8fe3ff', 1 - d / 26);
-      }
-      for (let x = 6; x < 30; x += 4) r(x, 60 - Math.floor(rand() * 4), 2, 8, LIGHTS[(x / 2) % 5]!);
-      for (let x = 64; x < 90; x += 6) {
-        r(x, 58, 4, 4, '#1a1629');
-        r(x + 1, 59, 1, 2, '#ffd76a');
-      }
-    } else if (kind === 'bet') {
-      r(0, 0, W, H, '#2a1420');
-      for (let y = 0; y < 44; y += 6) r(0, y, W, 1, '#1d0d16');
-      r(40, 0, 16, 5, '#5b5487');
-      for (let s = 0; s < 8; s++) r(40 - s * 3, 5 + s * 5, 16 + s * 6, 5, '#ffd76a', 0.1);
-      r(0, 50, W, 22, '#6b4630');
-      r(0, 50, W, 2, '#9a6a48');
-      // Dwie gitary naprzeciw siebie, między nimi stos monet.
-      const guitar = (x: number, dir: number, c: string): void => {
-        for (let i = 0; i < 12; i++) r(x + dir * i, 34 - i * 2, 3, 3, '#a8741a');
-        r(x - 7, 34, 14, 12, c);
-        r(x - 5, 46, 10, 3, c);
-        r(x - 2, 38, 4, 4, '#14101f');
-        r(x + dir * 12 - 1, 8, 5, 5, '#1a1629');
-      };
-      guitar(22, 1, '#ff4d5e');
-      guitar(74, -1, '#4aa8ff');
-      for (let i = 0; i < 7; i++) {
-        const w = 14 - Math.floor(i / 2) * 2;
-        r(48 - w / 2, 58 - i * 2, w, 2, i % 2 ? '#ffd76a' : '#d99b2c');
-      }
-      r(47, 40, 2, 2, '#fff');
-    } else if (kind === 'sound') {
-      r(0, 0, W, H, '#0d0b18');
-      r(0, 56, W, 16, '#241c34');
-      for (const x of [10, 62]) {
-        r(x, 14, 24, 42, '#1a1629');
-        r(x, 14, 24, 1, '#5b5487');
-        r(x + 5, 18, 14, 12, '#35304f');
-        r(x + 9, 21, 6, 6, '#0d0b18');
-        r(x + 4, 34, 16, 16, '#35304f');
-        r(x + 9, 39, 6, 6, '#0d0b18');
-      }
-      // Dym i iskry z lewej kolumny, błyskawica pośrodku.
-      for (let i = 0; i < 16; i++) r(12 + Math.floor(rand() * 20), Math.floor(rand() * 18), 4, 3, '#8d88a8', 0.2 + rand() * 0.3);
-      for (let i = 0; i < 14; i++) r(8 + Math.floor(rand() * 30), 26 + Math.floor(rand() * 26), 1, 1, i % 2 ? '#ffd23f' : '#ff9a3c');
-      r(48, 14, 8, 10, '#ffd23f');
-      r(45, 24, 8, 8, '#ffd23f');
-      r(41, 30, 14, 4, '#ffd23f');
-      r(47, 34, 5, 8, '#ffd23f');
-      r(44, 42, 4, 8, '#ffd23f');
-      for (let x = 2; x < W; x += 9) r(x, 62 + Math.floor(rand() * 4), 7, 2, '#14101f');
-    } else {
-      r(0, 0, W, H, '#1f2a55');
-      r(0, 50, W, 22, '#2c4a3a');
-      for (let i = 0; i < 18; i++) r(Math.floor(rand() * W), Math.floor(rand() * 20), 1, 1, '#fff', 0.5);
-      // Buda z dziurawym dachem, pies i puszka z sercem.
-      for (let i = 0; i < 9; i++) r(16 - i, 24 + i, 22 + i * 2, 1, '#a04a3a');
-      r(10, 33, 34, 22, '#8a5f3c');
-      r(21, 40, 12, 15, '#1d1118');
-      r(30, 26, 5, 4, '#1f2a55');
-      r(50, 46, 12, 8, '#c99a62');
-      r(60, 40, 7, 7, '#c99a62');
-      r(60, 38, 2, 4, '#8a5f3c');
-      r(65, 43, 1, 1, '#14101f');
-      r(67, 44, 1, 1, '#14101f');
-      r(48, 42, 2, 5, '#c99a62');
-      r(51, 54, 2, 4, '#c99a62');
-      r(59, 54, 2, 4, '#c99a62');
-      r(74, 42, 14, 16, '#c9c4e6');
-      r(74, 42, 14, 2, '#8d88a8');
-      r(78, 40, 6, 1, '#14101f');
-      r(77, 47, 3, 3, '#ff4d5e');
-      r(82, 47, 3, 3, '#ff4d5e');
-      r(77, 49, 8, 2, '#ff4d5e');
-      r(79, 51, 4, 2, '#ff4d5e');
-      r(80, 53, 2, 1, '#ff4d5e');
-      r(79, 34, 4, 4, '#ffd76a');
-    }
-  });
+  const paths = {
+    radio: 'M165 142a35 35 0 0 0 70 0V98a35 35 0 0 0-70 0ZM143 145a57 57 0 0 0 114 0M200 205v28m-32 0h64M166 114h21m-21 22h21',
+    bet: 'M142 92h116v116H142ZM170 121h1m58 0h1m-30 29h1m-30 29h1m58 0h1',
+    sound: 'M218 65 143 163h49l-12 72 77-103h-54Z',
+    charity: 'M200 221 129 149C88 93 164 54 200 110 236 54 312 93 271 149Z',
+  };
+  return postcard(seed,()=>`<circle cx="200" cy="150" r="112" fill="#0b1533" stroke="#5fe4ff" stroke-width="3"/>
+    <circle cx="200" cy="150" r="103" fill="none" stroke="#915be4" stroke-width="2" stroke-dasharray="1 6"/>
+    <path d="${paths[kind]}" fill="none" stroke="${kind==='charity'?'#ff91b6':'#89f5ff'}" stroke-width="11"/>`);
 }

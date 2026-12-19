@@ -35,7 +35,7 @@ export function songInfoHtml(s: SongInfo, art: string | null): string {
     .map((i) => {
       const levels = DIFFICULTIES.flatMap((d) => {
         const ps = e.parts.filter((p) => p.instrument === i && p.difficulty === d);
-        if (!ps.length) return [];
+        if (!ps.length) return ['<span class="si-empty" aria-hidden="true">–</span>'];
         const gen = ps.every((p) => p.generated);
         const on = i === s.part.instrument && d === s.part.difficulty;
         return [`<span class="si-lv${on ? ' on' : ''}${gen ? ' gen' : ''}">${gen ? robotIcon() : ''}${esc(difficultyLabel(d))}</span>`];

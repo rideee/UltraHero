@@ -346,7 +346,7 @@ export class Library {
 
   /** Ile miejsca zajmują dane gry (jeśli przeglądarka podaje). */
   async storageEstimate(): Promise<{ usage: number; quota: number } | null> {
-    const est = await navigator.storage?.estimate?.();
+    const est = await navigator.storage?.estimate?.().catch(() => undefined);
     return est?.usage !== undefined && est.quota !== undefined ? { usage: est.usage, quota: est.quota } : null;
   }
 

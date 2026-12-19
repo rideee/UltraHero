@@ -1,111 +1,19 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import type { Origin } from '../library/entry';
+import { note, symbol } from './symbol';
 
-/**
- * Ikony w interfejsie: pochodzenie utworu (grafiki autora) i robot (pikselowy 8×8 rysowany jako SVG z kwadratów;
- * litery w mapie to kolory z palety, kropka = przezroczyste).
- */
-
-import builtinUrl from '../../assets/ui/origin-builtin.webp';
-import heartUrl from '../../assets/ui/heart.webp';
-import sortUrl from '../../assets/ui/sort.webp';
-import linkedUrl from '../../assets/ui/origin-linked.webp';
-import metronomeUrl from '../../assets/ui/origin-metronome.webp';
-import storedUrl from '../../assets/ui/origin-stored.webp';
-
-type Palette = Record<string, string>;
-
-const OUTLINE = '#120a24';
-
-/**
- * Ikony pochodzenia utworu: grafiki autora (2026-12-09) zamiast tymczasowych 8×8. Płyta z gitarą = utwór
- * dołączony do gry, nuta na tarczy = utwór testowy (metronom), plik z plusem = pliki dodane ręcznie
- * (zapisane w przeglądarce), teczka z nutą = powiązany folder (i folder serwera).
- */
-const ORIGIN_ART: Record<Origin, string> = {
-  builtin: builtinUrl,
-  metronome: metronomeUrl,
-  stored: storedUrl,
-  linked: linkedUrl,
+const source: Record<Origin, string> = {
+  builtin: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 11q1-5 6-6m2 14q5-1 6-6"/>',
+  metronome: '<path d="M3 21 9 3h6l6 18ZM12 17l8-12M6 16h12"/>',
+  stored: '<path d="M5 2h9l5 5v15H5ZM14 2v6h5M9 15h6m-3-3v6"/>',
+  linked: '<path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2ZM2 9h20"/>',
 };
+export const originIcon = (origin: Origin) => symbol('px-icon origin-icon', source[origin], '#98dafa');
+export const stemIcon = () => symbol('px-icon stem', '<path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/>','#7af4ce');
+export const micIcon = () => symbol('px-icon mic', '<rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/>','#ffacf0');
+export const robotIcon = () => symbol('px-icon robot', '<rect x="3" y="7" width="18" height="14" rx="4" fill="#163456"/><path d="M12 7V3m-1 0h2M8 12v2m8-2v2m-6 3h4M1 12v4m22-4v4"/>','#88e6ff');
+export const gaugeIcon = () => symbol('px-icon gauge', '<path d="M3 18a10 10 0 1 1 18 0H3Z"/><path stroke="#ff976f" d="m12 15 5-6"/>','#a1defd');
 
-/** Ikona pochodzenia utworu (do wstawienia w HTML). */
-export function originIcon(origin: Origin): string {
-  return `<img class="px-icon origin-icon" src="${ORIGIN_ART[origin]}" alt="" draggable="false">`;
-}
-
-/** Robot: poziom trudności wygenerowany przez grę (z trudniejszego), nie przez autora chartu. */
-const ROBOT = {
-  map: ['...rr...', '.XXXXXX.', 'XooooooX', 'XoEooEoX', 'XooooooX', 'XoMMMMoX', '.XXXXXX.', '.XX..XX.'],
-  colors: { X: OUTLINE, o: '#b8c7d9', E: '#4fd8ff', M: '#4a5a70', r: '#ff4a5a' } as Palette,
-};
-let robotSvg = '';
-
-/** Osobna ścieżka partii (autor 2026-12-11): głośnik z falami, pikselowy 8×8. */
-const STEM_ICON = {
-  map: ['...k....', '..kk..w.', 'kkkk.w..', 'kkkk.w.w', 'kkkk.w.w', 'kkkk.w..', '..kk..w.', '...k....'],
-  colors: { k: '#c8e4ff', w: '#7dff9a' } as Record<string, string>,
-};
-let stemSvg = '';
-export function stemIcon(): string {
-  if (!stemSvg) {
-    let rects = '';
-    STEM_ICON.map.forEach((row, y) => {
-      [...row].forEach((c, x) => {
-        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${STEM_ICON.colors[c]}"/>`;
-      });
-    });
-    stemSvg = `<svg class="px-icon stem" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-  }
-  return stemSvg;
-}
-
-/** Karaoke (autor 2026-12-11): mikrofon, pikselowy 8×8. */
-const MIC_ICON = {
-  map: ['..ggg...', '.gwwwg..', '.gwwwg..', '.gwwwg..', 'k.ggg.k.', '.k...k..', '..kkk...', '...k....'],
-  colors: { g: '#ff8ad8', w: '#ffd6f2', k: '#c8c2ee' } as Record<string, string>,
-};
-let micSvg = '';
-export function micIcon(): string {
-  if (!micSvg) {
-    let rects = '';
-    MIC_ICON.map.forEach((row, y) => {
-      [...row].forEach((c, x) => {
-        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${MIC_ICON.colors[c]}"/>`;
-      });
-    });
-    micSvg = `<svg class="px-icon mic" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-  }
-  return micSvg;
-}
-
-export function robotIcon(): string {
-  if (!robotSvg) {
-    let rects = '';
-    ROBOT.map.forEach((row, y) => {
-      [...row].forEach((c, x) => {
-        if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${ROBOT.colors[c]}"/>`;
-      });
-    });
-    robotSvg = `<svg class="px-icon robot" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-  }
-  return robotSvg;
-}
-
-
-/** Ocena trudności przez grę (0.4.49): pikselowy wskaźnik (tarcza z wskazówką), 8×8. */
-const GAUGE = ['........', '..####..', '.#....#.', '#..R...#', '#...R..#', '#...o..#', '.######.', '........'];
-let gaugeSvg = '';
-export function gaugeIcon(): string {
-  if (!gaugeSvg) {
-    const colors: Record<string, string> = { '#': '#8fd0ff', R: '#ff6a5a', o: '#ffd23f' };
-    let rects = '';
-    GAUGE.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && (rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`)));
-    gaugeSvg = `<svg class="px-icon gauge" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-  }
-  return gaugeSvg;
-}
-
-// Drobne ikonki skrótów (podpowiedzi w menu głównym, wskaźnik głośności): obrys w kolorze tekstu, 12×12.
 const svg = (body: string) =>
   `<svg class="kicon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const speaker = '<path d="M1.5 4.5h2l2.5-2v7l-2.5-2h-2z" fill="currentColor" stroke="none"/>';
@@ -116,54 +24,13 @@ export const volumeIcon = svg(`${speaker}<path d="M8 4.2a2.5 2.5 0 0 1 0 3.6M9.6
 /** Cztery narożniki (pełny ekran). */
 export const fullscreenIcon = svg('<path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8"/>');
 
-// Pikselowe znaki klawiszy Maca (autor 2026-12-10: skrót ⌃⌘F w tym samym pikselowym stylu co VT323,
-// której brakuje tych znaków). Siatka 7×7, kolor tekstu, bez wygładzania.
-const glyph = (rows: string[]) =>
-  `<svg class="kglyph" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${rows
-    .flatMap((r, y) => [...r].map((c, x) => (c === '#' ? `M${x} ${y}h1v1h-1z` : '')))
-    .join('')}"/></svg>`;
-/** ⌃ (Control). */
-export const macCtrlGlyph = glyph(['.......', '...#...', '..#.#..', '.#...#.', '#.....#', '.......', '.......']);
-/** ⌘ (Command). */
-export const macCmdGlyph = glyph(['##...##', '#.#.#.#', '.#####.', '..#.#..', '.#####.', '#.#.#.#', '##...##']);
-
-/** Pikselowa nuta (muzyka w menu, autor 2026-12-10): ósemka z chorągiewką, 7×9, kolor tekstu. */
-export const musicNoteIcon = `<svg class="knote" viewBox="0 0 7 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="${[
-  '...##..',
-  '...#.#.',
-  '...#..#',
-  '...#..#',
-  '...#.#.',
-  '...#...',
-  '.###...',
-  '####...',
-  '.##....',
-]
-  .flatMap((r, y) => [...r].map((ch, x) => (ch === '#' ? `M${x} ${y}h1v1h-1z` : '')))
-  .join('')}"/></svg>`;
-
-/** Serduszko ulubionych (grafika autora 2026-12-11, 21×19 pikseli). */
-/** Ikonka sortowania z grafiki autora (2026-12-11), przycisk sortowania w wyborze utworu. */
-export function sortIcon(): string {
-  return `<img class="ksort" src="${sortUrl}" alt="" draggable="false">`;
-}
-
-export function favHeartIcon(): string {
-  return `<img class="kheart" src="${heartUrl}" alt="" draggable="false">`;
-}
-
-/** Kontur serduszka (obrys z `heart.webp` piksel po pikselu) przy utworach spoza ulubionych: wskazówka, że można kliknąć (autor 2026-12-11). */
-export function favHeartOutline(): string {
-  return `<svg class="kheart-outline" viewBox="0 0 21 19" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM12 1h1v1h-1zM17 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM18 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM19 3h1v1h-1zM0 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM20 6h1v1h-1zM0 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM20 8h1v1h-1zM1 9h1v1h-1zM19 9h1v1h-1zM2 10h1v1h-1zM18 10h1v1h-1zM3 11h1v1h-1zM17 11h1v1h-1zM4 12h1v1h-1zM16 12h1v1h-1zM5 13h1v1h-1zM15 13h1v1h-1zM6 14h1v1h-1zM14 14h1v1h-1zM7 15h1v1h-1zM13 15h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM10 18h1v1h-1z"/></svg>`;
-}
-
-// Ultcoin (kampania, 0.4.53): pikselowa moneta 8×8 z literą U; zastępcza, aż będzie grafika (prompt w docs/kampania.md).
-const UC = ['..####..', '.#oooo#.', '#oUooUo#', '#oUooUo#', '#oUooUo#', '#ooUUoo#', '.#oooo#.', '..####..'];
-function ucSvg(): string {
-  const colors: Record<string, string> = { '#': '#b8860b', o: '#ffd23f', U: '#8a5a00' };
-  let rects = '';
-  UC.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && (rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`)));
-  return `<svg class="px-icon uc-coin" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-}
-/** Ikonka Ultcoina (UC). */
-export const ucIcon = ucSvg();
+export const macCtrlGlyph = symbol('kglyph', '<path d="m3 16 9-9 9 9"/>');
+export const macCmdGlyph = symbol('kglyph', '<path d="M8 8H5a3 3 0 1 1 3-3v14a3 3 0 1 1-3-3h14a3 3 0 1 1-3 3V5a3 3 0 1 1 3 3Z"/>');
+export const musicNoteIcon = symbol('knote', note);
+export const sortIcon = () => symbol('ksort','<path d="M5 3v18m-4-4 4 4 4-4M11 5h11m-11 6h8m-8 6h5"/>');
+const heart = 'M12 21 3.8 13C-2 6 6 0 12 6.7 18 0 26 6 20.2 13Z';
+export const favHeartIcon = () => symbol('kheart', `<path fill="#ff688f" d="${heart}"/>`, '#ffaec2');
+export const favHeartOutline = () => symbol('kheart-outline', `<path d="${heart}"/>`);
+export const ucIcon = symbol('px-icon uc-coin','<circle cx="12" cy="12" r="10.5" fill="#99611a"/><circle cx="12" cy="12" r="8" fill="#ffd363" stroke="none"/><path stroke="#6b3b06" stroke-width="2.5" d="M8.5 8v5a3.5 3.5 0 0 0 7 0V8"/>','#ffdf83');
+export const lockIcon = symbol('stage-lock','<rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/>');
+export const ghostIcon = symbol('mi-ghost','<path d="M4 21V10a8 8 0 0 1 16 0v11l-4-3-4 3-4-3Z"/><path d="M9 10v2m6-2v2"/>','#bda6ff');

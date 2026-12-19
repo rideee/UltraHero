@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.2
+
+- Fixed oversized generated difficulty icons in campaign song details. Each difficulty now keeps its own column.
+- Refined text size and contrast across menus, setlists, scores and web dashboards. Added vector icons, new tour illustrations and updated the playing guide.
+- Keep the library usable if the browser cannot estimate storage usage.
+
 ## 0.5.1
 
 - Added The Underground, an optional 3D venue with moving lights, musicians and a crowd. Ultra uses the player's selected light colour.
@@ -916,6 +922,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.2
+
+- Poprawiono zbyt duże ikony wygenerowanych poziomów w szczegółach utworu kampanii. Każdy poziom ma własną kolumnę.
+- Dostosowano rozmiary i kontrast tekstu w menu, setlistach, wynikach i panelach WWW. Nowe ikony wektorowe, ilustracje trasy i przykłady w „Jak grać”.
+- Biblioteka obsługuje brak informacji o zajętym miejscu w przeglądarce.
 
 ## 0.5.1
 

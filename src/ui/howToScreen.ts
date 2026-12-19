@@ -1,15 +1,9 @@
-import fretsUrl from '../../assets/ui/frets.webp';
-import notesUrl from '../../assets/ui/notes.webp';
-import notesTapUrl from '../../assets/ui/notes-tap.webp';
-import notesHopoUrl from '../../assets/ui/notes-hopo.webp';
-import tailsUrl from '../../assets/ui/tails.webp';
 import { currentDevice, t, type Key } from '../i18n';
 import { keyLabel, padLabel, type Bindings, type GameAction } from '../input/input';
 import { esc, Screen, starsHtml, type Nav } from './screens';
 
 /**
- * „JAK GRAĆ” (prośba autora 2026-12-09): wszystkie mechaniki z grafikami z gry (nuty, krążki, ogony
- * z `assets/ui`) i klawiszami z ustawień gracza (klawiatura albo pad, zależnie od ostatnio użytego
+ * „JAK GRAĆ” (prośba autora 2026-12-09): wszystkie mechaniki z ilustracjami nut, progów i ogonów i klawiszami z ustawień gracza (klawiatura albo pad, zależnie od ostatnio użytego
  * urządzenia), z uwzględnieniem trybu gry (pad: same progi / gitara: próg + strum) i automatycznego Ultra.
  */
 
@@ -19,38 +13,23 @@ export interface HowToOptions {
   autoUltra: boolean;
 }
 
-// Wycinki arkuszy w pikselach interfejsu (640×360). Nuty: komórka 384×224 → 30×17,5; krążki 512×256 → 32×16;
-// ogony: kolumna 104 px, kafel 186 px wysokości → 13×23,25.
-const NOTE = { w: 30, h: 17.5, cols: 2, rows: 5 };
-const FRET = { w: 32, h: 16, cols: 3, rows: 5 };
-const TAIL = { w: 13, h: 23.25, cols: 15 };
+const colors = ['#23c656', '#e9383b', '#efc529', '#2588e7', '#ff9123'];
 
-function note(lane: number, opts: { star?: boolean; kind?: 'hopo' | 'tap'; y?: number; x?: number } = {}): string {
-  const col = opts.star ? 1 : 0;
-  const small = opts.kind ? 0.85 : 1;
-  const sheet = opts.kind === 'tap' ? notesTapUrl : opts.kind === 'hopo' ? notesHopoUrl : notesUrl;
-  return (
-    `<span class="ht-sprite" style="left:${opts.x ?? laneX(lane)}px;top:${opts.y ?? 4}px;width:${NOTE.w * small}px;height:${NOTE.h * small}px;` +
-    `background-image:url(${sheet});background-size:${NOTE.w * NOTE.cols * small}px ${NOTE.h * NOTE.rows * small}px;` +
-    `background-position:${-col * NOTE.w * small}px ${-lane * NOTE.h * small}px;"></span>`
-  );
+function note(lane: number, opts: { star?: boolean; kind?: 'hopo' | 'tap'; y?: number } = {}): string {
+  return `<span class="ht-sprite ht-gem ${opts.kind ?? ''}${opts.star ? ' star' : ''}"
+    style="--lane:${colors[lane]};left:${laneX(lane)+2}px;top:${opts.y ?? 4}px"></span>`;
 }
 
 function fret(lane: number, state = 0, y = 30): string {
-  return (
-    `<span class="ht-sprite" style="left:${laneX(lane) - 1}px;top:${y}px;width:${FRET.w}px;height:${FRET.h}px;` +
-    `background-image:url(${fretsUrl});background-size:${FRET.w * FRET.cols}px ${FRET.h * FRET.rows}px;` +
-    `background-position:${-state * FRET.w}px ${-lane * FRET.h}px"></span>`
-  );
+  return `<span class="ht-sprite ht-fret${state ? ' pressed' : ''}"
+    style="--lane:${colors[lane]};left:${laneX(lane)+1}px;top:${y+3}px"></span>`;
 }
 
-/** Ogon sustainu: 0 zwykły, 1 trzymany, 2 trzymany z whammy. */
 function tail(lane: number, variant: number, top: number, height: number): string {
-  return (
-    `<span class="ht-sprite ht-tail" style="left:${laneX(lane) + (NOTE.w - TAIL.w) / 2}px;top:${top}px;width:${TAIL.w}px;height:${height}px;` +
-    `background-image:url(${tailsUrl});background-size:${TAIL.w * TAIL.cols}px ${TAIL.h}px;` +
-    `background-position:${-(lane * 3 + variant) * TAIL.w}px 0"></span>`
-  );
+  const d = variant === 2 ? 'M8 3Q19 6 8 10T8 17T8 24V30' : 'M8 3V30';
+  return `<svg class="ht-sprite" width="16" height="${height}" style="left:${laneX(lane)+7}px;top:${top}px" aria-hidden="true">
+    <path d="${d}" stroke="${colors[lane]}" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="${d}" stroke="#fff9" stroke-width="1" fill="none"/></svg>`;
 }
 
 function laneX(lane: number): number {
@@ -109,13 +88,13 @@ export class HowToScreen extends Screen {
       this.section('whammy', board(tail(4, 2, 0, 30) + note(4, { y: 22 }), undefined, 58, (l) => (l === 4 ? 1 : 0)), { whammy: k('whammy') }),
       this.section(
         'hopo',
-        board(note(0, { y: 14 }) + note(2, { y: 16, kind: 'hopo', x: laneX(2) + 2 }) + note(4, { y: 16, kind: 'tap', x: laneX(4) + 2 })) +
+        board(note(0, { y: 14 }) + note(2, { y: 16, kind: 'hopo' }) + note(4, { y: 16, kind: 'tap' })) +
           `<div class="ht-labels"><span style="left:${laneX(0)}px">${esc(t('how.lbl.strum'))}</span><span style="left:${laneX(2)}px">HOPO</span><span style="left:${laneX(4)}px">TAP</span></div>`,
         {},
         `how.hopo.${mode}`,
       ),
       this.section('open', board('<span class="ht-open"></span>'), { strum }),
-      this.section('phrase', board(note(1, { y: 0, star: true }) + note(2, { y: 6, star: true, kind: 'hopo', x: laneX(2) + 2 }) + note(3, { y: 12, star: true, kind: 'tap', x: laneX(3) + 2 }))),
+      this.section('phrase', board(note(1, { y: 0, star: true }) + note(2, { y: 6, star: true, kind: 'hopo' }) + note(3, { y: 12, star: true, kind: 'tap' }))),
       this.section(
         'ultra',
         `<div class="ht-ultra"><div class="ht-meter"><span></span></div><div class="ht-ultra-key">${k('ultra')}</div></div>`,

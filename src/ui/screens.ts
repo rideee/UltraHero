@@ -13,26 +13,11 @@ import { difficultyLabel, instrumentLabel } from '../library/entry';
 import { DIFFICULTIES } from '../formats/model';
 import { playIcons } from './playIcons';
 import { musicNoteIcon } from './icons';
-import bannerLUrl from '../../assets/ui/results/banner-l.webp';
-import bannerMUrl from '../../assets/ui/results/banner-m.webp';
-import bannerRUrl from '../../assets/ui/results/banner-r.webp';
-import cupGoldUrl from '../../assets/ui/results/cup-gold.webp';
-import cupSilverUrl from '../../assets/ui/results/cup-silver.webp';
-import cupBronzeUrl from '../../assets/ui/results/cup-bronze.webp';
+import { symbol, trophy } from './symbol';
 
-/** Grafiki ekranu wyników wycięte z makiety autora (2026-12-11): ramka okien, belka tytułu, puchary. */
-document.documentElement.style.setProperty('--rs-banner-m', `url(${bannerMUrl})`);
-const CUPS = [cupGoldUrl, cupSilverUrl, cupBronzeUrl];
-
-/** Skrzydło odznaki rangi (pikselowe, lewe; prawe to odbicie). */
-const WING = ['..kkkkkkkk', '.kwwwwwwwk', 'kwwwwwwwlk', '.kkkkkkkkk', '...kwwwwwk', '..kwwwwwlk', '...kkkkkkk', '.....kwwwk', '....kwwwlk', '.....kkkkk'];
-const WING_COLORS: Record<string, string> = { k: '#2c4f78', w: '#c8ecff', l: '#7fb8e0' };
+const CUPS = ['#ffd16a','#d2e2f5','#f8aa7b'].map(color => symbol('rs-cup', trophy, color));
 function wingSvg(right: boolean): string {
-  let r = '';
-  WING.forEach((row, y) => [...row].forEach((c, x) => {
-    if (c !== '.') r += `<rect x="${right ? 9 - x : x}" y="${y}" width="1" height="1" fill="${WING_COLORS[c]}"/>`;
-  }));
-  return `<svg class="rs-wing" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  return symbol('rs-wing', `<path transform="${right ? 'translate(24 0) scale(-1 1)' : ''}" stroke="none" fill="#98edff" d="M1 4h22v4H5ZM6 10h17v4H10Zm5 6h12v4h-8Z"/>`);
 }
 import type { PlayDevice } from '../game/playStyle';
 
@@ -663,7 +648,7 @@ export class ResultsScreen extends Screen {
         ({ r, i }) =>
           `<div class="rs-row${r.me ? ' me' : ''}"><span class="rs-n">${i + 1}.</span><span class="rs-nick">${board?.length ? nickHtml(r.label) : esc(r.label)}</span>` +
           `<span class="rs-sc">${formatScore(r.score)} <small>(${r.rank})</small></span>` +
-          `<span class="rs-ic">${i < 3 ? `<img class="rs-cup" src="${CUPS[i]}" alt="" draggable="false">` : ''}${playIconsHtml(r.device, r.strum)}</span>` +
+          `<span class="rs-ic">${i < 3 ? CUPS[i] : ''}${playIconsHtml(r.device, r.strum)}</span>` +
           `<span class="rs-st">${starsHtml(r.stars)}</span></div>`,
       )
       .join('');
@@ -695,7 +680,7 @@ export class ResultsScreen extends Screen {
     const body = this.view === 'sections' ? this.sectionsHtml(d) : this.view === 'analysis' && d.analysis ? analysisHtml(d.analysis, d.calib, this.calibApplied) : this.statsHtml(d);
     this.el.innerHTML =
       `<div class="rs${d.setlist ? ' with-note' : ''}">` +
-      `<div class="rs-banner"><img src="${bannerLUrl}" alt="" draggable="false"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div><img src="${bannerRUrl}" alt="" draggable="false"></div>` +
+      `<div class="rs-banner"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div></div>` +
       `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}">` +
       `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
       `<div class="rs-panels"><section class="rs-panel rs-left${this.view !== 'stats' ? ' secs' : ''}">${tabs}${body}</section>` +

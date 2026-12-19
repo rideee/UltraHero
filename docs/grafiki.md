@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Ikony i kampania od 0.5.2
+
+Własne SVG w `src/ui/symbol.ts`, `icons.ts`, `playIcons.ts`, `buttonIcons.ts`. Wymiary domyślne są jawne, a klasa `.px-icon` ma 1 em. Pełny rozmiar rodzica tylko w wyznaczonym polu źródła utworu. Schematy w „Jak grać” to CSS i SVG. Ilustracje fabularne w `src/ui/campaignArt.ts` mają proporcje 4:3 i są generowane z ziarna trasy.
+
 ## The Underground od 0.5.1
 
 Własna geometria Three.js, materiały i proceduralna tekstura muru w `src/scene/underground.ts`. Na środku ekran z logo gry, po bokach muzycy i światła. Przy dalszych pracach nad modelami i animacją zachować czytelność toru w 16:9 i 32:9.
@@ -8,7 +12,9 @@ Własna geometria Three.js, materiały i proceduralna tekstura muru w `src/scene
 
 Grafiki dostarczone przez autora. assets/ui/venue.webp to panorama 32:9, neon.webp to logo, frame.webp jest ramką menu. Ciemny wariant ikony trafia do electron/icon.png, public/icon.png i public/favicon.png. Poniższe starsze plany dotyczą grafiki Legacy.
 
-Lista grafik, które dziś gra rysuje kodem (placeholdery z etapu 8), z wymiarami w **pikselach sztuki**.
+## Historyczne założenia grafik Legacy
+
+Lista grafik, które gra rysowała kodem (placeholdery z etapu 8), z wymiarami w **pikselach sztuki**.
 Gra renderuje obraz 640×360 (16:9) i powiększa go ostrym filtrem; na ekranach 32:9 obraz ma 1280×360, na 4:3 640×480.
 Dlatego grafiki rysujemy 1:1 w tych pikselach, bez wygładzania.
 

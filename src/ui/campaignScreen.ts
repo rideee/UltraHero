@@ -7,7 +7,7 @@ import { keyLabel } from '../input/input';
 import type { CampaignGig, CampaignState, CampaignStats, CampaignSummary, CampaignSongState } from '../profiles';
 import { CHARITY_FAME, lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, rivalPay, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
 import { esc, formatScore, formatTime, nickHtml, Screen, starsHtml, type Nav } from './screens';
-import { ucIcon } from './icons';
+import { lockIcon, ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
 
 export interface CampaignActions {
@@ -527,7 +527,7 @@ export class CampaignScreen extends Screen {
       const st = c.songs.filter((x) => x.stage === s);
       const done = stagePassed(st) && (s < c.stage || !!c.finished);
       const cls = [s === this.stage ? 'on' : '', s > unlocked ? 'lock' : '', done ? 'done' : ''].join(' ');
-      return `<span data-stage="${s}" class="${cls}">${s > unlocked ? '🔒' : s + 1}</span>`;
+      return `<span data-stage="${s}" class="${cls}">${s > unlocked ? lockIcon : s + 1}</span>`;
     }).join('');
     const statsTab = `<span data-stage="${c.stages}" class="cs-tab ${this.onStats ? 'on' : ''}">${esc(t('camp.stats'))}</span>`;
     const top =

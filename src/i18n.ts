@@ -2266,7 +2266,7 @@ export function padIsGuitar(): boolean {
   return device === 'gamepad' && guitarPad;
 }
 
-/** Znacznik pikselowej ikonki przycisku (`src/ui/buttonIcons.ts`); `esc` w `screens.ts` zamienia go na SVG. */
+/** Znacznik wektorowej ikonki przycisku (`src/ui/buttonIcons.ts`); `esc` w `screens.ts` zamienia go na SVG. */
 export function iconToken(name: string): string {
   return `\uE000${name}\uE001`;
 }

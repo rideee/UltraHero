@@ -8,12 +8,12 @@ html {background:var(--bg)}
 body {
   background:linear-gradient(#050f20aa,#050f207d 48%,#050d1de3),
     url('../../assets/ui/venue.webp') center / cover fixed;
-  font-size:clamp(16px,1.12vw,20px); font-variant-numeric:tabular-nums;
+  font-size:clamp(15px,1vw,17px); font-variant-numeric:tabular-nums;
 }
 .wrap {width:min(97%,1640px);padding:0 2% 72px}
 .top {padding:16px 0;gap:18px;border-bottom:1px solid #78d5ed42}
 .brand img,.login img {height:66px;image-rendering:auto;object-fit:contain}
-.top h1 {font:700 clamp(20px,2vw,32px) 'Exo 2',sans-serif;letter-spacing:1px;text-transform:uppercase;
+.top h1 {font:700 clamp(20px,1.7vw,28px) 'Exo 2',sans-serif;letter-spacing:1px;text-transform:uppercase;
   color:#e7faff;text-shadow:0 0 16px #75ebff61}
 .top h1::before {content:'/';color:#638099;margin-right:18px;font-weight:400}
 a {color:#81e7ff}
@@ -42,7 +42,7 @@ a {color:#81e7ff}
 .tile {text-align:center;
   background:linear-gradient(112deg,transparent 6%,#66fff8 10%,#ac73ff 90%,transparent 95%) 92% top/52px 3px no-repeat,
     linear-gradient(140deg,#1d3956ed,#101c30ed);padding:16px 10px}
-.tile-v {font:700 clamp(28px,2vw,38px)/1.15 'Exo 2',sans-serif;color:#77f3ff;text-shadow:0 0 16px #38d7fb55}
+.tile-v {font:700 clamp(24px,1.8vw,32px)/1.15 'Exo 2',sans-serif;color:#77f3ff;text-shadow:0 0 16px #38d7fb55}
 .tile-l {margin-top:5px;color:#e3f6ff;font-size:1em}
 .tile-n,.card .hint {font-size:.87em}
 .card h2 {font-size:1.13em}

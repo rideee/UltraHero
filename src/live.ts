@@ -1,6 +1,7 @@
 // Zdarzenia na żywo z serwera (autor 2026-12-10): dymek po lewej, gdy ktoś inny się zaloguje albo zacznie
 // grać utwór. Serwer rozsyła je przez Server-Sent Events (`/api/live`); własnych zdarzeń nie dostajemy.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { symbol, trophy, note } from './ui/symbol';
 import { t } from './i18n';
 import { esc, nickHtml } from './ui/screens';
 
@@ -17,15 +18,10 @@ export type LiveEvent =
 const SHOW_MS = 5500;
 const MAX_BUBBLES = 4;
 
-// Pikselowe ikonki 8×8 (jak robot w icons.ts): ludzik i nuta.
-const px = (rows: string[], color: string) =>
-  `<svg class="lv-icon" viewBox="0 0 8 8" shape-rendering="crispEdges">${rows
-    .flatMap((r, y) => [...r].map((c, x) => (c === '#' ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${color}"/>` : '')))
-    .join('')}</svg>`;
-const personIcon = px(['..###...', '..###...', '..###...', '...#....', '.#####..', '#.###.#.', '..#.#...', '.##.##..'], '#7CF27A');
-const cupIcon = px(['.######.', '#.####.#', '#.####.#', '.######.', '..####..', '...##...', '..####..', '.######.'], '#FFD23F');
-const upIcon = px(['...##...', '..####..', '.######.', '########', '..####..', '..####..', '..####..', '..####..'], '#7FE0FF');
-const noteIcon = px(['...####.', '...#..#.', '...#..#.', '...#..#.', '...#..#.', '.###.##.', '####.##.', '.##.....'], '#FFB13B');
+const personIcon = symbol('lv-icon','<circle cx="12" cy="7" r="5"/><path d="M3 22v-2a9 6 0 0 1 18 0v2"/>','#7af2ad');
+const cupIcon = symbol('lv-icon',trophy,'#ffcf60');
+const upIcon = symbol('lv-icon','<path d="m3 13 9-9 9 9M3 21l9-9 9 9"/>','#7fe0ff');
+const noteIcon = symbol('lv-icon',note,'#ffb13b');
 
 /** Miejsce na nicki w gotowym zdaniu: nick ma własny HTML (kolor ze sklepu), reszta idzie przez `esc`. */
 const MARK = '\u0001';

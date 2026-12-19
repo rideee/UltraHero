@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.2
+
+Lokalnie na 8090, GitHub nadal 0.4.78. Zmienione ikony SVG, typografia, okno szczegółów, ilustracje kampanii, poradnik, setlisty i wyniki. Przeszło 245 testów w 42 plikach oraz build. W ukrytym Electronie sprawdzono m.in. bibliotekę, ustawienia, sterowanie, profile, pomoc, informacje, rekordy, sklep, kampanię, lobby, wyniki, setlisty, /stats i logowanie /admin. W tymczasowej kampanii na 8090 sprawdzono Lavender Town Theme na średnim. Cztery równe pola trudności i opis mieszczą się bez przewijania. Dane kampanii i przykładowe wyniki były tylko w pamięci podglądu.
+
+Do sprawdzenia pełna gra na sprzęcie, pozostałe stany i tłumaczenia okien, panel po zalogowaniu i paczka PC. Następny krok to ocena czytelności podczas gry na docelowym ekranie. Publikacja 0.5 i dalsza praca nad sceną czekają na autora.
+
 ## Gra 0.5.1
 
 Lokalna wersja testowa 0.5.1 na 8090. Na GitHubie kod do 0.4.78. Dostępny prototyp The Underground w Ustawienia → Tło, poprawiony ekran startowy i lobby. Wersja 0.5 czeka na ocenę autora przed publikacją.

@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+Od 0.5.2 interfejs korzysta z ikon wektorowych. Na ekranach z dużą ilością danych zachowujemy wyraźne tytuły, mniejsze podpisy i stałe kolumny. Ikony w tekście skalujemy do rozmiaru pisma. Wybór utworu i kampania pokazują tego samego robota przy poziomach wygenerowanych z trudniejszych.
+
 Pierwsza scena 3D The Underground od 0.5.1 jest osobną opcją tła. Ma reagować na rytm, energię publiczności i wybrany kolor Ultra. Modele muzyków są prototypowe.
 
 Od 0.5.0 nowoczesny interfejs na podstawie makiet autora. Panoramiczne stałe tło menu, neonowe ramki i logo, ciemna ikona, spójne statystyki i administracja. W grze wybór czerni, statycznej panoramy i starych scen Legacy. Dotychczasowy wybór tła pozostaje zapisany.

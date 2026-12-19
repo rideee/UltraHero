@@ -57,7 +57,7 @@ select {
 }
 .brand img {
   height: 81px;
-  image-rendering: pixelated;
+  image-rendering: auto;
   display: block;
 }
 .top h1 {
@@ -527,7 +527,7 @@ select:focus {
 .login img {
   width: min(600px, 80vw);
   height: auto;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 .login form {
   display: flex;
@@ -803,7 +803,7 @@ tr.faint td {
   display: block;
   height: 21px;
   width: auto;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 /* Sekcje wyniku (autor 2026-12-11, 0.3.7): pasek komórek w tabeli najlepszych wyników, szczegóły po kliknięciu. */

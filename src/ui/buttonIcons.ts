@@ -1,76 +1,22 @@
-// Pikselowe ikonki przycisków w podpowiedziach (autor 2026-12-16): progi gitary, strum, krzyżak, A B X Y, LB, View.
-// Teksty z `i18n.ts` niosą znaczniki `nazwa` (`iconToken`), a `esc` w `screens.ts` zamienia je na SVG.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { symbol } from './symbol';
 
-type Icon = { map: string[]; colors: Record<string, string> };
-
-// Obrys w ciemniejszym odcieniu koloru ikonki (autor 2026-12-16: czarny obrys znikał na ciemnym tle podpowiedzi).
-const FRET = (c: string, l: string, d: string): Icon => ({
-  map: ['.ddddddd.', 'dllllllld', 'dcccccccd', 'dcccccccd', 'dcccccccd', '.ddddddd.'],
-  colors: { l, c, d },
-});
-
-const CIRCLE = ['..kkkkk..', '.kccccck.', 'kccccccck', 'kccccccck', 'kccccccck', 'kccccccck', 'kccccccck', '.kccccck.', '..kkkkk..'];
-const LETTERS: Record<string, string[]> = {
-  A: ['.#.', '#.#', '###', '#.#', '#.#'],
-  B: ['##.', '#.#', '##.', '#.#', '##.'],
-  X: ['#.#', '#.#', '.#.', '#.#', '#.#'],
-  Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
-  L: ['#..', '#..', '#..', '#..', '###'],
-  R: ['##.', '#.#', '##.', '#.#', '#.#'],
-};
-/** Okrągły przycisk z literą (kolory jak na padzie Xbox). */
-function face(letter: string, c: string, k: string): Icon {
-  const rows = CIRCLE.map((r) => [...r]);
-  LETTERS[letter]!.forEach((lr, y) => [...lr].forEach((ch, x) => ch === '#' && (rows[y + 2]![x + 3] = 'w')));
-  return { map: rows.map((r) => r.join('')), colors: { k, c, w: '#ffffff' } };
+const keys = new Map<string,string>();
+const frets = ['#6bf289','#ff7581','#66bcff','#ffdb62','#ff9848'];
+frets.forEach((color,i)=>keys.set('g'+i,symbol('bicon bicon-g'+i,
+  '<rect x="2" y="5" width="20" height="14" rx="6" fill="#101d30"/><rect x="6" y="9" width="12" height="6" rx="3" fill="'+color+'" stroke="none"/>',color)));
+for (const [label, color] of Object.entries({A:frets[0],B:frets[1],X:frets[2],Y:frets[3],LB:'#ecf5ff',RB:'#ecf5ff'})) {
+  const wide = label.length > 1;
+  keys.set(label, `<svg class="bicon bicon-${label}" width="${wide?15:10}" height="10" viewBox="0 0 ${wide?36:24} 24" aria-hidden="true">
+    <rect x="1" y="1" width="${wide?34:22}" height="22" rx="${wide?6:11}" fill="${color}"/>
+    <text x="50%" y="18" text-anchor="middle" fill="#09152b" font-family="sans-serif" font-weight="bold" font-size="17">${label}</text></svg>`);
 }
-/** Bumper z napisem (LB). */
-function bumper(a: string, b: string): Icon {
-  const rows = ['.kkkkkkkkk.', ...Array.from({ length: 5 }, () => 'kgggggggggk'), '.kkkkkkkkk.'].map((r) => [...r]);
-  LETTERS[a]!.forEach((lr, y) => [...lr].forEach((ch, x) => ch === '#' && (rows[y + 1]![x + 2] = 'w')));
-  LETTERS[b]!.forEach((lr, y) => [...lr].forEach((ch, x) => ch === '#' && (rows[y + 1]![x + 6] = 'w')));
-  return { map: rows.map((r) => r.join('')), colors: { k: '#8a83a8', g: '#5b5478', w: '#ffffff' } };
-}
+keys.set('strum',symbol('bicon bicon-strum','<rect x="1" y="8" width="22" height="8" rx="4"/><path d="M6 12h12"/>'));
+keys.set('dpad',symbol('bicon bicon-dpad','<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z"/>'));
+keys.set('view',symbol('bicon bicon-view','<path d="M6 15H2V3h14v4"/><rect x="8" y="9" width="14" height="12" rx="2"/>'));
 
-const ICONS: Record<string, Icon> = {
-  g0: FRET('#3cd03c', '#a4f59a', '#1f8a2a'),
-  g1: FRET('#e23b3b', '#ff9e8e', '#981e2a'),
-  g2: FRET('#3a8ef0', '#9fd2ff', '#1f4fa8'),
-  g3: FRET('#f2c12e', '#fff09a', '#b07a12'),
-  g4: FRET('#f2862a', '#ffc58a', '#a84a12'),
-  strum: { map: ['.kkkkkkk.', 'kwwwwwwwk', 'kgggggggk', 'kdddddddk', '.kkkkkkk.'], colors: { k: '#57516e', w: '#e8e4f6', g: '#a59fbe', d: '#7d7798' } },
-  dpad: { map: ['..kkk..', '..kwk..', 'kkkwkkk', 'kwwwwwk', 'kkkwkkk', '..kwk..', '..kkk..'], colors: { k: '#6d6788', w: '#d8d2ee' } },
-  A: face('A', '#3fae3f', '#226a22'),
-  B: face('B', '#d8413a', '#83211c'),
-  X: face('X', '#3a7fd8', '#1e4a8a'),
-  Y: face('Y', '#e0b52a', '#8a6a10'),
-  LB: bumper('L', 'B'),
-  RB: bumper('R', 'B'),
-  view: {
-    map: ['.kkkkkkk.', 'kgggggggk', 'kgwwwgggk', 'kgwgwwwgk', 'kgwwwgwgk', 'kgggwwwgk', '.kkkkkkk.'],
-    colors: { k: '#8a83a8', g: '#5b5478', w: '#ffffff' },
-  },
-};
-
-const cache = new Map<string, string>();
-/** SVG ikonki (wysokość w CSS `.bicon`, piksele bez wygładzania). */
 export function buttonIconSvg(name: string): string {
-  let s = cache.get(name);
-  if (s) return s;
-  const icon = ICONS[name];
-  if (!icon) return name;
-  const w = icon.map[0]!.length;
-  const h = icon.map.length;
-  let rects = '';
-  icon.map.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      if (c !== '.') rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${icon.colors[c]}"/>`;
-    }),
-  );
-  s = `<svg class="bicon bicon-${name}" viewBox="0 0 ${w} ${h}" style="width:${w}px;height:${h}px" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
-  cache.set(name, s);
-  return s;
+  return keys.get(name) ?? name;
 }
 
 const TOKEN = /(\w+)/g;
