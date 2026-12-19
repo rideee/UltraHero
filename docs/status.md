@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.4
+
+Poprawki interfejsu gotowe do publikacji. Przeszło 248 testów, build, kontrola typów toru i ukryty test wyboru gracza oraz animacji MISS. Do sprawdzenia na sprzęcie gracza. Następnie modele zespołu, widowni i kolumn w The Underground.
+
 ## Gra 0.5.3
 
 Wersja lokalna na 8090, na GitHubie nadal 0.4.78. Ukończone progi trzymanych ogonów, menu i odnośniki, kursor, nicki, sortowanie, dymki, lista utworów i wyniki. Nowe ustawienia dostają The Underground. Bez migracji poprawnych wyborów graczy.

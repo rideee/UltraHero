@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.4
+
+Usunięto stare strzałki i cienie wyboru gracza. Mniejsze oceny trafień pozostają pod paskiem Ultra. Kursor ma białe wypełnienie.
+
 ## Od 0.5.3
 
 Kursor gry `assets/ui/arrow.svg` ma 46 × 50 px, z punktem kliknięcia (3, 3). Nicki używają Barlow Semi Condensed 700 z polskimi znakami przez `src/nicks.css`. Kolory i animacje graczy nadal pochodzą ze sklepu.

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.4
+
+- Removed legacy selection arrows and shadows, kept smaller hit judgements below the Ultra meter and filled the cursor white.
+
 ## 0.5.3
 
 - Held sustains keep the corresponding 3D fret raised. The Underground is now the default gameplay background for new settings.
@@ -928,6 +932,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.4
+
+- Usunięto stare strzałki i cienie wyboru gracza. Mniejsze oceny trafień pozostają pod paskiem Ultra. Kursor ma białe wypełnienie.
 
 ## 0.5.3
 

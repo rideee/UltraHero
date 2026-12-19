@@ -115,9 +115,9 @@ input[type='range']::-moz-range-thumb {
 .hud-judgement[data-grade='overstrum'] { color: #ff5a5a; }
 
 @keyframes judge-pop {
-  0% { opacity: 1; transform: scale(1.35); }
-  25% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: translateY(-6px); }
+  0% { opacity: 1; transform: scale(1.08); }
+  26%, 48% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: translateY(2px); }
 }
 
 .hud-combo {
@@ -1511,9 +1511,14 @@ body.game-paused .hud-hint {
   font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
+.hud-judgement, .lh-grade {
+  line-height: 1;
+  transform-origin: center bottom;
+}
 .hud-judgement {
-  font-size: 19px;
-  letter-spacing: 1.5px;
+  font-size: 11px;
+  bottom: 6px;
+  letter-spacing: .55px;
 }
 .res-rank {
   font-size: 160px;
@@ -4266,14 +4271,11 @@ body.calib-video .banner-title {
 .playerpick .menu-box .menu-item:not(.two),
 .practicemenu .menu-box .menu-item:not(.two) {
   margin-top: 7px;
-  font-size: 16px;
-  color: #ffc04a;
-  text-shadow: 0 0 6px rgba(255, 160, 40, 0.6), 0 1px 0 #7a3a00;
+  text-shadow: none;
 }
-.playerpick .menu-box .menu-item.sel:not(.two),
-.practicemenu .menu-box .menu-item.sel:not(.two) {
-  color: #ffe36a;
-  text-shadow: 0 0 9px rgba(255, 190, 60, 0.95), 0 1px 0 #7a3a00;
+.playerpick .menu-item::before, .playerpick .menu-item::after,
+.practicemenu .menu-item::before, .practicemenu .menu-item::after {
+  content: none;
 }
 /* Ikona nad ramką (ekran PRZEGRANA, grafika autora assets/ui/fail.webp). */
 .menu-icon {
