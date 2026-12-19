@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.5
+
+The Underground ma dwóch wyraźnie różnych muzyków, profilowane gitary, zróżnicowaną publiczność z animowanymi gestami oraz szczegółowe kolumny.
+
 ## Od 0.5.4
 
 Usunięto stare strzałki i cienie wyboru gracza. Mniejsze oceny trafień pozostają pod paskiem Ultra. Kursor ma białe wypełnienie.

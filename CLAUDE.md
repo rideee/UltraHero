@@ -4,6 +4,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Status
 
+- 0.5.5. W `src/scene/underground.ts` funkcja `contour` tworzy bryły z przekrojów. Muzycy mają osobno animowane głowy i przedramiona, a widownia korzysta z instancji sześciu sylwetek i trzech gestów.
 - 0.5.3. W `src/scene/highway.ts` stan trzymanych ogonów jest liczony dla poszczególnych progów, a `lightKey` w `gemAssets.ts` rozdziela wysunięcie i błysk. The Underground jest domyślną sceną dla nowych ustawień. W `src/main.ts` linki i przyciski menu omijają `wake()` przy pointerdown, aby click działał też na starcie. Link /stats jest widoczny przy dostępnych profilach. Nicki używają Barlow Semi Condensed 700, kursor to arrow.svg.
 - 0.5.2. Wspólny generator SVG w `src/ui/symbol.ts`. Ikon w tekście nie rozciągać do rozmiaru rodzica. Przy zmianach `songInfo.ts` sprawdzić w kampanii jedną oryginalną i trzy wygenerowane trudności oraz opis z robotem.
 - 0.5.1. `src/scene/underground.ts` tworzy opcjonalną scenę Three.js na pierwsze użycie. W `main.ts` tryby start i menu zawsze pokazują panoramę.

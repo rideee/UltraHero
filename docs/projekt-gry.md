@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- 0.5.5 — The Underground ma dwóch wyraźnie różnych muzyków, profilowane gitary, zróżnicowaną publiczność z animowanymi gestami oraz szczegółowe kolumny.
+
 - 0.5.4 — Usunięto stare strzałki i cienie wyboru gracza. Mniejsze oceny trafień pozostają pod paskiem Ultra. Kursor ma białe wypełnienie.
 
 Od 0.5.3 domyślne tło gry to The Underground. Zachowujemy wcześniej zapisany wybór oraz stałą panoramę menu. Trafiony próg pozostaje wysunięty przez czas trzymania ogona. Błysk nadal wygasa po trafieniu. Nicki mają osobny pogrubiony krój i odstępy z kropką w menu. F8 i pełny ekran można kliknąć, a statystyki serwera i repozytorium otwierają się w nowej karcie. Lista utworów ma pełne krycie, wyniki są zwartą tabelą.

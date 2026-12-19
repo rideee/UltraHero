@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.5
+
+- Reworked The Underground with two distinct performers, contoured electric guitars, varied audience silhouettes, hand gestures and detailed speaker cabinets.
+
 ## 0.5.4
 
 - Removed legacy selection arrows and shadows, kept smaller hit judgements below the Ultra meter and filled the cursor white.
@@ -932,6 +936,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.5
+
+- The Underground ma dwóch wyraźnie różnych muzyków, profilowane gitary, zróżnicowaną publiczność z animowanymi gestami oraz szczegółowe kolumny.
 
 ## 0.5.4
 

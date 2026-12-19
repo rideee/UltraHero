@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.5
+
+Na GitHubie opublikowano 0.5.4 (695279b). Nowe modele 0.5.5 są lokalnie na 8090. Przeszło 248 testów w 44 plikach, build oraz kontrola typów podglądu toru. Sprawdzono grę w ukrytym Electronie w zwykłym świetle i z Ultra. Modele nadal stylizowane. Następny krok to ocena ruchu w pełnym utworze i pomiar wydajności na słabszym GPU. Poprzednie otwarte testy sprzętowe i językowe nadal aktualne.
+
 ## Gra 0.5.4
 
 Poprawki interfejsu gotowe do publikacji. Przeszło 248 testów, build, kontrola typów toru i ukryty test wyboru gracza oraz animacji MISS. Do sprawdzenia na sprzęcie gracza. Następnie modele zespołu, widowni i kolumn w The Underground.
