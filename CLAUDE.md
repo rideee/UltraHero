@@ -4,6 +4,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Status
 
+- 0.5.1. `src/scene/underground.ts` tworzy opcjonalną scenę Three.js na pierwsze użycie. W `main.ts` tryby start i menu zawsze pokazują panoramę.
 - 0.5.0. Wygląd interfejsu w src/neon.css i src/web/neon.css po arkuszach układu. Używać Exo 2, czytelnych kontrastów i podświetleń cyjan/fiolet. Menu ma niezależną panoramę, a poprzednie sceny to Legacy.
 
 - 0.4.78. campControls w main.ts wybiera ControlChoice na czas CampRun. lightKey i approachWhammy w gemAssets.ts są wspólne dla gry i podglądu. Wszystkie motywy przesuwają się z nutami.

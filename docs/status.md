@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.1
+
+Lokalna wersja testowa 0.5.1 na 8090. Na GitHubie kod do 0.4.78. Dostępny prototyp The Underground w Ustawienia → Tło, poprawiony ekran startowy i lobby. Wersja 0.5 czeka na ocenę autora przed publikacją.
+
+Przeszły 242 testy i build. W ukrytym oknie sprawdzono scenę 3D, Ultra, menu, lobby, angielskie etykiety, statystyki i logowanie do panelu (sam ekran). W izolowanym teście z fikcyjnym profilem kampania użyła kb2, a solo zachowało kb1. Do weryfikacji gra na gitarze i padzie, wydajność sceny w multiplayerze, panel po zalogowaniu i paczka PC. Następny krok po ocenie sceny to dopracowanie modeli i ruchów muzyków.
+
 ## Gra 0.5.0
 
 0.4.78 wysłano na master w 57e3e94. Nowy wygląd 0.5 lokalnie, sprawdzono menu w 16:9 i 32:9, wybór utworu, ustawienia, wyniki, czarne tło, panoramę, statystyki i ekran logowania administratora. Następny krok to prototyp sceny 3D.

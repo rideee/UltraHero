@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## The Underground od 0.5.1
+
+Własna geometria Three.js, materiały i proceduralna tekstura muru w `src/scene/underground.ts`. Na środku ekran z logo gry, po bokach muzycy i światła. Przy dalszych pracach nad modelami i animacją zachować czytelność toru w 16:9 i 32:9.
+
 ## Interfejs od 0.5.0
 
 Grafiki dostarczone przez autora. assets/ui/venue.webp to panorama 32:9, neon.webp to logo, frame.webp jest ramką menu. Ciemny wariant ikony trafia do electron/icon.png, public/icon.png i public/favicon.png. Poniższe starsze plany dotyczą grafiki Legacy.

@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+Pierwsza scena 3D The Underground od 0.5.1 jest osobną opcją tła. Ma reagować na rytm, energię publiczności i wybrany kolor Ultra. Modele muzyków są prototypowe.
+
 Od 0.5.0 nowoczesny interfejs na podstawie makiet autora. Panoramiczne stałe tło menu, neonowe ramki i logo, ciemna ikona, spójne statystyki i administracja. W grze wybór czerni, statycznej panoramy i starych scen Legacy. Dotychczasowy wybór tła pozostaje zapisany.
 
 ## Kampania i efekty gryfu (0.4.78)

@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.1
+
+- Added The Underground, an optional 3D venue with moving lights, musicians and a crowd. Ultra uses the player's selected light colour.
+- Fixed the initial menu background and clipped multiplayer mode names.
+
 ## 0.5.0
 
 - New panoramic main menu, neon branding and dark desktop icon. Updated game screens, HUD, lyrics, stats and administration.
@@ -911,6 +916,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.1
+
+- The Underground to opcjonalna scena 3D z ruchomymi reflektorami, muzykami i publicznością. Podczas Ultra światła przyjmują kolor wybrany przez gracza.
+- Poprawiono tło ekranu startowego i przycięte nazwy trybów w lobby.
 
 ## 0.5.0
 

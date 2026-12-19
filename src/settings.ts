@@ -8,8 +8,8 @@ import { defaultControlProfiles, normalizeControlProfiles, templateBindings, typ
 
 /** `club`: scena z grafik autora (0.4, na razie test). */
 /** Tła (autor 2026-12-16, 0.3.47: Klub domyślny, bez sceny statycznej). */
-export type Background = 'black' | 'house' | 'clubLive' | 'clubEmpty' | 'club' | 'stage' | 'dark';
-export const BACKGROUNDS: Background[] = ['house', 'black', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'];
+export type Background = 'underground' | 'black' | 'house' | 'clubLive' | 'clubEmpty' | 'club' | 'stage' | 'dark';
+export const BACKGROUNDS: Background[] = ['house', 'underground', 'black', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'];
 /**
  * Tła rysowane sceną KLUB (`ClubStage`): `clubEmpty` = pusta sala z samym gitarzystą (0.3.52), `club` = pełna sala,
  * `clubLive` (0.3.57, domyślne) = w menu pusta sala, w grze pełna (`clubEmptyNow` w `main.ts`).

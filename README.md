@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.0 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.1 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ## Features
 
-- **Modern interface.** Panoramic menus and a neon logo, with a matching HUD, stats and admin dashboard. Choose the menu panorama, black, dark or a Legacy stage under Options → Background. Legacy clubs retain their animated crowd, band and music videos on the LED screen.
+- **Modern interface.** Panoramic menus and a neon logo, with a matching HUD, stats and admin dashboard. Try The Underground, a prototype 3D venue with beat-synced lighting and an animated audience. You can also choose the menu panorama, black, dark or a Legacy stage under Options → Background. Legacy clubs retain their animated crowd, band and music videos on the LED screen.
 - **Your music.** Reads songs in the Clone Hero format: a folder with `notes.chart` or `notes.mid` plus `song.ini`, a `.zip`, or a `.sng` file. Multi-track audio (guitar, bass, drums, vocals as separate stems) plays in sync.
 - **Full mechanics.** Chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points, charged by special phrases), solos with a bonus, section names.
 - **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).

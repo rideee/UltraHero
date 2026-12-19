@@ -18,6 +18,7 @@ import '@fontsource/new-rocker/latin-ext-400.css';
 import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
 import './neon.css';
+import { Underground } from './scene/underground';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
@@ -176,6 +177,7 @@ const profiles = new ProfileClient();
 const prefs = new PrefsManager(settings, profiles, () => saveSettings(settings));
 const darkScene = new THREE.Scene();
 darkScene.background = new THREE.Color(0x0b0a1a);
+let underground: Underground | undefined;
 const blackScene = new THREE.Scene();
 blackScene.background = new THREE.Color(0);
 const house = new THREE.Scene();
@@ -4124,8 +4126,8 @@ function frame(now: number): void {
     highway.setCrowd(practice || mode === 'calibrate' ? null : meter.value, meter.warning);
   }
   freeBeat += dt * 2;
-  const backdrop = mode === 'menu' ? 'house' : settings.background;
-  if (backdrop === 'stage' || isClub(backdrop)) {
+  const backdrop = mode === 'menu' || mode === 'start' ? 'house' : settings.background;
+  if (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
@@ -4138,7 +4140,10 @@ function frame(now: number): void {
       ultra: mode === 'play' && (mp ? mp.lanes.some((L) => L.judge.ultraActive) : judge.ultraActive),
       ultraLook: ultraStageLook(),
     };
-    if (isClub(settings.background)) {
+    if (backdrop === 'underground') {
+      underground ??= new Underground();
+      underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH);
+    } else if (isClub(backdrop)) {
       // KLUB DYNAMICZNIE (0.3.57): pusta sala w menu, cała sala w grze (także w pauzie i na wynikach).
       const live = mode === 'play' || mode === 'paused' || mode === 'results';
       club.setEmpty(settings.background === 'clubEmpty' || (settings.background === 'clubLive' && !live));
@@ -4207,7 +4212,9 @@ function frame(now: number): void {
       overlay.render(gl);
     },
     inGame ? drawHighways : undefined,
-    clubOn ? (gl) => gl.render(club.scene, club.camera) : backdrop === 'house' ? renderHouse : undefined,
+    clubOn ? (gl) => gl.render(club.scene, club.camera)
+      : backdrop === 'underground' ? (gl) => gl.render(underground!.scene,underground!.camera)
+      : backdrop === 'house' ? renderHouse : undefined,
   );
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
