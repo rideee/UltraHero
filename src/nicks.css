@@ -1,3 +1,11 @@
+@import '@fontsource/barlow-semi-condensed/700.css';
+
+.player-name, .pf-pnick, .mr-name, .slb-a, .slb-b em {
+  font-family: 'Barlow Semi Condensed', 'Exo 2', sans-serif;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+
 /* Kolory nicków ze sklepu (0.4.70), wspólne dla gry i /stats. Gradienty malują litery tłem, więc cień tekstu musi
    zniknąć (rysowałby się na wierzchu). */
 .nk { color: var(--nk); }

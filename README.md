@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.2 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.3 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ## Features
 
-- **Modern interface.** Panoramic menus and a neon logo, with a matching HUD, stats and admin dashboard. Try The Underground, a prototype 3D venue with beat-synced lighting and an animated audience. You can also choose the menu panorama, black, dark or a Legacy stage under Options → Background. Legacy clubs retain their animated crowd, band and music videos on the LED screen.
+- **Modern interface.** Panoramic menus and a neon logo, with a matching HUD, stats and admin dashboard. New installations start with The Underground, a prototype 3D venue with beat-synced lighting and an animated audience. You can also choose the menu panorama, black, dark or a Legacy stage under Options → Background. Legacy clubs retain their animated crowd, band and music videos on the LED screen.
 - **Your music.** Reads songs in the Clone Hero format: a folder with `notes.chart` or `notes.mid` plus `song.ini`, a `.zip`, or a `.sng` file. Multi-track audio (guitar, bass, drums, vocals as separate stems) plays in sync.
 - **Full mechanics.** Chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points, charged by special phrases), solos with a bonus, section names.
 - **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).
@@ -286,7 +286,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
 - **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
 - **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
-- **Fonts:** Exo 2, VT323, Jersey 10, New Rocker (SIL Open Font License).
+- **Fonts:** Exo 2, Barlow Semi Condensed, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Built with** three.js, Vite, TypeScript and Electron.
 
 The full list of third-party assets is in [ASSETS.md](ASSETS.md).

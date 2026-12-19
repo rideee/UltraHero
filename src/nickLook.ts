@@ -27,7 +27,7 @@ export const nickTitle = (nick: string): string | undefined => {
 };
 
 /** Gotowy HTML nicku (już po `esc`) w podanym kolorze ze sklepu; nieznany = bez zmian. */
-export const paintNick = (html: string, item: string | undefined): string => (item && ids.has(item) ? `<span class="nk nk-${item}">${html}</span>` : html);
+export const paintNick = (html: string, item: string | undefined): string => `<span class="player-name${item && ids.has(item) ? ' nk nk-' + item : ''}">${html}</span>`;
 
 /** To samo z koloru założonego przez gracza; bez niego zostaje dotychczasowy kolor. */
 export const paintNickOf = (nick: string, html: string): string => paintNick(html, looks.get(nick.toLowerCase())?.nick);

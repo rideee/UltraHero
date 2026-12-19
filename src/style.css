@@ -4,9 +4,8 @@ body {
   height: 100%;
   overflow: hidden;
   background: #000;
-  /* Kursor: gitara autora (64 px, na ekranach HiDPI 128 px), gorący punkt na główce gryfu. */
-  cursor: url('../assets/ui/cursor-64.png') 4 4, auto;
-  cursor: image-set(url('../assets/ui/cursor-64.png') 1x, url('../assets/ui/cursor-128.png') 2x) 4 4, auto;
+  /* Kursor SVG, punkt kliknięcia na czubku strzałki. */
+  cursor: url('../assets/ui/arrow.svg') 3 3, auto;
 }
 /* W grze kursor znika; wraca na chwilę przy ruchu myszą. */
 body.hide-cursor,
@@ -28,8 +27,7 @@ input[type='range']::-moz-range-thumb {
 /* Suwak głośności siedzi w HUD (pointer-events: none), więc kursor podajemy wprost. */
 .hud-volume,
 .hud-volume * {
-  cursor: url('../assets/ui/cursor-64.png') 4 4, auto !important;
-  cursor: image-set(url('../assets/ui/cursor-64.png') 1x, url('../assets/ui/cursor-128.png') 2x) 4 4, auto !important;
+  cursor: url('../assets/ui/arrow.svg') 3 3, auto !important;
 }
 
 .rotate-hint {
@@ -1659,7 +1657,6 @@ body.game-paused .hud-hint {
   position: absolute;
   left: 0;
   right: 0;
-  /* Nicki oddzielone dwiema spacjami (autor), lekko wtopione w tło; środek między stopką a dolną krawędzią. */
   white-space: pre;
   opacity: 0.8;
   line-height: 1;
@@ -2987,61 +2984,48 @@ body.on-main-menu .mute-badge {
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 60;
-  min-width: 150px;
-  padding: 6px 8px 7px;
-  font-family: 'Exo 2', system-ui, sans-serif;
-  font-size: 12.6px;
-  line-height: 15px;
-  color: #d8d2ff;
+  min-width: 174px;
+  padding: 8px;
+  font: 9px/1.35 'Exo 2', sans-serif;
+  color: #e4f2ff;
   white-space: nowrap;
-  background: #24163f;
-  box-shadow:
-    0 -1px 0 0 #8f6bff,
-    0 1px 0 0 #8f6bff,
-    -1px 0 0 0 #8f6bff,
-    1px 0 0 0 #8f6bff,
-    0 -2px 0 0 #120a24,
-    0 2px 0 0 #120a24,
-    -2px 0 0 0 #120a24,
-    2px 0 0 0 #120a24,
-    4px 4px 0 0 rgba(0, 0, 0, 0.4);
+  background: linear-gradient(130deg,#172e47,#0b172b);
+  border: .7px solid #639bbf;
+  border-radius: 6px;
+  box-shadow: 0 7px 25px #000b, 0 0 0 600px #030a165e;
 }
-.ss-sortbox[hidden] {
-  display: none;
-}
+.ss-sortbox[hidden] {display: none}
 .ss-sorttitle {
-  color: #ffe36a;
+  color: var(--ice);
   text-align: center;
-  margin-bottom: 4px;
+  font-weight: 700;
+  letter-spacing: .45px;
+  margin-bottom: 6px;
 }
 .ss-sortitem {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 1px 6px 1px 3px;
+  padding: 2px 6px;
+  border-radius: 3px;
 }
-.ss-sortitem.cur {
-  color: #ffe36a;
-}
+.ss-sortitem.cur {color: var(--ice); font-weight: 700}
+.ss-sortitem.cur:not(.lm-row)::after {content: '✓'; margin-left: auto; color: var(--ice)}
 .ss-sortitem.on {
   color: #fff;
-  background: #5a3fb8;
-  box-shadow: 0 0 0 1px #8f6bff;
-}
-.ss-sortitem.on::after {
-  content: '◀';
-  margin-left: auto;
-  padding-left: 8px;
-  color: #ff9d2e;
-  font-size: 11px;
+  background: var(--focus);
+  box-shadow: inset 1.5px 0 var(--ice);
 }
 .ss-sorthint {
-  margin-top: 5px;
-  font-size: 11px;
-  line-height: 11px;
-  color: #8f88b8;
+  margin-top: 6px;
+  border-top: .6px solid var(--rim);
+  padding-top: 5px;
+  font-size: 7.3px;
+  line-height: 1.25;
+  color: var(--mist);
   text-align: center;
 }
+
 /* Pikselowa „klepsydra”: cztery kwadraty zapalane po kolei. */
 .ss-busy-spin {
   position: relative;
@@ -6791,7 +6775,7 @@ body.calib-video .banner-title {
   margin-top: 3px;
   font-variant-numeric: tabular-nums;
 }
-.si-row span { flex: none; color: var(--mist); font-size: 7.7px; letter-spacing: .22px; }
+.si-row > span { flex: none; color: var(--mist); font-size: 7.7px; letter-spacing: .22px; }
 .si-row b { text-align: right; color: white; }
 .si-row em { font-style: normal; }
 .si-parts {

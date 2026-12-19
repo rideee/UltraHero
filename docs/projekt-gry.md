@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+Od 0.5.3 domyślne tło gry to The Underground. Zachowujemy wcześniej zapisany wybór oraz stałą panoramę menu. Trafiony próg pozostaje wysunięty przez czas trzymania ogona. Błysk nadal wygasa po trafieniu. Nicki mają osobny pogrubiony krój i odstępy z kropką w menu. F8 i pełny ekran można kliknąć, a statystyki serwera i repozytorium otwierają się w nowej karcie. Lista utworów ma pełne krycie, wyniki są zwartą tabelą.
+
 Od 0.5.2 interfejs korzysta z ikon wektorowych. Na ekranach z dużą ilością danych zachowujemy wyraźne tytuły, mniejsze podpisy i stałe kolumny. Ikony w tekście skalujemy do rozmiaru pisma. Wybór utworu i kampania pokazują tego samego robota przy poziomach wygenerowanych z trudniejszych.
 
 Pierwsza scena 3D The Underground od 0.5.1 jest osobną opcją tła. Ma reagować na rytm, energię publiczności i wybrany kolor Ultra. Modele muzyków są prototypowe.

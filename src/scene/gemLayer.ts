@@ -98,8 +98,8 @@ export class GemLayer {
     }
   }
 
-  press(lane:number,held:boolean,flash:number){
-    return lightKey(this.frets[lane].key,this.laneColors[lane],held,flash);
+  press(lane:number,held:boolean,flash:number,sustaining:boolean){
+    return lightKey(this.frets[lane].key,this.laneColors[lane],held,flash,sustaining);
   }
 
   note(lane:number,x:number,z:number,kind:NoteKind,star:boolean,miss:boolean,time:number,at:number){

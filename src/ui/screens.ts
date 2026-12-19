@@ -217,7 +217,7 @@ export class ListMenu extends Screen {
   private playersHtml(): string {
     const list = this.players?.() ?? [];
     if (!list.length) return '';
-    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${nickHtml(p.nick)}</span>`).join('  ')}</div>`;
+    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${nickHtml(p.nick)}</span>`).join('<i aria-hidden="true">·</i>')}</div>`;
   }
 
   render(): void {
@@ -415,7 +415,7 @@ export class MainMenu extends ListMenu {
     const logo = `<img class="logo" src="${logoUrl}" alt="Ultra Hero" draggable="false">`;
     const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
     const keys = this.shortcuts ? `<div class="menu-keys">${this.shortcuts()}</div>` : '';
-    return `${logo}${body}${keys}${this.npHtml()}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))}</div>`;
+    return `${logo}${body}${keys}${this.npHtml()}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))} · <a href="https://github.com/rideee/UltraHero" target="_blank" rel="noopener noreferrer">github.com/rideee/UltraHero</a></div>`;
   }
 }
 

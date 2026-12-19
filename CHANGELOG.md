@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.3
+
+- Held sustains keep the corresponding 3D fret raised. The Underground is now the default gameplay background for new settings.
+- Added clickable mute and fullscreen controls, links to stats and GitHub, a new arrow cursor and bold player names with Polish glyphs.
+- Made song rows opaque, refreshed sorting and tooltips, and condensed the high score list.
+
 ## 0.5.2
 
 - Fixed oversized generated difficulty icons in campaign song details. Each difficulty now keeps its own column.
@@ -922,6 +928,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.3
+
+- Próg 3D pozostaje wysunięty podczas trzymania ogona. The Underground jest domyślnym tłem gry przy nowych ustawieniach.
+- Menu ma klikalne wyciszenie i pełny ekran, linki do statystyk i GitHuba, nowy kursor oraz pogrubione nicki z polskimi znakami.
+- Nieprzezroczysta lista utworów, odświeżone sortowanie i dymki oraz bardziej zwarta lista najlepszych wyników.
 
 ## 0.5.2
 

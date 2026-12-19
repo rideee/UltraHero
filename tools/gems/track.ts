@@ -189,7 +189,7 @@ async function start(){
       }
       if(auto && !drop && dt>=0 && dt<len+.14){
         const press=Math.min(1,(len+.14-dt)/.09);
-        keys.forEach((key,i)=>{if(i===lane||lane===5) lightKey(key,new T.Color(palette[i]),press>0,Math.max(0,1-dt/.15));});
+        keys.forEach((key,i)=>{if(i===lane||lane===5) lightKey(key,new T.Color(palette[i]),press>0,Math.max(0,1-dt/.15),held && lane!==5);});
       }
       const distance=held?0:Math.abs(dt);
       if(distance<nearest){

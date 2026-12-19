@@ -140,8 +140,10 @@ export function model(scene:T.Object3D,id:string,lane:number) {
 }
 
 // Press is in travel units (22 mm). A hit rises above a held key, then settles.
-export function lightKey(key:T.Object3D, color:T.Color, held:boolean, flash:number) {
-  key.position.y = (held ? -.86 : 0) + flash * (held ? 3.9 : 3.05);
+export function lightKey(key:T.Object3D, color:T.Color, held:boolean, flash:number, sustaining = false) {
+  // A held sustain keeps the key up without extending the hit flash.
+  const lift = held && sustaining ? 1 : flash;
+  key.position.y = (held ? -.86 : 0) + lift * (held ? 3.9 : 3.05);
   const cap = key.userData.cap ??= (() => {
     let material: T.MeshStandardMaterial | undefined;
     key.traverse(child => {

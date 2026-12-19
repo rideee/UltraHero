@@ -483,6 +483,7 @@ export class Highway {
     let usedTailSprites = 0;
     const longest = this.longestTail + missedSpan;
     let modelTails = 0;
+    let sustaining = 0;
     for (let i = lowerBound(notes, t - longest); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
       const len = n.length ?? 0;
@@ -492,7 +493,9 @@ export class Highway {
       const end = n.time + len;
       if (state === NoteState.Hit && tail === TailState.None) continue; // dograny do końca
       if (end < t - missedSpan) continue;
-      let start = state === NoteState.Hit && tail === TailState.Holding ? Math.max(t, n.time) : n.time;
+      const holding = state === NoteState.Hit && tail === TailState.Holding;
+      if (holding && n.lane !== OPEN_LANE && t < end) sustaining |= 1 << n.lane;
+      let start = holding ? Math.max(t, n.time) : n.time;
       if (gems && tail === TailState.Dropped) {
         if (!this.droppedAt.has(i)) this.droppedAt.set(i, t);
         start = this.droppedAt.get(i)!;
@@ -501,10 +504,9 @@ export class Highway {
       const zEnd = Math.max(zFor(Math.min(end, until)), FAR_Z);
       if (zStart - zEnd <= 0.01) continue;
       const open = n.lane === OPEN_LANE;
-      const holding = state === NoteState.Hit && tail === TailState.Holding;
       const grey = state === NoteState.Missed || tail === TailState.Dropped;
       if (gems) {
-        if (modelTails++ >= TAIL_POOL) break;
+        if (modelTails++ >= TAIL_POOL) continue;
         gems.tail(n.lane, open ? 0 : laneX(n.lane), zStart, zStart - zEnd, t, holding,
           grey, this.wave, this.inPhrase[i] ? this.ultraStyle : null);
         continue;
@@ -579,7 +581,9 @@ export class Highway {
       for (let lane = 0; lane < LANES; lane++) {
         this.fretBase[lane].visible = this.fretHit[lane].visible = false;
         const since = t - this.lastHit[lane];
-        const key = gems.press(lane, !!(this.held & (1 << lane)), since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME));
+        const bit = 1 << lane;
+        const flash = since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME);
+        const key = gems.press(lane, !!(this.held & bit), flash, !!(sustaining & bit));
         this.sparks.followKey(laneX(lane), key);
       }
     } else this.updateLegacyFrets(t);

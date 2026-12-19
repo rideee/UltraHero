@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.3
+
+Kursor gry `assets/ui/arrow.svg` ma 46 × 50 px, z punktem kliknięcia (3, 3). Nicki używają Barlow Semi Condensed 700 z polskimi znakami przez `src/nicks.css`. Kolory i animacje graczy nadal pochodzą ze sklepu.
+
 ## Ikony i kampania od 0.5.2
 
 Własne SVG w `src/ui/symbol.ts`, `icons.ts`, `playIcons.ts`, `buttonIcons.ts`. Wymiary domyślne są jawne, a klasa `.px-icon` ma 1 em. Pełny rozmiar rodzica tylko w wyznaczonym polu źródła utworu. Schematy w „Jak grać” to CSS i SVG. Ilustracje fabularne w `src/ui/campaignArt.ts` mają proporcje 4:3 i są generowane z ziarna trasy.

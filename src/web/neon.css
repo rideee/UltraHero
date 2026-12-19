@@ -73,3 +73,10 @@ body .login h1 {font:700 clamp(20px,3vw,34px)/1.2 'Exo 2',sans-serif;color:#d4fc
 body .login input {background:#0a1729;border:1px solid #4d7999;border-radius:6px;color:#f1faff;font-size:18px}
 body .login input:focus {outline:1px solid #61eafa}
 body .chart .bar {stroke:currentColor;stroke-width:.7;stroke-opacity:.55;fill-opacity:.78}
+
+.tooltip {
+  background:#0b182b;border:1px solid #517fa1;border-left:3px solid #72f5ff;
+  color:#d5e5f4;border-radius:6px;padding:8px 12px;
+  max-width:min(360px,85vw);font:14px/1.35 'Exo 2',sans-serif;
+  overflow-wrap:anywhere;box-shadow:0 6px 20px #0007;
+}

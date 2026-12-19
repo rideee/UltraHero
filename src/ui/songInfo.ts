@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import { audioUnsupported, difficultyLabel, hasPartStem, instrumentLabel, type LibraryEntry, type Part } from '../library/entry';
 import type { BoardRow } from '../profiles';
 import { micIcon, robotIcon, stemIcon } from './icons';
-import { esc, formatScore, formatTime } from './screens';
+import { esc, formatScore, formatTime, nickHtml } from './screens';
 import { fileDifficulty, gameDifficulty } from './songSelect';
 
 export interface SongInfo {
@@ -30,7 +30,7 @@ function rating(html: string): string {
 export function songInfoHtml(s: SongInfo, art: string | null): string {
   const e = s.entry;
   const row = (label: string, value: string): string => `<div class="si-row"><span>${esc(label)}</span><b>${value}</b></div>`;
-  const score = (r: { score: number; rank: string }, who = ''): string => `${who ? `${esc(who)} · ` : ''}${formatScore(r.score)} <em class="rank-${esc(r.rank)}">(${esc(r.rank)})</em>`;
+  const score = (r: { score: number; rank: string }, who = ''): string => `${who ? `${nickHtml(who)} · ` : ''}${formatScore(r.score)} <em class="rank-${esc(r.rank)}">(${esc(r.rank)})</em>`;
   const parts = INSTRUMENTS.filter((i) => e.parts.some((p) => p.instrument === i))
     .map((i) => {
       const levels = DIFFICULTIES.flatMap((d) => {

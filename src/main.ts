@@ -78,7 +78,7 @@ import { isPlayerSong } from './ui/songSelect';
 import { iconize } from './ui/buttonIcons';
 import { CreditsScreen, esc, formatScore, HighScoresScreen, playIconsHtml, starsHtml, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, ghostIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
-import { fullscreenSupported } from './fullscreen';
+import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './fullscreen';
 import { type ControlProfile } from './input/controlProfiles';
 import { choiceKey, PrefsManager, type ControlChoice } from './playerPrefs';
 import { laneLayout, type LaneLayout } from './render/laneLayout';
@@ -467,6 +467,7 @@ ui.root.appendChild(muteBadge);
 
 function toggleMute(): void {
   settings.muted = !settings.muted;
+  mainMenu.el.querySelector('[data-shortcut="mute"]')?.setAttribute('aria-pressed', String(settings.muted));
   applyAudioAndStatus();
 }
 
@@ -3300,22 +3301,36 @@ const profileItems = [
   { label: () => t('menu.profiles'), run: () => (sfx('confirm'), openProfiles('manage')) },
   { label: () => t('menu.logout'), run: () => (sfx('confirm'), openProfiles('logout')) },
 ];
-// Zalogowani na samym dole ekranu (autor): same nicki po przecinku, profil główny pierwszy, każdy innym kolorem.
+// Profil główny pierwszy, nicki oddzielone kropkami.
 // Skróty u góry po prawej (autor 2026-12-10): drobno, z ikonkami zamiast opisu.
 const shortKey = (code: string | undefined) =>
   code ? ({ NumpadAdd: '+', NumpadSubtract: '−', Minus: '-', Equal: '=' } as Record<string, string>)[code] ?? keyLabel(code) : '';
 mainMenu.shortcuts = () => {
   const vol = [shortKey(settings.volumeDownKeys[0]), shortKey(settings.volumeUpKeys[0])].filter(Boolean).join(' ');
   // Kolejność (autor 2026-12-10): wyciszenie, głośność, pełny ekran (skrót zależny od komputera: Mac ⌃⌘F).
-  const items = [`<span>F8 ${muteIcon}</span>`];
+  const items: string[] = [];
+  if (profiles.available) {
+    items.push(`<a href="/stats" target="_blank" rel="noopener noreferrer"><svg class="kicon" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 14V8m5 6V2m5 12V5"/></svg>${esc(t('camp.stats'))}</a>`);
+  }
+  items.push(`<button data-shortcut="mute" aria-label="${esc(t('menu.mute'))}" aria-pressed="${settings.muted}">F8 ${muteIcon}</button>`);
   if (vol) items.push(`<span>${esc(vol)} ${volumeIcon}</span>`);
   if (fullscreenSupported()) {
     const key = fullscreenKey();
     const label = key === '⌃⌘F' ? `<span class="kmac">${macCtrlGlyph}${macCmdGlyph}F</span>` : esc(key);
-    items.push(`<span>${label} ${fullscreenIcon}</span>`);
+    items.push(`<button data-shortcut="fullscreen" aria-label="${esc(t('set.fullscreen'))}" aria-pressed="${isFullscreen()}">${label} ${fullscreenIcon}</button>`);
   }
   return items.join('');
 };
+mainMenu.el.addEventListener('click', (e) => {
+  const button = (e.target as Element).closest<HTMLButtonElement>('[data-shortcut]');
+  if (!button) return;
+  button.blur();
+  if (button.dataset.shortcut === 'mute') toggleMute();
+  if (button.dataset.shortcut === 'fullscreen') void toggleFullscreen();
+});
+onFullscreenChange(() => {
+  mainMenu.el.querySelector('[data-shortcut="fullscreen"]')?.setAttribute('aria-pressed', String(isFullscreen()));
+});
 mainMenu.players = () =>
   profiles.sessions.map((s) => ({
     nick: s.profile.nick,
@@ -3785,6 +3800,13 @@ window.addEventListener(
       applyDebug();
       return;
     }
+    // Przeglądarka i przycisk menu korzystają z tego samego trybu. Electron obsługuje F11 w procesie głównym.
+    if (e.code === 'F11' && !desktopBridge() && fullscreenSupported() && !input.capturing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) void toggleFullscreen();
+      return;
+    }
     // F8: wyciszenie wszystkiego, wszędzie (prośba autora 2026-12-09); po przeładowaniu dźwięk wraca.
     if (e.code === 'F8' && !input.capturing) {
       e.preventDefault();
@@ -3858,7 +3880,10 @@ window.addEventListener(
   },
   true,
 );
-window.addEventListener('pointerdown', () => wake(), true);
+window.addEventListener('pointerdown', (event) => {
+  // Wymiana DOM przez wake() przed click anulowałaby kliknięcie skrótu lub linku.
+  if (!(event.target as Element).closest('.menu-keys a, .menu-keys button, .menu-footer a')) wake();
+}, true);
 
 /** Chwila pierwszego wciśnięcia przytrzymanej strzałki (przyspieszanie listy). */
 let keyHeldSince = 0;

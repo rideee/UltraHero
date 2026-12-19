@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.3
+
+Wersja lokalna na 8090, na GitHubie nadal 0.4.78. Ukończone progi trzymanych ogonów, menu i odnośniki, kursor, nicki, sortowanie, dymki, lista utworów i wyniki. Nowe ustawienia dostają The Underground. Bez migracji poprawnych wyborów graczy.
+
+Przeszło 248 testów w 44 plikach, build i sprawdzenie typów podglądu toru. Ukryty Electron na 8090 potwierdził przełączanie dźwięku i pełnego ekranu w obie strony, żądania otwarcia właściwych adresów w nowych kartach, polskie nicki i układ list. W kontrolowanym akordzie sprawdzono wysokości obu progów po trafieniu, podczas trzymania, po zerwaniu, puszczeniu i zakończeniu. Następny krok to ocena na fizycznej gitarze. Nadal do sprawdzenia paczka PC, pozostałe języki i panel po zalogowaniu. Publikacja 0.5 czeka na decyzję autora.
+
 ## Gra 0.5.2
 
 Lokalnie na 8090, GitHub nadal 0.4.78. Zmienione ikony SVG, typografia, okno szczegółów, ilustracje kampanii, poradnik, setlisty i wyniki. Przeszło 245 testów w 42 plikach oraz build. W ukrytym Electronie sprawdzono m.in. bibliotekę, ustawienia, sterowanie, profile, pomoc, informacje, rekordy, sklep, kampanię, lobby, wyniki, setlisty, /stats i logowanie /admin. W tymczasowej kampanii na 8090 sprawdzono Lavender Town Theme na średnim. Cztery równe pola trudności i opis mieszczą się bez przewijania. Dane kampanii i przykładowe wyniki były tylko w pamięci podglądu.

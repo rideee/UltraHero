@@ -44,16 +44,16 @@ body .screen :is(.ss-title,.lb-title,.menu-title,.rs-title) {
   background:var(--shine); background-clip:text; color:transparent;
 }
 body .screen .ss-title {font-size:12px}
-body .screen :is(.menu-item.two,.ss-row,.set-row,.ctl-row,.hx-row,.cmp-row,.slb-row,.pf-arow,.lb-card,.rs-row,.sls-row) {
+body .screen :is(.menu-item.two,.ss-row,.set-row,.ctl-row,.cmp-row,.slb-row,.pf-arow,.lb-card,.rs-row,.sls-row) {
   background:var(--tile); border-color:#87bdec47; border-radius:3px;
   box-shadow:inset 0 .5px #bdeaff0f; text-shadow:none;
 }
-body .screen :is(.set-row,.ctl-row,.hx-row,.cmp-row,.ss-row,.lb-card,.lb-row,.menu-item,.slb-row,.pf-arow,.rs-row,.sls-row):is(.sel,.cur) {
+body .screen :is(.set-row,.ctl-row,.cmp-row,.ss-row,.lb-card,.lb-row,.menu-item,.slb-row,.pf-arow,.rs-row,.sls-row):is(.sel,.cur) {
   background:var(--focus); border-color:#58ecff;
   box-shadow:inset 2px 0 #72ffff,inset 0 0 8px #48eeff22,0 0 5px #2cdeff25;
   color:#fff;
 }
-body .screen :is(.ss-row,.cmp-row,.set-row,.ctl-row,.hx-row,.lb-row,.menu-item.two):hover {border-color:#a1e7ff}
+body .screen :is(.ss-row,.cmp-row,.set-row,.ctl-row,.lb-row,.menu-item.two):hover {border-color:#a1e7ff}
 body .screen :is(.mi-v,.lb-value,.ss-search,.set-value,.pf-input,.hx-search) {
   background:#0d192bbd; border-color:#88bbe14f; color:#d5efff; border-radius:3px; text-shadow:none;
 }
@@ -158,7 +158,7 @@ body .screen :is(.set-btn,.set-key) {
   font:700 8px/1.38 'Exo 2',sans-serif;
   color:#092137; background:var(--shine);border:0;
 }
-body .screen :is(.set-desc,.lm-pick,.ctl-bind,.lb-pick,.hx-block,.hx-song,.pf-form,.pf-center,.howto-body,.credits-body) {
+body .screen :is(.set-desc,.lm-pick,.ctl-bind,.lb-pick,.hx-block,.pf-form,.pf-center,.howto-body,.credits-body) {
   background:#102036e8; border-color:var(--rim); border-radius:5px;
 }
 body .screen .set-desc-title {color:var(--ice)}
@@ -335,3 +335,64 @@ body .setlistbrowse .slb-n i {color:var(--mist);font-size:8px}
 body .setlistsum .sls-btns .menu-item {color:#dcf4ff;font-size:9px}
 body .setlistsum .sls-btns .menu-item.sel {color:var(--ice)}
 body .setlistsum .sls-btns .menu-item::before,body .setlistsum .sls-btns .menu-item::after {display:none}
+
+/* Menu shortcuts and signed-in players */
+body .mainmenu .menu-keys {
+  opacity:1;pointer-events:auto;color:#adc2d7;gap:6px;top:3px;align-items:center;
+}
+body .mainmenu .menu-keys :is(a,button) {
+  display:inline-flex;align-items:center;gap:3px;
+  font:inherit;line-height:12px;padding:2px 3px;margin:0;
+  color:inherit;background:none;border:0;text-decoration:none;
+  cursor:inherit;pointer-events:auto;
+}
+body .mainmenu .menu-keys a {font-size:7.3px;font-weight:700;letter-spacing:.3px}
+body .mainmenu .menu-keys button[aria-pressed=true] {color:var(--ice)}
+body .mainmenu .menu-keys :is(a,button):is(:hover,:focus-visible) {
+  color:white;background:#23507866;border-radius:3px;
+}
+body .mainmenu .menu-footer a {color:inherit;text-decoration:none;cursor:inherit;pointer-events:auto}
+body .mainmenu .menu-footer a:is(:hover,:focus-visible) {color:#b4dcf6}
+body .mainmenu .menu-players {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 12px;opacity:1;font-size:9.5px;line-height:1.2;
+}
+.menu-players > span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-players > i {font-style:normal;color:#a1bbd4}
+body .songselect .ss-list {background:#0b1525;border-radius:4px}
+body .songselect .ss-list .ss-row {background:linear-gradient(100deg,#1d344e,#13243b);border-color:#2a435e}
+body .songselect .ss-list .ss-row.sel {background:linear-gradient(105deg,#134b61,#1d344e 60%,#2d3255);border-color:var(--ice)}
+body .songselect.focus-details .ss-list .ss-row.sel {background:#3e3421;border-color:#ffc157}
+body .songselect .ss-tip {
+  max-width:177px;padding:5px 7px;gap:2px;
+  background:#0b182b;border:.65px solid #517fa1;border-left:1.8px solid var(--ice);
+  box-shadow:0 3px 10px #0008;color:#cbdff0;font:7.65px/1.35 'Exo 2',sans-serif;
+  overflow-wrap:anywhere;white-space:normal;
+}
+body .songselect .ss-tip b {font-weight:700;font-size:8.5px;color:var(--ice)}
+
+/* Grouped score sheet. Keep the focus cue on the one navigable row. */
+body .highscores .hx-list {gap:0;background:#0a1626;border-radius:4px}
+body .highscores .hx-song {background:none;border:none;padding:0;border-radius:0}
+body .highscores .hx-head {
+  background:#162b43;padding:3px 7px;margin:0;
+  color:#fff;line-height:1.12;border-top:.5px solid #35516c;
+}
+body .highscores .hx-head .hx-st {font-weight:700;color:#e5f6ff}
+body .highscores .hx-head :is(.hx-sa,.hx-cnt) {color:var(--mist)}
+body .highscores .hx-head :is(.hx-st,.hx-sa) {overflow:hidden;text-overflow:ellipsis}
+body .highscores .hx-head .hx-cnt {flex:none}
+body .highscores .hx-list .hx-row {
+  margin:0;padding:1.25px 7px;min-height:12px;line-height:1.15;
+  background:none;border:0;border-radius:0;box-shadow:none;
+}
+body .highscores .hx-list .hx-row + .hx-row {border-top:.5px solid #21344b}
+body .highscores .hx-list .hx-row:hover {background:#1b3047}
+body .highscores .hx-list .hx-row.sel {background:#13405a;box-shadow:inset 2px 0 var(--ice)}
+body .highscores .hx-list .hx-score {
+  border:none;background:none;box-shadow:none;text-shadow:none;
+  padding:0;font:700 9px/1.15 'Exo 2',sans-serif;letter-spacing:.12px;
+}
+body .highscores .hx-list .hx-part {letter-spacing:.2px;color:#b5cce2}
+body .highscores .hx-list .hx-nick {font-size:9.4px}
+body .highscores .hx-list .hx-when small {font-size:7.4px;color:#a2bfd5}

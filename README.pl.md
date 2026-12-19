@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.2 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.3 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ## Co potrafi
 
-- **Nowoczesny interfejs.** Panoramiczne menu z neonowym logo, wspólny styl gry, statystyk i panelu administratora. W Ustawienia → Tło możesz wybrać The Underground (prototyp sceny 3D z oświetleniem w rytm muzyki i animowaną publicznością), panoramę menu, czerń, ciemne tło albo sceny Legacy. Kluby Legacy zachowują animowaną publiczność, zespół i teledyski na ekranie LED.
+- **Nowoczesny interfejs.** Panoramiczne menu z neonowym logo, wspólny styl gry, statystyk i panelu administratora. Domyślna scena The Underground ma oświetlenie w rytm muzyki i animowaną publiczność. W Ustawienia → Tło możesz też wybrać panoramę menu, czerń, ciemne tło albo sceny Legacy. Kluby Legacy zachowują animowaną publiczność, zespół i teledyski na ekranie LED.
 - **Twoja muzyka.** Czyta utwory w formacie Clone Hero: folder z `notes.chart` albo `notes.mid` i `song.ini`, plik `.zip` albo `.sng`. Utwory z osobnymi ścieżkami (gitara, bas, perkusja, wokal) grają razem, równo.
 - **Pełne mechaniki.** Akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty, ładowane specjalnymi frazami), solówki z bonusem, nazwy sekcji.
 - **Dwa style gry.** *Gamepad mode* (nutę gra samo wciśnięcie progu, wygodne na klawiaturze i padzie) albo klasyczny *tryb ze strumem* (trzymasz próg i uderzasz strum).
@@ -286,7 +286,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
 - **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
 - **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
-- **Czcionki:** Exo 2, VT323, Jersey 10, New Rocker (SIL Open Font License).
+- **Czcionki:** Exo 2, Barlow Semi Condensed, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Zbudowane na** three.js, Vite, TypeScript i Electronie.
 
 Pełna lista cudzych zasobów: [ASSETS.md](ASSETS.md).

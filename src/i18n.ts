@@ -261,7 +261,8 @@ const pl = {
   'pad.g.whammy': 'Whammy',
   'pad.g.strumUp': 'Strum ↑',
   'pad.g.strumDown': 'Strum ↓',
-  'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero',
+  'menu.mute': 'Wyciszenie',
+  'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik',
   'menu.hint': '{nav} wybór · {confirm} zatwierdź',
   'pause.hint': '{nav} wybór · {adjust} głośność · {confirm} zatwierdź · {back} wznów',
 
@@ -1087,7 +1088,7 @@ const pl = {
     '<li><b>Chart Forge:</b> osobna aplikacja na komputer, która dopisuje brakujące poziomy (Hard / Medium / Easy) prosto do plików utworów.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
-    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony, grafiki interfejsu i scena KLUB: autor gry (CC BY-SA 4.0; scena i zespół wygenerowane w Gemini, animacje w Wan 2.2). Czcionki: Exo 2, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
+    '<p>Kod: GPL-3.0-or-later. Własne grafiki i charty: CC BY-SA 4.0. Muzyka w grze (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, ikony, grafiki interfejsu i scena KLUB: autor gry (CC BY-SA 4.0; scena i zespół wygenerowane w Gemini, animacje w Wan 2.2). Czcionki: Exo 2, Barlow Semi Condensed, VT323, Jersey 10 i New Rocker (SIL OFL). Silnik: three.js; aplikacja na komputer: Electron.</p>' +
     '<p>Kod i pełna lista zasobów (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'DŹWIĘK WYŁ. (F8)',
@@ -1379,7 +1380,8 @@ const en: Partial<Record<Key, string>> = {
   'pad.g.whammy': 'Whammy',
   'pad.g.strumUp': 'Strum ↑',
   'pad.g.strumDown': 'Strum ↓',
-  'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero',
+  'menu.mute': 'Mute',
+  'menu.footer': 'Open Source (GPL-3.0) · created by Michał Kątnik',
   'menu.hint': '{nav} select · {confirm} confirm',
   'pause.hint': '{nav} select · {adjust} volume · {confirm} confirm · {back} resume',
 
@@ -2197,7 +2199,7 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Chart Forge:</b> a separate desktop app that writes missing difficulties (Hard / Medium / Easy) straight into your song files.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +
-    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons, interface art and the CLUB stage: the game’s author (CC BY-SA 4.0; stage and band generated with Gemini, animated with Wan 2.2). Fonts: Exo 2, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +
+    '<p>Code: GPL-3.0-or-later. Own art and charts: CC BY-SA 4.0. Bundled music (CC0, OpenGameArt): Megasong — Emma_MA, Rock Theme Song — Umplix. Logo, icons, interface art and the CLUB stage: the game’s author (CC BY-SA 4.0; stage and band generated with Gemini, animated with Wan 2.2). Fonts: Exo 2, Barlow Semi Condensed, VT323, Jersey 10 and New Rocker (SIL OFL). Engine: three.js; desktop app: Electron.</p>' +
     '<p>Code and full asset list (ASSETS.md): github.com/rideee/UltraHero</p>',
 
   'hud.muted': 'SOUND OFF (F8)',

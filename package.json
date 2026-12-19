@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
@@ -22,6 +22,7 @@
     "dist:forge": "npm run build:forge && electron-builder --config forge/electron-builder.json --win portable"
   },
   "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/exo-2": "^5.3.1",
     "@fontsource/jersey-10": "^5.3.1",
     "@fontsource/new-rocker": "^5.3.1",

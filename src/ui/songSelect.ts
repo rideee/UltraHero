@@ -10,7 +10,7 @@ import { favHeartIcon, favHeartOutline, gaugeIcon, micIcon, sortIcon, originIcon
 import { ratingLevel } from '../game/difficulty';
 import { groupOf, playStats, SONG_SORTS, sortSongs, type SongGroup, type SongSort, type SortContext } from '../library/songSort';
 import { keyLabel } from '../input/input';
-import { esc, formatScore, formatTime, marquee, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, formatTime, marquee, nickHtml, Screen, starsHtml, type Nav } from './screens';
 
 /**
  * Wybór utworu (makieta `wybor-utworu`): lista z szukaniem, szczegóły z okładką, wybór instrumentu
@@ -171,7 +171,7 @@ export class SongSelect extends Screen {
           if (this.isOpen) this.renderDetails();
         });
     }
-    const value = r && r !== 'loading' ? `${esc(r.nick)} · ${formatScore(r.score)} <b class="rank-${r.rank}">(${r.rank})</b>` : r === 'loading' || r === undefined ? '…' : esc(t('ss.none'));
+    const value = r && r !== 'loading' ? `${nickHtml(r.nick)} · ${formatScore(r.score)} <b class="rank-${r.rank}">(${r.rank})</b>` : r === 'loading' || r === undefined ? '…' : esc(t('ss.none'));
     return `<div class="ss-stat"><span>${esc(t('ss.record'))}</span><span>${value}</span></div>`;
   }
   /** Gdzie jest zaznaczenie: lista utworów albo panel partii po prawej (instrument, poziom, GRAJ). */
@@ -603,6 +603,7 @@ export class SongSelect extends Screen {
   }
 
   private openSortMenu(): void {
+    this.showTip(null);
     if (this.confirmDelete) return;
     this.sortMenu = SONG_SORTS.indexOf(this.sort);
     this.actions.sfx('confirm');
@@ -611,7 +612,7 @@ export class SongSelect extends Screen {
 
   /** Dymek nad elementem z `data-tip` (pozycja w pikselach warstwy UI, nad paskiem; przy krawędzi przesuwany). */
   private showTip(el: HTMLElement | null): void {
-    if (el === this.tipFor) return;
+    if (this.sortMenu !== null || el === this.tipFor) return;
     this.tipFor = el;
     if (!el) {
       this.tip.hidden = true;
