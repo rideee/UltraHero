@@ -140,6 +140,7 @@ const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 
 const settings = loadSettings();
+highway.setModels(settings.models3D, pixels.gl);
 // Kto gra bieżący utwór solo (okienko „Kto gra?” przed każdą grą); null = profil główny / bez profili.
 let playerId: string | null = null;
 /** Gracz solo: wybrany w „Kto gra?”, inaczej profil główny; null = bez profili (przeglądarka). */
@@ -498,15 +499,28 @@ function applyInput(): void {
   input.setSlots(slots);
 }
 
+// Podgląd 3D w drugiej karcie dev dostaje wygląd pierwszego toru bez danych profilu.
+const previewUltra = import.meta.env.DEV && typeof BroadcastChannel !== 'undefined'
+  ? new BroadcastChannel('uh-preview-ultra') : null;
+function sendPreviewUltra(): void {
+  const active = mp?.lanes[0]?.highway ?? highway;
+  previewUltra?.postMessage({ theme: active.ultraColors, sparks: active.sparkPreset, track: active.trackPreset });
+}
+if (previewUltra) previewUltra.onmessage = ({ data }) => {
+  if (data === 'request') sendPreviewUltra();
+};
+
 /** Ustawienia gry graczy na torach: solo gracz z „Kto gra?”, w grze wieloosobowej każdy tor swojego gracza. */
 function applyPlayerPrefs(): void {
   const lanes = mp ? mp.lanes.map((L) => ({ hw: L.highway, owner: L.owner })) : [{ hw: highway, owner: soloOwner() }];
   for (const { hw, owner } of lanes) {
     hw.speed = prefs.noteSpeed(owner);
+    hw.setModels(settings.models3D, pixels.gl);
     hw.colorblind = prefs.colorblind(owner);
     hw.mirror = prefs.mirror(owner);
     hw.setLook(wornBy(owner));
   }
+  if (previewUltra) sendPreviewUltra();
   for (const L of mp?.lanes ?? []) L.hud.setUltraColors(cssHex(L.highway.ultraColors.light), cssHex(L.highway.ultraColors.fill));
   setColorblind(prefs.colorblind(lanes[0].owner));
   // Pasek Ultra w kolorze gracza (sklep, 0.4.70).

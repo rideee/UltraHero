@@ -4,6 +4,10 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Status
 
+- 0.4.73 (2026-12-19). Nieprzezroczysta deska, struny i wspólne linie rytmu `beatLine` w `src/scene/trackSurface.ts`. Czasy z chartu w grze, stały rozstaw w podglądzie. Pełna poświata HOPO od wejścia nuty, korekta perspektywy końcówki ogona w shaderze `gemAssets.ts`.
+
+- 0.4.72 (2026-12-18). Domyślne nuty i progi 3D w `src/scene/highway.ts`. Wspólne dla urządzenia `settings.models3D` pozwala wrócić do 2D. Każdy tor ma własną warstwę `gemLayer.ts` i wygląd z profilu. Gra i podgląd używają `gemAssets.ts`, `trackSurface.ts` i `hitSparks.ts`. Vite importuje oba GLB oraz style.json z `tools/gems/`, zachować je w repo. Generator i test w `tools/gems/README.md`. Blender tylko w tle, kadry pokazywać w rozmowie. Lawa i lód korzystają z `src/game/mineralTile.ts`. Do sprawdzenia na sprzęcie graczy wydajność gęstych partii przy czterech torach.
+
 - Etap 1 (szkielet i skalowanie): gotowy, sprawdzony przez autora (poprawki: kierunek nut, neutralne linie torów).
 - Etap 2 (zegar audio i tor): gotowy, autor potwierdził równą synchronizację.
 - Etap 3 (wejście, trafienia, kalibracja): gotowy, autor gra w gamepad mode.

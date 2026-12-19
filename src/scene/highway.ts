@@ -2,8 +2,11 @@ import * as THREE from 'three';
 import { verticalFovFor } from '../render/viewport';
 import { lowerBound, OPEN_LANE, type Chart } from '../game/chart';
 import { NoteState, TailState } from '../game/judge';
-import { Particles } from './particles';
-import { drawSpark, SPARK_DEFAULT, sparkLook, TRACK_DEFAULT, trackLook, trackTile, ULTRA_DEFAULT, ultraAt, ultraBeam, ultraLook, type SparkShape, type TrackPattern, type UltraLook, type Worn } from '../game/shopLook';
+import { HitSparks } from './hitSparks';
+import { loadGems } from './gemAssets';
+import { GemLayer } from './gemLayer';
+import { sparkLook, TRACK_DEFAULT, ULTRA_DEFAULT, ultraAt, ultraBeam, ultraLook, type UltraLook, type Worn } from '../game/shopLook';
+import { TrackSurface, HALF, LANES, LANE_W, NEAR_Z, FAR_Z, rawLaneX, beatLine } from './trackSurface';
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
 import notesTapUrl from '../../assets/ui/notes-tap.webp';
@@ -93,22 +96,11 @@ const TAIL_SHEET = { cols: 15, colW: 104, gutter: 4, contentW: 96, bodyW: 64, ti
 const TAIL_BODY_W = 0.2;
 const TAIL_SPRITE_W = TAIL_BODY_W * (TAIL_SHEET.contentW / TAIL_SHEET.bodyW);
 const TAIL_TILE_LEN = TAIL_SPRITE_W * (TAIL_SHEET.tileH / TAIL_SHEET.contentW);
-const LANE_W = 0.5;
-const LANES = 5;
-const HALF = (LANE_W * LANES) / 2;
-const NEAR_Z = 0.9;
-/** Koniec toru. Wyznacza, jak daleko widać nuty, niezależnie od ekranu. */
-const FAR_Z = -10;
 const FADE_FROM = -6;
 /** Jak długo nieoceniona nuta jest widoczna za linią trafień (s): do końca okna trafienia. */
 const PAST_VISIBLE = 0.12;
 const MISSED_COLOR = 0x4a4658;
 const OPEN_COLOR = 0xb45aff;
-/** Kolory deski i krawędzi; Ultra i motywy ze sklepu: `src/game/shopLook.ts`. */
-const BOARD_COLOR = TRACK_DEFAULT.board;
-const EDGE_COLOR = TRACK_DEFAULT.edge;
-/** Ile kafli wzoru (kwadrat o boku deski) mieści się na długości toru. */
-const PATTERN_REPEAT = (NEAR_Z - FAR_Z) / (HALF * 2 + 0.2);
 const FLASH_TIME = 0.15;
 /** Pasek publiczności przy prawej krawędzi toru: od trochę przed linią krążków w głąb toru. */
 const METER_X = HALF + 0.19;
@@ -137,10 +129,6 @@ const WHITE = new THREE.Color(0xffffff);
 /** Lustro bieżącego toru (ustawiane przez tor przed liczeniem pozycji, jak paleta daltonistów). */
 let mirrorOn = false;
 
-function rawLaneX(lane: number): number {
-  return -HALF + LANE_W * (lane + 0.5);
-}
-
 function laneX(lane: number): number {
   return -HALF + LANE_W * ((mirrorOn ? LANES - 1 - lane : lane) + 0.5);
 }
@@ -151,6 +139,21 @@ function fadeFor(z: number): number {
 }
 
 export class Highway {
+  private gems?: GemLayer;
+  private loadingGems = false;
+  private useGems = false;
+  private droppedAt = new Map<number, number>();
+  private longestTail = 0;
+
+  setModels(on: boolean, renderer: THREE.WebGLRenderer): void {
+    this.useGems = on;
+    if (!on || this.gems || this.loadingGems) return;
+    this.loadingGems = true;
+    loadGems().then(() => {
+      this.gems = new GemLayer(this.scene, renderer, NOTE_POOL);
+      this.gems.root.visible = false;
+    }).catch(error => console.warn('Ultra Hero: 3D unavailable, using 2D', error));
+  }
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 16 / 9, 0.1, 100);
   /** Mnożnik prędkości nut (jeden z NOTE_SPEEDS). */
@@ -177,7 +180,7 @@ export class Highway {
   private chart: Chart = { notes: [], beats: [] };
   private notePool: THREE.Mesh[] = [];
   private noteShadows: THREE.Mesh[] = [];
-  private beatPool: THREE.Mesh[] = [];
+  private beatPool: ReturnType<typeof beatLine>[] = [];
   private strikers: THREE.Mesh[] = [];
   private strikeLine!: THREE.Mesh;
   private pressDiscs: THREE.Mesh[] = [];
@@ -188,8 +191,11 @@ export class Highway {
   /** 1 = nuta należy do frazy Ultra. */
   private inPhrase = new Uint8Array(0);
   private tailPool: THREE.Mesh[] = [];
-  private board!: THREE.Mesh;
-  private edges: THREE.Mesh[] = [];
+  private surface!: TrackSurface;
+
+  get trackPreset(): string | undefined {
+    return this.surface.preset;
+  }
   /** Tryb Ultra włączony (tor zmienia kolor). */
   ultraActive = false;
   private shade!: THREE.Mesh;
@@ -231,8 +237,11 @@ export class Highway {
     this.noteState = noteState;
     this.tailState = tailState;
     this.inPhrase = new Uint8Array(chart.notes.length);
+    this.droppedAt.clear();
+    this.longestTail = 0;
     const phrases = chart.ultra ?? [];
     chart.notes.forEach((n, i) => {
+      this.longestTail = Math.max(this.longestTail, n.length ?? 0);
       if (phrases.some((p) => n.time >= p.time - 0.002 && n.time < p.end)) this.inPhrase[i] = 1;
     });
     this.lastHit.fill(-Infinity);
@@ -242,22 +251,20 @@ export class Highway {
   /** Iskry przy krążkach (efekt trafienia); stały rozmiar w pikselach. */
   /** Tor rysuje się w buforze `k` razy gęstszym niż piksele sztuki: iskry zachowują rozmiar w pikselach sztuki. */
   setPixelScale(k: number): void {
-    this.sparkScale = k;
-    (this.sparks.points.material as THREE.PointsMaterial).size = 2 * k * this.sparkStyle.size;
+    this.sparks.setPixelScale(k);
   }
 
-  private sparks = new Particles({ capacity: 600, size: 2, additive: true, gravity: -9, drag: 1.5, fade: true });
+  private sparks = new HitSparks();
   private sparkColor = new THREE.Color();
-  private sparkScale = 1;
+  private sparkId?: string;
+
+  get sparkPreset(): string | undefined {
+    return this.sparkId;
+  }
 
   // Wygląd ze sklepu gracza tego toru (0.4.70).
-  private track = TRACK_DEFAULT;
   private ultraStyle = ULTRA_DEFAULT;
   private hitTint = { hitColor: { value: new THREE.Color() }, hitMix: { value: 0 } };
-  private sparkStyle = SPARK_DEFAULT;
-  private strings!: THREE.LineSegments;
-  private static sparkTex = new Map<SparkShape, THREE.Texture>();
-  private patterns = new Map<TrackPattern, THREE.Texture>();
 
   /** Kolory Ultra tego toru (światła sceny świecą w nich razem z torem). */
   get ultraColors(): UltraLook {
@@ -265,51 +272,10 @@ export class Highway {
   }
 
   setLook(worn: Worn): void {
-    this.track = trackLook(worn);
+    this.surface.setLook(worn);
     this.ultraStyle = ultraLook(worn);
-    this.sparkStyle = sparkLook(worn);
-    (this.strings.material as THREE.LineBasicMaterial).color.setHex(this.track.lines);
-    const board = this.board.material as THREE.MeshBasicMaterial;
-    const scan = this.track.pattern ? this.patternTexture(this.track.pattern) : null;
-    if (board.map !== scan) {
-      board.map = scan;
-      board.needsUpdate = true;
-    }
-    const pts = this.sparks.points.material as THREE.PointsMaterial;
-    const { shape } = this.sparkStyle;
-    const map = shape === 'dot' || shape === 'square' ? null : Highway.sparkTexture(shape);
-    if (pts.map !== map) {
-      pts.map = map;
-      pts.needsUpdate = true;
-    }
-    pts.size = 2 * this.sparkScale * this.sparkStyle.size;
-  }
-
-  private static sparkTexture(shape: SparkShape): THREE.Texture {
-    let tex = Highway.sparkTex.get(shape);
-    if (!tex) {
-      const c = document.createElement('canvas');
-      c.width = c.height = 32;
-      const g = c.getContext('2d')!;
-      g.fillStyle = '#fff';
-      drawSpark(g, shape, 16, 16, 30);
-      tex = new THREE.CanvasTexture(c);
-      Highway.sparkTex.set(shape, tex);
-    }
-    return tex;
-  }
-
-  /** Wzór deski z `trackTile`: kafel o boku = szerokość deski, własna kopia na tor (jedzie z nutami tego toru). */
-  private patternTexture(p: TrackPattern): THREE.Texture {
-    let tex = this.patterns.get(p);
-    if (!tex) {
-      tex = new THREE.CanvasTexture(trackTile(p));
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(1, PATTERN_REPEAT);
-      tex.anisotropy = 8;
-      this.patterns.set(p, tex);
-    }
-    return tex;
+    this.sparkId = worn.sparks;
+    this.sparks.setStyle(sparkLook(worn));
   }
 
   /** Jasny kolor Ultra w tej chwili (kolory z `cycle` płyną z czasem). */
@@ -333,28 +299,8 @@ export class Highway {
       if (!(mask & (1 << lane))) continue;
       if (t - this.lastHit[lane] > 0.05) this.hitSpin[lane]++;
       this.lastHit[lane] = t;
-      const n = (perfect ? 14 : 7) * (this.ultraActive ? 2 : 1);
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI;
-        const v = 1.5 + Math.random() * 2.5;
-        const own = this.sparkStyle.colors;
-        if (own) this.sparkColor.setHex(own[Math.floor(Math.random() * own.length)]);
-        else {
-          if (this.ultraActive) this.ultraColor(this.sparkColor);
-          else this.sparkColor.setHex(LANE_COLORS[lane]);
-          this.sparkColor.lerp(WHITE, Math.random() * 0.6);
-        }
-        this.sparks.emit({
-          x: laneX(lane) + (Math.random() - 0.5) * 0.2,
-          y: 0.08,
-          z: (Math.random() - 0.5) * 0.15,
-          vx: Math.cos(a) * v * 0.6,
-          vy: Math.sin(a) * v,
-          vz: -Math.random() * 0.8,
-          life: 0.25 + Math.random() * 0.25,
-          color: this.sparkColor,
-        });
-      }
+      this.sparks.burst(laneX(lane), LANE_COLORS[lane], perfect,
+        this.ultraActive ? this.ultraColor(this.sparkColor) : undefined);
     }
   }
 
@@ -425,6 +371,9 @@ export class Highway {
     const ups = UNITS_PER_SECOND * this.speed;
     const zFor = (time: number) => -(time - t) * ups;
     const until = t + this.lookahead;
+    const gems = this.useGems ? this.gems : undefined;
+    if (this.gems) this.gems.root.visible = !!gems;
+    gems?.begin(this.mirror, colorblindOn ? LANE_COLORS : null);
 
     // Linie taktu.
     const beats = this.chart.beats;
@@ -435,8 +384,7 @@ export class Highway {
       const line = this.beatPool[used++];
       line.visible = true;
       line.position.z = z;
-      line.scale.y = beats[i].downbeat ? 2.2 : 1;
-      (line.material as THREE.MeshBasicMaterial).opacity = (beats[i].downbeat ? 0.8 : 0.4) * fadeFor(z);
+      line.material.uniforms.strong.value = beats[i].downbeat ? 1 : 0;
     }
     for (let i = used; i < BEAT_POOL; i++) this.beatPool[i].visible = false;
 
@@ -444,15 +392,24 @@ export class Highway {
     const notes = this.chart.notes;
     used = 0;
     let usedSprites = 0;
-    const missedSpan = NEAR_Z / ups;
+    const pastZ = gems ? 2.1 : NEAR_Z;
+    const missedSpan = pastZ / ups;
+    let models = 0;
     for (let i = lowerBound(notes, t - missedSpan); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
       const state = this.noteState?.[i] ?? NoteState.Pending;
       if (state === NoteState.Hit) continue;
       const since = t - n.time;
-      if (state === NoteState.Pending && since > PAST_VISIBLE) continue;
+      // The late hit window can exceed PAST_VISIBLE. Keep the model moving until judgement.
+      if (!gems && state === NoteState.Pending && since > PAST_VISIBLE) continue;
       const z = zFor(n.time);
       const open = n.lane === OPEN_LANE;
+      if (gems) {
+        if (models++ >= NOTE_POOL) break;
+        gems.note(n.lane, open ? 0 : laneX(n.lane), z, n.kind ?? 'strum',
+          !!this.inPhrase[i], state === NoteState.Missed, t, n.time);
+        continue;
+      }
       if (!open && !colorblindOn) {
         // Nuta z grafiki, zwrócona do kamery; HOPO jaśniejsza, tap ciemniejsza, pudło szare.
         if (usedSprites >= NOTE_POOL) continue;
@@ -519,7 +476,8 @@ export class Highway {
     // Ogony sustainów: od nuty (albo od linii trafień, gdy trzymany) do końca.
     used = 0;
     let usedTailSprites = 0;
-    const longest = 30;
+    const longest = this.longestTail + missedSpan;
+    let modelTails = 0;
     for (let i = lowerBound(notes, t - longest); i < notes.length && notes[i].time <= until; i++) {
       const n = notes[i];
       const len = n.length ?? 0;
@@ -528,13 +486,24 @@ export class Highway {
       const tail = this.tailState?.[i] ?? TailState.None;
       const end = n.time + len;
       if (state === NoteState.Hit && tail === TailState.None) continue; // dograny do końca
-      const start = state === NoteState.Hit && tail === TailState.Holding ? Math.max(t, n.time) : n.time;
-      const zStart = Math.min(zFor(start), NEAR_Z);
+      if (end < t - missedSpan) continue;
+      let start = state === NoteState.Hit && tail === TailState.Holding ? Math.max(t, n.time) : n.time;
+      if (gems && tail === TailState.Dropped) {
+        if (!this.droppedAt.has(i)) this.droppedAt.set(i, t);
+        start = this.droppedAt.get(i)!;
+      }
+      const zStart = Math.min(zFor(start), pastZ);
       const zEnd = Math.max(zFor(Math.min(end, until)), FAR_Z);
       if (zStart - zEnd <= 0.01) continue;
       const open = n.lane === OPEN_LANE;
       const holding = state === NoteState.Hit && tail === TailState.Holding;
       const grey = state === NoteState.Missed || tail === TailState.Dropped;
+      if (gems) {
+        if (modelTails++ >= TAIL_POOL) break;
+        gems.tail(n.lane, open ? 0 : laneX(n.lane), zStart, zStart - zEnd, t, holding,
+          grey, this.whammy, this.inPhrase[i] ? this.ultraStyle : null);
+        continue;
+      }
       if (!open && !colorblindOn) {
         // Ogon z grafiki: zwykły; trzymany = z błyskawicami, z whammy = fala. Wzór jedzie razem z torem.
         if (usedTailSprites >= TAIL_POOL) continue;
@@ -577,18 +546,10 @@ export class Highway {
     for (let i = used; i < TAIL_POOL; i++) this.tailPool[i].visible = false;
     for (let i = usedTailSprites; i < TAIL_POOL; i++) this.tailSprites[i].visible = false;
 
-    const pattern = (this.board.material as THREE.MeshBasicMaterial).map;
-    if (pattern) pattern.offset.y = this.track.still ? 0 : ((t * ups) / (HALF * 2 + 0.2)) % 1;
-    // Tryb Ultra: tor i krawędzie w kolorze Ultra.
-    (this.board.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x1c1c22 : this.ultraActive ? this.ultraStyle.board : this.track.board);
-    for (const e of this.edges) {
-      const c = (e.material as THREE.MeshBasicMaterial).color;
-      if (this.ultraActive && !this.out) this.ultraColor(c);
-      else c.setHex(this.out ? 0x55555c : this.track.edge);
-    }
+    this.surface.update(t, ups, this.ultraActive ? this.ultraStyle : null, this.out, performance.now());
     this.shade.visible = this.out;
     this.apron.visible = this.apronOn;
-    (this.apron.material as THREE.MeshBasicMaterial).color.setHex(this.out ? 0x1c1c22 : this.ultraActive ? this.ultraStyle.board : this.track.board);
+    (this.apron.material as THREE.MeshBasicMaterial).color.setHex(this.surface.apronColor);
     const showMeter = this.crowd !== null;
     this.meterBack.visible = this.meterFill.visible = showMeter;
     if (showMeter) {
@@ -608,6 +569,20 @@ export class Highway {
     }
 
     // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.
+    if (gems) {
+      for (const o of this.procFrets) o.visible = false;
+      for (const o of this.pressDiscs) o.visible = false;
+      for (let lane = 0; lane < LANES; lane++) {
+        this.fretBase[lane].visible = this.fretHit[lane].visible = false;
+        const since = t - this.lastHit[lane];
+        gems.press(lane, !!(this.held & (1 << lane)), since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME));
+      }
+    } else this.updateLegacyFrets(t);
+
+    this.updateStrikeLine(t);
+  }
+
+  private updateLegacyFrets(t: number): void {
     this.strikers.forEach((s, lane) => {
       const since = t - this.lastHit[lane];
       const flash = since >= 0 && since < FLASH_TIME ? 1 - since / FLASH_TIME : 0;
@@ -620,7 +595,10 @@ export class Highway {
       (disc.material as THREE.MeshBasicMaterial).color.setHex(LANE_COLORS[lane]).multiplyScalar(pressed ? 0.7 : 0.4 + flash);
     });
     this.updateFretSprites(t);
+  }
 
+  private updateStrikeLine(t: number): void {
+    const beats = this.chart.beats;
     // Linia trafień błyska na każdy bit.
     const lastBeat = lowerBound(beats, t + 1e-6) - 1;
     const beatFlash = lastBeat >= 0 ? Math.max(0, 1 - (t - beats[lastBeat].time) / 0.12) : 0;
@@ -630,37 +608,18 @@ export class Highway {
     line.setScalar(0.55 + beatFlash * 0.45);
     if (miss > 0) {
       line.lerp(MISS_RED, miss);
-      for (const e of this.edges) (e.material as THREE.MeshBasicMaterial).color.lerp(MISS_RED, miss * 0.8);
+      for (const e of this.surface.edges) e.material.color.lerp(MISS_RED, miss * 0.8);
     }
     this.strikeLine.scale.y = 1 + beatFlash * 1.5 + miss * 2.5;
   }
 
   private buildBoard(): void {
-    // Gradient przezroczystości: tor zanika w oddali, bez mgły (scena za nim ma inny kolor).
-    const c = document.createElement('canvas');
-    c.width = 1;
-    c.height = 64;
-    const ctx = c.getContext('2d')!;
-    const grad = ctx.createLinearGradient(0, 0, 0, 64);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.45, 'rgba(255,255,255,1)');
-    grad.addColorStop(1, 'rgba(255,255,255,1)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 1, 64);
-    const alpha = new THREE.CanvasTexture(c);
-
-    const board = new THREE.Mesh(
-      new THREE.PlaneGeometry(HALF * 2 + 0.2, NEAR_Z - FAR_Z),
-      new THREE.MeshBasicMaterial({ color: BOARD_COLOR, transparent: true, alphaMap: alpha, opacity: 0.94 }),
-    );
-    this.board = board;
-    board.rotation.x = -Math.PI / 2;
-    board.position.z = (NEAR_Z + FAR_Z) / 2;
-    this.scene.add(board);
+    this.surface = new TrackSurface(this.scene);
+    const board = this.surface.board;
     // Gracz odpadł (pasek publiczności, 0.4.1): ciemna zasłona nad całym torem, nutami i krążkami.
     const shade = new THREE.Mesh(
       board.geometry,
-      new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, alphaMap: alpha, opacity: 0.82, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.MeshBasicMaterial({ color: 0x05030c, transparent: true, opacity: 0.82, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
     );
     shade.rotation.x = -Math.PI / 2;
     shade.position.set(0, 0.01, board.position.z);
@@ -669,28 +628,11 @@ export class Highway {
     this.shade = shade;
     this.scene.add(shade);
 
-    const strip = (x: number, width: number, color: number, opacity: number) => {
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(width, NEAR_Z - FAR_Z),
-        new THREE.MeshBasicMaterial({ color, transparent: true, alphaMap: alpha, opacity }),
-      );
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(x, 0.002, (NEAR_Z + FAR_Z) / 2);
-      this.scene.add(m);
-      return m;
-    };
-    // Linie torów neutralne: kolor mają tylko nuty i krążki trafień, żeby nie mieszać sygnałów.
-    // Linie (nie paski): GPU rysuje je zawsze na 1 piksel, więc nie znikają w oddali. Cienki pasek
-    // przy środkowym progu wypadał między środkami pikseli (x = 0 to granica pikseli) i był „krótszy”.
-    this.strings = this.laneLines();
-    this.scene.add(this.strings);
-    this.edges = [strip(-HALF - 0.08, 0.06, EDGE_COLOR, 0.9), strip(HALF + 0.08, 0.06, EDGE_COLOR, 0.9)];
-
     // Przedłużenie deski do dołu ekranu (autor 2026-12-17): w grze wieloosobowej tory stoją wyżej i pod nimi
     // prześwitywała publiczność. Ten sam kolor co deska, bez zaniku.
     const apron = new THREE.Mesh(
       new THREE.PlaneGeometry(HALF * 2 + 0.2, APRON_LEN),
-      new THREE.MeshBasicMaterial({ color: BOARD_COLOR, transparent: true, opacity: 0.94, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: TRACK_DEFAULT.board }),
     );
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(0, 0, NEAR_Z + APRON_LEN / 2);
@@ -722,32 +664,6 @@ export class Highway {
   setCrowd(value: number | null, warn = false): void {
     this.crowd = value;
     this.crowdWarn = warn;
-  }
-
-  /** Struny torów jako linie z zanikiem w oddali (jak gradient deski). */
-  private laneLines(): THREE.LineSegments {
-    const SEGMENTS = 24;
-    const color = new THREE.Color(0x6e6a88);
-    const pos: number[] = [];
-    const col: number[] = [];
-    const alphaAt = (z: number) => {
-      const t = (NEAR_Z - z) / (NEAR_Z - FAR_Z); // 0 przy graczu, 1 na końcu toru
-      return 0.55 * (t <= 0.55 ? 1 : (1 - t) / 0.45);
-    };
-    for (let lane = 0; lane < LANES; lane++) {
-      const x = rawLaneX(lane);
-      for (let i = 0; i < SEGMENTS; i++) {
-        for (const k of [i, i + 1]) {
-          const z = NEAR_Z + ((FAR_Z - NEAR_Z) * k) / SEGMENTS;
-          pos.push(x, 0.002, z);
-          col.push(color.r, color.g, color.b, alphaAt(z));
-        }
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-    return new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true }));
   }
 
   /** Miękki cień (czarna plama z rozmytym brzegiem) jako tekstura. */
@@ -1061,14 +977,8 @@ export class Highway {
       this.scene.add(mesh);
       this.tailPool.push(mesh);
     }
-    const beatGeo = new THREE.PlaneGeometry(HALF * 2 + 0.1, 0.03);
     for (let i = 0; i < BEAT_POOL; i++) {
-      const line = new THREE.Mesh(beatGeo, new THREE.MeshBasicMaterial({ color: 0x9a96b8, transparent: true }));
-      line.rotation.x = -Math.PI / 2;
-      line.position.y = 0.003;
-      line.visible = false;
-      this.scene.add(line);
-      this.beatPool.push(line);
+      this.beatPool.push(beatLine(this.scene));
     }
   }
 }

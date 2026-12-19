@@ -4,6 +4,17 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.4.73
+
+- The highway is opaque. Smoother strings and thinner beat lines match the model preview while following the song's timing.
+- HOPO notes glow as soon as they appear. Rounded sustain tips keep their shape in perspective.
+
+## 0.4.72
+
+- 3D notes and frets are now the default in solo and multiplayer. Switch back to 2D in Options under Notes and Frets.
+- HOPO notes glow, Ultra stars rotate and held sustains light up. Missed notes travel past the frets. Broken and missed sustains turn grey.
+- Lava and Cracked Ice now have separate textures in the game and shop.
+
 ## 0.4.71
 
 - Bigger shop: 90 items instead of 34. New tracks with patterns (stage planks, checkerboard, hazard tape, 80s grid, waves, cracked ice, space), more Ultra colours, spark shapes, nick effects and titles. All prices are higher, to match what a campaign really pays.
@@ -869,6 +880,17 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.4.73
+
+- Tor jest nieprzezroczysty. Wygładzone struny i cieńsze linie rytmu wyglądają jak w podglądzie modeli. Odstępy nadal odpowiadają rytmowi utworu.
+- HOPO świecą od pojawienia się na torze. Końcówki ogonów są bardziej zaokrąglone także w oddali.
+
+## 0.4.72
+
+- Domyślne nuty i progi 3D w grze solo i wieloosobowej. W ustawieniach pod pozycją „Nuty i progi” można wrócić do 2D.
+- HOPO świecą, gwiazdki Ultra obracają się, a trzymane ogony żarzą się. Nuty po pudle jadą za progi. Zerwane i nietrafione ogony szarzeją.
+- Lawa i Pęknięty lód mają własne tekstury w grze i sklepie.
 
 ## 0.4.71
 

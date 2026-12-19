@@ -36,6 +36,7 @@ export interface Settings {
   sfxVolume: number;
   language: Language;
   background: Background;
+  models3D: boolean;
   colorblind: boolean;
   /** Ultra włącza się samo, gdy pasek się zapełni (domyślnie tak, decyzja autora); wyłączone = przycisk. */
   autoUltra: boolean;
@@ -136,6 +137,7 @@ function defaults(): Settings {
     sfxVolume: 0.6,
     language: defaultLanguage(),
     background: 'clubLive',
+    models3D: true,
     colorblind: false,
     autoUltra: true,
     missMute: true,

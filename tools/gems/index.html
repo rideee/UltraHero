@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ultra Hero • Tor 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 34%,#343464 0,#12132b 37%,#070915 74%);color:#fff;font:500 16px 'Exo 2',sans-serif;overflow:hidden}
+canvas{position:absolute;inset:0;z-index:-1}
+header,footer,nav{display:flex;align-items:center;gap:12px}
+header,footer{position:absolute;left:3%;right:3%}header{top:3%;justify-content:space-between}
+img{width:clamp(110px,15vw,240px)}footer{bottom:2.5%}
+button,select{font:inherit;background:#171b32;color:inherit;border:1px solid #525878;padding:.53em .9em;border-radius:8px;cursor:pointer}
+button:hover,select:hover{border-color:white}button[aria-pressed=true],#play{background:#ffcf56;color:#17101b;border-color:#ffcf56}
+#play{min-width:6em;font-weight:700}input{flex:1;min-width:0;accent-color:#ffcf56;cursor:pointer}
+aside{position:absolute;top:31%;left:4%}small{color:#93dcef;font-weight:600;letter-spacing:.16em}
+h1{font:400 clamp(34px,4vw,82px)/1 'Jersey 10',sans-serif;margin:.16em 0;color:#ffda75}
+p{color:#b0b7d3;margin:.35em 0}output{font-variant-numeric:tabular-nums}
+@media(max-aspect-ratio: 3/2),(max-width:850px){aside{top:14%;font-size:12px}body{font-size:13px}nav{gap:4px}button,select{padding:.45em}h1{font-size:26px}}
+img{max-width:23vh}aside{top:32%}nav{flex-wrap:wrap;justify-content:flex-end}
+#track{max-width:25vw}aside button{display:block;margin-top:8px}
+@media(max-width:900px){nav{max-width:75%}nav select{max-width:43vw}}
+@media(max-width:600px){header{flex-wrap:wrap}aside{top:21%}aside p{display:none}}
+</style>
+<header><img src="../../assets/ui/logo.webp" alt="Ultra Hero">
+<nav><button id="hit" aria-pressed="true">Autogra</button>
+<button id="wave" aria-pressed="true">Whammy</button>
+<select id="track" aria-label="Motyw toru"><option value="">Tor · profil</option><option value="default">Tor · domyślny</option></select>
+<select id="sparks" aria-label="Efekt trafienia"><option value="">Iskry · profil</option><option value="default">Iskry · zwykłe</option></select>
+<select id="theme" aria-label="Kolor whammy Ultra"><option value="">Ultra · profil</option></select>
+<select id="speed" aria-label="Prędkość odtwarzania"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select></nav></header>
+<aside><small>TOR 3D</small><h1 id="kind">Ładowanie…</h1><p id="detail"></p>
+<button id="sample">Test trafienia</button><button id="power" aria-pressed="false">Tryb Ultra</button></aside>
+<footer><button id="play">Pauza</button><input id="seek" aria-label="Czas" type="range" min="0" max="24" step=".001" value="0"><output id="time">0,0 / 24 s</output></footer>
+<script type="module" src="./track.ts"></script>
+</html>

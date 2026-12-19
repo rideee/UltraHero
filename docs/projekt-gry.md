@@ -1,5 +1,27 @@
 # Ultra Hero — dokument projektowy
 
+## Nuty i progi 3D (0.4.73, 2026-12-19)
+
+Na prośbę autora deska zasłania scenę na całej długości. Gra i podgląd mają wspólne wygładzone struny i linie rytmu. Podgląd ma równe odstępy, a gra zachowuje czasy i akcenty z utworu. Poświata HOPO jest widoczna od wejścia nuty. Kształt końcówki ogona uwzględnia skrót perspektywiczny, a OPEN zachowuje miękki zanik.
+
+Po akceptacji toru próbnego przez autora modele działają w grze solo i wieloosobowej. Domyślnie włączone 3D można zmienić w ustawieniach „Nuty i progi” dla całego urządzenia. Przy braku modeli gra korzysta z 2D. Każdy tor reaguje na swój stan ocen, wciśnięte progi i wyposażenie gracza. Lawa ma żarzące się szczeliny między płytami skały, Pęknięty lód ma szron i cienkie rysy. Gra i sklep używają tych samych generowanych tekstur.
+
+Podgląd i gra rysują deskę, struny, krawędzie oraz wzory wspólnym kodem `TrackSurface`. W podglądzie motyw pochodzi z pierwszego toru gry dev lub z ręcznego wyboru. Porównywanie motywów nie zmienia wyposażenia gracza. Przełącznik Ultra symuluje jego wpływ na deskę, krawędzie i iskry.
+
+Trafienie włącza cząsteczki wybrane przez gracza. Gra i tor próbny używają `src/scene/hitSparks.ts`. W podglądzie można wybrać dowolny efekt sklepu i zatrzymać ujęcie trafionego akordu. Trzymane ogony żarzą się w kolorze nuty lub whammy Ultra. Po pudle nuta jedzie za próg razem z ciemnoszarym ogonem. Po zerwaniu od linii trafienia odjeżdża pozostała szara część ogona.
+
+Aktualny wariant po zrzutach Clone Hero od autora zastępuje poprzednie próby z otworami i bocznymi listwami. Progi mają cienką kolorową obręcz, wklęsły srebrny pierścień i ruchomy grafitowy przycisk na kolorowej podstawie. Nuty mają ścięty stożek, jasną podstawę i mniejszy środek. TAP i gwiazdy TAP mają ten sam grafitowy materiał co przyciski. OPEN ma wąski fioletowy pasek na ciemnej ramce ze srebrnym spodem. Paleta jest ciemniejsza, bez emisji lakieru.
+
+Pozostałe ustalenia to mocniejsza biała poświata HOPO, zaokrąglone końce sustainów i lekki obrót gwiazd. Ogon OPEN zanika przy wolnym końcu na około 10 pikselach renderu. Whammy we frazie Ultra korzysta przez `ultraBeam` z założonej palety danego gracza (domyślnie niebieska, także motywy animowane).
+
+Tor testowy `tools/gems/` odtwarza 24 s syntetycznych nut w Three.js. Ogony to wstęgi deformowane w shaderze, skracane do linii trafienia. Do oceny w grze pozostają czytelność i wydajność przy dużej gęstości nut na czterech torach.
+
+Do oceny po korekcie proporcji na torze 3D ustawiono średnicę STRUM 0,430 i progu 0,42966 przy szerokości pasa 0,5. HOPO i TAP mają skalę 0,90 względem podstawowego kształtu. Skok przycisku pozostał bez zmian.
+
+Autor chce sprawdzić w Blenderze własne modele inspirowane okrągłymi nutami GH3, Clone Hero i YARG. Najpierw zielony STRUM i wciskany próg do wspólnej oceny. Generator w `tools/gems/studio.py`, parametry w `tools/gems/style.json`. Perspektywa testowa odpowiada bazowej kamerze toru w 16:9. Należy sprawdzić czytelność także w ruchu i przy podziale ekranu.
+
+Prototyp `UltraOpen.blend` obejmuje pięć kolorów gwiazd i fioletowe nuty otwarte w trzech wariantach. Belki mają szerokość 2,376 jednostki jak w grze. Gwiazdki na końcach i jasna krawędź wyróżniają frazę Ultra. Propozycja dla sustainów to główka 3D i dynamiczna wstęga z efektami trzymania i whammy w Three.js. Zachować czytelność przy alternatywnej palecie i personalizacji. Obecne arkusze pozostają w grze na etapie prototypu.
+
 Status: **planowanie** (nic jeszcze nie budujemy). Punkty oznaczone **(P)** to propozycje Claude, nie decyzje autora.
 
 ## Założenia podane przez autora (2026-12-09)

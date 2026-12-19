@@ -378,6 +378,13 @@ export class SettingsScreen extends Screen {
         reset: () => (s.background = d.background),
       },
       {
+        label: 'set.models3D',
+        desc: 'set.desc.models3D',
+        value: () => s.models3D ? '3D' : '2D',
+        adjust: () => (s.models3D = !s.models3D),
+        reset: () => (s.models3D = d.models3D),
+      },
+      {
         label: 'set.colorblind',
         desc: 'set.desc.colorblind',
         player: true,

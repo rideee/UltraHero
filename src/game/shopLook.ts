@@ -3,10 +3,11 @@
  * używa tor (`highway.ts`) i podgląd w sklepie (`shopPreview.ts`). Bez założonej rzeczy = dotychczasowy wygląd.
  */
 import { ownedOf, RANDOM, RANDOM_KINDS, type ShopState } from '../../server/shop.mjs';
+import { mineralTile } from './mineralTile';
 
 export type Worn = ShopState['worn'];
 
-export type TrackPattern = 'scan' | 'check' | 'hazard' | 'stars' | 'grid' | 'wood' | 'cracks' | 'waves';
+export type TrackPattern = 'scan' | 'check' | 'hazard' | 'stars' | 'grid' | 'wood' | 'ice' | 'lava' | 'waves';
 
 export interface TrackLook {
   board: number;
@@ -32,8 +33,8 @@ export const TRACK_LOOKS: Record<string, TrackLook> = {
   trackCrt: { board: 0x0c2a1a, edge: 0x3dff8c, lines: 0x7dffb0, pattern: 'scan', still: true },
   trackGrid: { board: 0x5a1a78, edge: 0x2ee6ff, lines: 0xff8af0, pattern: 'grid' },
   trackWaves: { board: 0x0d4258, edge: 0x7df0ff, lines: 0xb8f8ff, pattern: 'waves' },
-  trackIce: { board: 0x2c5878, edge: 0xc8f4ff, lines: 0xffffff, pattern: 'cracks' },
-  trackLava: { board: 0x8a2a08, edge: 0xff6a1f, lines: 0xffb08a, pattern: 'cracks' },
+  trackIce: { board: 0xffffff, edge: 0xc8f4ff, lines: 0xffffff, pattern: 'ice' },
+  trackLava: { board: 0xffffff, edge: 0xff6a1f, lines: 0xffb08a, pattern: 'lava' },
   trackGold: { board: 0x4a360a, edge: 0xffd75a, lines: 0xfff0b0, pattern: 'waves', still: true },
   trackSpace: { board: 0x6a5ab8, edge: 0xb49aff, lines: 0xc8c0ff, pattern: 'stars' },
 };
@@ -135,13 +136,19 @@ export function ultraAt(u: UltraLook, ms: number): [number, number, number] {
 /** Kolor świateł sceny w Ultra: nasycony `fill` albo płynący `cycle`. */
 export const ultraBeam = (u: UltraLook, ms: number): [number, number, number] => (u.cycle ? ultraAt(u, ms) : rgb(u.fill));
 
-const TILE = 128;
 const tiles = new Map<TrackPattern, HTMLCanvasElement>();
 
 /** Kafel wzoru deski (kwadrat o boku deski, w pionie bez szwu): szarości mnożące kolor deski. */
 export function trackTile(p: TrackPattern): HTMLCanvasElement {
+  // Equal pixel widths for all five grid cells, including their centre lines.
+  const TILE = p === 'grid' ? 120 : 128;
   const known = tiles.get(p);
   if (known) return known;
+  if(p==='ice'||p==='lava'){
+    const tile=mineralTile(p==='lava');
+    tiles.set(p,tile);
+    return tile;
+  }
   const c = document.createElement('canvas');
   c.width = c.height = TILE;
   const g = c.getContext('2d')!;
@@ -195,21 +202,6 @@ export function trackTile(p: TrackPattern): HTMLCanvasElement {
       g.fillStyle = 'rgb(0 0 0 / 0.6)';
       g.fillRect(Math.round(i * w), 0, 1, TILE);
       g.fillRect(Math.round(i * w), Math.floor(rnd() * (TILE - 2)), Math.ceil(w), 2);
-    }
-  } else if (p === 'cracks') {
-    fill(75);
-    g.lineJoin = 'round';
-    for (let i = 0; i < 9; i++) {
-      let x = rnd() * TILE;
-      let y = rnd() * TILE;
-      const pts: [number, number][] = [[x, y]];
-      for (let k = 0; k < 5; k++) pts.push([(x += (rnd() - 0.5) * 46), (y += 8 + rnd() * 16)]);
-      g.lineWidth = 1 + rnd() * 1.5;
-      for (const dy of [-TILE, 0, TILE]) {
-        g.beginPath();
-        for (const [px, py] of pts) g.lineTo(px, py + dy);
-        g.stroke();
-      }
     }
   } else {
     // Fale: jasność z sinusa w poprzek kafla, pełne okresy w pionie.
