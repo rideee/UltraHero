@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-19
 
+## Gra 0.5.6
+
+Lokalnie 0.5.6 na 8090, GitHub 0.5.4. Przeszło 248 testów, build i kontrola typów podglądu toru. Ukryty Electron z przykładowymi rangami potwierdził wagę 900 i stałe położenie gwiazdek na liście. Wyniki i poradnik bez nowej kontroli wizualnej. Autor ocenia sylwetki muzyków jako zbyt obłe. Propozycja do próby w The Underground to MPFB z pakietami CC0 dla muzyków i Low Poly People Davida Jalberta dla tłumu. Bez importu modeli. Następny krok to sprawdzenie jednego gitarzysty w ruchu.
+
 ## Gra 0.5.5
 
 Na GitHubie opublikowano 0.5.4 (695279b). Nowe modele 0.5.5 są lokalnie na 8090. Przeszło 248 testów w 44 plikach, build oraz kontrola typów podglądu toru. Sprawdzono grę w ukrytym Electronie w zwykłym świetle i z Ultra. Modele nadal stylizowane. Następny krok to ocena ruchu w pełnym utworze i pomiar wydajności na słabszym GPU. Poprzednie otwarte testy sprzętowe i językowe nadal aktualne.

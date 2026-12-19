@@ -4,6 +4,7 @@ import { desktopBridge } from './library/server';
 import { allGamepads, desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import { deviceIcon, strumIcon } from './ui/playIcons';
 import failIconUrl from '../assets/ui/fail.webp';
+import '@fontsource/barlow-semi-condensed/latin-900-italic.css';
 import '@fontsource/exo-2/latin-400.css';
 import '@fontsource/exo-2/latin-ext-400.css';
 import '@fontsource/exo-2/latin-700.css';

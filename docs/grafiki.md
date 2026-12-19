@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.6
+
+Litery rang na liście utworów, w wynikach i poradniku mają krój Barlow Semi Condensed Black Italic.
+
 ## Od 0.5.5
 
 The Underground ma dwóch wyraźnie różnych muzyków, profilowane gitary, zróżnicowaną publiczność z animowanymi gestami oraz szczegółowe kolumny.

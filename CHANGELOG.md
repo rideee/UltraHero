@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.6
+
+- Set letter grades in Barlow Semi Condensed Black Italic in song selection, results and the tutorial.
+
 ## 0.5.5
 
 - Reworked The Underground with two distinct performers, contoured electric guitars, varied audience silhouettes, hand gestures and detailed speaker cabinets.
@@ -936,6 +940,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.6
+
+- Litery rang na liście utworów, w wynikach i poradniku mają krój Barlow Semi Condensed Black Italic.
 
 ## 0.5.5
 

@@ -24,7 +24,7 @@ Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez z
 
 | Czcionka | Autor | Źródło | Licencja |
 |---|---|---|---|
-| Barlow Semi Condensed (700, nicki graczy) | The Barlow Project Authors | paczka npm `@fontsource/barlow-semi-condensed` | SIL Open Font License 1.1 |
+| Barlow Semi Condensed (700, nicki graczy oraz 900 italic, rangi) | The Barlow Project Authors | paczka npm `@fontsource/barlow-semi-condensed` | SIL Open Font License 1.1 |
 | Exo 2 (400, 700; łacina i łacina rozszerzona): menu, HUD | Natanael Gama | paczka npm `@fontsource/exo-2` (Google Fonts) | SIL Open Font License 1.1 |
 | VT323 (400): stopka, podpowiedzi | Peter Hull | paczka npm `@fontsource/vt323` (Google Fonts) | SIL Open Font License 1.1 |
 | Jersey 10 (400): wynik, mnożnik, liczniki trafień, „ULTRA GOTOWE” w HUD | Sarah Cadigan-Fried | paczka npm `@fontsource/jersey-10` (Google Fonts) | SIL Open Font License 1.1 |

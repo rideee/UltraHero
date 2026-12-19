@@ -893,10 +893,6 @@ body.game-paused .hud-hint {
 .ss-int {
   font-size: 6px;
 }
-.ss-rank {
-  font-weight: 700;
-  font-size: 9px;
-}
 .ss-empty {
   padding: 20px 8px;
   font-size: 8px;
@@ -1504,10 +1500,14 @@ body.game-paused .hud-hint {
   letter-spacing: 1px;
 }
 
-/* Oceny trafień i rangi (S, A…) też pikselowe, Jersey 10 (autor 2026-12-09). */
-.hud-judgement,
 .res-rank,
-.ss-rank {
+.ss-rank,
+.ht-rank {
+  font-family: 'Barlow Semi Condensed', 'Exo 2', sans-serif;
+  font-style: italic;
+  font-weight: 900;
+}
+.hud-judgement {
   font-family: 'Exo 2', system-ui, sans-serif;
   font-weight: 400;
 }
@@ -1526,6 +1526,7 @@ body.game-paused .hud-hint {
 }
 .ss-rank {
   font-size: 11px;
+  line-height: 1;
 }
 
 /* Poziom wygenerowany przez grę: ikonka robota na przycisku i notka pod przyciskami. */
@@ -1887,7 +1888,6 @@ body.game-paused .hud-hint {
   gap: 10px;
 }
 .ht-rank {
-  font-family: 'Exo 2', system-ui, sans-serif;
   font-size: 23.7px;
   line-height: 1;
 }
