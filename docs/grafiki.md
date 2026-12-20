@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.10
+
+The Underground ma animowane gesty publiczności, ruchy dłoni dopasowane do gitar, poprawione stroje, gładsze obręcze głośników i wygładzanie krawędzi sceny. Litery ocen na tarczy mają metaliczny relief.
+
 ## Od 0.5.9
 
 Tarcza wyniku używa prostej odmiany Barlow Semi Condensed Black. Wyszukiwanie, wykresy i szczegóły wyniku mają spójną granatowo-turkusową paletę. Każdy profil zaczyna od The Underground i zapamiętuje własny wybór sceny. We wspólnej grze tło wybiera pierwszy gracz.

@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- 0.5.10 — The Underground ma animowane gesty publiczności, ruchy dłoni dopasowane do gitar, poprawione stroje, gładsze obręcze głośników i wygładzanie krawędzi sceny. Litery ocen na tarczy mają metaliczny relief.
+
 - 0.5.9 — Tarcza wyniku używa prostej odmiany Barlow Semi Condensed Black. Wyszukiwanie, wykresy i szczegóły wyniku mają spójną granatowo-turkusową paletę. Każdy profil zaczyna od The Underground i zapamiętuje własny wybór sceny. We wspólnej grze tło wybiera pierwszy gracz.
 
 - Wydanie v0.5.8 obejmuje przenośną aplikację Electron dla Windows x64 i galerię w obu README. Do publicznych zrzutów używamy osobnej biblioteki i fikcyjnych danych.

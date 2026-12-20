@@ -167,7 +167,7 @@ function contour(rows:Ring[], n=12) {
 }
 
 // Pose in model coordinates so the same targets work with both skeletons.
-function pose(source:T.Group,style:number) {
+function pose(source:T.Group,style:number,motion=0) {
   const root=clone(source);
   const bone=(name:string)=>root.getObjectByName(name) as T.Bone;
   const point=(name:string)=>bone(name).getWorldPosition(new T.Vector3());
@@ -180,54 +180,59 @@ function pose(source:T.Group,style:number) {
   }
   for(const s of ['l','r']){
     const k=s==='l'?1:-1;
-    const raised=style>=0 && (style===4 || (style===1 && k>0) || (style===3 && k<0));
+    const raised=(style===1 && k>0) || (style===3 && k<0);
     const arm='upperarm_'+s, elbow='lowerarm_'+s, wrist='hand_'+s;
     if(style<0){
-      aim('thigh_'+s,'calf_'+s,k*.32,-1,.18);
-      aim('calf_'+s,'foot_'+s,k*.16,-1,-.15);
-      // Two-link IK in the bind frame. Bend elbows away from the torso.
-      const shoulder=point(arm);
-      const target=k>0?new T.Vector3(.364,1.155,.179):new T.Vector3(-.163,1.078,.301);
-      const axis=target.clone().sub(shoulder);
-      const d=axis.length(),u=point(elbow).distanceTo(shoulder),v=point(wrist).distanceTo(point(elbow));
-      const along=(u*u-v*v+d*d)/(2*d);
-      axis.normalize();
-      const bend=new T.Vector3(k*.79,-1,-.28);
-      bend.addScaledVector(axis,-bend.dot(axis)).setLength(Math.sqrt(Math.max(0,u*u-along*along)));
-      const upper=axis.multiplyScalar(along).add(bend);
-      aim(arm,elbow,upper.x,upper.y,upper.z);
-      const lower=target.sub(point(elbow));
-      aim(elbow,wrist,lower.x,lower.y,lower.z);
-      if(k>0) aim(wrist,'middle_01_l',.35,.61,.71);
-      else aim(wrist,'middle_01_r',.58,-.78,-.31);
+      aim('thigh_'+s,'calf_'+s,k*.33,-1,.29);
+      aim('calf_'+s,'foot_'+s,k*.19,-1,-.28);
+    }else if(style===4){
+      // Hands meet above the head, elbows stay outside the face.
+      aim(arm,elbow,k*.37,1,.33);
+      aim(elbow,wrist,-k*(.42+.59*motion),1,.18);
+      aim(wrist,'middle_01_'+s,-k*(.19+.45*motion),1,.1);
     }else if(raised){
-      aim(arm,elbow,k*.56,.83,.3);
-      aim(elbow,wrist,-k*.27,1,.17);
-      aim(wrist,'middle_01_'+s,-k*.2,1,.08);
+      aim(arm,elbow,k*(.61-.29*motion),.37+.65*motion,.38);
+      aim(elbow,wrist,-k*.36,1,.04+.18*motion);
+      aim(wrist,'middle_01_'+s,k*(motion-.5),1,.08);
+    }else if(style===2 || (style===5 && k<0)){
+      aim(arm,elbow,k*.36,-.84+.7*motion,.58);
+      aim(elbow,wrist,-k*.26,.25+.75*motion,.76-.55*motion);
+      aim(wrist,'middle_01_'+s,0,1,.35);
     }else{
-      aim(arm,elbow,k*.24,-1,.18);
-      aim(elbow,wrist,-k*.07,-.92,.47);
+      aim(arm,elbow,k*.24,-1,.13+.42*motion);
+      aim(elbow,wrist,-k*.07,-.92+.48*motion,.47);
     }
     for(const finger of ['index','middle','ring','pinky']){
-      if(raised && (finger==='index'||finger==='pinky')) continue;
+      if(style===4 || (raised && (finger==='index'||finger==='pinky'))) continue;
       for(const i of [1,2,3]) bone(finger+'_0'+i+'_'+s).rotateX(.54);
     }
+  }
+  if(style>=0){
+    const nod=style===0 || style===5;
+    aim('spine_01','spine_02',.07*(style%2?1:-1)*motion,1,(nod?.32:.12)*motion);
+    aim('neck_01','Head',0,1,(nod?.68:.27)*motion);
   }
   root.updateMatrixWorld(true);
   let skin!:T.SkinnedMesh;
   root.traverse(o=>{if(o instanceof T.SkinnedMesh) skin=o;});
   skin.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.79});
-  return {root,skin,bone,point};
+  return {root,skin,bone,point,aim};
 }
 
 function hairdo(style:number){
   const b=buildSet();
   const color=[0x782713,0x15101d,0x9c6636,0x2d1914,0x191624,0x56263b][style];
-  b.form(color,[[.036,.086,.084,0,-.028],[.116,.099,.125,0,-.004],
+  b.form(color,[[.036,.086,.076,0,-.038],[.116,.099,.099,0,-.021],
     [.181,.09,.107],[.225,.057,.071],[.235,.01,.023]]);
   if(style===0 || style===2 || style===5){
-    b.form(color,[[-.19,.125,.043,0,-.141],[-.07,.116,.067,0,-.091],
-      [.1,.097,.077,0,-.065],[.18,.075,.05,0,-.044]]);
+    const length=[.19,0,.085,0,0,.245][style];
+    b.form(color,[[-length,.113,.039,0,-.135],[-.07,.116,.067,0,-.091],
+      [.1,.106,.08,0,-.08],[.18,.086,.084,0,-.056],[.221,.056,.059,0,-.033]]);
+    for(let i=-2;i<=2;i++){
+      const x=i*.037,z=-.162+.007*i*i;
+      b.form(color,[[-length-.048+.014*Math.abs(i),.004,.003,x*1.21,z-.018],
+        [-.045,.033,.021,x*1.14,z],[.105,.031,.023,x,z+.013],[.176,.016,.018,x*.7,z+.04]],8);
+    }
     for(const k of [-1,1]){
       for(let j=0;j<3;j++){
         const z=.072-j*.057;
@@ -237,7 +242,7 @@ function hairdo(style:number){
           [.16,.036,.051,k*.079,z],[.209,.033,.058,k*.046,z-.02]],8);
       }
     }
-    b.form(color,[[.072,.002,.009,-.092,.1],[.146,.053,.026,-.058,.092],
+    b.form(color,[[.11,.002,.009,-.094,.10],[.171,.043,.022,-.067,.084],
       [.185,.077,.037,-.015,.082],[.224,.052,.044,.02,.048]]);
   }else if(style===1){
     for(let i=0;i<6;i++) b.form(i%2?0x75253b:0xaf3046,[
@@ -256,18 +261,22 @@ function hairdo(style:number){
 }
 
 function guitarist(scene:T.Scene,side:number,source:T.Group) {
-  const {root,skin,bone,point}=pose(source,-1);
+  const {root,skin,bone,point,aim}=pose(source,-1);
   const lead=side<0, ivory=0xf7dfbf,leather=0x14131e;
-  const head=bone('Head'),body=bone('spine_01'),arm=bone('lowerarm_r');
+  const head=bone('Head'),body=bone('spine_01'),chest=bone('spine_03');
   const hair=new T.Mesh(hairdo(lead?0:1),skin.material);
   hair.position.copy(point('Head'));
   head.attach(hair);
   const guitar=new T.Group();
-  guitar.position.set(-.154,1.015,.206);
+  guitar.position.set(-.154,1.015,.185);
   guitar.rotation.z=.33;
   const outfit=buildSet(guitar);
-  outfit.bar(leather,[-.063,.115,-.041],[.453,.332,-.121],.029);
-  outfit.bar(0xbd8d50,[-.063,.115,-.012],[.453,.332,-.092],.004);
+  const strap=[[-.063,.115,-.041],[.24,.249,.018],[.406,.344,-.025],[.419,.362,-.17]];
+  for(let i=1;i<strap.length;i++){
+    const a=strap[i-1],b=strap[i];
+    outfit.bar(leather,a,b,.027);
+    outfit.bar(0xbd8d50,[a[0],a[1],a[2]+.026],[b[0],b[1],b[2]+.026],.003);
+  }
   outfit.finish();
   const inst=buildSet(guitar), lacquer=lead?0x04aabc:0xf09325;
   const outline=new T.Shape();
@@ -293,28 +302,78 @@ function guitarist(scene:T.Scene,side:number,source:T.Group) {
   for(const x of [-.105,-.061]) inst.ball(steel,x,-.107,.046,.016,.016,.009);
   inst.finish();
   body.attach(guitar);
-  const strumAxis=new T.Vector3(0,0,1).applyQuaternion(arm.getWorldQuaternion(new T.Quaternion()).invert());
-  const rest=[body,head,arm].map(o=>o.quaternion.clone());
-  root.position.set(side*3.48,.83,.74);
+  const rest=[body,chest,head,guitar].map(o=>o.quaternion.clone());
+  const base=guitar.position.clone();
+  const pivot=bone('pelvis'), hips=pivot.position.clone();
+  const hipSpace=pivot.parent!.getWorldQuaternion(new T.Quaternion()).invert();
+  root.position.set(side*3.48,.88,.74);
   root.rotation.y=-side*.26;
   root.scale.setScalar(1.19);
   scene.add(root);
+
+  // Solve the elbow/knee on a circle around the shoulder-target axis.
+  // Keep the feet planted while the hips shift. Hand targets follow the strings.
+  function limb(a:string,b:string,c:string,pole:T.Vector3){
+    const first=bone(a),second=bone(b);
+    const q1=first.quaternion.clone(),q2=second.quaternion.clone();
+    const u=point(a).distanceTo(point(b)),v=point(b).distanceTo(point(c));
+    pole.applyQuaternion(root.quaternion);
+    return (target:T.Vector3)=>{
+      first.quaternion.copy(q1);
+      second.quaternion.copy(q2);
+      const axis=target.clone().sub(point(a));
+      const d=T.MathUtils.clamp(axis.length(),Math.abs(u-v)+.001,u+v-.001);
+      const along=(u*u-v*v+d*d)/(2*d);
+      axis.normalize();
+      const bend=pole.clone().addScaledVector(axis,-pole.dot(axis)).setLength(Math.sqrt(Math.max(0,u*u-along*along)));
+      const upper=axis.multiplyScalar(along).add(bend);
+      aim(a,b,upper.x,upper.y,upper.z);
+      const lower=target.clone().sub(point(b));
+      aim(b,c,lower.x,lower.y,lower.z);
+    };
+  }
+  const limbs=['l','r'].map((suffix,i)=>{
+    const k=i?-1:1, hand='hand_'+suffix,foot='foot_'+suffix;
+    const planted=point(foot), flat=bone(foot).getWorldQuaternion(new T.Quaternion());
+    const leg=limb('thigh_'+suffix,'calf_'+suffix,foot,new T.Vector3(k*.4,0,1));
+    const arm=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,new T.Vector3(k*.84,-1,i?.31:-.36));
+    const wrist=bone(hand),neutral=wrist.quaternion.clone();
+    return (target:T.Vector3,fingers:T.Vector3)=>{
+      leg(planted);
+      bone(foot).quaternion.copy(bone('calf_'+suffix).getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
+      arm(guitar.localToWorld(target));
+      wrist.quaternion.copy(neutral);
+      const direction=guitar.localToWorld(fingers).sub(point(hand));
+      aim(hand,'middle_01_'+suffix,direction.x,direction.y,direction.z);
+    };
+  });
   return (beat:number,energy:number)=>{
-    const phase=beat*Math.PI;
+    const phase=beat*Math.PI, pulse=phase*2+(lead?0:.45);
+    const force=.32+.68*energy;
+    const rock=Math.sin(phase*.5+side), dip=(1-Math.cos(pulse*(lead?.5:1)))*.5*force;
+    const shift=.058*rock*force;
+    pivot.position.copy(hips).add(new T.Vector3(shift,-.054*dip,0).applyQuaternion(hipSpace));
     body.quaternion.copy(rest[0]);
-    body.rotateX(.061+.05*Math.cos(phase*2)*energy);
-    body.rotateZ(.047*Math.sin(phase+side));
-    head.quaternion.copy(rest[1]);
-    head.rotateX(.11+.13*Math.sin(phase*2+side)*energy);
-    head.rotateY(-side*.16+.16*Math.sin(phase*.5));
-    arm.quaternion.copy(rest[2]);
-    arm.rotateOnAxis(strumAxis,.177*Math.cos(phase*4));
+    body.rotateX(.08+.14*dip);
+    body.rotateZ(-shift*1.6);
+    chest.quaternion.copy(rest[1]);
+    chest.rotateY(.15*Math.sin(phase*.5+side*.8)*force);
+    head.quaternion.copy(rest[2]);
+    head.rotateX(-.06+.21*force*Math.sin(pulse-.4));
+    head.rotateY(-side*.24+.27*Math.sin(phase*.25));
+    guitar.position.copy(base);
+    guitar.quaternion.copy(rest[3]);
+    guitar.rotateZ(.09*rock+.074*dip);
+    const stroke=Math.sin(pulse*(lead?2:1)+.3)*(.033+.032*force);
+    const fret=.56+.093*Math.tanh(2*Math.sin(phase*.5+side))+.026*Math.sin(phase);
+    limbs[0](new T.Vector3(fret,-.06,.002),new T.Vector3(fret+.01,.018,.064));
+    limbs[1](new T.Vector3(-.052,.084+stroke,.124),new T.Vector3(.025,stroke,.064));
   };
 }
 
 // Bake posed vertices once. Each group in the audience costs one draw call.
-function spectator(source:T.Group,style:number,count:number) {
-  const {skin,point}=pose(source,style);
+function audiencePose(source:T.Group,style:number,motion:number) {
+  const {skin,point}=pose(source,style,motion);
   const geo=skin.geometry;
   const pos=geo.getAttribute('position'),colors=geo.getAttribute('color');
   const vertices=new Float32Array(pos.count*3),rgb=new Float32Array(vertices.length);
@@ -340,8 +399,21 @@ function spectator(source:T.Group,style:number,count:number) {
   body.computeVertexNormals();
   const h=point('Head');
   const hair=hairdo(style).translate(h.x,h.y,h.z);
+  return mergeGeometries([body,hair]);
+}
+
+function spectator(source:T.Group,style:number,count:number) {
+  const geo=audiencePose(source,style,0);
+  const mid=audiencePose(source,style,.5),end=audiencePose(source,style,1);
+  // Identical topology lets the GPU blend the two phases per spectator, including hair.
+  geo.morphAttributes.position=[mid.attributes.position,end.attributes.position];
+  geo.morphAttributes.normal=[mid.attributes.normal,end.attributes.normal];
   const material=new T.MeshStandardMaterial({vertexColors:true,color:0x888096,roughness:.87});
-  return new T.InstancedMesh(mergeGeometries([body,hair]),material,count);
+  const mesh=new T.InstancedMesh(geo,material,count);
+  const weights=new T.Mesh(geo,material);
+  // Allocate for full capacity before frustum culling changes mesh.count.
+  mesh.setMorphAt(0,weights);
+  return {mesh,weights};
 }
 
 export class Underground {
@@ -349,7 +421,7 @@ export class Underground {
   readonly camera=new T.PerspectiveCamera(42,16/9,.05,60);
   private fixtures:ReturnType<typeof fixture>[]=[];
   private musicians:ReturnType<typeof guitarist>[]=[];
-  private people:T.InstancedMesh[]=[];
+  private people:ReturnType<typeof spectator>[]=[];
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
   private view=new T.Frustum();
@@ -367,14 +439,18 @@ export class Underground {
     scene.add(new T.HemisphereLight(0xbabdeb,0x211032,1.2));
     const key=new T.DirectionalLight(0xffe6c6,1.3);
     key.position.set(-3,6,4);scene.add(key);
+    const front=new T.DirectionalLight(0xffeadb,1.08);
+    front.position.set(1,2,7);
+    scene.add(front);
     const wall=new T.Mesh(new T.PlaneGeometry(62,8),new T.MeshStandardMaterial({map:masonry()}));
     wall.position.set(0,3.6,-4.9);scene.add(wall);
     const {box,bar,ball,finish,put}=buildSet(scene);
-    const trim=new T.TorusGeometry(.449,.009,6,40);
-    const surround=new T.TorusGeometry(.37,.042,10,40);
+    const flange=new T.CylinderGeometry(.459,.459,.028,80).rotateX(Math.PI/2);
+    const trim=new T.TorusGeometry(.443,.014,12,80);
+    const surround=new T.TorusGeometry(.37,.042,16,80);
     const cone=new T.LatheGeometry([
       new T.Vector2(.343,.067),new T.Vector2(.29,.042),new T.Vector2(.123,.018)
-    ],40).rotateX(Math.PI/2);
+    ],80).rotateX(Math.PI/2);
     box(dark,0,.4,-1.56,36,.84,6.6);
     box(0x282f41,0,.835,-1.56,52,.03,6.6);
     for(let i=-16;i<=16;i++) {
@@ -419,14 +495,14 @@ export class Underground {
             box(0x05060c,x+k*.286,y-.439,-.161,.325,.104,.026);
           }
           const h=y+.078;
-          bar(0x10121a,[x,h,-.169],[x,h,-.136],.457);
-          put(trim,0x515668,x,h,-.13,1,1,1);
+          put(flange,0x10121a,x,h,-.151,1,1,1);
+          put(trim,0x505568,x,h,-.117,1,1,1);
           put(surround,0x191b25,x,h,-.125,1,1,1);
           put(cone,0x414758,x,h,-.153,1,1,1);
           ball(0x131520,x,h,-.128,.134,.134,.065);
           for(let j=0;j<8;j++){
             const a=j*Math.PI/4;
-            ball(steel,x+.435*Math.cos(a),h+.435*Math.sin(a),-.114,.012,.012,.008);
+            ball(steel,x+.419*Math.cos(a),h+.419*Math.sin(a),-.114,.012,.012,.008);
           }
           box(steel,x,y-.445,-.144,.109,.039,.014);
           box(-0xd58745,x,y-.445,-.133,.06,.009,.008);
@@ -457,7 +533,7 @@ export class Underground {
         box(j%4===0?-0x4470ac:-0x76397f,x,3.16,-3.79,.038,h,.03);
       }
       // Microphone stands.
-      const x=side*2.99;
+      const x=side*2.54;
       bar(steel,[x,.86,1.14],[x,2.5,1.14],.015);
       bar(steel,[x,2.46,1.14],[x+.205*side,2.62,1.05],.014);
       ball(dark,x+.205*side,2.62,1.05,.067,.033,.036);
@@ -503,7 +579,7 @@ export class Underground {
     Promise.all([loader.loadAsync(female),loader.loadAsync(male)]).then(([a,b])=>{
       this.musicians.push(guitarist(scene,-1,a.scene),guitarist(scene,1,b.scene));
       this.people=Array.from({length:6},(_,i)=>spectator(i%2?b.scene:a.scene,i,this.guest.length));
-      for(const mesh of this.people){
+      for(const {mesh} of this.people){
         mesh.count=0;
         mesh.frustumCulled=false;
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -543,24 +619,37 @@ export class Underground {
       this.bars.setColorAt(i,ultra?accent:k%6<3?cyan:violet);
     }
     this.bars.instanceMatrix.needsUpdate=this.bars.instanceColor!.needsUpdate=true;
-    for(const mesh of this.people) mesh.count=0;
+    for(const {mesh} of this.people) mesh.count=0;
     if(!this.people.length) return;
     camera.updateMatrixWorld();
     this.view.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const cheer=T.MathUtils.smoothstep(energy,.08,.72);
     this.guest.forEach(({x,y,z,phase,size},i)=>{
       this.guestBounds.center.set(x,y+1.4,z);
       if(!this.view.intersectsSphere(this.guestBounds)) return;
-      const sway=Math.sin(beat*Math.PI+phase);
-      const px=x+.049*sway;
-      const py=y+energy*.18*Math.max(0,sway);
-      const yaw=Math.PI-.19*Math.sin(phase)+Math.atan2(x,z+3)+.108*sway;
-      swing.position.set(px,py,z);
+      const style=(i+Math.floor(i/7)*3+Math.floor(i/37))%this.people.length;
+      const {mesh,weights}=this.people[style];
+      const rhythm=beat*Math.PI*(style===4 || i%4===0 ? 2 : 1);
+      const delay=.46*Math.sin(phase)+.23*Math.sin(beat*.41+phase);
+      const pulse=.5+.5*Math.cos(rhythm-delay);
+      const burst=T.MathUtils.smoothstep(Math.sin(beat*.42+phase),-.86,.32);
+      const drive=cheer*(.36+.64*burst);
+      const motion=style===4 ? T.MathUtils.smoothstep(drive,0,.54)*(1-Math.pow(1-pulse,3)) : drive*pulse;
+      const sway=Math.sin(beat*Math.PI*.5+phase)*drive;
+      const jump=i%3===0 ? Math.max(0,1.9*pulse-.9)*.145*drive : 0;
+      const yaw=Math.PI-.19*Math.sin(phase)+Math.atan2(x,z+3)+.089*sway;
+      swing.position.set(x+.047*sway,y+jump-.046*drive*(1-pulse),z);
       swing.scale.setScalar(size);
-      swing.rotation.set(-.054,yaw,.055*sway,'YXZ');
+      swing.rotation.set(-.054+.055*drive*Math.sin(rhythm-delay),yaw,.067*sway,'YXZ');
       swing.updateMatrix();
-      const person=this.people[(i+Math.floor(i/7)*3+Math.floor(i/37))%this.people.length];
-      person.setMatrixAt(person.count++,swing.matrix);
+      weights.morphTargetInfluences![0]=2*motion*(1-motion);
+      weights.morphTargetInfluences![1]=motion*motion;
+      mesh.setMorphAt(mesh.count,weights);
+      mesh.setMatrixAt(mesh.count++,swing.matrix);
     });
-    for(const mesh of this.people) mesh.instanceMatrix.needsUpdate=true;
+    for(const {mesh} of this.people){
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.morphTexture!.needsUpdate=true;
+    }
   }
 }

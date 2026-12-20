@@ -3378,8 +3378,16 @@ body.on-main-menu .mute-badge {
   font-weight: 900;
   font-size: 38px;
   line-height: 1;
-  color: currentColor;
-  text-shadow: 1px 1px 0 #0a1a10, 2px 2px 0 rgba(0, 0, 0, 0.6), 0 0 8px currentColor;
+  padding: 0 2px;
+  background: linear-gradient(165deg,
+    white 10%, color-mix(in srgb, currentColor 50%, white) 27%,
+    currentColor 45%, color-mix(in srgb, currentColor 70%, black) 49%,
+    currentColor 66%, color-mix(in srgb, currentColor 55%, white) 83%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 -.45px .1px #fff9)
+    drop-shadow(0 1px 0 color-mix(in srgb, currentColor 48%, black))
+    drop-shadow(0 1.4px .7px #020617dc);
 }
 .rs-spark {
   position: absolute;

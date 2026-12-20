@@ -33,15 +33,13 @@ for gender in ("Female", "Male"):
             elif z < 1.059:
                 color = 0xababaf if a < .047 and y < 0 else 0x141019
             elif a < (.286 if female else .343) and z < (1.51 if female else 1.555):
-                # Cut a V at the collar and leave a band of contrasting fabric.
-                if a > .09 or y > 0 or z < 1.345 + a * 1.6:
-                    color = 0x191528 if female else 0x891934
-                    if a < .074 and y < -.044:
-                        color = 0xd7d3c8 if female else 0x171323
-                    elif .078 < a < .096 and y < -.044:
-                        color = 0x636075
-                    elif a > (.26 if female else .313):
-                        color = 0x110e1c
+                # Continuous crew neck, short sleeve cuffs and a dark fitted tee.
+                # A single fabric across the chest avoids triangle-shaped stripes.
+                collar = 1.455 if female else 1.505
+                if a > .082 or z < collar:
+                    color = 0x29233f if female else 0x871c37
+                    if a > (.258 if female else .308) or (a < .09 and z > collar - .018):
+                        color = 0x161122
             elif (.53 if female else .59) < a < (.622 if female else .681):
                 color = 0x15131f
             elif z > (1.7 if female else 1.742) or (y > .037 and z > (1.61 if female else 1.65)):

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.10
+
+- The Underground adds beat-driven crowd gestures, guitar hand tracking, improved outfits, smoother speaker rims and scene antialiasing. Result grades now have a metallic relief.
+
 ## 0.5.9
 
 - The results shield uses upright Barlow Semi Condensed Black. Search focus, charts and score details share the navy and cyan palette. Each profile starts on The Underground and remembers its own stage. The first player sets the shared stage in multiplayer.
@@ -952,6 +956,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.10
+
+- The Underground ma animowane gesty publiczności, ruchy dłoni dopasowane do gitar, poprawione stroje, gładsze obręcze głośników i wygładzanie krawędzi sceny. Litery ocen na tarczy mają metaliczny relief.
 
 ## 0.5.9
 

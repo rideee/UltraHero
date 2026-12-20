@@ -30,7 +30,7 @@ export class PixelRenderer {
   private hiMaterial: THREE.ShaderMaterial;
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.gl.setPixelRatio(1);
     this.gl.autoClear = false;
 

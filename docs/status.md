@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.10
+
+249 testów, kompilacja i kontrola typów toru przeszły. Ukryty Electron potwierdził wygładzanie, sprawdzono render sceny z torem i bez toru oraz relief. Animacja muzyków reaguje na rytm i energię, nie odwzorowuje konkretnych nut. Kolejny krok to ocena ruchu i wydajności na słabszym GPU w pełnym utworze. Ostatnie wydanie z EXE to v0.5.8.
+
 ## Gra 0.5.9
 
 249 testów, build i kontrola typów toru przeszły. W ukrytym Electronie sprawdzono tarczę, aktywne wyszukiwanie i szczegóły przykładowego wyniku bez analizy. Do sprawdzenia pozostaje pełna analiza po utworze oraz zmiana sceny na dwóch urządzeniach. Ostatnie wydanie z EXE to v0.5.8.
