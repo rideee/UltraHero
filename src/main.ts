@@ -203,10 +203,14 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement === canvas) {
     if (inspection) captured = true;
     else document.exitPointerLock();
-  } else if (captured) closeInspection();
+  } else captured = false; // Screen capture and focus changes also release pointer lock.
 });
 window.addEventListener('blur', () => inspection?.keys.clear());
-window.addEventListener('keyup', e => inspection?.keys.delete(e.code), true);
+window.addEventListener('keyup', e => {
+  // A browser can consume Escape keydown when releasing pointer lock.
+  if (inspection && e.code === 'Escape') closeInspection();
+  else inspection?.keys.delete(e.code);
+}, true);
 window.addEventListener('mousemove', e => {
   if (!inspection) return;
   if (captured || e.buttons & 1) inspection.look(e.movementX, e.movementY);
@@ -3822,8 +3826,8 @@ const KEY_NAV: Record<string, Nav> = {
 window.addEventListener(
   'keydown',
   (e) => {
-    const toggleCamera = e.code === 'F7' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
-    if (inspection || (toggleCamera && mode === 'menu' && top() === mainMenu && !input.capturing)) {
+    const openCamera = e.code === 'F7' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
+    if (inspection || (openCamera && mode === 'menu' && top() === mainMenu && !input.capturing)) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (e.repeat) return;
@@ -3832,7 +3836,7 @@ window.addEventListener(
         document.body.classList.add('inspecting-stage');
         syncMenuMusic();
         lockCamera();
-      } else if (toggleCamera || e.code === 'Escape') closeInspection();
+      } else if (e.code === 'Escape') closeInspection();
       else inspection.keys.add(e.code);
       return;
     }

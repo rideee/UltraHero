@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.23
+
+Zmiana kierunku zgięcia prawego łokcia bez zmiany celów dłoni. Sprawdzono 60 s animacji i boczne kadry, build:stage, 269 testów oraz symulację Print Screen, utraty fokusu i Escape w ukrytym Electronie. Do potwierdzenia systemowe wycinanie z aktywnym przechwyceniem kursora.
+
 ## Gra 0.5.22
 
 Ukryty podgląd z wolną kamerą, bez toru i utworu. 269 testów, oba buildy i typy toru OK. W ukrytym Electronie sprawdzono blokadę na wyborze profilu, wejście z symulowanego menu bez profili, ruch, przeciąganie i powrót. Do sprawdzenia natywne przechwytywanie myszy w aktywnym oknie i ocena chwytu basistki.

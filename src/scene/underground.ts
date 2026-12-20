@@ -198,7 +198,7 @@ function bassArm(model:T.Group,bass:T.Group,left:boolean){
       const d=T.MathUtils.clamp(axis.length(),Math.abs(u-v)+.002,u+v-.002);
       axis.normalize();
       const along=(u*u-v*v+d*d)/(2*d);
-      const pole=left ? new T.Vector3(.7,.5,-1) : new T.Vector3(-.55,-1.15,1.15);
+      const pole=left ? new T.Vector3(.7,.5,-1) : new T.Vector3(-.42,-1.45,.38);
       pole.addScaledVector(axis,-pole.dot(axis)).setLength(Math.sqrt(Math.max(0,u*u-along*along)));
       orient(arm,elbow,axis.multiplyScalar(along).add(pole));
       orient(elbow,wrist,target.clone().sub(point(elbow)));

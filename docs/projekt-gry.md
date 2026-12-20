@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.23 — Podgląd zamyka tylko Escape. Zrzuty ekranu mają zachować pozycję kamery. Cofnięty prawy łokieć basistki.
 - 0.5.22 — Ukryty podgląd The Underground tylko z menu głównego. Bez utworu, toru i interfejsu. Nie pokazywać skrótu w grze.
 - 0.5.21 — Zachować dziewięć ruchów basistki i dopasowywać obie ręce do basu po zmieszaniu animacji.
 - 0.5.20 — The Underground budujemy od nowa po jednej postaci. Bez publiczności i dawnego składu. Najpierw ocena basistki Meshy z basem i dziewięcioma animacjami Mixamo.

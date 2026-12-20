@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.5.22",
+  "version": "0.5.23",
   "private": true,
   "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
