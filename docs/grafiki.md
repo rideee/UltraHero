@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.13
+
+Lokalny kwartet ma pierwszeństwo przed dawnym pakietem. Źródła z ASSETS.md rozpakuj wraz z wewnętrznymi ZIP do podfolderów `local/quartet-source/` — `lead` Standing Man FBX, `drums` Human FBX, `rhythm` Punk Ink Girl GLB, `singer` singer wse OBJ, `prs` PRS FBX, `bass` Tolu FBX. W każdym pozostaw jeden model i jego tekstury. Z katalogu repo uruchom Blender 5.3 w tle z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/quartet.py`, następnie `npm run build:stage`. Wyniki w `local/quartet` oraz źródła są ignorowane przez Git. Koszulki i tatuaże nakłada gra. Mikrofon i ręce wokalistki stanowią część jednej siatki. Statyw ma osobną kość. Basistka ma uproszczone dłonie bez niezależnej animacji palców.
+
 ## Od 0.5.12
 
 W The Underground cel zbliżenia leży w bocznej ćwiartce kadru. Położenie tancerek i kamera korzystają ze wspólnego punktu `dancerMark`. Pałeczki są dziećmi kości dłoni, wzdłuż lokalnej osi Z. Sprawdzaj chwyt w fazie podniesienia i opuszczenia, kadry z torem oraz start na zimnym cache.

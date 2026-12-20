@@ -50,10 +50,10 @@ export class ConcertDirector {
     }else{
       // Optical shift leaves the middle free for the highway without distorting the model.
       const alternate=solo && cue.solo && Math.floor((cue.seconds-cue.solo.time)/3)%2===1;
-      const x=shot==='lead'?(this.guests.has('marauder')?-3.78:-3.48)
-        :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*dancerMark.x;
+      const x=shot==='lead'?((this.guests.has('marauder')||this.guests.has('prs'))?-3.78:-3.48)
+        :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?(this.guests.has('standMic')?1.97:2.16):side*dancerMark.x;
       const y=shot==='drums'?2.83:shot==='singer'?2.44:shot.startsWith('dance')?2.16:2.31;
-      const z=shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?dancerMark.z:.74;
+      const z=shot==='drums'?-2.16:shot==='singer'?(this.guests.has('standMic')?.65:.43):shot.startsWith('dance')?dancerMark.z:.74;
       const distance=shot==='drums'?2.36:shot.startsWith('dance')?2.95:
         shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;
       const angle=(shot.startsWith('dance')?-.46:alternate?-.51:.38)+drift*.12;

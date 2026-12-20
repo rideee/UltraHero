@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.13
+
+Kwartet w lokalnym buildzie na 8090. Przeszło 259 testów, oba buildy, kontrola typów toru i test z opóźnioną perkusją w ukrytym Electronie. Przygotowano 20 s podglądu kamer bez dźwięku. Do dopracowania dłonie basistki i powiązanie wokalu z tekstem. Ruch reaguje na rytm i energię. Nie sprawdzono całego utworu na słabszym GPU. Następny krok to ocena nagrania przez autora. Nicos Tattoo pozostaje poza paczką ze względu na odniesienie do materiału A3 w FBX i niepotwierdzone prawa. Brak decyzji o publicznej dystrybucji kwartetu.
+
 ## Gra 0.5.12
 
 Lokalny serwer testowy 8090 ma wariant z dodatkową obsadą. Utwór czeka na scenę. Poprawiono kadry, rozstawienie, chwyt pałeczek i licznik SOLO. Przeszło 258 testów, oba buildy i kontrola typów podglądu toru. Zwykły build bez lokalnych modeli. W ukrytym Electronie sprawdzono opóźnienie i błąd pobrania perkusistki, trzy fazy chwytu oraz wymuszoną solówkę z torem. Następny krok to zimny start i cały utwór na słabszym GPU. Prawa do dystrybucji lokalnej obsady pozostają niepotwierdzone.

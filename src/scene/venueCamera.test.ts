@@ -15,6 +15,15 @@ describe('The Underground cameras',()=>{
     expect(pick).toHaveBeenCalledTimes(2);
   });
 
+  it('skips the dancers and frames the quartet singer with the stand',()=>{
+    const director=new ConcertDirector(new Set(['lead','rhythm','prs','singer','standMic','drums']));
+    expect([60,96].map(b=>director.shot(cue,b))).toEqual(['wide','wide']);
+    const camera=new PerspectiveCamera();
+    director.frame(camera,1,12,1280,720,cue);
+    camera.updateMatrixWorld();
+    expect(new Vector3(1.97,2.44,.65).project(camera).x).toBeCloseTo(.636);
+  });
+
   it('only cuts to performers available in this pack',()=>{
     const director=new ConcertDirector(new Set(['singer','drums']));
     expect([0,12,24,36,60].map(b=>director.shot(cue,b))).toEqual(['wide','singer','crane','drums','wide']);

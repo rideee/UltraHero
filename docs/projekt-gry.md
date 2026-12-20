@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.13 — Lokalna próba kwartetu. Standing Man z PRS, Human na perkusji z tatuażami i koszulką Ultra Hero, Punk Ink Girl z basem Tolu, Singer WSE przy statywie. Bez fotografki, tancerek i dodatkowych modeli widowni z poprzedniego pakietu.
 - 0.5.12 — The Underground czeka na przygotowanie sceny i utworu pod ekranem ładowania. Zbliżenia zostawiają środek dla toru. Kolumny po bokach przy ścianie, tancerki w tle, fotografka pod sceną. Przed dystrybucją modeli pochodzących z innych gier trzeba potwierdzić uprawnienia licencjodawcy.
 - 0.5.11 — W grze jednoosobowej The Underground zmienia ujęcia i na każdą solówkę losuje jednego gitarzystę. Tor pozostaje nieruchomy. Osobna kompilacja lokalna obsługuje dodatkowe modele zespołu i widowni. W trybie wieloosobowym i przy ograniczeniu ruchu w systemie zachowujemy szeroki kadr.
 
