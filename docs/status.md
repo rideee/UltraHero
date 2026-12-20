@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.22
+
+Ukryty podgląd z wolną kamerą, bez toru i utworu. 269 testów, oba buildy i typy toru OK. W ukrytym Electronie sprawdzono blokadę na wyborze profilu, wejście z symulowanego menu bez profili, ruch, przeciąganie i powrót. Do sprawdzenia natywne przechwytywanie myszy w aktywnym oknie i ocena chwytu basistki.
+
 ## Gra 0.5.21
 
 Na 8090 korekta obu ramion, dłoni i ułożenia basu po miksowaniu klipów. Sprawdzono 267 testów, oba buildy, typy toru, ukryty test gry, zbliżenia i próbki położenia dłoni przez 1440 klatek. Bez pełnego testu kolizji siatek ani indywidualnego palcowania. Następnie ocena chwytu przez autora przed kolejną postacią.

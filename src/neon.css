@@ -401,3 +401,7 @@ body .highscores .hx-list .hx-score {
 body .highscores .hx-list .hx-part {letter-spacing:.2px;color:#b5cce2}
 body .highscores .hx-list .hx-nick {font-size:9.4px}
 body .highscores .hx-list .hx-when small {font-size:7.4px;color:#a2bfd5}
+
+body.inspecting-stage #app > :not(#game),
+body.inspecting-stage > :not(#app) { display:none !important; }
+body.inspecting-stage #game { pointer-events:auto; cursor:none !important; }

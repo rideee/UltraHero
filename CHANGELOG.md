@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.22
+
+- Added a free-camera stage preview for development.
+
 ## 0.5.21
 
 - Adjusted the bassist’s arms, finger placement and instrument tilt during all nine animations and transitions.
@@ -1001,6 +1005,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.22
+
+- Dodano podgląd sceny z wolną kamerą do testów.
 
 ## 0.5.21
 

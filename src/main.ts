@@ -19,6 +19,7 @@ import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
 import './neon.css';
 import { loadGems } from './scene/gemAssets';
+import { FreeCamera } from './scene/freeCamera';
 import { Underground } from './scene/underground';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
@@ -180,6 +181,39 @@ const prefs = new PrefsManager(settings, profiles, () => saveSettings(settings))
 const darkScene = new THREE.Scene();
 darkScene.background = new THREE.Color(0x0b0a1a);
 let underground: Underground | undefined;
+let inspection: FreeCamera | undefined;
+let captured = false;
+
+function closeInspection(): void {
+  if (!inspection) return;
+  inspection = undefined;
+  captured = false;
+  if (document.pointerLockElement === canvas) document.exitPointerLock();
+  document.body.classList.remove('inspecting-stage', 'hide-cursor');
+  lastMouseMove = performance.now();
+  syncMenuMusic();
+}
+
+function lockCamera(): void {
+  // Dragging still works when the browser denies pointer lock.
+  void canvas.requestPointerLock?.()?.catch(() => {});
+}
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) {
+    if (inspection) captured = true;
+    else document.exitPointerLock();
+  } else if (captured) closeInspection();
+});
+window.addEventListener('blur', () => inspection?.keys.clear());
+window.addEventListener('keyup', e => inspection?.keys.delete(e.code), true);
+window.addEventListener('mousemove', e => {
+  if (!inspection) return;
+  if (captured || e.buttons & 1) inspection.look(e.movementX, e.movementY);
+}, true);
+canvas.addEventListener('mousedown', () => {
+  if (inspection && !captured) lockCamera();
+});
 const blackScene = new THREE.Scene();
 blackScene.background = new THREE.Color(0);
 const house = new THREE.Scene();
@@ -1058,7 +1092,7 @@ function setStack(list: Screen[]): void {
 let menuMusicEntry: LibraryEntry | null = null;
 let menuMusicToken = 0;
 function wantsMenuMusic(): boolean {
-  return mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect) && (top() === campStory || !(stack.includes(campaignScreen) && campaignScreen.view === 'stage'));
+  return !inspection && mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect) && (top() === campStory || !(stack.includes(campaignScreen) && campaignScreen.view === 'stage'));
 }
 function syncMenuMusic(): void {
   // Na menu głównym skróty klawiszy zostają w rogu, a znaczek wyciszenia schodzi pod nie (autor 2026-12-10).
@@ -3788,6 +3822,20 @@ const KEY_NAV: Record<string, Nav> = {
 window.addEventListener(
   'keydown',
   (e) => {
+    const toggleCamera = e.code === 'F7' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
+    if (inspection || (toggleCamera && mode === 'menu' && top() === mainMenu && !input.capturing)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.repeat) return;
+      if (!inspection) {
+        inspection = new FreeCamera();
+        document.body.classList.add('inspecting-stage');
+        syncMenuMusic();
+        lockCamera();
+      } else if (toggleCamera || e.code === 'Escape') closeInspection();
+      else inspection.keys.add(e.code);
+      return;
+    }
     if (e.code === 'F3') {
       e.preventDefault();
       debugOn = !debugOn;
@@ -3891,7 +3939,7 @@ window.addEventListener('mousedown', (e) => {
   if (e.button === 3) e.preventDefault(); // bez cofania strony w przeglądarce
 });
 window.addEventListener('mouseup', (e) => {
-  if (e.button !== 2 && e.button !== 3) return;
+  if (inspection || (e.button !== 2 && e.button !== 3)) return;
   if (e.button === 3) e.preventDefault();
   if (e.button === 2 && inTextField(e)) return;
   const sc = top();
@@ -4105,6 +4153,19 @@ function frame(now: number): void {
   const dt = (now - last) / 1000;
   last = now;
 
+  if (inspection && (mode !== 'menu' || top() !== mainMenu)) closeInspection();
+  if (inspection) {
+    input.drain();
+    const stage = underground ??= new Underground();
+    const { renderW, renderH } = pixels.viewport;
+    const view = inspection;
+    freeBeat += dt * 2;
+    stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH);
+    view.update(dt, renderW/renderH);
+    pixels.render(() => {}, undefined, gl => gl.render(stage.scene, view.camera));
+    requestAnimationFrame(frame);
+    return;
+  }
   songTime = player.clock.frame(dt);
   for (const e of input.drain()) onAction(e);
   updateTeamUltra();
