@@ -325,6 +325,7 @@ describe('ustawienia graczy', () => {
     try {
       const prefs = {
         controlProfiles: [{ id: 'kb1', template: 'kb1', name: 'Moja', gamepadMode: false, bindings: { keyboard: { fret0: ['KeyQ', 7] }, gamepad: { fret0: [1, 'x', 437] } } }],
+        background: 'black',
         noteSpeed: 2,
         colorblind: true,
         autoUltra: false,
@@ -343,6 +344,9 @@ describe('ustawienia graczy', () => {
       srv = await startServer(opts);
       const saved = (await (await send('GET', '/api/me', undefined, tok)).json()).prefs;
       expect(saved.noteSpeed).toBe(2);
+      expect(saved.background).toBe('black');
+      await send('PUT', '/api/prefs', { ...prefs, background: undefined }, tok);
+      expect((await (await send('GET', '/api/me', undefined, tok)).json()).prefs.background).toBe('black');
       expect(saved.colorblind).toBe(true);
       expect(saved.autoUltra).toBe(false);
       expect(saved.calibration).toEqual({ 'dev-abc123': 42 });

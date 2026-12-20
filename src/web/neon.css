@@ -1,7 +1,7 @@
 /* Shared venue and visual language for the public and administrative dashboards. */
 :root {
   --bg:#070e1c;--surface:#112137;--surface-2:#1b324c;--line:#35506b;
-  --text:#f2faff;--muted:#bdcfdf;--faint:#95adbf;--violet:#9276f8;
+  --text:#f2faff;--muted:#bdcfdf;--faint:#95adbf;
   --info:#54e4f2;--good:#58dfb5;--bad:#ff687d;--radius:10px;
 }
 html {background:var(--bg)}

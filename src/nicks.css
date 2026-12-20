@@ -1,4 +1,5 @@
 @import '@fontsource/barlow-semi-condensed/700.css';
+@import '@fontsource/barlow-semi-condensed/latin-900.css';
 
 .player-name, .pf-pnick, .mr-name, .slb-a, .slb-b em {
   font-family: 'Barlow Semi Condensed', 'Exo 2', sans-serif;

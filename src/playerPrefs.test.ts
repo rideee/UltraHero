@@ -13,6 +13,15 @@ function setup(nicks: string[]) {
 }
 
 describe('ustawienia graczy', () => {
+  it('starts on The Underground independently of device and other players', () => {
+    const { prefs, settings } = setup(['A', 'B']);
+    settings.background = 'club';
+    prefs.prefs('id-A')!.background = 'black';
+    expect(prefs.prefs('id-B')!.background).toBe('underground');
+    expect(normalizePrefs(prefs.prefs('id-A')).background).toBe('black');
+    expect(normalizePrefs({ background: 'unknown' }).background).toBe('underground');
+  });
+
   it('bez zalogowanych wszystko jest z przeglądarki', () => {
     const { prefs, settings } = setup([]);
     expect(prefs.perPlayer).toBe(false);

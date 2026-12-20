@@ -373,6 +373,7 @@ export function cleanPrefs(body) {
     });
   }
   if (typeof body.noteSpeed === 'number' && body.noteSpeed >= 0.5 && body.noteSpeed <= 5) out.noteSpeed = body.noteSpeed;
+  if (['underground', 'black', 'house', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'].includes(body.background)) out.background = body.background;
   if (typeof body.highwayScale === 'number' && body.highwayScale >= 0.5 && body.highwayScale <= 1) out.highwayScale = body.highwayScale;
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
@@ -817,6 +818,8 @@ export function startServer(opts) {
       // Ustawienia z ulubionymi (do 5000 ścieżek utworów) bywają większe niż zwykłe zapytania.
       const prefs = cleanPrefs(await readJson(req, 1024 * 1024));
       if (!prefs) return sendJson(res, 400, { error: 'prefs' });
+      // Clients before 0.5.9 omit the stage when saving unrelated preferences.
+      if (!prefs.background) prefs.background = store.prefs(p.id)?.background ?? 'underground';
       store.setPrefs(p.id, prefs);
       return sendJson(res, 200, { ok: true });
     }

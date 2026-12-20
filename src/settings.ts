@@ -9,6 +9,7 @@ import { defaultControlProfiles, normalizeControlProfiles, templateBindings, typ
 /** `club`: scena z grafik autora (0.4, na razie test). */
 /** Tła (autor 2026-12-16, 0.3.47: Klub domyślny, bez sceny statycznej). */
 export type Background = 'underground' | 'black' | 'house' | 'clubLive' | 'clubEmpty' | 'club' | 'stage' | 'dark';
+export const DEFAULT_BACKGROUND: Background = 'underground';
 export const BACKGROUNDS: Background[] = ['house', 'underground', 'black', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'];
 /**
  * Tła rysowane sceną KLUB (`ClubStage`): `clubEmpty` = pusta sala z samym gitarzystą (0.3.52), `club` = pełna sala,
@@ -136,7 +137,7 @@ function defaults(): Settings {
     musicVolume: 0.8,
     sfxVolume: 0.6,
     language: defaultLanguage(),
-    background: 'underground',
+    background: DEFAULT_BACKGROUND,
     models3D: true,
     colorblind: false,
     autoUltra: true,

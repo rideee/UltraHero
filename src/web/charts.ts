@@ -1,11 +1,11 @@
 // Wykresy SVG/HTML do stron /stats i /admin (autor 2026-12-10): jedna seria na wykres, cienkie słupki
 // z zaokrąglonym końcem przy danych, 2 px przerwy, przygaszona siatka, podpowiedź po najechaniu.
-// Kolory serii sprawdzone walidatorem (ciemne tło #1a1230): fiolet #8b6cf0, pomarańcz #e07a1a.
+// Kolory serii na granatowym tle paneli.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { esc, num } from './common';
 
-export const SERIES = { violet: '#8b6cf0', orange: '#e07a1a' } as const;
+export const SERIES = { cyan: '#54d4ee', orange: '#e07a1a' } as const;
 
 /** Ładny górny koniec osi (1, 2, 5 × 10^n). */
 function niceMax(v: number): number {
@@ -44,7 +44,7 @@ export function columns(bars: Bar[], opts: { color?: string; unit?: (n: number) 
   const plotH = H - padB - padT;
   const step = plotW / Math.max(1, bars.length);
   const bw = Math.max(2, Math.min(28, step - 2));
-  const color = opts.color ?? SERIES.violet;
+  const color = opts.color ?? SERIES.cyan;
   const unit = opts.unit ?? ((n: number) => num(n));
   const every = opts.labelEvery ?? 1;
   const ticks = [0, max / 2, max].filter((v, i, a) => a.indexOf(v) === i && (Number.isInteger(v) || max > 4));
@@ -71,7 +71,7 @@ export function hbars(rows: { label: string; sub?: string; value: number }[], op
   if (!rows.length) return `<p class="empty">${esc(opts.empty)}</p>`;
   const max = Math.max(1, ...rows.map((r) => r.value));
   const unit = opts.unit ?? ((n: number) => num(n));
-  const color = opts.color ?? SERIES.violet;
+  const color = opts.color ?? SERIES.cyan;
   return `<div class="hbars">${rows
     .map(
       (r) => `<div class="hb hit" data-tip="${esc(`${r.label}${r.sub ? ` · ${r.sub}` : ''}: ${unit(r.value)}`)}">

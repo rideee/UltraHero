@@ -487,7 +487,7 @@ function overview(): string {
     <section class="card"><h2>${tr('Logowania dziennie', 'Logins per day')}</h2><p class="hint">${tr('Udane logowania graczy, ostatnie 30 dni', 'Successful player logins, last 30 days')}</p>
       ${columns(dayBars(s.loginsPerDay), { aria: tr('Logowania dziennie', 'Logins per day'), labelEvery: 5, color: SERIES.orange })}</section>
     <section class="card"><h2>${tr('Nieudane logowania dziennie', 'Failed logins per day')}</h2><p class="hint">${tr('Gracze i administrator, ostatnie 30 dni', 'Players and administrator, last 30 days')}</p>
-      ${columns(dayBars(s.failsPerDay), { aria: tr('Nieudane logowania', 'Failed logins'), labelEvery: 5, color: SERIES.violet })}</section>
+      ${columns(dayBars(s.failsPerDay), { aria: tr('Nieudane logowania', 'Failed logins'), labelEvery: 5, color: SERIES.cyan })}</section>
     <section class="card"><h2>${tr('Najczęściej grane utwory', 'Most played songs')}</h2><p class="hint">${tr('Liczba rozpoczętych gier', 'Games started')}</p>
       ${hbars(
         s.topSongs.map((x) => ({ label: x.title, sub: x.artist, value: x.plays })),
@@ -638,7 +638,7 @@ function libraryTab(): string {
   const total = d.songs.reduce((n, x) => n + x.size, 0);
   const up = upload
     ? `<div class="upload-bar"><div>${tr('Wgrywanie', 'Uploading')} ${upload.current}/${upload.files}: <b>${esc(upload.name)}</b> · ${bytes(upload.done)} / ${bytes(upload.total)}</div>
-       <div class="hb-t"><div class="hb-b" style="width:${Math.round((upload.done / Math.max(1, upload.total)) * 100)}%;background:var(--violet)"></div></div></div>`
+       <div class="hb-t"><div class="hb-b" style="width:${Math.round((upload.done / Math.max(1, upload.total)) * 100)}%;background:var(--accent)"></div></div></div>`
     : '';
   return `<div class="tiles">
       ${tile(tr('Utwory', 'Songs'), num(d.songs.length), esc(d.folder ?? tr('bez folderu', 'no folder')))}

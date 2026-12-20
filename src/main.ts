@@ -4141,7 +4141,9 @@ function frame(now: number): void {
     highway.setCrowd(practice || mode === 'calibrate' ? null : meter.value, meter.warning);
   }
   freeBeat += dt * 2;
-  const backdrop = mode === 'menu' || mode === 'start' ? 'house' : settings.background;
+  // One shared scene for split screen, chosen by the first player.
+  const sceneOwner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
+  const backdrop = mode === 'menu' || mode === 'start' ? 'house' : (prefs.prefs(sceneOwner)?.background ?? settings.background);
   if (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
@@ -4161,7 +4163,7 @@ function frame(now: number): void {
     } else if (isClub(backdrop)) {
       // KLUB DYNAMICZNIE (0.3.57): pusta sala w menu, cała sala w grze (także w pauzie i na wynikach).
       const live = mode === 'play' || mode === 'paused' || mode === 'results';
-      club.setEmpty(settings.background === 'clubEmpty' || (settings.background === 'clubLive' && !live));
+      club.setEmpty(backdrop === 'clubEmpty' || (backdrop === 'clubLive' && !live));
       club.update((now - start) / 1000, Math.min(dt, 0.1), st, pixels.viewport.renderW, pixels.viewport.renderH);
     } else stage.update((now - start) / 1000, Math.min(dt, 0.1), st);
   }

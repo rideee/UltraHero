@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.9
+
+249 testów, build i kontrola typów toru przeszły. W ukrytym Electronie sprawdzono tarczę, aktywne wyszukiwanie i szczegóły przykładowego wyniku bez analizy. Do sprawdzenia pozostaje pełna analiza po utworze oraz zmiana sceny na dwóch urządzeniach. Ostatnie wydanie z EXE to v0.5.8.
+
 ## Gra 0.5.8
 
 Kod 0.5.8 jest na GitHubie od a849ceb. Przygotowano wydanie v0.5.8, przenośny EXE x64 i 34 zrzuty PL/EN. Rock Theme Song uruchomiono w gotowym EXE, Edge i Firefoksie. Firefox bez okna zgłosił timeout renderowania w pierwszym przebiegu, ponowny test w 960×540 przeszedł. Pełny utwór i fizyczne kontrolery pozostają do sprawdzenia.

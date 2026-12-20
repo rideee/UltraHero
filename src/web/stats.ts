@@ -883,11 +883,11 @@ ${foot}`;
   </div>
   <div class="grid g3">
     <section class="card"><h2>${tr('Rangi', 'Ranks')}</h2><p class="hint">${tr('Wszystkie ukończone gry według rangi', 'All finished games by rank')}</p>
-      ${dist(d.ranks, ['S', 'A', 'B', 'C', 'D'], (k) => k, SERIES.violet, tr('Rangi', 'Ranks'))}</section>
+      ${dist(d.ranks, ['S', 'A', 'B', 'C', 'D'], (k) => k, SERIES.cyan, tr('Rangi', 'Ranks'))}</section>
     <section class="card"><h2>${tr('Poziomy trudności', 'Difficulties')}</h2><p class="hint">${tr('Ukończone gry na każdym poziomie', 'Finished games per difficulty')}</p>
       ${dist(d.difficulties, ['easy', 'medium', 'hard', 'expert'], DIFF, SERIES.orange, tr('Poziomy', 'Difficulties'))}</section>
     <section class="card"><h2>${tr('Tryby gry', 'Game modes')}</h2><p class="hint">${tr('Rozpoczęte gry w każdym trybie', 'Games started per mode')}</p>
-      ${dist(d.modes, ['solo', 'versus', 'coop'], MODE, SERIES.violet, tr('Tryby', 'Modes'))}</section>
+      ${dist(d.modes, ['solo', 'versus', 'coop'], MODE, SERIES.cyan, tr('Tryby', 'Modes'))}</section>
   </div>
   <div class="grid g2">
     <section class="card fill"><h2>${tr('Gry dziennie', 'Games per day')}</h2><p class="hint">${tr('Rozpoczęte utwory z profilem, ostatnie 30 dni', 'Songs started with a profile, last 30 days')}</p>

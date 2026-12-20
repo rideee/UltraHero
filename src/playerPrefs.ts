@@ -4,7 +4,7 @@ import { SONG_SORTS, type SongSort } from './library/songSort';
  * Ustawienia gracza (autor 2026-12-10, 0.2.14): profile sterowania, prędkość nut, tryb dla daltonistów,
  * automatyczne Ultra i kalibracja należą do profilu gracza i leżą w bazie serwera, więc gracz ma je na każdym
  * urządzeniu. Kalibracja jest osobno dla każdego urządzenia (zależy od głośników i monitora).
- * Przy komputerze zostają głośności, pełny ekran, język, tło, muzyka w menu i powiadomienia.
+ * Przy komputerze zostają głośności, pełny ekran, język, muzyka w menu i powiadomienia.
  *
  * Właściciel ustawień: id profilu gracza albo null = ta przeglądarka (gra bez serwera albo nikt nie jest
  * zalogowany). Gość przy zalogowanych graczach bierze profil sterowania któregoś z nich (decyzja autora),
@@ -15,12 +15,13 @@ import type { ProfileClient } from './profiles';
 import { t } from './i18n';
 import { cleanMods, type Mods } from './game/modifiers';
 import { NOTE_SPEEDS } from './scene/highway';
-import { DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, type Settings } from './settings';
+import { BACKGROUNDS, DEFAULT_BACKGROUND, type Background, DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, type Settings } from './settings';
 
 export interface PlayerPrefs {
   controlProfiles: ControlProfile[];
   noteSpeed: number;
   /** Szerokość toru w grze solo (autor 2026-12-16, 0.3.37: każdy gracz ma swoją). */
+  background: Background;
   highwayScale: number;
   colorblind: boolean;
   autoUltra: boolean;
@@ -119,6 +120,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
   return {
     controlProfiles: Array.isArray(s.controlProfiles) ? normalizeControlProfiles(s.controlProfiles) : defaultControlProfiles(),
     noteSpeed: typeof s.noteSpeed === 'number' && NOTE_SPEEDS.includes(s.noteSpeed) ? s.noteSpeed : 1.5,
+    background: s.background && BACKGROUNDS.includes(s.background) ? s.background : DEFAULT_BACKGROUND,
     highwayScale: s.highwayScaleV === 1 && typeof s.highwayScale === 'number' && HIGHWAY_SCALES.includes(s.highwayScale) ? s.highwayScale : DEFAULT_HIGHWAY_SCALE,
     highwayScaleV: 1,
     colorblind: s.colorblind === true,

@@ -3374,8 +3374,9 @@ body.on-main-menu .mute-badge {
 .rs-shield span {
   position: relative;
   margin-top: -6px;
-  font-family: 'Exo 2', system-ui, sans-serif;
-  font-size: 36.3px;
+  font-family: 'Barlow Semi Condensed', 'Exo 2', sans-serif;
+  font-weight: 900;
+  font-size: 38px;
   line-height: 1;
   color: currentColor;
   text-shadow: 1px 1px 0 #0a1a10, 2px 2px 0 rgba(0, 0, 0, 0.6), 0 0 8px currentColor;

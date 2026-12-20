@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.9
+
+- The results shield uses upright Barlow Semi Condensed Black. Search focus, charts and score details share the navy and cyan palette. Each profile starts on The Underground and remembers its own stage. The first player sets the shared stage in multiplayer.
+
 ## 0.5.8
 
 - Restyled live notifications and moved them away from score rows. Solo progress and countdown now follow the highway edge on dark translucent panels.
@@ -948,6 +952,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.9
+
+- Tarcza wyniku używa prostej odmiany Barlow Semi Condensed Black. Wyszukiwanie, wykresy i szczegóły wyniku mają spójną granatowo-turkusową paletę. Każdy profil zaczyna od The Underground i zapamiętuje własny wybór sceny. We wspólnej grze tło wybiera pierwszy gracz.
 
 ## 0.5.8
 

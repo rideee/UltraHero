@@ -112,7 +112,7 @@ export class SettingsScreen extends Screen {
     const s = settings;
     const d = defaultSettings();
     // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
-    const g = (): { noteSpeed: number; highwayScale: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
+    const g = (): { background: Settings['background']; noteSpeed: number; highwayScale: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
     const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
@@ -367,15 +367,16 @@ export class SettingsScreen extends Screen {
       },
       {
         label: 'set.background',
+        player: true,
         desc: 'set.desc.background',
-        value: () => choice(BACKGROUNDS, s.background, (b) => t(`set.bg.${b}` as TKey)),
-        adjust: (st) => (s.background = cycle(BACKGROUNDS, s.background, st)),
+        value: () => choice(BACKGROUNDS, g().background, (b) => t(`set.bg.${b}` as TKey)),
+        adjust: (st) => (g().background = cycle(BACKGROUNDS, g().background, st)),
         list: () => ({
           labels: BACKGROUNDS.map((b) => t(`set.bg.${b}` as TKey)),
-          cur: BACKGROUNDS.indexOf(s.background),
-          apply: (i) => (s.background = BACKGROUNDS[i]),
+          cur: BACKGROUNDS.indexOf(g().background),
+          apply: (i) => (g().background = BACKGROUNDS[i]),
         }),
-        reset: () => (s.background = d.background),
+        reset: () => (g().background = d.background),
       },
       {
         label: 'set.models3D',
