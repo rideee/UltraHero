@@ -8,10 +8,10 @@ Local quartet. Adaptations include mesh simplification, material and costume cha
 
 - [Human](https://sketchfab.com/3d-models/human-5913acb8485d4ef09d0770d8d7d831ba) — doctortex
 - [Standing Man](https://sketchfab.com/3d-models/standing-man-8401da7cb2564fc08681836cbeff39bc) — zhuoyi0904
-- [singer wse](https://sketchfab.com/3d-models/singer-wse-ba31d2e5f3f44386a4e2509f90275094) — eventdesignws
+- [38 Singing WSE Girl](https://sketchfab.com/3d-models/38--singing-wse-girl-fc4330b6e7e34474a2288b48a8fd4102) — eventdesignws
 - [PRS Guitars SE Mark Holcomb SVN Signature](https://sketchfab.com/3d-models/prs-guitars-se-mark-holcomb-svn-signature-add216322a334a1e8934a3319ce9d154) — Paradax001
 - [Bass Guitar](https://sketchfab.com/3d-models/bass-guitar-ee838e724a484bcfaf0d840d6839081e) — Tolu
-- [Punk Ink Girl](https://sketchfab.com/3d-models/punk-ink-girl-def48112c5a441339bfdf95c88114ecc) — EXOTIKA
+- [Claire](https://sketchfab.com/3d-models/claire-707c7ab7155f45da951c70734639bc88) — AleksandarStankovic
 
 Opcjonalna paczka testowa z 0.5.11 pozostaje poza repozytorium i standardowym buildem. Autorów i linki do źródeł zawiera lokalny plik `stage/credits.md` dołączany do wariantu testowego. Część wpisów w serwisie Sketchfab wskazuje na pochodzenie z innych gier. Sama deklaracja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en) nie potwierdza praw publikującego do tych zasobów.
 

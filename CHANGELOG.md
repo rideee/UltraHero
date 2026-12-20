@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.15
+
+- Optional local stage pack — Claire plays the Tolu bass and 38 Singing WSE Girl moves a handheld microphone in time with the music. Removed the old mouth deformation.
+
 ## 0.5.14
 
 - The local quartet spreads out around the highway, with bass on the left and guitar on the right. Reworked the guitarist's look, bass arm weights, drummer grip and facial motion.
@@ -973,6 +977,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.15
+
+- Lokalny pakiet sceny — Claire gra na basie Tolu, a 38 Singing WSE Girl porusza mikrofonem w rytm muzyki. Usunięto poprzednią deformację ust.
 
 ## 0.5.14
 

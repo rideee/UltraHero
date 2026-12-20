@@ -7,6 +7,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Wydanie v0.5.8. Przegląd ekranu Informacje PL/EN 2026-12-20. Galeria README w `docs/screenshots/` pochodzi z gry z danymi demonstracyjnymi (1600×900 i 2560×720). Chart Forge ma osobne wydania i osobny zrzut.
 
 - 0.5.8. `layoutLanes` po ustawieniu skali toru solo wyznacza `--track-top` z `Highway.horizonY()`. Grupa `.hud-track-info` zawiera SOLO, odliczanie i gotowość Ultra.
+- 0.5.15. Lokalny kwartet wymaga regeneracji singer.glb i rhythm.glb z wse38 i claire. Instrukcja w docs/grafiki.md.
 - 0.5.14. W kwartecie fizyczną stronę solisty wyznacza znak współrzędnej X z `bandMarks`. Nie zmieniać mapowania ról do instrumentów. Po edycji wag ponownie wygenerować lokalny GLB.
 - 0.5.13. `tools/quartet.py` przygotowuje opcjonalny lokalny kwartet. Procedura w docs/grafiki.md. `vite.config.ts` wybiera go dla build:stage przy obecności local/quartet/lead.glb. Modele i ich źródła pozostają lokalne.
 - 0.5.12. `Underground.assetsReady` uwzględnia logo, modele bazowe oraz dostępne pliki opcjonalne. W `main.ts` start przez `playWhenReady` czeka na pierwszą klatkę sceny i przygotowanie nut. Przy błędzie opcjonalnego pliku scena korzysta z dostępnej obsady. Kalibracja ma własny start.

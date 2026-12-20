@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.15 — Lokalna próba Claire na basie Tolu i 38 Singing WSE Girl na wokalu. Autor chce następnie wymienić gitarzystę i perkusistę. Pierwszą próbę MPFB odłożono ze względu na wygląd.
 - 0.5.14 — Kwartet w szerokim planie 16:9. Basistka po lewej, gitarzysta po prawej. MPFB przetestowany jako możliwe źródło własnych postaci, bez decyzji o wymianie składu.
 - 0.5.13 — Lokalna próba kwartetu. Standing Man z PRS, Human na perkusji z tatuażami i koszulką Ultra Hero, Punk Ink Girl z basem Tolu, Singer WSE przy statywie. Bez fotografki, tancerek i dodatkowych modeli widowni z poprzedniego pakietu.
 - 0.5.12 — The Underground czeka na przygotowanie sceny i utworu pod ekranem ładowania. Zbliżenia zostawiają środek dla toru. Kolumny po bokach przy ścianie, tancerki w tle, fotografka pod sceną. Przed dystrybucją modeli pochodzących z innych gier trzeba potwierdzić uprawnienia licencjodawcy.

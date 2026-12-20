@@ -25,7 +25,7 @@ def vertices(o):
     o.data.vertices.foreach_get('co', p)
     return p.reshape(-1, 3) @ np.array(o.matrix_world)[:3, :3].T + np.array(o.matrix_world)[:3, 3]
 
-def bind(o, vocal):
+def bind_singer(o):
     b.ops.object.select_all(action='DESELECT')
     o.select_set(True)
     b.context.view_layer.objects.active = o
@@ -35,7 +35,7 @@ def bind(o, vocal):
     o.scale *= 1.76 / vertices(o)[:, 2].max()
     b.ops.object.transform_apply(location=True, rotation=True, scale=True)
     mod = o.modifiers.new('Stage budget', 'DECIMATE')
-    mod.ratio = 0.045
+    mod.ratio = 0.034
     b.ops.object.modifier_apply(modifier=mod.name)
     for p in o.data.polygons:
         p.use_smooth = True
@@ -58,102 +58,28 @@ def bind(o, vocal):
             v = np.array(t) - h
             r = a - np.clip(a @ v / (v @ v), 0, 1)[:, None] * v
             weights[bone.name] = (r * r).sum(1) / rad ** 2
-    if vocal:
-        joint('pelvis', None, (0.02, 0.04, 0.89), (0, 0, 1.04), 0.16)
-        joint('stomach_lower', 'pelvis', (0, 0, 1.04), (0, 0, 1.21), 0.14)
-        joint('stomach_upper', 'stomach_lower', (0, 0, 1.21), (0, 0.01, 1.39), 0.15)
-        joint('chest', 'stomach_upper', (0, 0.01, 1.39), (0.02, 0.01, 1.5), 0.17)
-        joint('head', 'chest', (0.02, 0.01, 1.5), (0.02, 0.01, 1.72), 0.16)
-        joint('stand', None, (0, -0.23, 0), (0, -0.23, 1.5), 0.024)
-        for k, suf in [(1, 'l'), (-1, 'r')]:
-            joint('thigh_' + suf, None, (k * 0.09, 0.05, 0.92), (k * 0.27, 0.13, 0.04), 0.12)
-        # Keep the microphone pole stationary as the torso sways.
-        weights['bone_stand'] = np.where((p[:, 1] < -0.166) & (abs(p[:, 0]) < 0.046) & (p[:, 2] < 1.46), -15, 100)
-    else:
-        joint('pelvis', None, (-0.11, -0.03, 0.86), (-0.115, 0, 1.02), 0.145)
-        joint('stomach_lower', 'pelvis', (-0.115, 0, 1.02), (-0.11, 0.02, 1.15), 0.13)
-        joint('stomach_upper', 'stomach_lower', (-0.11, 0.02, 1.15), (-0.075, 0.04, 1.3), 0.14)
-        joint('chest', 'stomach_upper', (-0.075, 0.04, 1.3), (-0.06, 0.04, 1.44), 0.15)
-        joint('neck', 'chest', (-0.06, 0.04, 1.44), (-0.09, 0.05, 1.51), 0.085)
-        joint('head', 'neck', (-0.09, 0.05, 1.51), (-0.12, 0.06, 1.71), 0.15)
-        for k, suf in [(1, 'l'), (-1, 'r')]:
-            l = k == 1
-            hip = (0, -0.04, 0.89) if l else (-0.22, 0, 0.91)
-            knee = (0.156, -0.065, 0.51) if l else (-0.262, 0.055, 0.5)
-            ankle = (0.32, 0.05, 0.1) if l else (-0.32, 0.11, 0.1)
-            shoulder = (0.12, 0.055, 1.42) if l else (-0.24, 0.045, 1.37)
-            elbow = (0.215, 0.005, 1.17) if l else (-0.29, 0.04, 1.12)
-            wrist = (0.203, -0.137, 1.34) if l else (-0.307, -0.106, 1.29)
-            tip = (0.176, -0.165, 1.48) if l else (-0.303, -0.11, 1.41)
-
-            def add(n, parent, h, t, r):
-                joint(n + '_' + suf, parent if parent in ['pelvis', 'chest'] else parent + '_' + suf, h, t, r)
-            add('thigh', 'pelvis', hip, knee, 0.114)
-            add('knee', 'thigh', knee, ankle, 0.079)
-            add('ankle', 'knee', ankle, (ankle[0], ankle[1] - 0.14, 0.03), 0.06)
-            add('bicep', 'chest', shoulder, elbow, 0.073)
-            add('forearm', 'bicep', elbow, wrist, 0.067)
-            add('palm', 'forearm', wrist, tip, 0.065)
-            add('hand_middle_base', 'palm', tip, (tip[0], tip[1], tip[2] + 0.03), 0)
+    # Normalized landmarks for 38 Singing WSE Girl. Each wrist drives a
+    # closed hand, including the microphone baked into the right fist.
+    joint('pelvis', None, (0,0,.81),(0,0,1.02),.19)
+    joint('stomach_lower','pelvis',(0,0,1.02),(0,0,1.16),.15)
+    joint('stomach_upper','stomach_lower',(0,0,1.16),(.03,0,1.29),.14)
+    joint('chest','stomach_upper',(.03,0,1.29),(.04,.04,1.46),.17)
+    joint('head','chest',(.04,.04,1.46),(.01,.01,1.71),.145)
+    for k, side in [(1,'l'),(-1,'r')]:
+        left = k == 1
+        shoulder = (.19,.07,1.45) if left else (-.126,0,1.39)
+        elbow = (.37,.126,1.233) if left else (-.30,-.084,1.17)
+        wrist = (.49,.02,1.34) if left else (-.30,-.174,1.398)
+        tip = (.52,0,1.48) if left else (-.181,-.25,1.548)
+        joint('bicep_'+side,'chest',shoulder,elbow,.067)
+        joint('forearm_'+side,'bicep_'+side,elbow,wrist,.067)
+        joint('palm_'+side,'forearm_'+side,wrist,tip,.075)
+        joint('thigh_'+side,None,(k*.118,0,.85),(k*.27,0,.04),.145)
     b.ops.object.mode_set(mode='OBJECT')
-    # Blend the four closest bone segments, normalized by limb radius.
     scores = np.stack(list(weights.values()), axis=1)
-    if not vocal:
-        # In the source pose the raised fingers overlap the upper arm in
-        # projection. Follow the surface from each hand down to the wrist.
-        edges = [set() for _ in p]
-        for edge in o.data.edges:
-            a, other = edge.vertices
-            edges[a].add(other)
-            edges[other].add(a)
-        # UV islands have duplicate vertices. Join coincident points for the
-        # weight solve only, leaving texture coordinates and geometry intact.
-        seen = {}
-        for i, coord in enumerate(p.round(4)):
-            twin = seen.setdefault(tuple(coord), i)
-            if twin != i:
-                edges[twin].add(i)
-                edges[i].add(twin)
-        x, y, z = p.T
-        above = z > 1.24
-        for side in ['r', 'l']:
-            region = (x < -.221) & (y < -.012) if side == 'r' else (x > .112) & (y < -.058)
-            mask = above & region
-            # The right elbow rests against the waist but belongs to a separate
-            # surface below the armpit. Seed a flood fill at the outside elbow.
-            if side == 'r':
-                allowed = (z < 1.275) & (z > .99)
-                queue = [np.linalg.norm(p - (-.32, .03, 1.12), axis=1).argmin()]
-                elbow = set(queue)
-                while queue:
-                    for n in edges[queue.pop()] - elbow:
-                        if allowed[n]:
-                            elbow.add(n)
-                            queue.append(n)
-                outer = np.zeros(len(p), dtype=bool)
-                outer[list(elbow)] = True
-                arm = [list(weights).index('bone_' + name + '_r') for name in ('forearm','bicep','palm')]
-                scores[outer, :] += 30
-                for index in arm:
-                    scores[outer, index] -= 30
-                    scores[allowed & ~outer, index] += 30
-            palm = list(weights).index('bone_palm_' + side)
-            forearm = list(weights).index('bone_forearm_' + side)
-            scores[(z>1.28) & ~mask, palm] += 20
-            scores[(z > 1.30) & ~mask, forearm] += 20
-            scores[mask, :] += 20
-            scores[mask, palm] -= 20
-            scores[mask, forearm] -= 20
-        # Diffuse weights only along real edges to smooth the elbow transition.
-        values = np.exp(-3 * (scores - scores.min(axis=1, keepdims=True)))
-        values /= values.sum(axis=1, keepdims=True)
-        a, other = np.array([(i, j) for i, adj in enumerate(edges) for j in adj]).T
-        counts = np.maximum(1, np.bincount(a, minlength=len(p)))[:, None]
-        for _ in range(20):
-            sums = np.zeros_like(values)
-            np.add.at(sums, a, values[other])
-            values = .45 * values + .55 * sums / counts
-        scores = -np.log(values + 1e-12) / 5
+    x,y,z = p.T
+    mic = ((x < -.12) & (y < -.065) & (z > 1.47)) | ((x < -.15) & (y < -.14) & (z > 1.32))
+    scores[mic, list(weights).index('bone_palm_r')] = -10
     ix = np.argsort(scores, axis=1)[:, :4]
     values = np.take_along_axis(scores, ix, axis=1)
     w = np.exp(-5 * (values - values[:, :1]))
@@ -166,7 +92,7 @@ def bind(o, vocal):
     o.modifiers.new('Quartet', 'ARMATURE').object = rig
     o.parent = rig
 for arg in ['lead', 'drums', 'prs', 'bass', 'singer', 'rhythm']:
-    d = base / arg
+    d = base / {'singer':'wse38','rhythm':'claire'}.get(arg,arg)
     f = next((p for p in d.rglob('*') if p.suffix.lower() in ['.glb', '.fbx', '.obj', '.gltf']))
     b.ops.wm.read_factory_settings(use_empty=True)
     kw = dict(filepath=str(f))
@@ -187,8 +113,36 @@ for arg in ['lead', 'drums', 'prs', 'bass', 'singer', 'rhythm']:
     meshes = [o for o in s.objects if o.type == 'MESH']
     print('Preparing', arg)
     o = meshes[0]
-    if arg in ('singer', 'rhythm'):
-        bind(o, arg == 'singer')
+    if arg == 'singer':
+        bind_singer(o)
+        material(o, next(im for im in d.rglob('texture_pbr_*.png') if im.stem.count('_') == 2))
+    if arg == 'rhythm':
+        # Rebuild the FBX materials from the accompanying diffuse/opacity maps.
+        # Avoid exporting the entire CC facial animation library for a bass part.
+        for ob in s.objects:
+            ob.animation_data_clear()
+        for ob in meshes:
+            if ob.name in ('cc_base_eyeocclusion','cc_base_tearline','underwear_bottoms'):
+                ob.hide_render=True
+                continue
+            if ob.data.shape_keys:
+                ob.shape_key_clear()
+            for mat in ob.data.materials:
+                mat.use_nodes=True
+                nodes=mat.node_tree.nodes
+                nodes.clear()
+                bs=nodes.new('ShaderNodeBsdfPrincipled')
+                bs.inputs['Roughness'].default_value=.68
+                link=mat.node_tree.links.new
+                link(bs.outputs[0],nodes.new('ShaderNodeOutputMaterial').inputs[0])
+                for suffix,target in [('Diffuse','Base Color'),('Opacity','Alpha')]:
+                    path=next(d.rglob(mat.name+'_'+suffix+'.*'),None)
+                    if path:
+                        tex=nodes.new('ShaderNodeTexImage')
+                        tex.image=b.data.images.load(str(path),check_existing=True)
+                        link(tex.outputs[0],bs.inputs[target])
+                if 'Cornea' in mat.name:
+                    bs.inputs['Alpha'].default_value=0
     if arg in ('prs', 'bass'):
         material(o, next(d.rglob('base_color_opacity.tga.png' if arg == 'prs' else '*BaseColor.png')))
         pts = vertices(o)
@@ -235,6 +189,6 @@ for arg in ['lead', 'drums', 'prs', 'bass', 'singer', 'rhythm']:
     for im in b.data.images:
         if im.size[0] > 1536:
             im.scale(1536, 1536)
-    b.ops.export_scene.gltf(filepath=str(out / (arg + '.glb')), export_animations=False, use_renderable=True, export_image_format='JPEG', export_jpeg_quality=90)
+    b.ops.export_scene.gltf(filepath=str(out / (arg + '.glb')), export_animations=False, use_renderable=True, export_image_format='AUTO' if arg=='rhythm' else 'JPEG', export_jpeg_quality=90)
 credits = Path('ASSETS.md').read_text(encoding='utf-8').split('## The Underground')[1].split('Opcjonalna paczka')[0]
 (out / 'credits.md').write_text('# The Underground\n' + credits, encoding='utf-8')

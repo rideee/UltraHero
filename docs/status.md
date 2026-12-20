@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.15
+
+Na 8090 lokalny kwartet z Claire i 38 Singing WSE Girl. Sprawdzono 260 testów, oba buildy, typy toru, opóźnione ładowanie w Electronie i ujęcia 16:9. Film 20 s bez dźwięku. Brak synchronizacji ust i testu całego utworu na słabym GPU. Claire zajmuje ok. 21,6 MB. Przed dystrybucją sprawdzić pochodzenie modeli poza deklaracją CC BY. Następnie dobrać gitarzystę i perkusistę, sprawdzić zakres pracy łokci i nadgarstków przy uderzeniach.
+
 ## Gra 0.5.14
 
 Wariant lokalny na 8090. Przestawiono kwartet i kamery, zmieniono styl gitarzysty, wagi ręki basistki, ruch nadgarstków perkusisty i ustawienie ust. Sprawdzono szeroki plan 16:9 z torem, klatki zbliżeń, oba buildy, typy toru i 260 testów. Film poglądowy 20 s bez dźwięku. Brak testu całego utworu na słabym GPU. Dłonie basistki nadal bez indywidualnego ruchu palców. Usta wokalistki reagują na rytm i energię, bez synchronizacji z fonemami. Do decyzji autora pozostaje wybór wokalistki. Claire ma gotową mimikę, przed użyciem sprawdzić pochodzenie i prawa. Osobny test MPFB 2.0.18 w Blenderze 5.3.1 w tle wygenerował bazę z 52 kośćmi Mixamo. Widoczna przymiarka stroju jest statyczna i wymaga dopracowania. Nie dołączono jej do gry.

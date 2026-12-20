@@ -171,34 +171,20 @@ const roles:string[] = import.meta.env.STAGE_ROLES ?? [];
 const quartet = roles.includes('prs');
 const localDrums = roles.includes('drums');
 
-// These two scans have a single baked expression. Compress the lip opening
-// along the face's local vertical before skinning, preserving the cheek outline.
-function mouthPose(root:T.Object3D,vocal:boolean){
-  const closed={value:1};
+// Claire's CC hair cards and lash masks need cutouts. The underlying eye
+// already has an iris, so keep the separate corneal shell transparent.
+function prepareClaire(root:T.Object3D){
   root.traverse(o=>{
     if(!(o instanceof T.SkinnedMesh)) return;
     const mat=o.material as T.MeshStandardMaterial;
-    mat.side=T.DoubleSide;
-    mat.customProgramCacheKey=()=>vocal?'wse-mouth':'bass-mouth';
-    mat.onBeforeCompile=shader=>{
-      shader.uniforms.closed=closed;
-      const coords=vocal?'vec2(.020,1.542)':'vec2(-.074,1.563)';
-      const tilt=vocal?'0.0':'.355';
-      const depth=vocal?'.058':'.005';
-      shader.vertexShader='uniform float closed;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        vec2 face=position.xy-${coords};
-        float slope=${tilt};
-        float offset=face.y-face.x*slope;
-        float falloff=(1.-smoothstep(.021,.048,abs(face.x+face.y*slope)))
-          *(1.-smoothstep(.030,.064,abs(offset)))*smoothstep(${depth}-.02,${depth},position.z);
-        float squeeze=closed*falloff;
-        transformed.y-=squeeze*clamp(offset,-.022,.022)*.94;
-        transformed.z-=squeeze*max(0.,position.z-${vocal?'.125':'.045'})*.64;
-      `);
-    };
+    if(mat.name.includes('Cornea')) o.visible=false;
+    if(/Hair|Scalp|Eyelash|Camisole|Jeans/.test(mat.name)){
+      mat.transparent=false;
+      mat.alphaTest=/Hair|Scalp/.test(mat.name) ? .18 : .4;
+      mat.side=T.DoubleSide;
+      mat.depthWrite=true;
+    }
   });
-  return closed;
 }
 
 // Project prints in the bind pose, so the ink follows the animated mesh.
@@ -281,7 +267,7 @@ function stageBones(root:T.Object3D) {
     if(o instanceof T.SkinnedMesh) o.frustumCulled=false;
   });
   return (key:string)=>{
-    const joint=bones.get('bone_'+names[key]) ?? bones.get('mixamorig'+mix[key]?.toLowerCase());
+    const joint=bones.get(key.toLowerCase()) ?? bones.get('bone_'+names[key]) ?? bones.get('mixamorig'+mix[key]?.toLowerCase());
     if(!joint) throw new Error('Missing stage joint: '+key);
     return joint;
   };
@@ -290,7 +276,9 @@ function stageBones(root:T.Object3D) {
 // Pose in model coordinates so the same targets work with both skeletons.
 function pose(source:T.Group,style:number,motion=0) {
   const root=clone(source);
-  const custom=localBand && (!!root.getObjectByName('bone_pelvis') || !!root.getObjectByName('mixamorigHips'));
+  const claire=!!root.getObjectByName('cc_base_pelvis');
+  if(claire) prepareClaire(root);
+  const custom=localBand && (claire || !!root.getObjectByName('bone_pelvis') || !!root.getObjectByName('mixamorigHips'));
   if(custom && root.getObjectByName('mixamorigHips')) wardrobe(root);
   const bone=custom ? stageBones(root) : (name:string)=>root.getObjectByName(name) as T.Bone;
   const point=(name:string)=>bone(name).getWorldPosition(new T.Vector3());
@@ -529,7 +517,6 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
     hair.position.copy(point('Head'));
     head.attach(hair);
   }
-  if(quartet && custom && !lead) mouthPose(root,false);
   const guitar=new T.Group();
   if(quartet && !lead) guitar.position.set(-.246,1.034,.215);
   else if(custom && !lead) guitar.position.set(-.201,1.01,.285);
@@ -643,7 +630,7 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
     const leg=limb('thigh_'+suffix,'calf_'+suffix,foot,new T.Vector3(k*.4,0,1));
     const arm=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,new T.Vector3(k*.84,-1,i?.31:-.36));
     const wrist=bone(hand),neutral=wrist.quaternion.clone();
-    const fingersAtRest=custom && (!quartet || lead) ? ['index','middle','ring','pinky'].flatMap(digit=>[1,2].map(j=>{
+    const fingersAtRest=custom && (!quartet || lead || !!root.getObjectByName('cc_base_pelvis')) ? ['index','middle','ring','pinky'].flatMap(digit=>[1,2].map(j=>{
       const joint=bone(digit+'_0'+j+'_'+suffix);
       return {joint,rest:joint.quaternion.clone()};
     })) : [];
@@ -698,9 +685,11 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
 
 function performer(scene:T.Scene,source:T.Group,role:string){
   if(quartet && role==='singer'){
-    const lips=mouthPose(source,true);
+    const handMic=!!source.getObjectByName('bone_palm_r');
+    source.traverse(o=>{if(o instanceof T.SkinnedMesh) o.material.roughness=.76;});
     const bone=stageBones(source);
     const joints=['spine_01','spine_02','spine_03','Head'].map(bone);
+    if(handMic) joints.push(...['upperarm_r','lowerarm_r','hand_r','upperarm_l','lowerarm_l'].map(bone));
     const neutral=joints.map(j=>j.quaternion.clone());
     source.position.set(bandMarks.singer.x,.88,bandMarks.singer.z);
     source.rotation.y=-.31;
@@ -709,16 +698,25 @@ function performer(scene:T.Scene,source:T.Group,role:string){
     return (beat:number,energy:number)=>{
       const t=beat*Math.PI, power=.46+.54*energy;
       joints.forEach((j,i)=>j.quaternion.copy(neutral[i]));
-      const phrase=Math.max(0,Math.sin(t*2.7+.6*Math.sin(t*.75)));
-      lips.value=1-.94*phrase*T.MathUtils.smoothstep(energy,.08,.56);
+
       const shift=Math.sin(t*.5)*power;
       joints[0].rotateZ(.09*shift);
       joints[1].rotateZ(-.135*shift);
       joints[2].rotateY(.13*Math.sin(.5*t+.6));
       joints[2].rotateX(.04*power*Math.sin(t));
       joints[3].rotateY(-.21*shift);
-      joints[3].rotateX(.15+.095*power*Math.sin(2*t-.6));
+      joints[3].rotateX((handMic?-.08:.15)+.085*power*Math.sin(2*t-.6));
       joints[3].rotateZ(.105*Math.sin(.25*t));
+      if(handMic){
+        const lift=.5+.5*Math.cos(t*.25);
+        const sing=T.MathUtils.smoothstep(lift,.08,.51);
+        const gesture=.5+.5*Math.sin(.25*t+.4);
+        joints[4].rotateX(-.37*sing);
+        joints[5].rotateZ(-.62*sing);
+        joints[6].rotateX(.35*sing);
+        joints[7].rotateZ(.35*gesture*power);
+        joints[8].rotateX(.31*shift);
+      }
     };
   }
   const rig=pose(source,-1);
