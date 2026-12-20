@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.21
+
+- Adjusted the bassist’s arms, finger placement and instrument tilt during all nine animations and transitions.
+
 ## 0.5.20
 
 - Retired the previous Underground lineup and crowd. The optional local stage now features one bassist with nine blended Mixamo performances.
@@ -997,6 +1001,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.21
+
+- Poprawiono ułożenie ramion, palców i nachylenie basu we wszystkich dziewięciu animacjach oraz przejściach.
 
 ## 0.5.20
 

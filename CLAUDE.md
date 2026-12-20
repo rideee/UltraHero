@@ -7,6 +7,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - Wydanie v0.5.8. Przegląd ekranu Informacje PL/EN 2026-12-20. Galeria README w `docs/screenshots/` pochodzi z gry z danymi demonstracyjnymi (1600×900 i 2560×720). Chart Forge ma osobne wydania i osobny zrzut.
 
 - 0.5.8. `layoutLanes` po ustawieniu skali toru solo wyznacza `--track-top` z `Highway.horizonY()`. Grupa `.hud-track-info` zawiera SOLO, odliczanie i gotowość Ultra.
+- 0.5.21. bassArm w underground.ts przywraca kości przed mixer.update, a po ustawieniu instrumentu dopasowuje ręce w jego układzie.
 - 0.5.20. The Underground ma pustą scenę w zwykłym buildzie. W build:stage tylko basistka Meshy i bas z local/meshy. Poprzednie instrukcje kwartetu są historyczne.
 - Historyczne 0.5.19. singerWeightTransfer w underground.ts tworzy trzy pozy dla skanu 38 Singing WSE Girl. Przy zmianie modelu sprawdzić ugięcie kolan i szerokość talii w obu wychyleniach.
 - 0.5.16. PerformerClock ogranicza tempo gitar i wokalistki, perkusja pozostaje w rytmie utworu. firstMiss.ts sprawdza wyniki wybranego profilu i lokalny znacznik podpowiedzi.

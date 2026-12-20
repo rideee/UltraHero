@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.21
+
+Bas Meshy ma oś Y wzdłuż gryfu i Z ku strunom. Pozycja barku steruje pochyleniem korpusu. Przy zmianie instrumentu ponownie dostroić położenie dłoni i kierunki zginania palców w bassArm. Szkielet ma wspólny łańcuch dla czterech palców i oddzielny kciuk. Sprawdzić również pionowy chwyt i przejścia.
+
 ## Od 0.5.20
 
 Z katalogu repo uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder basistki>"`. Folder ma zawierać dziewięć animowanych FBX Guitar Playing oraz archiwa Meshy Rockstar FBX i Bass ZIP. Kolejność nazw plików ustala numery klipów. Skrypt tworzy local/meshy/rockstar.glb i instrument.glb. Następnie npm run build:stage. W zwykłym buildzie klub pozostaje pusty. Poprzednie składy poniżej są archiwalne.

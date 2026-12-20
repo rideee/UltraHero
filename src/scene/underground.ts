@@ -163,6 +163,58 @@ function contour(rows:Ring[], n=12) {
   return geo;
 }
 
+// Solve in bass-local metres. X runs across the strings (downwards),
+// Y along the neck and Z out of the soundboard.
+function bassArm(model:T.Group,bass:T.Group,left:boolean){
+  const bone=(part:string)=>model.getObjectByName('mixamorig'+(left?'Left':'Right')+part)!;
+  const arm=bone('Arm'), elbow=bone('ForeArm'), wrist=bone('Hand');
+  const digit=(name:string)=>[1,2,3,4].map(i=>bone('Hand'+name+i));
+  const fingers=digit('Index'), thumb=digit('Thumb');
+  const bones=[arm,elbow,wrist,...fingers,...thumb];
+  const saved=bones.map(b=>b.quaternion.clone());
+  let applied=false;
+  const point=(b:T.Object3D)=>bass.worldToLocal(b.getWorldPosition(new T.Vector3())).multiplyScalar(bass.scale.x);
+  const orient=(b:T.Object3D,end:T.Object3D,dir:T.Vector3)=>{
+    const from=point(end).sub(point(b)).normalize();
+    const local=b.getWorldQuaternion(new T.Quaternion()).invert().multiply(bass.getWorldQuaternion(new T.Quaternion()));
+    b.quaternion.multiply(new T.Quaternion().setFromUnitVectors(
+      from.applyQuaternion(local),dir.normalize().applyQuaternion(local)));
+  };
+  return {
+    restore(){
+      if(applied) bones.forEach((b,i)=>b.quaternion.copy(saved[i]));
+    },
+    solve(){
+      bones.forEach((b,i)=>saved[i].copy(b.quaternion));
+      applied=true;
+      const handRotation=wrist.getWorldQuaternion(new T.Quaternion());
+      const shoulder=point(arm), bend=point(elbow), hand=point(wrist), palm=point(fingers[0]);
+      const u=shoulder.distanceTo(bend), v=bend.distanceTo(hand);
+      const slide=T.MathUtils.clamp(palm.y,.105,.385);
+      const stroke=T.MathUtils.clamp(palm.x,-.032,.032);
+      const target=left ? new T.Vector3(.062,slide,-.036)
+        : new T.Vector3(-.085+stroke*.5,-.415,.123);
+      const axis=target.clone().sub(shoulder);
+      const d=T.MathUtils.clamp(axis.length(),Math.abs(u-v)+.002,u+v-.002);
+      axis.normalize();
+      const along=(u*u-v*v+d*d)/(2*d);
+      const pole=left ? new T.Vector3(.7,.5,-1) : new T.Vector3(-.55,-1.15,1.15);
+      pole.addScaledVector(axis,-pole.dot(axis)).setLength(Math.sqrt(Math.max(0,u*u-along*along)));
+      orient(arm,elbow,axis.multiplyScalar(along).add(pole));
+      orient(elbow,wrist,target.clone().sub(point(elbow)));
+      wrist.quaternion.copy(wrist.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(handRotation));
+      const knuckle=left ? new T.Vector3(.048,slide,.054) : new T.Vector3(-.026+stroke,-.355,.085);
+      orient(wrist,fingers[0],knuckle.sub(point(wrist)));
+      const curl=left ? [[-.78,-.46,.04],[-.83,-.35,-.06],[-.54,-.27,-.42]]
+        : [[.67,.61,-.14],[.2,.35,-.36],[-.57,-.72,.24]];
+      const brace=left ? [[-1,.24,-1.45],[-.8,.65,-.03],[-.42,.9,.32]]
+        : [[.35,.8,-.25],[.72,.3,-.24],[.78,-.3,-.19]];
+      brace.forEach((dir,i)=>orient(thumb[i],thumb[i+1],new T.Vector3(...dir)));
+      curl.forEach((dir,i)=>orient(fingers[i],fingers[i+1],new T.Vector3(...dir)));
+    }
+  };
+}
+
 function addBassist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],bass:T.Group){
   const root=new T.Group();
   scene.add(root);
@@ -171,6 +223,7 @@ function addBassist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],bass:T.G
   root.add(model,bass);
   model.scale.setScalar(114);
   bass.scale.setScalar(.68);
+  const arms=[bassArm(model,bass,false),bassArm(model,bass,true)];
   const mixer=new T.AnimationMixer(model);
   // Alternate upright takes with bends, dance steps and the longer finale.
   const order=[0,5,2,7,1,6,3,8,4];
@@ -195,6 +248,7 @@ function addBassist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],bass:T.G
       current.crossFadeTo(next,.68,false);
       current=next;
     }
+    for(const arm of arms) arm.restore();
     mixer.update(dt);
     model.position.set(0,0,0);
     model.updateWorldMatrix(true,true);
@@ -211,11 +265,18 @@ function addBassist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],bass:T.G
     face.set(0,0,1);
     across.crossVectors(neck,face).normalize();
     face.crossVectors(across,neck);
+    // Tilt the top edge back towards the chest when the picking shoulder
+    // recedes. Leave the fretting hand on the same neck axis.
+    const shoulder=root.worldToLocal(joint('RightArm').getWorldPosition(origin)).sub(bridge);
+    const tilt=T.MathUtils.clamp(Math.atan2(-shoulder.dot(face),-shoulder.dot(across))-.11,0,1.22);
+    across.applyAxisAngle(neck,-tilt);
+    face.crossVectors(across,neck);
     rotation.setFromRotationMatrix(basis.makeBasis(across,neck,face));
-    origin.copy(bridge).addScaledVector(neck,.31).addScaledVector(face,-.044);
+    origin.copy(bridge).addScaledVector(neck,.35).addScaledVector(face,-.069);
     const blend=dt ? 1-Math.exp(-dt*32) : 1;
     bass.position.lerp(origin,blend);
     bass.quaternion.slerp(rotation,blend);
+    for(const arm of arms) arm.solve();
   };
 }
 

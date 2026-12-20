@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.21
+
+Na 8090 korekta obu ramion, dłoni i ułożenia basu po miksowaniu klipów. Sprawdzono 267 testów, oba buildy, typy toru, ukryty test gry, zbliżenia i próbki położenia dłoni przez 1440 klatek. Bez pełnego testu kolizji siatek ani indywidualnego palcowania. Następnie ocena chwytu przez autora przed kolejną postacią.
+
 ## Gra 0.5.20
 
 Na 8090 tylko basistka Meshy z basem i dziewięcioma animacjami Mixamo. Poprzedni skład i publiczność usunięte z The Underground. Zwykły build bez postaci. Sprawdzono 267 testów, oba buildy, typy toru, opóźnienie wczytania, zbliżenie i szeroki plan w Electronie. Film 28 s pokazuje część cyklu. Brak testu pełnego utworu. Bas śledzi dłonie, palce nie odpowiadają nutom chartu. Przed kolejną postacią czekamy na ocenę autora. Modele poza repo, bez decyzji o publikacji.

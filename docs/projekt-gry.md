@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.21 — Zachować dziewięć ruchów basistki i dopasowywać obie ręce do basu po zmieszaniu animacji.
 - 0.5.20 — The Underground budujemy od nowa po jednej postaci. Bez publiczności i dawnego składu. Najpierw ocena basistki Meshy z basem i dziewięcioma animacjami Mixamo.
 - 0.5.19 — Mniejsze wychylenia wokalistki WSE wokół środka sylwetki i zachowanie szerokości talii podczas tańca.
 - 0.5.18 — Kolana WSE mają zginać się do przodu przy przenoszeniu ciężaru. Bez bocznego załamania podudzia.
