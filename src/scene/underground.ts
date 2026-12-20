@@ -689,14 +689,14 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
   };
 }
 
-// WSE is a scan with one bone per leg. Solve both stances once
+// WSE is a scan with one bone per leg. Solve the stances once
 // in model space, using the centres of the boots, knees and hips in metres.
-function singerLeg(left:boolean,opposite:boolean){
+function singerLeg(left:boolean,amount:number){
   const ankle=left ? new T.Vector3(.296,.16,-.075) : new T.Vector3(-.26,.16,-.012);
   const knee=left ? new T.Vector3(.268,.535,-.022) : new T.Vector3(-.205,.505,.022);
   const hip=left ? new T.Vector3(.133,.83,-.068) : new T.Vector3(-.104,.85,-.014);
   const top=hip.clone();
-  if(opposite) top.add(new T.Vector3(.117,left ? .031 : -.055,0));
+  top.addScaledVector(new T.Vector3(.117,left ? .031 : -.055,0),amount);
   const axis=top.clone().sub(ankle);
   const length=axis.length();
   axis.normalize();
@@ -719,7 +719,10 @@ function singerLeg(left:boolean,opposite:boolean){
 
 function singerWeightTransfer(source:T.Group){
   const targets:T.SkinnedMesh[]=[];
-  const stances=[false,true].map(flip=>({left:singerLeg(true,flip),right:singerLeg(false,flip)}));
+  // The scan starts off-centre. Only use the middle half of the transfer.
+  const stances=[.25,.5,.75].map(amount=>({
+    left:singerLeg(true,amount),right:singerLeg(false,amount),amount
+  }));
   const leg=new T.Vector3(), waist=new T.Vector3();
   source.traverse(mesh=>{
     if(!(mesh instanceof T.SkinnedMesh)) return;
@@ -732,17 +735,21 @@ function singerWeightTransfer(source:T.Group){
       const x=pos.getX(i), y=pos.getY(i);
       if(y<=.12 || y>=1.32 || /bicep|forearm|palm/.test(mesh.skeleton.bones[skin.getX(i)].name)) continue;
       const z=pos.getZ(i);
-      const weight=smooth(y,.50,.82)*(1-smooth(y,1.01,1.32));
-      const tilt=Math.sin(.72*weight);
+      // Rotate the belt and abdomen together about the waist. Fade the
+      // rotation along the scan's tilted spine, outside the waistline.
+      const height=y+.35*x;
+      const weight=smooth(height,.55,.90)*(1-smooth(height,1.10,1.30));
       const blend=smooth(y,.16,.29), skirt=Math.max(smooth(y,.66,.85),1-smooth(Math.abs(x-.03),.02,.09));
       for(let j=0;j<stances.length;j++){
         const stance=stances[j];
         leg.set(x,y,z);
         const solve=x>.03 ? stance.left : stance.right;
         solve(leg);
-        if(!j) waist.set(x,y,z);
-        else waist.set(x-(y-.89)*tilt*.32+.136*weight,
-          y+T.MathUtils.clamp(x+.045,-.17,.17)*tilt*1.12,z);
+        const angle=.74*stance.amount*weight;
+        const c=Math.cos(angle), s=Math.sin(angle), dy=y-1.16;
+        const rotatedX=c*x-s*dy;
+        const hipX=x+.133*stance.amount*smooth(y,.52,.87);
+        waist.set(T.MathUtils.lerp(hipX,rotatedX,smooth(height,.89,1.035)),1.16+s*x+c*dy,z);
         leg.lerp(waist,skirt);
         poses[j].setXYZ(i,x+(leg.x-x)*blend,y+(leg.y-y)*blend,z+(leg.z-z)*blend);
       }
@@ -755,8 +762,9 @@ function singerWeightTransfer(source:T.Group){
   });
   return (shift:number)=>{
     for(const mesh of targets){
-      mesh.morphTargetInfluences![0]=.5-.5*shift;
-      mesh.morphTargetInfluences![1]=.5+.5*shift;
+      mesh.morphTargetInfluences![0]=Math.max(0,-shift);
+      mesh.morphTargetInfluences![1]=1-Math.abs(shift);
+      mesh.morphTargetInfluences![2]=Math.max(0,shift);
     }
   };
 }
@@ -780,8 +788,8 @@ function performer(scene:T.Scene,source:T.Group,role:string){
 
       const shift=Math.sin(t*.5)*power;
       transfer?.(shift);
-      joints[0].rotateZ((handMic?.17:.09)*shift);
-      joints[1].rotateZ(-.135*shift);
+      joints[0].rotateZ((handMic ? .075 : .09)*shift);
+      joints[1].rotateZ((handMic ? -.065 : -.135)*shift);
       if(handMic) joints[1].rotateY(.12*power*Math.cos(t*.5));
       joints[2].rotateY(.13*Math.sin(.5*t+.6));
       joints[2].rotateX(.04*power*Math.sin(t));

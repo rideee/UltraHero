@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.19
+
+Na 8090 zmniejszono zakres ruchu WSE o połowę i ograniczono rozciąganie brzucha. W skrajnych pozach odległość między punktami talii na wysokości y + 0,35x = 1,08 m zmienia się o 4 mm zamiast 52 mm. Sprawdzono 266 testów, oba buildy, typy toru, ukryty test rozgrywki, trzy pozy i film 120/240 BPM. Bez testu całego utworu. Do oceny ruch na scenie i wybór gitarzysty oraz perkusisty.
+
 ## Gra 0.5.18
 
 Na 8090 poprawiono kolana WSE w obu pozach. Sprawdzono porównania z przodu i z boku, film 12 s, ukryty test rozgrywki, 266 testów, oba buildy i typy toru. Bez testu całego utworu. Model ma jedną kość na nogę, ruch interpoluje dwie pozy. Nadal do wyboru gitarzysta i perkusista.
