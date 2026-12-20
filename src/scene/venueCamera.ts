@@ -4,7 +4,7 @@ import { verticalFovFor } from '../render/viewport';
 // Shared marks keep the physical side, camera and solo animation in sync.
 export const bandMarks = {
   lead: {x:4.85,z:.42}, rhythm: {x:-4.95,z:.53},
-  drums: {x:-3.55,z:-1.84}, singer: {x:3.03,z:.93}
+  drums: {x:4.42,z:-2.06}, singer: {x:3.03,z:.93}
 };
 export const dancerMark = { x: 5.96, z: -1.32 };
 
@@ -29,7 +29,10 @@ export class ConcertDirector {
     if (!cue.playing) return 'wide';
     if (this.guests.has('bass') && !this.guests.has('lead')) {
       if (cue.solo) return 'rhythm';
-      return (['wide','rhythm','wide','crane','rhythm'] as const)[Math.floor(Math.max(0,beat)/12)%5];
+      const cycle = this.guests.has('drums')
+        ? ['wide','rhythm','wide','drums','crane','rhythm','drums'] as const
+        : ['wide','rhythm','wide','crane','rhythm'] as const;
+      return cycle[Math.floor(Math.max(0,beat)/12)%cycle.length];
     }
     if (this.section !== cue.solo) {
       this.section=cue.solo;
@@ -64,12 +67,12 @@ export class ConcertDirector {
       const alternate=solo && cue.solo && Math.floor((cue.seconds-cue.solo.time)/3)%2===1;
       const x=mark?.x ?? (shot==='lead'?(this.guests.has('marauder')?-3.78:-3.48)
         :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*dancerMark.x);
-      const y=shot==='drums'?2.83:shot==='singer'?2.44:shot.startsWith('dance')?2.16:2.31;
+      const y=shot==='drums' && band?2.36:shot==='drums'?2.83:shot==='singer'?2.44:shot.startsWith('dance')?2.16:2.31;
       const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?dancerMark.z:.74);
-      const distance=shot==='drums'?2.36:shot.startsWith('dance')?2.95:
+      const distance=shot==='drums' && band?3.12:shot==='drums'?2.36:shot.startsWith('dance')?2.95:
         shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;
-      const angle=(band && shot==='drums'?.14:shot.startsWith('dance')?-.46:alternate?-.51:.38)+drift*.12;
-      camera.position.set(x-side*angle*distance,y+(alternate?-.32:.41)+.13*drift,z+distance+.15*drift);
+      const angle=(band && shot==='drums'?-.26:shot.startsWith('dance')?-.46:alternate?-.51:.38)+drift*.12;
+      camera.position.set(x-side*angle*distance,y+(band && shot==='drums'?1.04:alternate?-.32:.41)+.13*drift,z+distance+.15*drift);
       camera.lookAt(x,y,z);
       // Keep the torso above the flared bottom half of the highway.
       camera.setViewOffset(w,h,-side*w*(band && shot==='lead'?.286:.318),h*.067,w,h);

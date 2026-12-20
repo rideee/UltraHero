@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.24
+
+- Added optional drummer support to the local stage build with six blended takes, a full kit, hand-held sticks and camera cuts.
+
 ## 0.5.23
 
 - Adjusted the bassist’s right elbow and kept the stage preview open during screenshots. Only Escape exits the preview.
@@ -1009,6 +1013,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.24
+
+- Lokalny wariant sceny obsługuje perkusistę z sześcioma animacjami, pełnym zestawem, pałeczkami i zbliżeniami kamery.
 
 ## 0.5.23
 

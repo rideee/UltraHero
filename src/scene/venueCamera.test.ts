@@ -9,6 +9,15 @@ describe('The Underground cameras',()=>{
     expect(director.shot({...cue,solo:{time:9,end:16}},10)).toBe('rhythm');
     expect(new Set(Array.from({length:24},(_,i)=>director.shot(cue,i*12)))).toEqual(new Set(['wide','crane','rhythm']));
   });
+  it('shows the drummer beside the highway and keeps solos on bass',()=>{
+    const director=new ConcertDirector(new Set(['bass','rhythm','drums']));
+    const camera=new PerspectiveCamera();
+    expect(director.shot(cue,36)).toBe('drums');
+    director.frame(camera,1,36,1280,720,cue);
+    camera.updateMatrixWorld();
+    expect(new Vector3(4.42,2.36,-2.06).project(camera).x).toBeCloseTo(.636);
+    expect(director.shot({...cue,solo:{time:9,end:16}},36)).toBe('rhythm');
+  });
   it('picks once per solo, including a reverse angle and pause',()=>{
     const pick=vi.fn().mockReturnValueOnce(.1).mockReturnValueOnce(.9);
     const director=new ConcertDirector(new Set(['lead','rhythm']),pick);
@@ -36,7 +45,7 @@ describe('The Underground cameras',()=>{
       for(const time of [0,9,26,41]){
         director.frame(camera,time,0,1280,720,cue);
         camera.updateMatrixWorld();
-        for(const [x,y,z] of [[4.85,1.96,.42],[-4.95,1.96,.53],[3.03,1.98,.93],[-3.55,2.7,-1.84]]){
+        for(const [x,y,z] of [[4.85,1.96,.42],[-4.95,1.96,.53],[3.03,1.98,.93],[4.42,2.7,-2.06]]){
           const p=new Vector3(x,y,z).project(camera);
           expect(Math.abs(p.x)).toBeGreaterThan(.42);
           expect(Math.abs(p.x)).toBeLessThan(.88);

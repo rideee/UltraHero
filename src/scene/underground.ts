@@ -280,6 +280,64 @@ function addBassist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],bass:T.G
   };
 }
 
+function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group,stick:T.Group){
+  const root=new T.Group();
+  root.position.set(bandMarks.drums.x,1.19,bandMarks.drums.z);
+  root.rotation.y=-.22;
+  model.scale.setScalar(114);
+  model.rotation.y=-.3;
+  kit.rotation.y=Math.PI;
+  kit.scale.set(.88,.98,.98);
+  kit.position.set(-.21,.643,.47);
+  root.add(model,kit);
+  const mixer=new T.AnimationMixer(model);
+  const actions=clips.map(clip=>mixer.clipAction(clip));
+  let index=0, current=actions[0].play(), last=0;
+  const joint=(name:string)=>model.getObjectByName('mixamorig'+name)!;
+  const point=(bone:T.Object3D,v:T.Vector3)=>root.worldToLocal(bone.getWorldPosition(v));
+  const hips=joint('Hips'),seat=new T.Vector3();
+  const hands=['Right','Left'].map((side,i)=>{
+    const baton=i?stick.clone():stick;
+    baton.scale.set(.28,.31,.31);
+    root.add(baton);
+    const base=joint(side+'HandIndex1'),tip=joint(side+'HandIndex3');
+    const x=new T.Vector3(1,0,0),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
+    // In this kit the crossed right arm plays the hi-hat and the left the snare.
+    // Use wrist height for the backswing, keeping the grip inside the curled index.
+    const strike=i?new T.Vector3(.13,.77,.53):new T.Vector3(.41,.97,.51);
+    return ()=>{
+      point(base,a);point(tip,b);
+      const grip=baton.position.lerpVectors(a,b,.5);
+      const lift=T.MathUtils.clamp((grip.y-(i?.82:1.02))*2.2,0,.37);
+      dir.subVectors(strike,grip);
+      // Solve elevation for a fixed tip reach, instead of pushing the stick
+      // through the head as the hand moves closer to it.
+      const rise=T.MathUtils.clamp((dir.y+lift)/.401,-.9,.94);
+      dir.y=0;
+      dir.setLength(Math.sqrt(1-rise*rise));
+      dir.y=rise;
+      grip.addScaledVector(dir,.135);
+      baton.quaternion.setFromUnitVectors(x,dir);
+    };
+  });
+  scene.add(root);
+  return (time:number)=>{
+    const dt=last?T.MathUtils.clamp(time-last,0,.1):0;
+    last=time;
+    if(current.time>=current.getClip().duration-.24){
+      index=(index+1)%actions.length;
+      const next=actions[index].reset().play();
+      current.crossFadeTo(next,.22,false);
+      current=next;
+    }
+    mixer.update(dt);
+    model.position.set(0,0,0);
+    point(hips,seat);
+    model.position.set(.055-seat.x,-.05,.075-seat.z);
+    for(const hand of hands) hand();
+  };
+}
+
 const roles:string[] = import.meta.env.STAGE_ROLES ?? [];
 
 export class Underground {
@@ -292,6 +350,7 @@ export class Underground {
   private reduced=matchMedia('(prefers-reduced-motion: reduce)');
   readonly camera=new T.PerspectiveCamera(42,16/9,.05,60);
   private fixtures:ReturnType<typeof fixture>[]=[];
+  private animateDrums?: (time:number)=>void;
   private animateBass?: (time:number)=>void;
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
@@ -334,7 +393,9 @@ export class Underground {
     }
     for (const side of [-1,1]){
       const light=this.fills[+(side>0)];
-      light.position.set(side*(5.4),2.6,-1.1);light.distance=7;scene.add(light);
+      if(side>0 && roles.includes('kit')) light.position.set(6.32,3.98,-.52);
+      else light.position.set(side*5.4,2.6,-1.1);
+      light.distance=7;scene.add(light);
       for(const u of [2.28,5.73,9.2,12.67]){
         const x=u*side, z=-2.6;
         for(const dx of [-.18,.18]) bar(steel,[x+dx,.85,z],[x+dx,5.74,z],.042);
@@ -400,8 +461,9 @@ export class Underground {
         box(j%4===0?-0x4470ac:-0x76397f,x,3.16,-3.79,.038,h,.03);
       }
     }
-    // Drum riser, chrome rims, toms and hammered brass cymbals.
-    {
+    if(roles.includes('kit')){
+      box(dark,bandMarks.drums.x,1,-1.6,3.35,.38,2.65);
+    }else{
       box(dark,0,1,-1.35,3.45,.38,2.6);
       bar(steel,[0,1.73,-1.3],[0,1.73,-.45],.55);
       bar(0x110e1a,[0,1.73,-.46],[0,1.73,-.43],.505);
@@ -451,12 +513,17 @@ export class Underground {
       const url='./stage/'+role+'.glb';
       return track(url,loader.loadAsync(url));
     });
-    Promise.all([signReady,...files] as const).then(([,player,bass])=>{
-      if(!player || !bass) return;
-      this.animateBass=addBassist(scene,player.scene,player.animations,bass.scene);
-      this.ready.add('bass');
-      this.ready.add('rhythm');
-    }).catch(error=>console.error('Bass model',error))
+    Promise.all([signReady,...files] as const).then(([,player,bass,drummer,kit,stick])=>{
+      if(player && bass){
+        this.animateBass=addBassist(scene,player.scene,player.animations,bass.scene);
+        this.ready.add('bass');
+        this.ready.add('rhythm');
+      }
+      if(drummer && kit && stick){
+        this.animateDrums=addDrummer(scene,drummer.scene,drummer.animations,kit.scene,stick.scene);
+        this.ready.add('drums');
+      }
+    }).catch(error=>console.error('Stage models',error))
       .finally(()=>{this.assetsReady=true;});
     this.bars.frustumCulled=false;
   }
@@ -476,6 +543,7 @@ export class Underground {
     });
     this.fixtures.forEach((set,i)=>set(.48*Math.sin(.63*time+i*1.83),color(i),.48+hit*.18+(ultra?.23:0)));
     this.animateBass?.(time);
+    this.animateDrums?.(time);
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){
       const side=i<40?-1:1;

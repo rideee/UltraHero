@@ -1,5 +1,11 @@
 # Grafiki do podmiany
 
+## Od 0.5.24
+
+Po przygotowaniu basistki można dodać perkusistę. Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_drums.py -- "<folder perkusisty>"`. Wejście to sześć Playing Drums*.fbx z osadzoną postacią oraz ZIP Rock_Drum_Kit i Wooden_Drumstick z FBX i teksturami. Skrypt tworzy drummer.glb, kit.glb i stick.glb w local/meshy. Po konwersji uruchom npm run build:stage. Wariant z samą basistką wymaga braku wszystkich trzech plików perkusji.
+
+W addDrummer pałeczka ma czubek w kierunku +X. Punkty uderzeń dotyczą tego konkretnego werbla i hi-hatu. Po zmianie skali sprawdzić chwyt z góry i wysokość końcówek z boku.
+
 ## Od 0.5.21
 
 Bas Meshy ma oś Y wzdłuż gryfu i Z ku strunom. Pozycja barku steruje pochyleniem korpusu. Przy zmianie instrumentu ponownie dostroić położenie dłoni i kierunki zginania palców w bassArm. Szkielet ma wspólny łańcuch dla czterech palców i oddzielny kciuk. Sprawdzić również pionowy chwyt i przejścia.

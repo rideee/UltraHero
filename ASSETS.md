@@ -4,6 +4,8 @@ Spis cudzych plików w repozytorium: skąd są i na jakiej licencji. Licencje sp
 
 ## The Underground
 
+Od 0.5.24 lokalnie także Rock Drummer, Rock Drum Kit i Wooden Drumstick z Meshy oraz sześć animacji Playing Drums z Mixamo od autora. Bez modeli w repo i bez weryfikacji praw do publikacji.
+
 Od 0.5.20 wyłącznie w lokalnym pakiecie testowym: Gothic Rockstar i Realistic Bass Guitar z Meshy oraz dziewięć animacji Mixamo dostarczonych przez autora. Warunki publicznej dystrybucji niezweryfikowane.
 
 Archived local quartet. Adaptations include mesh simplification, material and costume changes, rescaling, new rigs, posing and animation. All six models are listed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
