@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- 0.5.11 — W grze jednoosobowej The Underground zmienia ujęcia i na każdą solówkę losuje jednego gitarzystę. Tor pozostaje nieruchomy. Osobna kompilacja lokalna obsługuje dodatkowe modele zespołu i widowni. W trybie wieloosobowym i przy ograniczeniu ruchu w systemie zachowujemy szeroki kadr.
+
 - 0.5.10 — The Underground ma animowane gesty publiczności, ruchy dłoni dopasowane do gitar, poprawione stroje, gładsze obręcze głośników i wygładzanie krawędzi sceny. Litery ocen na tarczy mają metaliczny relief.
 
 - 0.5.9 — Tarcza wyniku używa prostej odmiany Barlow Semi Condensed Black. Wyszukiwanie, wykresy i szczegóły wyniku mają spójną granatowo-turkusową paletę. Każdy profil zaczyna od The Underground i zapamiętuje własny wybór sceny. We wspólnej grze tło wybiera pierwszy gracz.

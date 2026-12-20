@@ -4159,7 +4159,11 @@ function frame(now: number): void {
     };
     if (backdrop === 'underground') {
       underground ??= new Underground();
-      underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH);
+      const concert=mode==='play' && playing && !mp;
+      underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
+        playing:concert,seconds:songTime,
+        solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
+      });
     } else if (isClub(backdrop)) {
       // KLUB DYNAMICZNIE (0.3.57): pusta sala w menu, cała sala w grze (także w pauzie i na wynikach).
       const live = mode === 'play' || mode === 'paused' || mode === 'results';

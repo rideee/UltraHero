@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.11
+
+`npm run build:stage` tworzy w `dist` wariant do testów z prywatną paczką w ignorowanym `local/stage/`. Wymagane są `lead.glb` i `rhythm.glb` ze szkieletem `bone_pelvis` oraz stawami wymienionymi w `stageBones`. Dodatkowe role to `drums`, `singer`, `dance`, `dance2`, `photo`, `fan`, `fan2`, `fan3`, `marauder` i `flying` z rozszerzeniem GLB. Fotografka to statyczna siatka po konwersji z OBJ, z animowanym obrotem i błyskiem aparatu. Obok modeli trzymamy `credits.md`. Zwykłe `npm run build` przywraca wersję bez paczki. Same pliki modeli nie przechodzą z repozytorium na inny komputer.
+
 ## Od 0.5.10
 
 The Underground ma animowane gesty publiczności, ruchy dłoni dopasowane do gitar, poprawione stroje, gładsze obręcze głośników i wygładzanie krawędzi sceny. Litery ocen na tarczy mają metaliczny relief.

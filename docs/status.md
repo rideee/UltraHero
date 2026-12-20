@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.11
+
+Wariant lokalny z dwoma gitarzystami, perkusistką, wokalistą, dwiema tancerkami, fotografką i trzema dodatkowymi modelami widowni sprawdzono w ukrytym Electronie. Solówkę wymuszono na próbnej partii. 255 testów, kontrola typów, build zwykły i lokalny przeszły. Po zwykłym buildzie potwierdzono brak paczki. Do sprawdzenia wydajność podczas całego utworu, szczególnie na słabszych GPU. Ruchy podążają za rytmem, nie odtwarzają dokładnej partii ani tekstu. Przed publiczną dystrybucją modeli trzeba ustalić prawa do źródeł. Ostatnie wydanie z EXE to v0.5.8.
+
 ## Gra 0.5.10
 
 249 testów, kompilacja i kontrola typów toru przeszły. Ukryty Electron potwierdził wygładzanie, sprawdzono render sceny z torem i bez toru oraz relief. Animacja muzyków reaguje na rytm i energię, nie odwzorowuje konkretnych nut. Kolejny krok to ocena ruchu i wydajności na słabszym GPU w pełnym utworze. Ostatnie wydanie z EXE to v0.5.8.

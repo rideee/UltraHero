@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.11
+
+- The Underground switches camera angles in single-player, follows one randomly selected guitarist for each solo, and keeps the highway fixed. A separate local build supports an optional band and audience pack.
+
 ## 0.5.10
 
 - The Underground adds beat-driven crowd gestures, guitar hand tracking, improved outfits, smoother speaker rims and scene antialiasing. Result grades now have a metallic relief.
@@ -956,6 +960,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.11
+
+- W grze jednoosobowej The Underground zmienia ujęcia i na każdą solówkę losuje jednego gitarzystę. Tor pozostaje nieruchomy. Osobna kompilacja lokalna obsługuje dodatkowe modele zespołu i widowni.
 
 ## 0.5.10
 

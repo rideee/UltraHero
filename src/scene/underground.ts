@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import female from '../../assets/stage/female.glb?url';
 import male from '../../assets/stage/male.glb?url';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { verticalFovFor } from '../render/viewport';
+import { ConcertDirector, type ConcertCue } from './venueCamera';
 import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
 import logoUrl from '../../assets/ui/neon.webp';
@@ -166,10 +166,43 @@ function contour(rows:Ring[], n=12) {
   return geo;
 }
 
+const localBand = import.meta.env.MODE === 'stage';
+const roles:string[] = import.meta.env.STAGE_ROLES ?? [];
+const localDrums = roles.includes('drums');
+
+// Map the optional pack to the joints used by our animation code.
+function stageBones(root:T.Object3D) {
+  const names:Record<string,string>={
+    pelvis:'pelvis', spine_01:'stomach_lower', spine_02:'stomach_upper', spine_03:'chest',
+    neck_01:'neck', Head:'head',
+  };
+  for(const s of ['l','r']){
+    for(const [key,value] of Object.entries({thigh:'thigh',calf:'knee',foot:'ankle',upperarm:'bicep',lowerarm:'forearm',hand:'palm'})){
+      names[key+'_'+s]=value+'_'+s;
+    }
+    for(const digit of ['index','middle','ring','pinky']){
+      ['base','mid','top'].forEach((part,i)=>{
+        names[digit+'_0'+(i+1)+'_'+s]='hand_'+(digit==='pinky'?'pinkey':digit)+'_'+part+'_'+s;
+      });
+    }
+  }
+  const bones=new Map<string,T.Bone>();
+  root.traverse(o=>{
+    if(o instanceof T.Bone) bones.set(o.name.toLowerCase(),o);
+    if(o instanceof T.SkinnedMesh) o.frustumCulled=false;
+  });
+  return (key:string)=>{
+    const joint=bones.get('bone_'+names[key]);
+    if(!joint) throw new Error('Missing stage joint: '+key);
+    return joint;
+  };
+}
+
 // Pose in model coordinates so the same targets work with both skeletons.
 function pose(source:T.Group,style:number,motion=0) {
   const root=clone(source);
-  const bone=(name:string)=>root.getObjectByName(name) as T.Bone;
+  const custom=localBand && !!root.getObjectByName('bone_pelvis');
+  const bone=custom ? stageBones(root) : (name:string)=>root.getObjectByName(name) as T.Bone;
   const point=(name:string)=>bone(name).getWorldPosition(new T.Vector3());
   function aim(from:string,to:string,x:number,y:number,z:number){
     const joint=bone(from);
@@ -215,8 +248,8 @@ function pose(source:T.Group,style:number,motion=0) {
   root.updateMatrixWorld(true);
   let skin!:T.SkinnedMesh;
   root.traverse(o=>{if(o instanceof T.SkinnedMesh) skin=o;});
-  skin.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.79});
-  return {root,skin,bone,point,aim};
+  if(!custom) skin.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.79});
+  return {root,skin,bone,point,aim,custom};
 }
 
 function hairdo(style:number){
@@ -260,60 +293,10 @@ function hairdo(style:number){
   return b.colored();
 }
 
-function guitarist(scene:T.Scene,side:number,source:T.Group) {
-  const {root,skin,bone,point,aim}=pose(source,-1);
-  const lead=side<0, ivory=0xf7dfbf,leather=0x14131e;
-  const head=bone('Head'),body=bone('spine_01'),chest=bone('spine_03');
-  const hair=new T.Mesh(hairdo(lead?0:1),skin.material);
-  hair.position.copy(point('Head'));
-  head.attach(hair);
-  const guitar=new T.Group();
-  guitar.position.set(-.154,1.015,.185);
-  guitar.rotation.z=.33;
-  const outfit=buildSet(guitar);
-  const strap=[[-.063,.115,-.041],[.24,.249,.018],[.406,.344,-.025],[.419,.362,-.17]];
-  for(let i=1;i<strap.length;i++){
-    const a=strap[i-1],b=strap[i];
-    outfit.bar(leather,a,b,.027);
-    outfit.bar(0xbd8d50,[a[0],a[1],a[2]+.026],[b[0],b[1],b[2]+.026],.003);
-  }
-  outfit.finish();
-  const inst=buildSet(guitar), lacquer=lead?0x04aabc:0xf09325;
-  const outline=new T.Shape();
-  outline.moveTo(-.25,0);
-  outline.bezierCurveTo(-.25,.25,-.1,.22,.02,.157);
-  outline.bezierCurveTo(.12,.106,.166,.232,.287,.164);
-  outline.bezierCurveTo(.198,.13,.165,.082,.231,.034);
-  outline.lineTo(.226,-.043);
-  outline.bezierCurveTo(.098,-.128,.295,-.162,.182,-.185);
-  outline.bezierCurveTo(.04,-.211,.113,-.096,-.064,-.18);
-  outline.bezierCurveTo(-.201,-.232,-.25,-.111,-.25,0);
-  const shell=new T.ExtrudeGeometry(outline,{depth:.054,bevelThickness:.012,bevelSize:.009,bevelSegments:3});
-  inst.put(shell,lacquer,0,0,-.027,1,1,1);
-  inst.ball(lead?ivory:leather,.049,-.025,.038,.144,.101,.009);
-  inst.box(0x372328,.54,0,.023,.82,.078,.036);
-  inst.box(0xc38946,1.023,.011,.02,.18,.09,.035);
-  for(let i=0;i<19;i++) inst.box(steel,.161+i*.023+i*i*.001,0,.043,.004,.076,.004);
-  for(let i=0;i<6;i++){
-    inst.box(ivory,.46,-.024+i*.0096,.058,1.1,.002,.003);
-    inst.ball(steel,.966+(i%3)*.052,i<3?.067:-.045,.021,.014,.018,.014);
-  }
-  for(const x of [-.094,.012,.106]) inst.box(x<0?steel:0x231e21,x,0,.05,.034,.098,.012);
-  for(const x of [-.105,-.061]) inst.ball(steel,x,-.107,.046,.016,.016,.009);
-  inst.finish();
-  body.attach(guitar);
-  const rest=[body,chest,head,guitar].map(o=>o.quaternion.clone());
-  const base=guitar.position.clone();
-  const pivot=bone('pelvis'), hips=pivot.position.clone();
-  const hipSpace=pivot.parent!.getWorldQuaternion(new T.Quaternion()).invert();
-  root.position.set(side*3.48,.88,.74);
-  root.rotation.y=-side*.26;
-  root.scale.setScalar(1.19);
-  scene.add(root);
-
+function limbSolver({root,point,bone,aim}:Pick<ReturnType<typeof pose>,'root'|'point'|'bone'|'aim'>){
   // Solve the elbow/knee on a circle around the shoulder-target axis.
   // Keep the feet planted while the hips shift. Hand targets follow the strings.
-  function limb(a:string,b:string,c:string,pole:T.Vector3){
+  return function limb(a:string,b:string,c:string,pole:T.Vector3){
     const first=bone(a),second=bone(b);
     const q1=first.quaternion.clone(),q2=second.quaternion.clone();
     const u=point(a).distanceTo(point(b)),v=point(b).distanceTo(point(c));
@@ -332,12 +315,214 @@ function guitarist(scene:T.Scene,side:number,source:T.Group) {
       aim(b,c,lower.x,lower.y,lower.z);
     };
   }
+}
+
+// A raised, offset kit keeps the drummer in view beside the highway.
+function drummer(scene:T.Scene,source:T.Group){
+  const rig=pose(source,-1);
+  const {root,aim,bone,point}=rig;
+  const kit=new T.Group();
+  kit.position.set(-2.58,1.56,-2.16);
+  kit.rotation.y=.18;
+  kit.scale.setScalar(1.19);
+  const {bar,ball,box,finish}=buildSet(kit);
+  box(dark,0,-.3,.24,2.1,.6,1.76);
+  box(steel,0,-.026,.24,2.12,.04,1.78);
+  for(let i=0;i<5;i++) box(0x080d19,0,-.11-i*.095,1.124,2.04,.053,.012);
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    ball(steel,.316*Math.sin(a),.347+.316*Math.cos(a),1.05,.014,.014,.012);
+  }
+  bar(dark,[0,.02,0],[0,.58,0],.04);
+  bar(0x302235,[0,.54,0],[0,.61,0],.2);
+  bar(steel,[0,.347,.44],[0,.347,1.02],.343);
+  bar(0x161225,[0,.347,1.016],[0,.347,1.047],.316);
+  bar(0x070817,[.13,.25,1.048],[.13,.25,1.06],.059);
+  for(const k of [-1,1]){
+    const x=k*.24;
+    bar(0x831836,[x,.61,.63],[x,.865,.63],.213);
+    for(let i=0;i<8;i++){
+      const a=i*Math.PI/4,px=x+.211*Math.sin(a),pz=.63+.211*Math.cos(a);
+      bar(steel,[px,.635,pz],[px,.85,pz],.009);
+    }
+    for(const y of [.625,.853]) bar(steel,[x,y,.63],[x,y+.02,.63],.222);
+    for(const j of [0,1]){
+      const cx=k*(.637+.14*j),z=.28+.38*j,h=1.16-.24*j;
+      bar(steel,[cx,0,z],[cx,h+.058,z],.013);
+      ball(0xc68629,cx,h,z,.231,.018,.231);
+      ball(0xfac95b,cx,h+.01,z,.068,.025,.068);
+    }
+    aim('thigh_'+(k>0?'l':'r'),'calf_'+(k>0?'l':'r'),k*.51,-.14,1);
+    aim('calf_'+(k>0?'l':'r'),'foot_'+(k>0?'l':'r'),k*.18,-1,.16);
+  }
+  finish();
+  root.position.y=-.418;
+  kit.add(root);
+  const chest=bone('spine_03'),head=bone('Head');
+  const rest=chest.quaternion.clone(),neutral=head.quaternion.clone();
+  const limb=limbSolver(rig);
+  const arms=['l','r'].map((suffix,i)=>{
+    const k=i?-1:1;
+    const hand='hand_'+suffix;
+    const solve=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,new T.Vector3(k,-1,-.5).applyQuaternion(kit.quaternion));
+    const grip=bone(hand).quaternion.clone();
+    for(const digit of ['index','middle','ring','pinky']){
+      for(const j of [1,2,3]){
+        const finger=bone(digit+'_0'+j+'_'+suffix);
+        finger.rotateX(-.54);
+        finger.rotateZ(k*.75);
+      }
+    }
+    const stick=new T.Mesh(new T.CylinderGeometry(.008,.012,1,8),new T.MeshStandardMaterial({color:0xffd69a}));
+    kit.add(stick);
+    return (beat:number,power:number)=>{
+      const cycle=beat+i*.5;
+      const lift=.5-.5*Math.cos(cycle*2*Math.PI);
+      const crash=Math.pow(.5+.5*Math.cos(cycle*Math.PI*.5),6);
+      const wrist=new T.Vector3(k*(.236+.16*crash),.963+lift*.19*power+crash*.153,.345-.12*crash);
+      const tip=new T.Vector3(k*(.24+.38*crash),.88+.29*crash+lift*.59*power,.625-.35*crash-.18*lift*power);
+      solve(kit.localToWorld(wrist.clone()));
+      bone(hand).quaternion.copy(grip);
+      const axis=tip.clone().sub(kit.worldToLocal(point(hand))).normalize();
+      stick.position.copy(kit.worldToLocal(point(hand))).addScaledVector(axis,.126);
+      stick.scale.y=.352;
+      stick.quaternion.setFromUnitVectors(up,axis);
+      const dir=axis.applyQuaternion(kit.quaternion);
+      aim(hand,'middle_01_'+suffix,dir.x,dir.y,dir.z);
+    };
+  });
+  scene.add(kit);
+  return (beat:number,energy:number)=>{
+    const phase=beat*Math.PI*2;
+    chest.quaternion.copy(rest);
+    chest.rotateY(.14*Math.sin(phase));
+    head.quaternion.copy(neutral);
+    head.rotateX(.13+.17*Math.sin(phase-.45));
+    for(const play of arms) play(beat,.53+.47*energy);
+  };
+}
+
+function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group) {
+  const {root,skin,bone,point,aim,custom}=pose(source,-1);
+  const lead=side<0, ivory=0xf7dfbf,leather=0x14131e;
+  const head=bone('Head'),body=bone('spine_01'),chest=bone('spine_03');
+  if(!custom){
+    const hair=new T.Mesh(hairdo(lead?0:1),skin.material);
+    hair.position.copy(point('Head'));
+    head.attach(hair);
+  }
+  const guitar=new T.Group();
+  if(custom && !lead) guitar.position.set(-.201,1.01,.285);
+  else guitar.position.set(-.154,1.015,.185);
+  guitar.rotation.z=.33;
+  // The upper end follows the shoulder even when the neck is lifted for a solo.
+  const straps=Array.from({length:3},()=>{
+    const band=new T.Mesh(roundGeo,new T.MeshStandardMaterial({color:leather,roughness:.72}));
+    root.add(band);
+    return band;
+  });
+  const shoulder=bone('upperarm_l'),neck=bone('neck_01');
+  function fasten(){
+    const anchor=root.worldToLocal(guitar.localToWorld(new T.Vector3(.025,.075,0)));
+    const top=root.worldToLocal(neck.getWorldPosition(new T.Vector3()).lerp(shoulder.getWorldPosition(new T.Vector3()),.6));
+    top.y+=.076;
+    const front=top.clone();
+    front.z=custom && !lead?.218:.161;
+    front.y-=.151;
+    const points=[anchor,front,top,top.clone().add(new T.Vector3(0,-.17,-.118))];
+    for(let i=0;i<straps.length;i++){
+      const segment=straps[i],axis=points[i+1].clone().sub(points[i]);
+      segment.position.copy(points[i]).lerp(points[i+1],.5);
+      segment.scale.set(.026,axis.length()+.017,.017);
+      segment.quaternion.setFromUnitVectors(up,axis.normalize());
+    }
+  }
+  if(instrument){
+    // Align the bridge and strings with the origin used by the hand solver.
+    const size=lead?.86:.95;
+    instrument.scale.setScalar(size);
+    instrument.position.set(-.35*size,-.422*size,.038);
+    guitar.add(instrument);
+  }else{
+    const inst=buildSet(guitar), lacquer=lead?0x04aabc:0xf09325;
+    const outline=new T.Shape();
+    outline.moveTo(-.25,0);
+    outline.bezierCurveTo(-.25,.25,-.1,.22,.02,.157);
+    outline.bezierCurveTo(.12,.106,.166,.232,.287,.164);
+    outline.bezierCurveTo(.198,.13,.165,.082,.231,.034);
+    outline.lineTo(.226,-.043);
+    outline.bezierCurveTo(.098,-.128,.295,-.162,.182,-.185);
+    outline.bezierCurveTo(.04,-.211,.113,-.096,-.064,-.18);
+    outline.bezierCurveTo(-.201,-.232,-.25,-.111,-.25,0);
+    const shell=new T.ExtrudeGeometry(outline,{depth:.054,bevelThickness:.012,bevelSize:.009,bevelSegments:3});
+    inst.put(shell,lacquer,0,0,-.027,1,1,1);
+    inst.ball(lead?ivory:leather,.049,-.025,.038,.144,.101,.009);
+    inst.box(0x372328,.54,0,.023,.82,.078,.036);
+    inst.box(0xc38946,1.023,.011,.02,.18,.09,.035);
+    for(let i=0;i<19;i++) inst.box(steel,.161+i*.023+i*i*.001,0,.043,.004,.076,.004);
+    for(let i=0;i<6;i++){
+      inst.box(ivory,.46,-.024+i*.0096,.058,1.1,.002,.003);
+      inst.ball(steel,.966+(i%3)*.052,i<3?.067:-.045,.021,.014,.018,.014);
+    }
+    for(const x of [-.094,.012,.106]) inst.box(x<0?steel:0x231e21,x,0,.05,.034,.098,.012);
+    for(const x of [-.105,-.061]) inst.ball(steel,x,-.107,.046,.016,.016,.009);
+    inst.finish();
+  }
+  body.attach(guitar);
+
+  if(custom && !lead){
+    // Fill the sleeve-to-hand seam when the wrist bends around the neck.
+    for(const suffix of ['l','r']){
+      const cuff=new T.Mesh(new T.CylinderGeometry(.063,.075,.09,24),
+        new T.MeshStandardMaterial({color:0x241d1c,roughness:.65}));
+      const arm=bone('lowerarm_'+suffix);
+      cuff.position.copy(bone('hand_'+suffix).position).multiplyScalar(.93);
+      arm.add(cuff);
+    }
+  }
+  const rest=[body,chest,head,guitar].map(o=>o.quaternion.clone());
+  const base=guitar.position.clone();
+  const pivot=bone('pelvis'), hips=pivot.position.clone();
+  const hipSpace=pivot.parent!.getWorldQuaternion(new T.Quaternion()).invert();
+  root.position.set(side*(custom && lead ? 3.78 : 3.48),.88,.74);
+  root.rotation.y=-side*.26;
+  root.scale.setScalar(1.19);
+  scene.add(root);
+
+  const limb=limbSolver({root,point,bone,aim});
+  // The optional skeletons have different hand spans and rolls. Align the
+  // knuckles along the fretboard, then curl the finger segments toward the strings.
+  function grip(s:string){
+    const hand=bone('hand_'+s);
+    const fretting=s==='l';
+    const rotation=guitar.getWorldQuaternion(new T.Quaternion());
+    const axis=point('middle_01_'+s).sub(point('hand_'+s)).normalize();
+    const across=point('index_01_'+s).sub(point('pinky_01_'+s)).normalize();
+    const desired=new T.Vector3(1,fretting?0:1,0).applyQuaternion(rotation);
+    across.addScaledVector(axis,-axis.dot(across)).normalize();
+    desired.addScaledVector(axis,-axis.dot(desired)).normalize();
+    const cosine=across.dot(desired);
+    const angle=Math.atan2(axis.dot(across.cross(desired)),cosine);
+    const local=axis.applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()).invert());
+    hand.rotateOnAxis(local,angle);
+    const directions=fretting ? [[0,1,.26],[0,.41,-1]] : [[.1,-1,-.38],[-.65,-.08,-1]];
+    for(const digit of ['index','middle','ring','pinky']){
+      for(let j=0;j<2;j++){
+        const d=new T.Vector3(...directions[j]).applyQuaternion(rotation);
+        aim(digit+'_0'+(j+1)+'_'+s,digit+'_0'+(j+2)+'_'+s,d.x,d.y,d.z);
+      }
+    }
+  }
   const limbs=['l','r'].map((suffix,i)=>{
     const k=i?-1:1, hand='hand_'+suffix,foot='foot_'+suffix;
     const planted=point(foot), flat=bone(foot).getWorldQuaternion(new T.Quaternion());
     const leg=limb('thigh_'+suffix,'calf_'+suffix,foot,new T.Vector3(k*.4,0,1));
     const arm=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,new T.Vector3(k*.84,-1,i?.31:-.36));
     const wrist=bone(hand),neutral=wrist.quaternion.clone();
+    const fingersAtRest=custom ? ['index','middle','ring','pinky'].flatMap(digit=>[1,2].map(j=>{
+      const joint=bone(digit+'_0'+j+'_'+suffix);
+      return {joint,rest:joint.quaternion.clone()};
+    })) : [];
     return (target:T.Vector3,fingers:T.Vector3)=>{
       leg(planted);
       bone(foot).quaternion.copy(bone('calf_'+suffix).getWorldQuaternion(new T.Quaternion()).invert().multiply(flat));
@@ -345,35 +530,174 @@ function guitarist(scene:T.Scene,side:number,source:T.Group) {
       wrist.quaternion.copy(neutral);
       const direction=guitar.localToWorld(fingers).sub(point(hand));
       aim(hand,'middle_01_'+suffix,direction.x,direction.y,direction.z);
+      if(custom){
+        for(const {joint,rest} of fingersAtRest) joint.quaternion.copy(rest);
+        grip(suffix);
+      }
     };
   });
-  return (beat:number,energy:number)=>{
+  return (beat:number,energy:number,soloSide=0)=>{
+    const solo=soloSide===side;
     const phase=beat*Math.PI, pulse=phase*2+(lead?0:.45);
     const force=.32+.68*energy;
     const rock=Math.sin(phase*.5+side), dip=(1-Math.cos(pulse*(lead?.5:1)))*.5*force;
-    const shift=.058*rock*force;
+    const flourish=solo?.5+.5*Math.sin(phase*.47):0;
+    const shift=.058*rock*force+side*.046*flourish;
     pivot.position.copy(hips).add(new T.Vector3(shift,-.054*dip,0).applyQuaternion(hipSpace));
     body.quaternion.copy(rest[0]);
-    body.rotateX(.08+.14*dip);
+    body.rotateX(.08+.14*dip-.22*flourish);
     body.rotateZ(-shift*1.6);
     chest.quaternion.copy(rest[1]);
     chest.rotateY(.15*Math.sin(phase*.5+side*.8)*force);
     head.quaternion.copy(rest[2]);
-    head.rotateX(-.06+.21*force*Math.sin(pulse-.4));
+    head.rotateX(-.06+.21*force*Math.sin(pulse-.4)+(solo?.25*Math.sin(phase):0));
     head.rotateY(-side*.24+.27*Math.sin(phase*.25));
     guitar.position.copy(base);
     guitar.quaternion.copy(rest[3]);
-    guitar.rotateZ(.09*rock+.074*dip);
-    const stroke=Math.sin(pulse*(lead?2:1)+.3)*(.033+.032*force);
-    const fret=.56+.093*Math.tanh(2*Math.sin(phase*.5+side))+.026*Math.sin(phase);
-    limbs[0](new T.Vector3(fret,-.06,.002),new T.Vector3(fret+.01,.018,.064));
-    limbs[1](new T.Vector3(-.052,.084+stroke,.124),new T.Vector3(.025,stroke,.064));
+    guitar.rotateZ(.09*rock+.074*dip+.31*flourish);
+    fasten();
+    const stroke=Math.sin(pulse*(solo?3:lead?2:1)+.3)*(solo?.035:.033+.032*force);
+    const fret=solo ? .305+.09*Math.sin(phase*.7)+.035*Math.sin(pulse*2)
+      : (instrument && lead?.465:.56)+.093*Math.tanh(2*Math.sin(phase*.5+side))+.026*Math.sin(phase);
+    const large=custom && !lead;
+    const wristZ=custom && lead ? .025 : .002;
+    limbs[0](new T.Vector3(fret,large?-.104:-.06,wristZ),new T.Vector3(fret+.01,large?-.023:.018,custom?.091:.064));
+    limbs[1](new T.Vector3(large?-.084:-.052,.084+stroke,large?.167:.124),new T.Vector3(.025,stroke,.064));
   };
+}
+
+function performer(scene:T.Scene,source:T.Group,role:string){
+  const rig=pose(source,-1);
+  const {root,bone,point,aim}=rig;
+  const vocal=role==='singer', side=role==='dance'?-1:1;
+  root.position.set(vocal?2.16:side*5.15,.88,vocal?.43:1.04);
+  root.rotation.y=vocal?-.27:-side*.52;
+  root.scale.setScalar(vocal?1.17:1.09);
+  scene.add(root);
+  const solve=limbSolver(rig);
+  const head=bone('Head'),chest=bone('spine_03'),waist=bone('spine_01'),hips=bone('pelvis');
+  const rest=[head,chest,waist].map(o=>o.quaternion.clone());
+  const home=hips.position.clone();
+  const space=hips.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.quaternion);
+  const jaw=root.getObjectByName('Bone_Jaw'), closed=jaw?.quaternion.clone();
+  const mic=new T.Group();
+  if(vocal){
+    const b=buildSet(mic);
+    b.bar(0x161b23,[0,-.205,0],[0,.028,0],.022);
+    b.bar(steel,[0,-.016,0],[0,.015,0],.025);
+    b.ball(0x919ba6,0,.048,0,.042,.049,.042);
+    b.finish(); scene.add(mic);
+  }
+  const arms=['l','r'].map((s,i)=>{
+    const hand='hand_'+s,foot='foot_'+s,k=i?-1:1;
+    const arm=solve('upperarm_'+s,'lowerarm_'+s,hand,new T.Vector3(k,-1,.1));
+    const leg=solve('thigh_'+s,'calf_'+s,foot,new T.Vector3(k*.4,0,1));
+    const ankle=point(foot),grip=bone(hand).quaternion.clone();
+    return (t:number,drive:number)=>{
+      leg(ankle);
+      bone(hand).quaternion.copy(grip);
+      if(vocal && i){
+        const mouth=head.localToWorld(mouthLocal.clone());
+        const direction=new T.Vector3(.29,.64,-.71).applyQuaternion(root.quaternion).normalize();
+        arm(mouth.clone().addScaledVector(direction,-.23));
+        const start=point(hand);
+        const dir=mouth.sub(start).normalize();
+        aim(hand,'middle_01_'+s,dir.x,dir.y,dir.z);
+        mic.position.copy(start).addScaledVector(dir,.135);
+        mic.quaternion.setFromUnitVectors(up,dir);
+      }else{
+        const reach=.5+.5*Math.sin(t*.5+k*1.6);
+        const y=vocal?1.16+.75*reach:1.25+.68*reach;
+        const x=vocal?.49:.38+.18*Math.cos(t*.5);
+        arm(root.localToWorld(new T.Vector3(k*x,y+.07*drive,.26+.16*Math.sin(t+k))));
+        aim(hand,'middle_01_'+s,k*.16,y-1.42,.24);
+      }
+    };
+  });
+  const mouthLocal=head.worldToLocal(point('Head').add(new T.Vector3(0,.045,.195).applyQuaternion(root.quaternion)));
+  return (beat:number,energy:number)=>{
+    const t=beat*Math.PI+side*1.7, drive=.52+.48*energy;
+    const sway=Math.sin(t)*drive;
+    hips.position.copy(home).add(new T.Vector3((vocal?.055:.115)*sway,-.075*Math.pow(Math.sin(t),2)*drive,0).applyQuaternion(space));
+    waist.quaternion.copy(rest[2]);waist.rotateZ(-.14*sway);
+    chest.quaternion.copy(rest[1]);chest.rotateY(.24*Math.sin(t*.5));chest.rotateX(.08+.09*Math.sin(t*2));
+    head.quaternion.copy(rest[0]);head.rotateX(.13*Math.sin(t*2));head.rotateY(-.22*Math.cos(t*.5));
+    if(vocal && jaw && closed){jaw.quaternion.copy(closed);jaw.rotateX(.13+.12*Math.sin(t*3));}
+    for(const move of arms) move(t,drive);
+  };
+}
+
+function photographer(scene:T.Scene,model:T.Group,halo:T.Texture){
+  // OBJ glass and hair masks arrive as physical transmission. Avoid a second
+  // scene pass for tiny transparent details in the audience.
+  model.traverse(o=>{
+    if(!(o instanceof T.Mesh)) return;
+    const m=o.material;
+    o.material=new T.MeshStandardMaterial({map:m.map,color:m.color,roughness:.83,
+      side:T.DoubleSide,alphaTest:m.transparent?.33:0});
+  });
+  const pivot=new T.Group();
+  const bounds=new T.Box3().setFromObject(model);
+  const center=bounds.getCenter(new T.Vector3());
+  model.position.set(-center.x,-bounds.min.y,-center.z);
+  pivot.add(model);
+  pivot.position.set(-4.53,.86,1.41);
+  pivot.scale.setScalar(1.05/bounds.getSize(new T.Vector3()).y);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const flash=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  flash.position.set(-.05,.78,1.49).add(model.position);
+  flash.scale.setScalar(.85);
+  pivot.add(flash);
+  scene.add(pivot);
+  return (beat:number)=>{
+    pivot.rotation.y=-.91+.41*Math.sin(beat*.41);
+    flash.material.opacity=reduced.matches?0:Math.exp(-15*(beat-12*Math.floor(beat/12)));
+  };
+}
+
+const samples=new WeakMap<T.Texture,Uint8ClampedArray>();
+function swatch(map:T.Texture){
+  const cached=samples.get(map);
+  if(cached) return cached;
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d')!;
+  ctx.drawImage(map.image as CanvasImageSource,0,0,256,256);
+  const data=ctx.getImageData(0,0,256,256).data;
+  samples.set(map,data);
+  return data;
 }
 
 // Bake posed vertices once. Each group in the audience costs one draw call.
 function audiencePose(source:T.Group,style:number,motion:number) {
-  const {skin,point}=pose(source,style,motion);
+  const {root,skin,point,custom}=pose(source,style,motion);
+  if(custom){
+    // Bake the multipart rig into one mesh; sample its textures only for the base pose.
+    const parts:T.BufferGeometry[]=[];
+    root.traverse(o=>{
+      if(!(o instanceof T.SkinnedMesh)) return;
+      const pos=o.geometry.attributes.position,uv=o.geometry.attributes.uv;
+      const vertices=new Float32Array(pos.count*3),rgb=new Float32Array(vertices.length);
+      const map=o.material.map as T.Texture|undefined;
+      const image=motion===0 && map ? swatch(map) : undefined;
+      const v=new T.Vector3(),color=new T.Color();
+      for(let i=0;i<pos.count;i++){
+        o.applyBoneTransform(i,v.fromBufferAttribute(pos,i)).toArray(vertices,i*3);
+        if(image){
+          const u=Math.floor(uv.getX(i)*256)&255,y=Math.floor(uv.getY(i)*256)&255;
+          const j=(y*256+u)*4;
+          color.setRGB(image[j]/255,image[j+1]/255,image[j+2]/255,T.SRGBColorSpace).toArray(rgb,i*3);
+        }else if(!motion) o.material.color.toArray(rgb,i*3);
+      }
+      const part=new T.BufferGeometry();
+      part.setAttribute('position',new T.BufferAttribute(vertices,3));
+      part.setAttribute('color',new T.BufferAttribute(rgb,3));
+      part.setIndex(o.geometry.index);
+      part.computeVertexNormals();
+      parts.push(part);
+    });
+    return mergeGeometries(parts);
+  }
   const geo=skin.geometry;
   const pos=geo.getAttribute('position'),colors=geo.getAttribute('color');
   const vertices=new Float32Array(pos.count*3),rgb=new Float32Array(vertices.length);
@@ -418,6 +742,9 @@ function spectator(source:T.Group,style:number,count:number) {
 
 export class Underground {
   readonly scene=new T.Scene();
+  private ready=new Set<string>();
+  private director=new ConcertDirector(this.ready);
+  private reduced=matchMedia('(prefers-reduced-motion: reduce)');
   readonly camera=new T.PerspectiveCamera(42,16/9,.05,60);
   private fixtures:ReturnType<typeof fixture>[]=[];
   private musicians:ReturnType<typeof guitarist>[]=[];
@@ -470,7 +797,7 @@ export class Underground {
       const light=this.fills[+(side>0)];
       light.position.set(side*4,2.6,-1.1);light.distance=7;scene.add(light);
       for(const u of [2.28,5.73,9.2,12.67]){
-        const x=u*side, z=-2.6;
+        const x=u*side, z=localDrums && x===-2.28 ? -4.25 : -2.6;
         for(const dx of [-.18,.18]) bar(steel,[x+dx,.85,z],[x+dx,5.74,z],.042);
         for(let i=0;i<12;i++){
           const dx=i%2?.18:-.18;
@@ -533,7 +860,7 @@ export class Underground {
         box(j%4===0?-0x4470ac:-0x76397f,x,3.16,-3.79,.038,h,.03);
       }
       // Microphone stands.
-      const x=side*2.54;
+      const x=localDrums && side<0 ? -2.63 : side*2.54;
       bar(steel,[x,.86,1.14],[x,2.5,1.14],.015);
       bar(steel,[x,2.46,1.14],[x+.205*side,2.62,1.05],.014);
       ball(dark,x+.205*side,2.62,1.05,.067,.033,.036);
@@ -541,16 +868,18 @@ export class Underground {
 
     }
     // Drum riser, chrome rims, toms and hammered brass cymbals.
-    box(dark,0,1,-1.35,3.45,.38,2.6);
-    bar(steel,[0,1.73,-1.3],[0,1.73,-.45],.55);
-    bar(0x110e1a,[0,1.73,-.46],[0,1.73,-.43],.505);
-    for(const k of [-1,1]){
-      bar(0x621630,[k*.34,2.13,-1],[k*.34,2.47,-1],.265);
-      bar(steel,[k*.34,2.46,-1],[k*.34,2.49,-1],.27);
-      for(const j of [0,1]){
-        const x=k*(.89+j*.43),y=2.92-j*.32,z=-1.52+j*.75;
-        bar(steel,[x,1.2,z],[x,y+.09,z],.018);
-        ball(0xe6a13d,x,y,z,.374,.043,.374);
+    if(!localDrums){
+      box(dark,0,1,-1.35,3.45,.38,2.6);
+      bar(steel,[0,1.73,-1.3],[0,1.73,-.45],.55);
+      bar(0x110e1a,[0,1.73,-.46],[0,1.73,-.43],.505);
+      for(const k of [-1,1]){
+        bar(0x621630,[k*.34,2.13,-1],[k*.34,2.47,-1],.265);
+        bar(steel,[k*.34,2.46,-1],[k*.34,2.49,-1],.27);
+        for(const j of [0,1]){
+          const x=k*(.89+j*.43),y=2.92-j*.32,z=-1.52+j*.75;
+          bar(steel,[x,1.2,z],[x,y+.09,z],.018);
+          ball(0xe6a13d,x,y,z,.374,.043,.374);
+        }
       }
     }
     box(dark,0,3.21,-4.65,4.72,3.74,.14);
@@ -577,26 +906,58 @@ export class Underground {
     }
     const loader=new GLTFLoader();
     Promise.all([loader.loadAsync(female),loader.loadAsync(male)]).then(([a,b])=>{
-      this.musicians.push(guitarist(scene,-1,a.scene),guitarist(scene,1,b.scene));
+      const addPlayer=async(side:number,role:string,fallback:T.Group)=>{
+        if(localBand){
+          try{
+            const model=await loader.loadAsync('./stage/'+role+'.glb');
+            const guitar=side<0?'marauder':'flying';
+            const instrument=roles.includes(guitar) ? await loader.loadAsync('./stage/'+guitar+'.glb') : null;
+            this.musicians.push(guitarist(scene,side,model.scene,instrument?.scene));
+            this.ready.add(role);
+            if(instrument) this.ready.add(guitar);
+            return;
+          }catch(error){ console.warn('Stage fallback',role,error); }
+        }
+        this.musicians.push(guitarist(scene,side,fallback));
+        this.ready.add(role);
+      };
+      void addPlayer(-1,'lead',a.scene);
+      void addPlayer(1,'rhythm',b.scene);
+      if(localDrums) loader.loadAsync('./stage/drums.glb').then(model=>{
+        this.musicians.push(drummer(scene,model.scene));
+        this.ready.add("drums");
+      }).catch(error=>console.warn('Stage drums',error));
+      for(const role of ['singer','dance','dance2','photo','fan','fan2','fan3']){
+        if(!roles.includes(role)) continue;
+        loader.loadAsync('./stage/'+role+'.glb').then(({scene:model})=>{
+          if(role.startsWith('fan')){
+            const style=role==='fan'?1:role==='fan2'?3:4;
+            const person=spectator(model,style,this.guest.length);
+            this.people.push(person);
+            prepare(person.mesh);
+          }else{
+            this.musicians.push(role==='photo'?photographer(scene,model,halo):performer(scene,model,role));
+            this.ready.add(role);
+          }
+        }).catch(error=>console.warn('Stage role',role,error));
+      }
       this.people=Array.from({length:6},(_,i)=>spectator(i%2?b.scene:a.scene,i,this.guest.length));
-      for(const {mesh} of this.people){
+      const prepare=(mesh:T.InstancedMesh)=>{
         mesh.count=0;
         mesh.frustumCulled=false;
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         scene.add(mesh);
-      }
+      };
+      for(const {mesh} of this.people) prepare(mesh);
     }).catch(error=>console.error('Underground models',error));
     this.bars.frustumCulled=false;
   }
 
-  update(time:number,state:StageState,width:number,height:number) {
+  update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue) {
     const {camera,accent,swing}=this;
     const {beat,energy,ultra}=state;
-    camera.aspect=width/height;
-    camera.fov=verticalFovFor(43,width,height);
-    camera.updateProjectionMatrix();
-    camera.position.set(Math.sin(time*.17)*.72,3.63+.13*Math.cos(time*.21),9.78+.38*Math.cos(time*.2));
-    camera.lookAt(0,2.41,0);
+    const live=cue && !this.reduced.matches && this.ready.has('lead') && this.ready.has('rhythm');
+    const soloSide=this.director.frame(camera,time,beat,width,height,live?cue:{playing:false,seconds:0});
     accent.setRGB(...ultraBeam(state.ultraLook,time*1000),T.SRGBColorSpace);
     const hit=Math.exp(-5*(beat-Math.floor(beat)));
     const color=(i:number)=>ultra?accent:i%2?cyan:violet;
@@ -606,7 +967,7 @@ export class Underground {
       light.color.copy(color(i));light.intensity=31+energy*16+hit*12+(ultra?38:0);
     });
     this.fixtures.forEach((set,i)=>set(.48*Math.sin(.63*time+i*1.83),color(i),.48+hit*.18+(ultra?.23:0)));
-    for(const move of this.musicians) move(beat,energy);
+    for(const move of this.musicians) move(beat,energy,soloSide);
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){
       const side=i<40?-1:1;
@@ -627,16 +988,16 @@ export class Underground {
     this.guest.forEach(({x,y,z,phase,size},i)=>{
       this.guestBounds.center.set(x,y+1.4,z);
       if(!this.view.intersectsSphere(this.guestBounds)) return;
-      const style=(i+Math.floor(i/7)*3+Math.floor(i/37))%this.people.length;
+      const style=Math.floor(Math.abs(Math.sin(phase*13.16+4.3))*1657)%this.people.length;
       const {mesh,weights}=this.people[style];
       const rhythm=beat*Math.PI*(style===4 || i%4===0 ? 2 : 1);
-      const delay=.46*Math.sin(phase)+.23*Math.sin(beat*.41+phase);
+      const delay=1.26*Math.sin(phase)+.48*Math.sin(beat*.41+phase);
       const pulse=.5+.5*Math.cos(rhythm-delay);
       const burst=T.MathUtils.smoothstep(Math.sin(beat*.42+phase),-.86,.32);
       const drive=cheer*(.36+.64*burst);
       const motion=style===4 ? T.MathUtils.smoothstep(drive,0,.54)*(1-Math.pow(1-pulse,3)) : drive*pulse;
       const sway=Math.sin(beat*Math.PI*.5+phase)*drive;
-      const jump=i%3===0 ? Math.max(0,1.9*pulse-.9)*.145*drive : 0;
+      const jump=i%3===0 ? Math.max(0,1.9*pulse-.9)*.21*drive : 0;
       const yaw=Math.PI-.19*Math.sin(phase)+Math.atan2(x,z+3)+.089*sway;
       swing.position.set(x+.047*sway,y+jump-.046*drive*(1-pulse),z);
       swing.scale.setScalar(size);
