@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import female from '../../assets/stage/female.glb?url';
 import male from '../../assets/stage/male.glb?url';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ConcertDirector, type ConcertCue } from './venueCamera';
+import { ConcertDirector, dancerMark, type ConcertCue } from './venueCamera';
 import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
 import logoUrl from '../../assets/ui/neon.webp';
@@ -180,7 +180,7 @@ function stageBones(root:T.Object3D) {
     for(const [key,value] of Object.entries({thigh:'thigh',calf:'knee',foot:'ankle',upperarm:'bicep',lowerarm:'forearm',hand:'palm'})){
       names[key+'_'+s]=value+'_'+s;
     }
-    for(const digit of ['index','middle','ring','pinky']){
+    for(const digit of ['index','middle','ring','pinky','thumb']){
       ['base','mid','top'].forEach((part,i)=>{
         names[digit+'_0'+(i+1)+'_'+s]='hand_'+(digit==='pinky'?'pinkey':digit)+'_'+part+'_'+s;
       });
@@ -365,16 +365,22 @@ function drummer(scene:T.Scene,source:T.Group){
     const k=i?-1:1;
     const hand='hand_'+suffix;
     const solve=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,new T.Vector3(k,-1,-.5).applyQuaternion(kit.quaternion));
-    const grip=bone(hand).quaternion.clone();
-    for(const digit of ['index','middle','ring','pinky']){
-      for(const j of [1,2,3]){
-        const finger=bone(digit+'_0'+j+'_'+suffix);
-        finger.rotateX(-.54);
-        finger.rotateZ(k*.75);
-      }
+    // Palm space: +Y runs to the knuckles, +Z from little finger to index.
+    // Seat the shaft across the closed fingers and oppose the thumb.
+    const palm=bone(hand);
+    for(const [d,digit] of ['index','middle','ring','pinky'].entries()){
+      [1.32+.045*d,1.67,1.08].forEach((angle,j)=>{
+        bone(digit+'_0'+(j+1)+'_'+suffix).rotation.set(0,0,-k*angle);
+      });
     }
-    const stick=new T.Mesh(new T.CylinderGeometry(.008,.012,1,8),new T.MeshStandardMaterial({color:0xffd69a}));
-    kit.add(stick);
+    bone('thumb_01_'+suffix).quaternion.setFromUnitVectors(up,new T.Vector3(k*.65,.69,.32).normalize());
+    bone('thumb_02_'+suffix).rotation.set(0,0,k*.73);
+    bone('thumb_03_'+suffix).rotation.set(0,0,k*.74);
+    const stick=new T.Mesh(new T.CylinderGeometry(.008,.012,.352,12),new T.MeshStandardMaterial({color:0xffd69a}));
+    stick.rotation.x=Math.PI/2;
+    stick.position.set(k*.016,.071,.104);
+    palm.add(stick);
+    const basis=new T.Matrix4(), parent=new T.Quaternion();
     return (beat:number,power:number)=>{
       const cycle=beat+i*.5;
       const lift=.5-.5*Math.cos(cycle*2*Math.PI);
@@ -382,13 +388,11 @@ function drummer(scene:T.Scene,source:T.Group){
       const wrist=new T.Vector3(k*(.236+.16*crash),.963+lift*.19*power+crash*.153,.345-.12*crash);
       const tip=new T.Vector3(k*(.24+.38*crash),.88+.29*crash+lift*.59*power,.625-.35*crash-.18*lift*power);
       solve(kit.localToWorld(wrist.clone()));
-      bone(hand).quaternion.copy(grip);
-      const axis=tip.clone().sub(kit.worldToLocal(point(hand))).normalize();
-      stick.position.copy(kit.worldToLocal(point(hand))).addScaledVector(axis,.126);
-      stick.scale.y=.352;
-      stick.quaternion.setFromUnitVectors(up,axis);
-      const dir=axis.applyQuaternion(kit.quaternion);
-      aim(hand,'middle_01_'+suffix,dir.x,dir.y,dir.z);
+      const axis=tip.sub(kit.worldToLocal(point(hand))).normalize().applyQuaternion(kit.quaternion);
+      const across=new T.Vector3(-k,-.28,0).applyQuaternion(kit.quaternion);
+      const normal=across.cross(axis).normalize();
+      basis.makeBasis(normal,axis.clone().cross(normal),axis);
+      palm.quaternion.setFromRotationMatrix(basis).premultiply(palm.parent!.getWorldQuaternion(parent).invert());
     };
   });
   scene.add(kit);
@@ -570,7 +574,7 @@ function performer(scene:T.Scene,source:T.Group,role:string){
   const rig=pose(source,-1);
   const {root,bone,point,aim}=rig;
   const vocal=role==='singer', side=role==='dance'?-1:1;
-  root.position.set(vocal?2.16:side*5.15,.88,vocal?.43:1.04);
+  root.position.set(vocal?2.16:side*dancerMark.x,.88,vocal?.43:dancerMark.z);
   root.rotation.y=vocal?-.27:-side*.52;
   root.scale.setScalar(vocal?1.17:1.09);
   scene.add(root);
@@ -641,7 +645,7 @@ function photographer(scene:T.Scene,model:T.Group,halo:T.Texture){
   const center=bounds.getCenter(new T.Vector3());
   model.position.set(-center.x,-bounds.min.y,-center.z);
   pivot.add(model);
-  pivot.position.set(-4.53,.86,1.41);
+  pivot.position.set(-6.25,0,2.01);
   pivot.scale.setScalar(1.05/bounds.getSize(new T.Vector3()).y);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const flash=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
@@ -650,7 +654,7 @@ function photographer(scene:T.Scene,model:T.Group,halo:T.Texture){
   pivot.add(flash);
   scene.add(pivot);
   return (beat:number)=>{
-    pivot.rotation.y=-.91+.41*Math.sin(beat*.41);
+    pivot.rotation.y=1.89+.22*Math.sin(beat*.41);
     flash.material.opacity=reduced.matches?0:Math.exp(-15*(beat-12*Math.floor(beat/12)));
   };
 }
@@ -741,6 +745,9 @@ function spectator(source:T.Group,style:number,count:number) {
 }
 
 export class Underground {
+  assetsReady=false;
+  completed=0;
+  total=0;
   readonly scene=new T.Scene();
   private ready=new Set<string>();
   private director=new ConcertDirector(this.ready);
@@ -805,34 +812,35 @@ export class Underground {
         }
         box(side>0?-0xbc63ff:-0x41d8ff,x+.24*side,3.08,z,.022,4.35,.03);
       }
+      const rear = -3.72;
       // Recessed bass reflex cabinets with rolled surrounds and two flared ports.
-      for(const column of [4.85,6.18,10.36]){
+      for(const column of [6.58,7.91,10.36]){
         const x=side*column;
         for(let i=0;i<2;i++){
           const y=1.48+1.24*i;
-          box(0x10121a,x,y,-.55,1.08,1.2,.72);
-          box(0x242735,x,y,-.18,1.014,1.124,.025);
+          box(0x10121a,x,y,rear-.55,1.08,1.2,.72);
+          box(0x242735,x,y,rear-.18,1.014,1.124,.025);
           for(const k of [-1,1]){
-            box(0x10121a,x+k*.518,y,-.155,.044,1.17,.09);
-            box(0x10121a,x,y+k*.567,-.155,1.06,.062,.09);
+            box(0x10121a,x+k*.518,y,rear-.155,.044,1.17,.09);
+            box(0x10121a,x,y+k*.567,rear-.155,1.06,.062,.09);
             for(const l of [-1,1]){
-              box(steel,x+k*.498,y+l*.561,-.106,.084,.065,.017);
-              ball(dark,x+k*.497,y+l*.561,-.093,.014,.014,.008);
+              box(steel,x+k*.498,y+l*.561,rear-.106,.084,.065,.017);
+              ball(dark,x+k*.497,y+l*.561,rear-.093,.014,.014,.008);
             }
-            box(0x05060c,x+k*.286,y-.439,-.161,.325,.104,.026);
+            box(0x05060c,x+k*.286,y-.439,rear-.161,.325,.104,.026);
           }
           const h=y+.078;
-          put(flange,0x10121a,x,h,-.151,1,1,1);
-          put(trim,0x505568,x,h,-.117,1,1,1);
-          put(surround,0x191b25,x,h,-.125,1,1,1);
-          put(cone,0x414758,x,h,-.153,1,1,1);
-          ball(0x131520,x,h,-.128,.134,.134,.065);
+          put(flange,0x10121a,x,h,rear-.151,1,1,1);
+          put(trim,0x505568,x,h,rear-.117,1,1,1);
+          put(surround,0x191b25,x,h,rear-.125,1,1,1);
+          put(cone,0x414758,x,h,rear-.153,1,1,1);
+          ball(0x131520,x,h,rear-.128,.134,.134,.065);
           for(let j=0;j<8;j++){
             const a=j*Math.PI/4;
-            ball(steel,x+.419*Math.cos(a),h+.419*Math.sin(a),-.114,.012,.012,.008);
+            ball(steel,x+.419*Math.cos(a),h+.419*Math.sin(a),rear-.114,.012,.012,.008);
           }
-          box(steel,x,y-.445,-.144,.109,.039,.014);
-          box(-0xd58745,x,y-.445,-.133,.06,.009,.008);
+          box(steel,x,y-.445,rear-.144,.109,.039,.014);
+          box(-0xd58745,x,y-.445,rear-.133,.06,.009,.008);
         }
       }
       for(const row of [0,1]){
@@ -840,12 +848,12 @@ export class Underground {
         box(-0xff6a37,x,3,-4.74,.07,3.7,.06);
       }
       // Guitars feed a pair of tube heads and a floor monitor on each wing.
-      for (const column of [4.85,6.18,10.36]){
+      for (const column of [6.58,7.91,10.36]){
         const x=side*column;
-        box(dark,x,3.54,-.58,1.04,.36,.63);
-        box(0x966948,x,3.49,-.246,.94,.096,.021);
-        for(let i=-4;i<=4;i++) ball(i===4?-0xff7140:steel,x+i*.096,3.49,-.228,.024,.024,.017);
-        for(let i=0;i<4;i++) box(0x303443,x,3.59+i*.025,-.235,.87,.008,.01);
+        box(dark,x,3.54,rear-.58,1.04,.36,.63);
+        box(0x966948,x,3.49,rear-.246,.94,.096,.021);
+        for(let i=-4;i<=4;i++) ball(i===4?-0xff7140:steel,x+i*.096,3.49,rear-.228,.024,.024,.017);
+        for(let i=0;i<4;i++) box(0x303443,x,3.59+i*.025,rear-.235,.87,.008,.01);
       }
       for(const x of [side*4.05,side*2.35]){
         box(dark,x,1.035,1.42,.84,.35,.42);
@@ -884,7 +892,20 @@ export class Underground {
     }
     box(dark,0,3.21,-4.65,4.72,3.74,.14);
     finish();
-    const logo=new T.TextureLoader().load(logoUrl);
+    // Count files once, including optional instruments. A failed transfer must
+    // settle without inserting a late model after the first visible frame.
+    this.total=3+roles.length;
+    const track=async<A>(url:string,request:Promise<A>)=>{
+      try { return await request; }
+      catch(error){ console.warn('Stage asset',url,error); }
+      finally { this.completed++; }
+    };
+    const logo=new T.Texture();
+    const signReady=track(logoUrl,new T.TextureLoader().loadAsync(logoUrl)).then(texture=>{
+      if(!texture) return;
+      logo.image=texture.image;
+      logo.needsUpdate=true;
+    });
     logo.colorSpace=T.SRGBColorSpace;
     const sign=new T.Mesh(new T.PlaneGeometry(3.41,2.46),new T.MeshBasicMaterial({map:logo,transparent:true,depthWrite:false}));
     sign.position.set(0,3.82,-4.45);scene.add(sign);
@@ -905,51 +926,56 @@ export class Underground {
       this.guest.push({x:i*.666+(row%2)*.31,y:-.04+.07*Math.sin(phase),z:2.55+row*.75+.09*Math.sin(i),phase,size:.93+.1*Math.cos(phase)});
     }
     const loader=new GLTFLoader();
-    Promise.all([loader.loadAsync(female),loader.loadAsync(male)]).then(([a,b])=>{
-      const addPlayer=async(side:number,role:string,fallback:T.Group)=>{
-        if(localBand){
+    const models=new Map<string,T.Group>();
+    const load=async(name:string,url:string)=>{
+      const file=await track(url,loader.loadAsync(url));
+      if(file) models.set(name,file.scene);
+    };
+    const files=[load('female',female),load('male',male),...roles.map(role=>load(role,'./stage/'+role+'.glb'))];
+    Promise.all([...files,signReady]).then(()=>{
+      const addPlayer=(side:number,role:string,fallback?:T.Group)=>{
+        const model=models.get(role);
+        const guitar=side<0?'marauder':'flying';
+        const instrument=models.get(guitar);
+        if(model){
           try{
-            const model=await loader.loadAsync('./stage/'+role+'.glb');
-            const guitar=side<0?'marauder':'flying';
-            const instrument=roles.includes(guitar) ? await loader.loadAsync('./stage/'+guitar+'.glb') : null;
-            this.musicians.push(guitarist(scene,side,model.scene,instrument?.scene));
+            this.musicians.push(guitarist(scene,side,model,instrument));
             this.ready.add(role);
             if(instrument) this.ready.add(guitar);
             return;
           }catch(error){ console.warn('Stage fallback',role,error); }
         }
+        if(!fallback) return;
         this.musicians.push(guitarist(scene,side,fallback));
         this.ready.add(role);
       };
-      void addPlayer(-1,'lead',a.scene);
-      void addPlayer(1,'rhythm',b.scene);
-      if(localDrums) loader.loadAsync('./stage/drums.glb').then(model=>{
-        this.musicians.push(drummer(scene,model.scene));
-        this.ready.add("drums");
-      }).catch(error=>console.warn('Stage drums',error));
-      for(const role of ['singer','dance','dance2','photo','fan','fan2','fan3']){
-        if(!roles.includes(role)) continue;
-        loader.loadAsync('./stage/'+role+'.glb').then(({scene:model})=>{
+      const a=models.get('female'), b=models.get('male');
+      addPlayer(-1,'lead',a??b);
+      addPlayer(1,'rhythm',b??a);
+      const crowd=a??b;
+      if(crowd) this.people=Array.from({length:6},(_,i)=>spectator((i%2?b:a)??crowd,i,this.guest.length));
+      for(const role of ['drums','singer','dance','dance2','photo','fan','fan2','fan3']){
+        const model=models.get(role);
+        if(!model) continue;
+        try{
           if(role.startsWith('fan')){
             const style=role==='fan'?1:role==='fan2'?3:4;
-            const person=spectator(model,style,this.guest.length);
-            this.people.push(person);
-            prepare(person.mesh);
+            this.people.push(spectator(model,style,this.guest.length));
           }else{
-            this.musicians.push(role==='photo'?photographer(scene,model,halo):performer(scene,model,role));
+            this.musicians.push(role==='drums'?drummer(scene,model):
+              role==='photo'?photographer(scene,model,halo):performer(scene,model,role));
             this.ready.add(role);
           }
-        }).catch(error=>console.warn('Stage role',role,error));
+        }catch(error){ console.warn('Stage role',role,error); }
       }
-      this.people=Array.from({length:6},(_,i)=>spectator(i%2?b.scene:a.scene,i,this.guest.length));
-      const prepare=(mesh:T.InstancedMesh)=>{
+      for(const {mesh} of this.people){
         mesh.count=0;
         mesh.frustumCulled=false;
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         scene.add(mesh);
-      };
-      for(const {mesh} of this.people) prepare(mesh);
-    }).catch(error=>console.error('Underground models',error));
+      }
+    }).catch(error=>console.error('Underground models',error))
+      .finally(()=>{this.assetsReady=true;});
     this.bars.frustumCulled=false;
   }
 

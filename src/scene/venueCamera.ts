@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { verticalFovFor } from '../render/viewport';
 
+export const dancerMark = { x: 5.96, z: -1.32 };
+
 export type Shot = 'wide' | 'crane' | 'lead' | 'rhythm' | 'singer' | 'drums' | 'dance' | 'dance2';
 export interface ConcertCue {
   playing: boolean;
@@ -49,15 +51,16 @@ export class ConcertDirector {
       // Optical shift leaves the middle free for the highway without distorting the model.
       const alternate=solo && cue.solo && Math.floor((cue.seconds-cue.solo.time)/3)%2===1;
       const x=shot==='lead'?(this.guests.has('marauder')?-3.78:-3.48)
-        :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*5.15;
+        :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*dancerMark.x;
       const y=shot==='drums'?2.83:shot==='singer'?2.44:shot.startsWith('dance')?2.16:2.31;
-      const z=shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?1.04:.74;
-      const distance=shot==='drums'?2.36:shot.startsWith('dance')?3.52:
-        shot==='rhythm'?(solo?2.92:3.26):solo?2.53:2.96;
-      const angle=(alternate?-.51:.38)+drift*.12;
+      const z=shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?dancerMark.z:.74;
+      const distance=shot==='drums'?2.36:shot.startsWith('dance')?2.95:
+        shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;
+      const angle=(shot.startsWith('dance')?-.46:alternate?-.51:.38)+drift*.12;
       camera.position.set(x-side*angle*distance,y+(alternate?-.32:.41)+.13*drift,z+distance+.15*drift);
       camera.lookAt(x,y,z);
-      camera.setViewOffset(w,h,-side*w*(shot==='rhythm'?.265:.284),0,w,h);
+      // Keep the torso above the flared bottom half of the highway.
+      camera.setViewOffset(w,h,-side*w*.318,h*.067,w,h);
     }
     camera.updateProjectionMatrix();
     return solo ? side : 0;

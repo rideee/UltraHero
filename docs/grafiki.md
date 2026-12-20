@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.12
+
+W The Underground cel zbliżenia leży w bocznej ćwiartce kadru. Położenie tancerek i kamera korzystają ze wspólnego punktu `dancerMark`. Pałeczki są dziećmi kości dłoni, wzdłuż lokalnej osi Z. Sprawdzaj chwyt w fazie podniesienia i opuszczenia, kadry z torem oraz start na zimnym cache.
+
 ## Od 0.5.11
 
 `npm run build:stage` tworzy w `dist` wariant do testów z prywatną paczką w ignorowanym `local/stage/`. Wymagane są `lead.glb` i `rhythm.glb` ze szkieletem `bone_pelvis` oraz stawami wymienionymi w `stageBones`. Dodatkowe role to `drums`, `singer`, `dance`, `dance2`, `photo`, `fan`, `fan2`, `fan3`, `marauder` i `flying` z rozszerzeniem GLB. Fotografka to statyczna siatka po konwersji z OBJ, z animowanym obrotem i błyskiem aparatu. Obok modeli trzymamy `credits.md`. Zwykłe `npm run build` przywraca wersję bez paczki. Same pliki modeli nie przechodzą z repozytorium na inny komputer.

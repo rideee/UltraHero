@@ -223,8 +223,43 @@ input[type='range']::-moz-range-thumb {
   text-shadow: none;
 }
 .hud-track-info .hud-solo {
-  border-color: #ffcd6980;
-  color: #ffe193;
+  border-color: #72d9f38c;
+  color: #f3fbff;
+  font: 700 12px/1.12 'Barlow Semi Condensed', 'Exo 2', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.hud-solo span {
+  color: #85ecff;
+  font-size: .88em;
+  letter-spacing: .9px;
+  margin-right: 3px;
+}
+.concert-loading:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#040a17aa, #040a17f5), #060e20 url('../assets/ui/venue.webp') center / cover;
+  text-align: center;
+  color: #f3fbff;
+  font: 500 clamp(14px, 2vh, 24px) 'Exo 2', sans-serif;
+}
+.concert-loading strong { font-size: 1.65em; }
+.concert-loading span { color: #aeccdf; }
+.concert-loading progress {
+  display: block;
+  width: min(80vw, 25em);
+  height: 4px;
+  margin: 1.25em auto;
+  border: none;
+  accent-color: #74ebff;
+  background: #23384e;
+}
+.concert-loading progress::-webkit-progress-bar { background: #23384e; }
+.concert-loading progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #827afd, #69efff);
+  box-shadow: 0 0 12px #63dfff99;
 }
 .hud-solo small {
   display: block;

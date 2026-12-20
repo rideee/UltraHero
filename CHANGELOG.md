@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.12
+
+- The Underground waits for the stage and audio before starting. Close-ups leave room for the highway, speaker stacks sit against the back wall and the solo counter has a smaller cyan label.
+- In the optional local pack, the drummer grips both sticks, dancers stand further back and the photographer works from the side of the pit.
+
 ## 0.5.11
 
 - The Underground switches camera angles in single-player, follows one randomly selected guitarist for each solo, and keeps the highway fixed. A separate local build supports an optional band and audience pack.
@@ -960,6 +965,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.12
+
+- The Underground przed startem czeka na scenę i dźwięk. Zbliżenia zostawiają miejsce na tor, kolumny stoją pod tylną ścianą, a licznik solówki ma mniejszą, turkusową etykietę.
+- W opcjonalnym pakiecie lokalnym perkusistka zaciska dłonie na pałeczkach, tancerki stoją w głębi sceny, a fotografka pracuje z boku pod sceną.
 
 ## 0.5.11
 

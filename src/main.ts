@@ -18,6 +18,7 @@ import '@fontsource/new-rocker/latin-ext-400.css';
 import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
 import './neon.css';
+import { loadGems } from './scene/gemAssets';
 import { Underground } from './scene/underground';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
@@ -718,7 +719,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     chart = chartFor(entry, part);
     if (mp) setLaneCharts(entry);
     restartSong();
-    if (wasPlaying && mode === 'play') player.play();
+    if (wasPlaying && mode === 'play') playWhenReady();
     if (mode === 'play') hud.toast(mp ? `${entry.title} · ${entry.artist}` : `${entry.title} · ${entry.artist} · ${partLabel(part)}`);
   });
   return loading;
@@ -1126,7 +1127,7 @@ function enterPlay(): void {
   menuAudio.stopPreview();
   mode = 'play';
   hud.setBanner('');
-  player.play();
+  void loading.then(() => { if (mode === 'play') playWhenReady(); });
 }
 
 function enterPause(): void {
@@ -1192,14 +1193,14 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  player.pause();
   hud.setBanner('');
   if (!practice && entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty && player.rate === wantedTempo()) {
     restartSong();
-    player.play();
+    playWhenReady();
   } else {
     // Poprzedni utwór po wynikach dalej biegnie: bez zatrzymania pętla klatek zaczynała go od nowa w trybie gry
     // na czas wczytywania nowego, jego nuty szły jako pudła i publiczność wygwizdywała gracza (autor 2026-12-17, 0.4.29).
-    player.pause();
     void loadEntry(entry, wanted);
   }
 }
@@ -2946,7 +2947,7 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
       practiceBusy = false;
       chart = practiceChart(chartFor(entry, part), range.from, range.to);
       restartSong();
-      if (mode === 'play') player.play();
+      if (mode === 'play') playWhenReady();
       hud.toast(practiceText(), 4000);
     } catch (e) {
       practiceBusy = false;
@@ -3044,6 +3045,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  player.pause();
   hud.setBanner('');
   // Po ćwiczeniach gracz ma wycięte i rozciągnięte audio (autor 2026-12-17: kooperacja zaczęła w tempie ćwiczeń
   // od fragmentu), więc wtedy utwór wczytuje się od nowa (`loadEntry` kończy ćwiczenia).
@@ -3052,10 +3054,9 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
     chart = chartFor(entry, part);
     setLaneCharts(entry);
     restartSong();
-    player.play();
+    playWhenReady();
   } else {
     // Ćwiczenia i poprzedni utwór po wynikach grają dalej, dopóki nie wczyta się nowy: zatrzymać je od razu (0.4.29).
-    player.pause();
     void loadEntry(entry, lanes[0].part);
   }
 }
@@ -4062,7 +4063,39 @@ function playStart(): PlayStart {
 /** W ćwiczeniach fragment leci w kółko: bez gry przez tyle czasu licznik staje (ktoś odszedł od gitary). */
 const PRACTICE_IDLE_MS = 60_000;
 
+// Audio decoding and model preparation run concurrently. Only a rendered frame
+// can release the start, and a pause or player replacement cancels it.
+const curtain = document.createElement('div');
+curtain.className = 'concert-loading';
+curtain.hidden = true;
+curtain.setAttribute('role','status');
+curtain.innerHTML = '<div><strong></strong><progress></progress><span></span></div>';
+document.body.append(curtain);
+const loadMeter = curtain.querySelector('progress')!;
+const phase = curtain.querySelector('span')!;
+let waitingForStage: SongPlayer | undefined;
+let primed = false;
+let gemsReady = false;
+void loadGems().catch(error=>console.warn('Using sprite fallback',error)).finally(()=>{gemsReady=true;});
+
+function gameBackground() {
+  const owner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
+  return prefs.prefs(owner)?.background ?? settings.background;
+}
+
+function playWhenReady() {
+  if (gameBackground() === 'underground' && !primed) waitingForStage = player;
+  else player.play();
+}
+
 function frame(now: number): void {
+  if (waitingForStage) {
+    if (mode !== 'play' || waitingForStage !== player) waitingForStage = undefined;
+    else if (primed || gameBackground() !== 'underground') {
+      waitingForStage = undefined;
+      player.play();
+    }
+  }
   trackPlaying();
   const cpuStart = performance.now();
   if (pixels.resize()) applyViewport();
@@ -4142,8 +4175,20 @@ function frame(now: number): void {
   }
   freeBeat += dt * 2;
   // One shared scene for split screen, chosen by the first player.
-  const sceneOwner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
-  const backdrop = mode === 'menu' || mode === 'start' ? 'house' : (prefs.prefs(sceneOwner)?.background ?? settings.background);
+  const backdrop = mode === 'menu' || mode === 'start' ? 'house' : gameBackground();
+  curtain.hidden = mode !== 'play' || backdrop !== 'underground' || player.playing;
+  if (!curtain.hidden) {
+    curtain.querySelector('strong')!.textContent = t('concert.loading');
+    const stage = underground;
+    if (stage && !stage.assetsReady) {
+      loadMeter.max = stage.total + 1;
+      loadMeter.value = stage.completed;
+      phase.textContent = 'The Underground';
+    } else {
+      loadMeter.removeAttribute('value');
+      phase.textContent = t(primed ? 'concert.audio' : 'concert.render');
+    }
+  }
   if (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
@@ -4234,7 +4279,11 @@ function frame(now: number): void {
     },
     inGame ? drawHighways : undefined,
     clubOn ? (gl) => gl.render(club.scene, club.camera)
-      : backdrop === 'underground' ? (gl) => gl.render(underground!.scene,underground!.camera)
+      : backdrop === 'underground' ? (gl) => {
+        if (!underground?.assetsReady) return renderHouse(gl);
+        gl.render(underground.scene,underground.camera);
+        if (gemsReady) primed = true;
+      }
       : backdrop === 'house' ? renderHouse : undefined,
   );
   debug.tick(now, performance.now() - cpuStart);

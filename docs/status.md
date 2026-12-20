@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.12
+
+Lokalny serwer testowy 8090 ma wariant z dodatkową obsadą. Utwór czeka na scenę. Poprawiono kadry, rozstawienie, chwyt pałeczek i licznik SOLO. Przeszło 258 testów, oba buildy i kontrola typów podglądu toru. Zwykły build bez lokalnych modeli. W ukrytym Electronie sprawdzono opóźnienie i błąd pobrania perkusistki, trzy fazy chwytu oraz wymuszoną solówkę z torem. Następny krok to zimny start i cały utwór na słabszym GPU. Prawa do dystrybucji lokalnej obsady pozostają niepotwierdzone.
+
 ## Gra 0.5.11
 
 Wariant lokalny z dwoma gitarzystami, perkusistką, wokalistą, dwiema tancerkami, fotografką i trzema dodatkowymi modelami widowni sprawdzono w ukrytym Electronie. Solówkę wymuszono na próbnej partii. 255 testów, kontrola typów, build zwykły i lokalny przeszły. Po zwykłym buildzie potwierdzono brak paczki. Do sprawdzenia wydajność podczas całego utworu, szczególnie na słabszych GPU. Ruchy podążają za rytmem, nie odtwarzają dokładnej partii ani tekstu. Przed publiczną dystrybucją modeli trzeba ustalić prawa do źródeł. Ostatnie wydanie z EXE to v0.5.8.

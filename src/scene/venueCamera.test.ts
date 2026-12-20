@@ -20,6 +20,25 @@ describe('The Underground cameras',()=>{
     expect([0,12,24,36,60].map(b=>director.shot(cue,b))).toEqual(['wide','singer','crane','drums','wide']);
   });
 
+  it.each([4/3,16/9,32/9])('frames the featured performer outside the highway at %s',aspect=>{
+    const director=new ConcertDirector(new Set(['lead','rhythm','singer','drums','dance','dance2','marauder']));
+    const camera=new PerspectiveCamera();
+    // Chest and face must stay in the outer quarters throughout the camera sway.
+    for(const [beat,x,y,z] of [[12,2.16,2.44,.43],[36,-2.58,2.83,-2.16],[60,-5.96,2.16,-1.32],
+        [72,3.48,2.31,.74],[96,5.96,2.16,-1.32],[120,-3.78,2.31,.74]]){
+      for(const time of [-3,0,3]){
+        director.frame(camera,time,beat,aspect*720,720,cue);
+        camera.updateMatrixWorld();
+        for(const offset of [0,.28]){
+          const p=new Vector3(x,y+offset,z).project(camera);
+          expect(p.x*Math.sign(x)).toBeGreaterThan(.5);
+          expect(Math.abs(p.x)).toBeLessThan(.95);
+          expect(Math.abs(p.y)).toBeLessThan(.8);
+        }
+      }
+    }
+  });
+
   it('keeps the body of the Flying V clear of the highway in both angles',()=>{
     const director=new ConcertDirector(new Set(['lead','rhythm']),()=>.99);
     const camera=new PerspectiveCamera();
