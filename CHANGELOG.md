@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.14
+
+- The local quartet spreads out around the highway, with bass on the left and guitar on the right. Reworked the guitarist's look, bass arm weights, drummer grip and facial motion.
+
 ## 0.5.13
 
 - The optional local Underground lineup now supports a four-piece band with a standing microphone, PRS guitar, Tolu bass and a drummer in an Ultra Hero shirt. The standard build keeps its original cast.
@@ -969,6 +973,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.14
+
+- Lokalny kwartet stoi szerzej po bokach toru, z basem po lewej i gitarą po prawej. Zmieniono wygląd gitarzysty, ruch ręki basistki, chwyt perkusisty i mimikę.
 
 ## 0.5.13
 

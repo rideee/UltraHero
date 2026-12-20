@@ -21,7 +21,24 @@ describe('The Underground cameras',()=>{
     const camera=new PerspectiveCamera();
     director.frame(camera,1,12,1280,720,cue);
     camera.updateMatrixWorld();
-    expect(new Vector3(1.97,2.44,.65).project(camera).x).toBeCloseTo(.636);
+    expect(new Vector3(3.03,2.44,.93).project(camera).x).toBeCloseTo(.636);
+  });
+
+  it('keeps quartet members outside the highway and follows the swapped soloists',()=>{
+    for(const pick of [.1,.9]){
+      const director=new ConcertDirector(new Set(['lead','rhythm','prs','bass','singer','drums']),()=>pick);
+      const camera=new PerspectiveCamera();
+      for(const time of [0,9,26,41]){
+        director.frame(camera,time,0,1280,720,cue);
+        camera.updateMatrixWorld();
+        for(const [x,y,z] of [[4.85,1.96,.42],[-4.95,1.96,.53],[3.03,1.98,.93],[-3.55,2.7,-1.84]]){
+          const p=new Vector3(x,y,z).project(camera);
+          expect(Math.abs(p.x)).toBeGreaterThan(.42);
+          expect(Math.abs(p.x)).toBeLessThan(.88);
+        }
+      }
+      expect(director.frame(camera,1,1,1280,720,{...cue,solo:{time:9,end:16}})).toBe(pick<.5?1:-1);
+    }
   });
 
   it('only cuts to performers available in this pack',()=>{

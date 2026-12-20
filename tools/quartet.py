@@ -96,9 +96,65 @@ def bind(o, vocal):
             add('palm', 'forearm', wrist, tip, 0.065)
             add('hand_middle_base', 'palm', tip, (tip[0], tip[1], tip[2] + 0.03), 0)
     b.ops.object.mode_set(mode='OBJECT')
-    # Blend the three closest bone segments, normalized by limb radius.
+    # Blend the four closest bone segments, normalized by limb radius.
     scores = np.stack(list(weights.values()), axis=1)
-    ix = np.argsort(scores, axis=1)[:, :3]
+    if not vocal:
+        # In the source pose the raised fingers overlap the upper arm in
+        # projection. Follow the surface from each hand down to the wrist.
+        edges = [set() for _ in p]
+        for edge in o.data.edges:
+            a, other = edge.vertices
+            edges[a].add(other)
+            edges[other].add(a)
+        # UV islands have duplicate vertices. Join coincident points for the
+        # weight solve only, leaving texture coordinates and geometry intact.
+        seen = {}
+        for i, coord in enumerate(p.round(4)):
+            twin = seen.setdefault(tuple(coord), i)
+            if twin != i:
+                edges[twin].add(i)
+                edges[i].add(twin)
+        x, y, z = p.T
+        above = z > 1.24
+        for side in ['r', 'l']:
+            region = (x < -.221) & (y < -.012) if side == 'r' else (x > .112) & (y < -.058)
+            mask = above & region
+            # The right elbow rests against the waist but belongs to a separate
+            # surface below the armpit. Seed a flood fill at the outside elbow.
+            if side == 'r':
+                allowed = (z < 1.275) & (z > .99)
+                queue = [np.linalg.norm(p - (-.32, .03, 1.12), axis=1).argmin()]
+                elbow = set(queue)
+                while queue:
+                    for n in edges[queue.pop()] - elbow:
+                        if allowed[n]:
+                            elbow.add(n)
+                            queue.append(n)
+                outer = np.zeros(len(p), dtype=bool)
+                outer[list(elbow)] = True
+                arm = [list(weights).index('bone_' + name + '_r') for name in ('forearm','bicep','palm')]
+                scores[outer, :] += 30
+                for index in arm:
+                    scores[outer, index] -= 30
+                    scores[allowed & ~outer, index] += 30
+            palm = list(weights).index('bone_palm_' + side)
+            forearm = list(weights).index('bone_forearm_' + side)
+            scores[(z>1.28) & ~mask, palm] += 20
+            scores[(z > 1.30) & ~mask, forearm] += 20
+            scores[mask, :] += 20
+            scores[mask, palm] -= 20
+            scores[mask, forearm] -= 20
+        # Diffuse weights only along real edges to smooth the elbow transition.
+        values = np.exp(-3 * (scores - scores.min(axis=1, keepdims=True)))
+        values /= values.sum(axis=1, keepdims=True)
+        a, other = np.array([(i, j) for i, adj in enumerate(edges) for j in adj]).T
+        counts = np.maximum(1, np.bincount(a, minlength=len(p)))[:, None]
+        for _ in range(20):
+            sums = np.zeros_like(values)
+            np.add.at(sums, a, values[other])
+            values = .45 * values + .55 * sums / counts
+        scores = -np.log(values + 1e-12) / 5
+    ix = np.argsort(scores, axis=1)[:, :4]
     values = np.take_along_axis(scores, ix, axis=1)
     w = np.exp(-5 * (values - values[:, :1]))
     w /= w.sum(axis=1)[:, None]

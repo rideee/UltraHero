@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.14
+
+Wariant lokalny na 8090. Przestawiono kwartet i kamery, zmieniono styl gitarzysty, wagi ręki basistki, ruch nadgarstków perkusisty i ustawienie ust. Sprawdzono szeroki plan 16:9 z torem, klatki zbliżeń, oba buildy, typy toru i 260 testów. Film poglądowy 20 s bez dźwięku. Brak testu całego utworu na słabym GPU. Dłonie basistki nadal bez indywidualnego ruchu palców. Usta wokalistki reagują na rytm i energię, bez synchronizacji z fonemami. Do decyzji autora pozostaje wybór wokalistki. Claire ma gotową mimikę, przed użyciem sprawdzić pochodzenie i prawa. Osobny test MPFB 2.0.18 w Blenderze 5.3.1 w tle wygenerował bazę z 52 kośćmi Mixamo. Widoczna przymiarka stroju jest statyczna i wymaga dopracowania. Nie dołączono jej do gry.
+
 ## Gra 0.5.13
 
 Kwartet w lokalnym buildzie na 8090. Przeszło 259 testów, oba buildy, kontrola typów toru i test z opóźnioną perkusją w ukrytym Electronie. Przygotowano 20 s podglądu kamer bez dźwięku. Do dopracowania dłonie basistki i powiązanie wokalu z tekstem. Ruch reaguje na rytm i energię. Nie sprawdzono całego utworu na słabszym GPU. Następny krok to ocena nagrania przez autora. Nicos Tattoo pozostaje poza paczką ze względu na odniesienie do materiału A3 w FBX i niepotwierdzone prawa. Brak decyzji o publicznej dystrybucji kwartetu.
