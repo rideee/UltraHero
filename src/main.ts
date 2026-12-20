@@ -38,6 +38,7 @@ import { FRET_ACTIONS, GAME_ACTIONS, InputManager, keyLabel, padLabel, type Game
 import { Judge, NoteState, type JudgeEvent } from './game/judge';
 import { CrowdMeter } from './game/crowdMeter';
 import { baseMultiplier, BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
+import { claimMissHint } from './game/firstMiss';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
@@ -1021,13 +1022,15 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
         if (canFail()) playerFailed(lane);
         else m.failed = false;
       }
-      if (!mp && e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
+      if (!mp && !practice && !autoplayUsed && !m.failed && e.kind === 'miss' && !playerInputSeen && ++silentMisses === 6) {
+        const id = soloPlayer();
+        if (!claimMissHint(id, id ? profiles.session(id)!.scores : scores)) continue;
         const pad = currentDevice() === 'gamepad';
         const label = (a: GameAction) =>
           pad ? controls().bindings.gamepad[a].map(padLabel) : controls().bindings.keyboard[a].map(keyLabel);
         const keys = FRET_ACTIONS.map((a) => label(a as GameAction)[0] ?? '?').join(' ');
         const strum = [...label('strumUp'), ...label('strumDown')].join(' / ');
-        hud.setHint(controls().gamepadMode ? t('hint.gamepad', { keys, strum }) : t('hint.strum', { keys, strum }));
+        hud.showMissHint(controls().gamepadMode ? t('hint.gamepad', { keys, strum }) : t('hint.strum', { keys, strum }));
       }
     }
   }

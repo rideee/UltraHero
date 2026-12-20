@@ -1,3 +1,4 @@
+import { PerformerClock } from './performerClock';
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -628,7 +629,7 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
     const k=i?-1:1, hand='hand_'+suffix,foot='foot_'+suffix;
     const planted=point(foot), flat=bone(foot).getWorldQuaternion(new T.Quaternion());
     const leg=limb('thigh_'+suffix,'calf_'+suffix,foot,new T.Vector3(k*.4,0,1));
-    const arm=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,new T.Vector3(k*.84,-1,i?.31:-.36));
+    const arm=limb('upperarm_'+suffix,'lowerarm_'+suffix,hand,lead && i ? new T.Vector3(-.84,-.63,-.52) : new T.Vector3(k*.84,-1,i?.31:-.36));
     const wrist=bone(hand),neutral=wrist.quaternion.clone();
     const fingersAtRest=custom && (!quartet || lead || !!root.getObjectByName('cc_base_pelvis')) ? ['index','middle','ring','pinky'].flatMap(digit=>[1,2].map(j=>{
       const joint=bone(digit+'_0'+j+'_'+suffix);
@@ -647,7 +648,7 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
       }
     };
   });
-  return (beat:number,energy:number,soloSide=0)=>{
+  return (_beat:number,energy:number,soloSide=0,beat=_beat)=>{
     const solo=soloSide===side;
     const phase=beat*Math.PI, pulse=phase*2+(lead?0:.45);
     const force=.32+.68*energy;
@@ -667,8 +668,8 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
     guitar.quaternion.copy(rest[3]);
     guitar.rotateZ(.09*rock+.074*dip+.31*flourish);
     fasten();
-    const stroke=Math.sin(pulse*(solo?3:lead?2:1)+.3)*(solo?.035:.033+.032*force);
-    const fret=solo ? .305+.09*Math.sin(phase*.7)+.035*Math.sin(pulse*2)
+    const stroke=Math.sin(pulse+.3)*(lead ? .026+.012*force : .033+.032*force);
+    const fret=solo ? .305+.09*Math.sin(phase*.7)+.018*Math.sin(pulse)
       : (instrument && lead?.465:.56)+.093*Math.tanh(2*Math.sin(phase*.5+side))+.026*Math.sin(phase);
     if(quartet && !lead){
       const slide=T.MathUtils.clamp(fret,.36,.57);
@@ -679,6 +680,11 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
     const large=custom && !lead;
     const wristZ=custom && lead ? .025 : .002;
     limbs[0](new T.Vector3(fret,large?-.104:-.06,wristZ),new T.Vector3(fret+.01,large?-.023:.018,custom?.091:.064));
+    if(lead){
+      // Keep the forearm near the bridge, pick mainly from the wrist.
+      limbs[1](new T.Vector3(-.052,.084+stroke*.28,.124),new T.Vector3(.025,stroke,.064));
+      return;
+    }
     limbs[1](new T.Vector3(large?-.084:-.052,.084+stroke,large?.167:.124),new T.Vector3(.025,stroke,.064));
   };
 }
@@ -695,13 +701,35 @@ function performer(scene:T.Scene,source:T.Group,role:string){
     source.rotation.y=-.31;
     source.scale.setScalar(1.17);
     scene.add(source);
-    return (beat:number,energy:number)=>{
+    // The scan has separate leg roots. Rotate them about their ankles
+    // while the pelvis moves, so the boots stay on the stage.
+    const pelvis=bone('pelvis'), rest=pelvis.position.clone();
+    const legs=handMic ? ['l','r'].map((side,i)=>{
+      const thigh=bone('thigh_'+side);
+      const start=thigh.position.clone(), rotation=thigh.quaternion.clone();
+      const ankle=new T.Vector3((i?-1:1)*.27,.04,0);
+      const axis=new T.Vector3(0,0,1);
+      return (x:number)=>{
+        const angle=-Math.atan2(x,.81);
+        thigh.position.copy(start).sub(ankle).applyAxisAngle(axis,angle).add(ankle);
+        thigh.quaternion.setFromAxisAngle(axis,angle).multiply(rotation);
+      };
+    }) : [];
+    return (_beat:number,energy:number,_solo=0,beat=_beat)=>{
       const t=beat*Math.PI, power=.46+.54*energy;
       joints.forEach((j,i)=>j.quaternion.copy(neutral[i]));
 
       const shift=Math.sin(t*.5)*power;
-      joints[0].rotateZ(.09*shift);
+      if(handMic){
+        const sway=.078*shift;
+        pelvis.position.copy(rest);
+        pelvis.position.x+=sway;
+        pelvis.position.y-=.014*power*(1-Math.cos(t));
+        for(const plant of legs) plant(sway);
+      }
+      joints[0].rotateZ((handMic?.17:.09)*shift);
       joints[1].rotateZ(-.135*shift);
+      if(handMic) joints[1].rotateY(.12*power*Math.cos(t*.5));
       joints[2].rotateY(.13*Math.sin(.5*t+.6));
       joints[2].rotateX(.04*power*Math.sin(t));
       joints[3].rotateY(-.21*shift);
@@ -902,6 +930,7 @@ export class Underground {
   private reduced=matchMedia('(prefers-reduced-motion: reduce)');
   readonly camera=new T.PerspectiveCamera(42,16/9,.05,60);
   private fixtures:ReturnType<typeof fixture>[]=[];
+  private readonly performerClock = new PerformerClock();
   private musicians:ReturnType<typeof guitarist>[]=[];
   private people:ReturnType<typeof spectator>[]=[];
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
@@ -1142,7 +1171,8 @@ export class Underground {
       light.color.copy(color(i));light.intensity=31+energy*16+hit*12+(ultra?38:0);
     });
     this.fixtures.forEach((set,i)=>set(.48*Math.sin(.63*time+i*1.83),color(i),.48+hit*.18+(ultra?.23:0)));
-    for(const move of this.musicians) move(beat,energy,soloSide);
+    const movement=this.performerClock.advance(time,beat);
+    for(const move of this.musicians) move(beat,energy,soloSide,movement);
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){
       const side=i<40?-1:1;

@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.16 — Kołysanie wokalistki i gra gitarzysty w wolniejszym rytmie przy szybkich utworach. Pomoc po pudłach w prawym dolnym rogu tylko dla początkujących.
 - 0.5.15 — Lokalna próba Claire na basie Tolu i 38 Singing WSE Girl na wokalu. Autor chce następnie wymienić gitarzystę i perkusistę. Pierwszą próbę MPFB odłożono ze względu na wygląd.
 - 0.5.14 — Kwartet w szerokim planie 16:9. Basistka po lewej, gitarzysta po prawej. MPFB przetestowany jako możliwe źródło własnych postaci, bez decyzji o wymianie składu.
 - 0.5.13 — Lokalna próba kwartetu. Standing Man z PRS, Human na perkusji z tatuażami i koszulką Ultra Hero, Punk Ink Girl z basem Tolu, Singer WSE przy statywie. Bez fotografki, tancerek i dodatkowych modeli widowni z poprzedniego pakietu.

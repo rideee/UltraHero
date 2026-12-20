@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.16
+
+- Added a beat-driven hip sway to the local vocalist, steadier guitar picking and a tempo limit for fast songs. The smaller bottom-right controls hint appears once per browser profile for newcomers without scores.
+
 ## 0.5.15
 
 - Optional local stage pack — Claire plays the Tolu bass and 38 Singing WSE Girl moves a handheld microphone in time with the music. Removed the old mouth deformation.
@@ -977,6 +981,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.16
+
+- Wokalistka lokalnego kwartetu kołysze biodrami, gitarzysta gra głównie nadgarstkiem. Przy szybkich utworach ruch zwalnia względem rytmu. Mniejsza podpowiedź w prawym dolnym rogu pojawia się raz na profil w przeglądarce, tylko bez zapisanych wyników.
 
 ## 0.5.15
 

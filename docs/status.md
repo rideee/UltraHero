@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.16
+
+Na 8090 ograniczono tempo ruchów, dodano taniec wokalistki, zmieniono pracę łokcia i nadgarstka gitarzysty. Dymek po 6 pudłach bez wejścia tylko bez dodatnich wyników, raz na profil w przeglądarce. 266 testów, oba buildy, typy toru, film 120/240 BPM i ukryty test dymka na 8090. Profile z wynikiem sprawdzone jednostkowo. Nie sprawdzono pełnego utworu na słabym GPU. Następnie ocenić ruchy i dobrać zamienników gitarzysty i perkusisty.
+
 ## Gra 0.5.15
 
 Na 8090 lokalny kwartet z Claire i 38 Singing WSE Girl. Sprawdzono 260 testów, oba buildy, typy toru, opóźnione ładowanie w Electronie i ujęcia 16:9. Film 20 s bez dźwięku. Brak synchronizacji ust i testu całego utworu na słabym GPU. Claire zajmuje ok. 21,6 MB. Przed dystrybucją sprawdzić pochodzenie modeli poza deklaracją CC BY. Następnie dobrać gitarzystę i perkusistę, sprawdzić zakres pracy łokci i nadgarstków przy uderzeniach.

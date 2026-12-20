@@ -254,11 +254,18 @@ export class Hud {
 
   /** Podpowiedź u dołu ekranu; pusty tekst chowa. */
   setHint(html: string): void {
+    window.clearTimeout(this.toastTimer);
+    this.hint.classList.remove('miss-help');
     this.hint.innerHTML = html;
     this.hint.style.display = html ? '' : 'none';
   }
 
   private toastTimer = 0;
+
+  showMissHint(text: string): void {
+    this.toast(text, 7500);
+    this.hint.classList.add('miss-help');
+  }
 
   /** Krótki komunikat u dołu ekranu (znika sam). */
   toast(text: string, ms = 3500): void {

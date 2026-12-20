@@ -169,6 +169,12 @@ body .hud .hud-hint,body .hud .hud-section,body .lane-info .lh-score {
   box-shadow:0 2px 9px #0006; color:#f4faff; text-shadow:none;
 }
 body .hud-hint {font-size:8.7px;line-height:1.4;padding:5px 8px}
+body .hud .hud-hint.miss-help {
+  top:auto; right:8px; bottom:10px; width:124px; max-width:23%;
+  padding:4px 6px; font-size:7.5px; line-height:1.28; color:#d5e5f1;
+  background:#061321c9; border:.5px solid #9deafa38; box-shadow:none;
+  pointer-events:none; overflow-wrap:anywhere;
+}
 body .hud .hud-mult:not(:empty) {display:table;padding:0 6px;border-radius:4px;background:#071a2ad6}
 body .hud .hud-status span {background:#0b1528bf}
 body .hud .hud-banner {background:var(--glass);border-color:var(--rim);border-radius:5px}
