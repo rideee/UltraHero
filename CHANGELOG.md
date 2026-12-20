@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.8
+
+- Restyled live notifications and moved them away from score rows. Solo progress and countdown now follow the highway edge on dark translucent panels.
+
 ## 0.5.7
 
 - Filled the sides of raised frets, switched grades to upright bold and brought Quaternius characters to the stage and audience.
@@ -944,6 +948,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.8
+
+- Powiadomienia na żywo pojawiają się pojedynczo, na ekranie wyników w nagłówku. Licznik solówki i odliczanie mają półprzezroczyste tło i trzymają się górnej krawędzi toru.
 
 ## 0.5.7
 

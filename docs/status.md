@@ -1,4 +1,8 @@
-# Stan prac — 2026-12-19
+# Stan prac — 2026-12-20
+
+## Gra 0.5.8
+
+Lokalnie 0.5.8 na 8090, GitHub 0.5.4. Przeszło 248 testów w 44 plikach, build oraz kontrola typów podglądu toru. W ukrytym Electronie sprawdzono logowanie, kolejkę osiągnięć, długi tytuł, SOLO 8 / 56 i odliczanie 12 s. Następnie sprawdzić powiadomienia w pełnej sesji wieloosobowej. Nadal otwarte testy wydajności sceny i gry na gitarze.
 
 ## Gra 0.5.7
 

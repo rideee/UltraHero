@@ -198,44 +198,51 @@ input[type='range']::-moz-range-thumb {
   border: 1px solid #ffe36a;
 }
 
-.hud-countdown {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 120px;
-  text-align: center;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #eae6ff;
-  text-shadow: 1px 1px 0 #000, 2px 2px 0 #2a0a50;
-}
-.hud-countdown {
-  font-size: 22px;
-  color: #ffe36a;
-}
-
-.hud-ultra-ready {
+.hud-track-info {
   position: absolute;
   left: 50%;
-  top: 98px;
-  transform: translateX(-50%);
-  padding: 2px 8px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: #bff4ff;
-  background: rgba(10, 30, 60, 0.85);
-  border: 2px solid #4fd8ff;
-  box-shadow: 0 0 8px rgba(79, 216, 255, 0.7);
-  text-shadow: 0 0 4px #4fd8ff;
+  top: calc(var(--track-top, 148px) - 8px);
+  transform: translate(-50%, -100%);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  text-align: center;
   white-space: nowrap;
-  /* Lekkie pulsowanie (autor): odrobinę rośnie i mocniej świeci. */
-  animation: ultra-ready 0.8s ease-in-out infinite alternate;
+}
+.hud-track-info > :empty { display: none; }
+.hud-track-info > div {
+  padding: 3px 9px;
+  background: linear-gradient(110deg, #10243ae8, #060e20e0);
+  border: .7px solid #78cde582;
+  border-radius: 5px;
+  box-shadow: 0 2px 6px #02061880;
+  color: #e6fbff;
+  font: 700 13px/1.1 'Exo 2', sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .3px;
+  text-shadow: none;
+}
+.hud-track-info .hud-solo {
+  border-color: #ffcd6980;
+  color: #ffe193;
+}
+.hud-solo small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  color: #f0f7ff;
+}
+.hud-track-info .hud-countdown {
+  min-width: 13px;
+  font-size: 18px;
+}
+.hud-track-info .hud-ultra-ready {
+  font-size: 11px;
+  color: #82eeff;
+  animation: ultra-ready .8s ease-in-out infinite alternate;
 }
 @keyframes ultra-ready {
-  from { transform: translateX(-50%) scale(1); box-shadow: 0 0 6px rgba(79, 216, 255, 0.5); }
-  to { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 12px rgba(79, 216, 255, 0.9); }
+  to { box-shadow: 0 0 9px #4fd8ff99; }
 }
 .hud-section {
   position: absolute;
@@ -258,23 +265,6 @@ input[type='range']::-moz-range-thumb {
   12%, 75% { opacity: 1; transform: none; }
   100% { opacity: 0; }
 }
-.hud-solo {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 80px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #ffb347;
-  text-shadow: 1px 1px 0 #000, 2px 2px 0 #4a1a00;
-}
-.hud-solo small {
-  display: block;
-  font-size: 8px;
-  color: #ffe36a;
-}
-
 .hud-volume {
   position: absolute;
   z-index: 5;
@@ -2682,102 +2672,68 @@ body.on-main-menu .mute-badge {
   color: #bdb6e6;
 }
 
-/* Dymki na żywo z serwera (autor 2026-12-10): po lewej, pixel art, znikają po chwili. Współrzędne 640×360,
-   więc 1px = jeden piksel sztuki. Ramka ze schodkowymi rogami z cieni, ogonek ze schodków w lewo w dół. */
 .live-feed {
   position: absolute;
-  left: 8px;
-  top: 112px;
+  right: 12px;
+  bottom: 30px;
   z-index: 880;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 9px;
   pointer-events: none;
+  --lv-in: 5px;
+}
+/* Use the empty left end of the title rule, above the tabs and clear of F8. */
+.live-feed[data-place="scores"] {
+  inset: 11px auto auto 14px;
+  --lv-in: -5px;
+}
+.live-feed[data-place="scores"] .live-bubble { padding-block: 1px; }
+.live-feed[data-place="solo"] {
+  inset: 51px auto auto 10px;
+  --lv-in: -5px;
+}
+.live-feed[data-place="multi"] {
+  inset: 34px auto auto 50%;
+  transform: translateX(-50%) scale(.78);
+  transform-origin: top center;
 }
 .live-bubble {
-  position: relative;
+  --accent: #61e6ff;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 5px;
-  max-width: 170px;
-  padding: 3px 6px 4px 5px;
-  margin: 0 2px 3px;
-  font-family: 'Exo 2', system-ui, sans-serif;
-  font-size: 8.7px;
-  line-height: 10px;
-  color: #f2ecff;
-  background: #24163f;
-  box-shadow:
-    0 -1px 0 0 #8f6bff,
-    0 1px 0 0 #8f6bff,
-    -1px 0 0 0 #8f6bff,
-    1px 0 0 0 #8f6bff,
-    0 -2px 0 0 #120a24,
-    0 2px 0 0 #120a24,
-    -2px 0 0 0 #120a24,
-    2px 0 0 0 #120a24,
-    3px 3px 0 0 rgba(0, 0, 0, 0.35);
-  image-rendering: auto;
-  animation: live-in 0.22s steps(4) both;
+  max-width: 190px;
+  box-sizing: border-box;
+  min-height: 19px;
+  padding: 2px 7px;
+  border: .6px solid #385877;
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+  color: #dceaf9;
+  background: linear-gradient(110deg,#142c42,#0b1425 78%);
+  box-shadow: 0 2px 6px #03081673;
+  font: 400 8px/10px 'Exo 2', system-ui, sans-serif;
+  animation: live-in .2s ease-out both;
 }
-/* Ogonek: dwa schodki pod lewym dolnym rogiem. */
-.live-bubble::before,
-.live-bubble::after {
-  content: '';
-  position: absolute;
-  left: 4px;
-  background: #24163f;
-  box-shadow:
-    -1px 0 0 0 #8f6bff,
-    1px 0 0 0 #8f6bff,
-    0 1px 0 0 #8f6bff;
+.live-bubble[data-kind="login"] { --accent: #7af2ad; }
+.live-bubble[data-kind="achievement"] { --accent: #ffcf60; }
+.live-bubble[data-kind="play"] { --accent: #ffb13b; }
+.live-bubble.out { animation: live-out .25s ease-in both; }
+.lv-icon { flex: none; width: 10px; height: 10px; stroke: var(--accent); }
+.lv-text { min-width: 0; }
+.lv-text, .lv-song {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.live-bubble::before {
-  bottom: -3px;
-  width: 4px;
-  height: 2px;
-}
-.live-bubble::after {
-  bottom: -5px;
-  left: 3px;
-  width: 2px;
-  height: 2px;
-}
-.live-bubble.out {
-  animation: live-out 0.4s steps(4) both;
-}
-.lv-icon {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-top: 1px;
-}
-.lv-text {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.lv-mode {
-  color: #b9a8e8;
-}
-.lv-song {
-  color: #ffd27a;
-}
+.lv-mode { color: #abc2dd; }
+.lv-song { color: var(--accent); font-weight: 700; }
 @keyframes live-in {
-  from {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateX(var(--lv-in)); }
 }
 @keyframes live-out {
-  to {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
+  to { opacity: 0; transform: translateX(var(--lv-in)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-bubble, .live-bubble.out { animation: none; }
 }
 
 /* Ekrany wyższe niż 16:9 (autor 2026-12-10): środkowa kompozycja (logo, menu, pauza, profile, lobby, wyniki,
@@ -2800,10 +2756,7 @@ body.on-main-menu .mute-badge {
 .mpresults .mr-table,
 .mpresults .mr-note,
 .hud-banner,
-.hud-countdown,
-.hud-ultra-ready,
 .hud-section,
-.hud-solo,
 .hud-volume,
 .results .rs {
   translate: 0 var(--ui-extra, 0px);
@@ -2934,17 +2887,6 @@ body.on-main-menu .mute-badge {
   font-size: 9.5px;
   line-height: 1.1;
   color: #ffe36a;
-}
-
-/* Dymki na żywo w grze wieloosobowej, gdy zasłaniałyby tor: małe, w samym rogu (autor 2026-12-10). */
-.live-feed.compact {
-  /* Środek u góry, pod nickami i wynikami graczy: tam tory są wąskie, a pasy graczy się stykają. */
-  top: 34px;
-  left: 50%;
-  transform: translateX(-50%) scale(0.7);
-  transform-origin: top center;
-  align-items: center;
-  opacity: 0.92;
 }
 
 /* Postęp skanu biblioteki (autor 2026-12-10): pikselowa ramka na środku ekranu, nad wszystkim w wyborze utworu. */
@@ -3832,19 +3774,6 @@ body.mp .hud .hud-hint {
   overflow: visible;
   text-overflow: clip;
 }
-/* Licznik solówki pikselowo. */
-.hud .hud-solo {
-  font-family: 'Exo 2', system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 13.4px;
-  line-height: 1;
-  letter-spacing: 0.5px;
-}
-.hud .hud-solo small {
-  font-family: 'Exo 2', system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 9.5px;
-}
 body.game-paused .hud .hud-solo {
   visibility: hidden;
 }
@@ -3905,14 +3834,6 @@ body.game-paused .hud .hud-solo {
   opacity: 0.85;
   color: #ff8aa8;
 }
-/* Odliczanie do nut przy długiej przerwie pikselową czcionką, jak liczniki w HUD (autor 2026-12-11). */
-.hud .hud-countdown {
-  font-family: 'Exo 2', system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 20.5px;
-  letter-spacing: 1px;
-}
-
 /* Lista profili sterowania bez kolumny trybu gry (autor 2026-12-11, 0.3.29: tryb wybiera się w „Kto gra?”). */
 .cp-list .ctl-row {
   grid-template-columns: 1.3fr 2fr;
@@ -6629,15 +6550,6 @@ body.calib-video .banner-title {
   vertical-align: -2px;
   object-fit: cover;
 }
-.live-bubble.lv-own {
-  background: #3a2a10;
-  box-shadow:
-    0 -1px 0 0 #ffd23f,
-    0 1px 0 0 #ffd23f,
-    -1px 0 0 0 #ffd23f,
-    1px 0 0 0 #ffd23f;
-}
-
 /* Okno szczegółów wyniku (0.4.49, autor 2026-12-18): kafelki, analiza i sekcje przewijają się razem. */
 .hx-detail-box > .hx-dbody {
   flex: 1 1 auto;

@@ -1,4 +1,4 @@
-// Zdarzenia na żywo z serwera (autor 2026-12-10): dymek po lewej, gdy ktoś inny się zaloguje albo zacznie
+// Zdarzenia na żywo z serwera (autor 2026-12-10): powiadomienie, gdy ktoś inny się zaloguje albo zacznie
 // grać utwór. Serwer rozsyła je przez Server-Sent Events (`/api/live`); własnych zdarzeń nie dostajemy.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { symbol, trophy, note } from './ui/symbol';
@@ -16,12 +16,12 @@ export type LiveEvent =
   | { type: 'level'; nick: string; level: number };
 
 const SHOW_MS = 5500;
-const MAX_BUBBLES = 4;
+const MAX_PENDING_SOCIAL = 3;
 
-const personIcon = symbol('lv-icon','<circle cx="12" cy="7" r="5"/><path d="M3 22v-2a9 6 0 0 1 18 0v2"/>','#7af2ad');
-const cupIcon = symbol('lv-icon',trophy,'#ffcf60');
-const upIcon = symbol('lv-icon','<path d="m3 13 9-9 9 9M3 21l9-9 9 9"/>','#7fe0ff');
-const noteIcon = symbol('lv-icon',note,'#ffb13b');
+const personIcon = symbol('lv-icon','<circle cx="12" cy="7" r="5"/><path d="M3 22v-2a9 6 0 0 1 18 0v2"/>');
+const cupIcon = symbol('lv-icon',trophy);
+const upIcon = symbol('lv-icon','<path d="m3 13 9-9 9 9M3 21l9-9 9 9"/>');
+const noteIcon = symbol('lv-icon',note);
 
 /** Miejsce na nicki w gotowym zdaniu: nick ma własny HTML (kolor ze sklepu), reszta idzie przez `esc`. */
 const MARK = '\u0001';
@@ -35,6 +35,7 @@ export class LiveFeed {
   constructor(parent: HTMLElement, private readonly enabled: () => boolean) {
     this.el = document.createElement('div');
     this.el.className = 'live-feed';
+    this.el.setAttribute('role', 'status');
     parent.appendChild(this.el);
   }
 
@@ -50,12 +51,8 @@ export class LiveFeed {
     };
   }
 
-  /**
-   * W grze wieloosobowej dymki zasłaniałyby tor gracza po lewej: wtedy są małe, w samym rogu
-   * (autor 2026-12-10: gdy nic nie zasłaniają, zwykłe także w grze).
-   */
-  setCompact(on: boolean): void {
-    this.el.classList.toggle('compact', on);
+  place(position: 'scores' | 'menu' | 'solo' | 'multi'): void {
+    if (this.el.dataset.place !== position) this.el.dataset.place = position;
   }
 
   /** Token gracza, który zgłosił bieżący utwór (do zgłoszenia końca gry). */
@@ -90,15 +87,22 @@ export class LiveFeed {
   /** Własne osiągnięcia i awanse czekają na miejsce (0.4.69: przy kilku naraz najstarsze znikały niezauważone). */
   private waiting: LiveEvent[] = [];
 
+  private social: LiveEvent[] = [];
+
   show(ev: LiveEvent): void {
     const own = ev.type === 'achievement' || ev.type === 'level';
     if (!own && !this.enabled()) return;
-    if (this.el.querySelectorAll('.lv-own').length >= MAX_BUBBLES) {
+    if (this.el.firstElementChild) {
       if (own) this.waiting.push(ev);
+      else {
+        this.social.push(ev);
+        if (this.social.length > MAX_PENDING_SOCIAL) this.social.shift();
+      }
       return;
     }
     const b = document.createElement('div');
-    b.className = own ? 'live-bubble lv-own' : 'live-bubble';
+    b.className = 'live-bubble';
+    b.dataset.kind = ev.type;
     if (ev.type === 'achievement') {
       b.innerHTML = `${cupIcon}<div class="lv-text">${ev.nick ? `${nickHtml(ev.nick)}: ` : ''}${esc(t('ach.got'))}<div class="lv-song">${esc(t(`ach.${ev.id}` as never))}</div></div>`;
     } else if (ev.type === 'level') {
@@ -111,18 +115,15 @@ export class LiveFeed {
       const song = ev.artist ? `${ev.title} – ${ev.artist}` : ev.title;
       b.innerHTML = `${noteIcon}<div class="lv-text">${head}${mode}<div class="lv-song">${esc(song)}</div></div>`;
     } else return;
-    this.el.prepend(b);
-    while (this.el.children.length > MAX_BUBBLES) {
-      const others = this.el.querySelectorAll('.live-bubble:not(.lv-own)');
-      (others[others.length - 1] ?? this.el.lastElementChild)?.remove();
-    }
+    this.el.append(b);
     window.setTimeout(() => {
       b.classList.add('out');
       window.setTimeout(() => {
         b.remove();
-        const next = this.waiting.shift();
+        if (!this.enabled()) this.social.length = 0;
+        const next = this.waiting.shift() ?? this.social.shift();
         if (next) this.show(next);
-      }, 400);
-    }, SHOW_MS);
+      }, 250);
+    }, own ? SHOW_MS : 3500);
   }
 }

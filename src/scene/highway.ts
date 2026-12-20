@@ -348,6 +348,11 @@ export class Highway {
     return Math.min(1, (b.x - a.x) / 2);
   }
 
+  /** Top edge after place(), including the player's highway scale. */
+  horizonY(): number {
+    return (1 - new THREE.Vector3(0, 0, FAR_Z).project(this.camera).y) / 2;
+  }
+
   /** Wysokość linii krążków na obrazie (0 = góra, 1 = dół) w pełnym rozmiarze. */
   strikeY(): number {
     return (1 - this.projectPlain(0, 0).y) / 2;

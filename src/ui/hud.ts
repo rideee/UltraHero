@@ -32,10 +32,12 @@ export class Hud {
       <div class="hud-banner"></div>
       <div class="hud-status"></div>
       <div class="hud-hint"></div>
-      <div class="hud-countdown"></div>
       <div class="hud-section"></div>
-      <div class="hud-ultra-ready"></div>
-      <div class="hud-solo"></div>
+      <div class="hud-track-info">
+        <div class="hud-ultra-ready"></div>
+        <div class="hud-solo"></div>
+        <div class="hud-countdown"></div>
+      </div>
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div><div class="hud-combo"></div><div class="hud-ghost"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
@@ -186,11 +188,11 @@ export class Hud {
   /** Nazwa sekcji utworu (np. „Refren”) na chwilę u góry ekranu. */
   /** Główny element HUD (karaoke wstawia się do niego, żeby pauza była nad nim). */
   get element(): HTMLDivElement {
-    return this.countdown.parentElement as HTMLDivElement;
+    return this.judgement.parentElement as HTMLDivElement;
   }
 
   showSection(name: string): void {
-    const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-section')!;
+    const el = this.element.querySelector<HTMLDivElement>('.hud-section')!;
     el.textContent = name;
     el.classList.remove('show');
     void el.offsetWidth;
@@ -202,7 +204,7 @@ export class Hud {
   setUltraReady(text: string | null): void {
     if (text === this.lastUltraReady) return;
     this.lastUltraReady = text;
-    const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-ultra-ready')!;
+    const el = this.element.querySelector<HTMLDivElement>('.hud-ultra-ready')!;
     el.textContent = text ?? '';
     el.style.display = text ? '' : 'none';
   }
@@ -213,7 +215,7 @@ export class Hud {
     const text = html ?? '';
     if (text === this.lastSolo) return;
     this.lastSolo = text;
-    const el = this.countdown.parentElement!.querySelector<HTMLDivElement>('.hud-solo')!;
+    const el = this.element.querySelector<HTMLDivElement>('.hud-solo')!;
     el.innerHTML = text;
     el.style.display = text ? '' : 'none';
   }

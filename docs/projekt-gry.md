@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- 0.5.8 — Powiadomienia na żywo pojawiają się pojedynczo, na ekranie wyników w nagłówku. Licznik solówki i odliczanie mają półprzezroczyste tło i trzymają się górnej krawędzi toru.
+
 - 0.5.7 — Wysunięte progi mają pełne boki w kolorze pasa. Rangi używają prostego Barlow Semi Condensed Bold. Muzycy i publiczność w The Underground korzystają z modeli Quaternius.
 
 - 0.5.6 — Litery rang na liście utworów, w wynikach i poradniku mają krój Barlow Semi Condensed Black Italic.

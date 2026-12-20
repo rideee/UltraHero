@@ -420,6 +420,7 @@ function layoutLanes(): void {
   const v = pixels.viewport;
   if (!mp) {
     highway.place(0.5, prefs.highwayScale(soloOwner()));
+    hud.element.style.setProperty('--track-top', `${highway.horizonY() * ui.height}px`);
     return;
   }
   for (const L of mp.lanes) {
@@ -436,18 +437,7 @@ function layoutLanes(): void {
     L.highway.place(s.center, lay.scale, s.strike);
     L.hud.place(v, s, lay.scale, w, ys);
   });
-  // Czy pas któregoś gracza leży pod miejscem dymków na żywo (lewa strona obszaru gry, od 1/3 wysokości).
-  const r = ui.root.getBoundingClientRect();
-  const W = window.innerWidth || 1;
-  const H = window.innerHeight || 1;
-  const fx0 = r.left / W;
-  const fx1 = (r.left + (190 / 640) * r.width) / W;
-  const fy0 = (r.top + 0.3 * r.height) / H;
-  const fy1 = (r.top + 0.75 * r.height) / H;
-  liveCovers = lay.slots.some((s) => s.left < fx1 && s.right > fx0 && s.top < fy1 && s.bottom > fy0);
 }
-/** Dymki na żywo zasłaniałyby tor w grze wieloosobowej (wtedy są małe). */
-let liveCovers = false;
 
 function applyAudioAndStatus(): void {
   audio.setVolume(settings.masterVolume * settings.musicVolume, settings.muted);
@@ -4212,7 +4202,7 @@ function frame(now: number): void {
     }
   }
   laneLayer.visible = !!mp && inGame;
-  live.setCompact(!!mp && inGame && liveCovers);
+  live.place(inGame ? (mp ? 'multi' : 'solo') : top() === highScores ? 'scores' : 'menu');
   if (inGame) highway.update(songTime + videoShift());
   highway.tick(Math.min(dt, 0.1), now / 1000);
   updateCountdown();

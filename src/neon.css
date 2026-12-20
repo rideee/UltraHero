@@ -130,7 +130,7 @@ body .hud .hud-score-value {
 body .hud .hud-score .hud-mult {color:#78f5ff;font-size:13px;font-weight:700;text-shadow:0 0 7px #0daddc}
 body .hud .hud-score .hud-mult.ultra {color:var(--ultra)}
 body .hud .hud-score .hud-combo {font-size:9px;color:#fff;letter-spacing:.4px}
-body :is(.hud-status,.hud-section,.hud-ghost,.hud-countdown,.hud-judgement,.hud-ultra-ready,.hud-counters,.hud-banner) {
+body :is(.hud-status,.hud-section,.hud-ghost,.hud-judgement,.hud-counters,.hud-banner) {
   font-family:'Exo 2',sans-serif;font-weight:700;text-shadow:0 1px 4px #010818;
 }
 body .hud .hud-ultra {border:.7px solid #98d7ff70;background:#070e20dc;box-shadow:0 0 5px #090f1a}
@@ -171,7 +171,6 @@ body .hud .hud-hint,body .hud .hud-section,body .lane-info .lh-score {
 body .hud-hint {font-size:8.7px;line-height:1.4;padding:5px 8px}
 body .hud .hud-mult:not(:empty) {display:table;padding:0 6px;border-radius:4px;background:#071a2ad6}
 body .hud .hud-status span {background:#0b1528bf}
-body .hud .hud-countdown {color:#effcff;text-shadow:0 0 8px #64eaff}
 body .hud .hud-banner {background:var(--glass);border-color:var(--rim);border-radius:5px}
 body .hud-progress-bar,body .lh-ultra {border-color:#5cdfffa8;background:#071324}
 body .lh-ultra-fill {background:linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff))}
