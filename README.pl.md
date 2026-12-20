@@ -6,12 +6,15 @@
 <!-- /version-footer -->
 
 <p align="center">
-  <b>Otwarta gra rytmiczna z gitarą, nowoczesnym interfejsem i nutami 3D, w którą grasz własnymi utworami z Clone Hero.</b><br>
-  W przeglądarce, jako aplikacja na Windows albo na własnym serwerze domowym.
+  <b>Graj utwory z biblioteki Clone Hero solo lub w grupie do czterech osób.</b><br>
+  Podłącz gitarę USB, pad albo klawiaturę. Graj na Windowsie, w przeglądarce lub na własnym serwerze.
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Polski</b>
+  <a href="https://github.com/rideee/UltraHero/releases/latest"><b>Pobierz na Windows x64</b></a> ·
+  <a href="#2-serwer-domowy-docker">Serwer Docker</a> ·
+  <a href="#zrzuty-ekranu">Galeria</a> ·
+  <a href="README.md">English</a>
 </p>
 
 ![Rozgrywka](docs/screenshots/pl-gameplay.webp)
@@ -33,7 +36,11 @@
 
 ## Co potrafi
 
-- **Nowoczesny interfejs.** Panoramiczne menu z neonowym logo, wspólny styl gry, statystyk i panelu administratora. Domyślna scena The Underground ma oświetlenie w rytm muzyki i animowaną publiczność. W Ustawienia → Tło możesz też wybrać panoramę menu, czerń, ciemne tło albo sceny Legacy. Kluby Legacy zachowują animowaną publiczność, zespół i teledyski na ekranie LED.
+- **The Underground.** Na klubowej scenie 3D gra dwoje gitarzystów, publiczność porusza się w rytm muzyki, a reflektory reagują na utwór. W **Ustawienia → Tło** możesz też wybrać stałą panoramę, czerń lub klub Legacy z teledyskami.
+- **Tor 3D.** Progi pozostają wysunięte i podświetlone podczas trzymania nuty. Białe światło wyróżnia HOPO, faktura na czubku oznacza tap, a brzegi toru świecą w wybranym kolorze Ultra.
+- **Kampania i sklep.** Wyrusz w trasę z utworami ze swojej biblioteki. Zdobywaj gwiazdki, żeby odblokować kolejne etapy. Za Ultcoiny kupisz motywy toru, kolory Ultra, efekty trafień, style nicku i tytuły. Wygląd nie wpływa na punktację.
+- **Setlisty i rywale.** Ułóż kolejkę utworów na grę solo lub ze znajomymi. Zmierz się z zapisanym występem i śledź różnicę punktów podczas gry.
+- **Analiza występu.** Po utworze sprawdź wyczucie rytmu, pudła na poszczególnych progach i rodzaje nut. W trybie ćwiczeń powtórz fragmenty, na których tracisz punkty.
 - **Twoja muzyka.** Czyta utwory w formacie Clone Hero: folder z `notes.chart` albo `notes.mid` i `song.ini`, plik `.zip` albo `.sng`. Utwory z osobnymi ścieżkami (gitara, bas, perkusja, wokal) grają razem, równo.
 - **Pełne mechaniki.** Akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty, ładowane specjalnymi frazami), solówki z bonusem, nazwy sekcji.
 - **Dwa style gry.** *Gamepad mode* (nutę gra samo wciśnięcie progu, wygodne na klawiaturze i padzie) albo klasyczny *tryb ze strumem* (trzymasz próg i uderzasz strum).
@@ -52,9 +59,12 @@
 
 ## Zrzuty ekranu
 
+Zrzuty z Ultra Hero 0.5.8 z przykładowymi profilami, utworami i wynikami.
+
 | | |
 |:-:|:-:|
 | ![Menu główne](docs/screenshots/pl-menu.webp) Menu główne | ![Wybór utworu](docs/screenshots/pl-songselect.webp) Wybór utworu |
+| ![Kampania](docs/screenshots/pl-campaign.webp) Trasa koncertowa | ![Sklep](docs/screenshots/pl-shop.webp) Podgląd toru w sklepie |
 | ![Wyniki](docs/screenshots/pl-results.webp) Wyniki | ![Najlepsze wyniki](docs/screenshots/pl-highscores.webp) Najlepsze wyniki z szukaniem |
 | ![Jak grać](docs/screenshots/pl-howto.webp) Jak grać | ![Ustawienia](docs/screenshots/pl-settings.webp) Ustawienia |
 | ![Lobby gry wieloosobowej](docs/screenshots/pl-lobby.webp) Lobby gry wieloosobowej | ![Wyniki kooperacji](docs/screenshots/pl-coop.webp) Najlepsze wyniki kooperacji |
@@ -72,7 +82,7 @@ Na serwerze domowym strona `/stats` i panel `/admin` w przeglądarce:
 | | |
 |:-:|:-:|
 | ![Statystyki](docs/screenshots/pl-stats.webp) Statystyki (`/stats`) | ![Najlepsze wyniki na /stats](docs/screenshots/pl-stats-scores.webp) Każdy wynik z ikonkami urządzenia i strumu |
-| ![Panel administratora](docs/screenshots/pl-admin.webp) Panel administratora (`/admin`) | |
+| ![Administracja](docs/screenshots/pl-admin.webp) Zarządzanie graczami w /admin | ![Profile](docs/screenshots/pl-profiles.webp) Wybór profilu w grze |
 
 ## Jak grać: trzy sposoby
 
@@ -86,7 +96,7 @@ Gra jest rozwijana i testowana w przeglądarkach na silniku Chromium (Chrome, Ed
 
 ## 1. Aplikacja na komputer (Windows)
 
-1. Pobierz `UltraHero-<wersja>-portable.exe` z [Releases](https://github.com/rideee/UltraHero/releases).
+1. Pobierz `UltraHero-<wersja>-portable.exe` z [Releases](https://github.com/rideee/UltraHero/releases/latest).
 2. Uruchom. Nie ma instalatora: to jeden plik, który możesz trzymać gdziekolwiek. Plik nie ma podpisu cyfrowego, więc przy pierwszym uruchomieniu Windows SmartScreen może ostrzec: *Więcej informacji → Uruchom mimo to*.
 3. W grze: **Graj solo → Połącz folder z muzyką…** i wskaż folder z utworami (np. folder `Songs` z Clone Hero). Aplikacja go zapamięta.
 4. Gra poprosi o założenie profilu. Panel administratora (w **Profile**) przy pierwszym wejściu poprosi o ustawienie hasła.
@@ -278,7 +288,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 - **Najlepsze wyniki** domyślnie pokazują wszystkich graczy, pogrupowanych po utworze (wyżej trudniejszy poziom i wyższy wynik). ← → przełącza zakładki *Moje*, *Wszyscy gracze* i *Kooperacja*, a szukać można po graczu, tytule, wykonawcy i poziomie.
 - **Kooperacja** ma osobną tabelę: wynik drużyny z każdego ukończonego utworu w kooperacji razem ze składem (gracze, partie, poziomy). Na serwerze wynik drużyny zapisuje się, gdy choć jeden gracz ma profil; goście, którzy z nim grali, też są w składzie. Bez serwera wyniki drużyn zostają w przeglądarce. W grze wieloosobowej wynik każdego gracza z profilem trafia też do jego wyników, jak w solo; własne wyniki gości zapisują się tylko bez serwera.
 - **Administrator** (Profile → Administrator): lista profili, nowe hasło dla gracza, usuwanie profilu. Na serwerze hasło to `ADMIN_PASSWORD`; w aplikacji ustawiasz je przy pierwszym wejściu.
-- **Strona statystyk `/stats`** (publiczna, np. `https://twoj-serwer/stats`), w trzech zakładkach: przegląd (gry dziennie, najczęściej grane utwory, rangi, poziomy i tryby gry), gracze (tabela z sortowaniem, rozpoczęte i ukończone gry, drużyny kooperacji, ostatnio grane utwory) i najlepsze wyniki (każdy wynik każdej partii, z ikonkami urządzenia i strumu). Odświeża się na żywo, gdy ktoś się zaloguje albo zacznie utwór. Pokazuje tylko to, co i tak widać w grze: bez sesji, ustawień i nieudanych logowań.
+- **Publiczne statystyki** pod adresem `/stats` obejmują profile, rankingi, pojedyncze występy, setlisty i trasy koncertowe. Możesz tam też przeglądać sklep, a po zalogowaniu wydawać Ultcoiny.
 - **Strona administratora `/admin`** (w przeglądarce, poza grą; to samo hasło co w panelu w grze): przegląd z wykresami (gry, logowania i nieudane logowania dziennie, najczęściej grane utwory, najaktywniejsi gracze, stan serwera), dziennik zdarzeń z filtrami (rodzaj, gracz, tekst, daty), profile (szczegóły z ustawieniami i sesjami, nowe hasło, wylogowanie wszędzie, reset ustawień, usunięcie, nowy profil), wszystkie zapisane wyniki z usuwaniem pojedynczych, biblioteka utworów (każdy utwór z folderu serwera z szukaniem i sortowaniem; ukrywanie, wgrywanie `.sng`, `.zip` albo folderu utworu, usuwanie do kosza, przywracanie; problemy w bibliotece) i pobranie spójnej kopii bazy. Wgrywanie i usuwanie wymagają zapisu do folderu utworów (`SONGS_PATH` podpięty bez `:ro`).
 
 ## Licencje i autorzy
@@ -286,6 +296,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
 - **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
 - **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
+- **Modele postaci 3D** na podstawie [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).
 - **Czcionki:** Exo 2, Barlow Semi Condensed, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Zbudowane na** three.js, Vite, TypeScript i Electronie.
 
@@ -298,5 +309,5 @@ Autor: Michał Kątnik.
 - **0.2 (gotowe):** gra wieloosobowa dla 2–4 graczy, kooperacja z Ultra zespołu i tabelą drużyn, profile sterowania. Zobacz [CHANGELOG.md](CHANGELOG.md#polski).
 - **0.3 (gotowe):** kreator gitary USB, ustawienia graczy na serwerze, strony `/stats` i `/admin`, powiadomienia na żywo, baza SQLite, każdy wynik zapisany z ikonkami urządzenia i strumu.
 - **0.4 (gotowe):** żywa scena w klubie z animowanym zespołem i publicznością, teledyski na ekranie LED sceny, tryb ćwiczeń i karaoke, ulubione i sortowanie, Chart Forge.
-- **0.5:** nowy interfejs i sceny 3D.
+- **0.5 (dostępna)** wprowadza nowy interfejs i scenę The Underground w aplikacji oraz przeglądarce.
 - **Dalej:** kolejne sceny i tła.

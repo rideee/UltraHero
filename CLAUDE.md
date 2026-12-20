@@ -4,6 +4,8 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 
 ## Status
 
+- Wydanie v0.5.8. Przegląd ekranu Informacje PL/EN 2026-12-20. Galeria README w `docs/screenshots/` pochodzi z gry z danymi demonstracyjnymi (1600×900 i 2560×720). Chart Forge ma osobne wydania i osobny zrzut.
+
 - 0.5.8. `layoutLanes` po ustawieniu skali toru solo wyznacza `--track-top` z `Highway.horizonY()`. Grupa `.hud-track-info` zawiera SOLO, odliczanie i gotowość Ultra.
 - 0.5.7. The Underground ładuje dwie lokalne postacie Quaternius z `assets/stage`. Regeneracja w tle przez `tools/venue.py` z oryginałów wskazanych w `ASSETS.md`. `pose` ustawia szkielet pod gitary, `spectator` utrwala pozy dla instancji widowni. W `gemAssets.ts` trzpień jest podpięty do Press i przejmuje materiał Plunger.
 - 0.5.5. W `src/scene/underground.ts` funkcja `contour` tworzy bryły z przekrojów. Muzycy mają osobno animowane głowy i przedramiona, a widownia korzysta z instancji sześciu sylwetek i trzech gestów.

@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- Wydanie v0.5.8 obejmuje przenośną aplikację Electron dla Windows x64 i galerię w obu README. Do publicznych zrzutów używamy osobnej biblioteki i fikcyjnych danych.
+
 - 0.5.8 — Powiadomienia na żywo pojawiają się pojedynczo, na ekranie wyników w nagłówku. Licznik solówki i odliczanie mają półprzezroczyste tło i trzymają się górnej krawędzi toru.
 
 - 0.5.7 — Wysunięte progi mają pełne boki w kolorze pasa. Rangi używają prostego Barlow Semi Condensed Bold. Muzycy i publiczność w The Underground korzystają z modeli Quaternius.

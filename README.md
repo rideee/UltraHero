@@ -6,12 +6,15 @@
 <!-- /version-footer -->
 
 <p align="center">
-  <b>An open source rhythm guitar game with a modern interface and 3D notes, played with your own Clone Hero songs.</b><br>
-  In the browser, as a Windows desktop app, or on your own home server.
+  <b>Play your Clone Hero library solo or with up to three friends.</b><br>
+  Pick up a USB guitar, a gamepad or a keyboard. Play on Windows, in a browser or on your own server.
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.pl.md">Polski</a>
+  <a href="https://github.com/rideee/UltraHero/releases/latest"><b>Download for Windows x64</b></a> ·
+  <a href="#2-home-server-docker">Host with Docker</a> ·
+  <a href="#screenshots">Gallery</a> ·
+  <a href="README.pl.md">Polski</a>
 </p>
 
 ![Gameplay](docs/screenshots/en-gameplay.webp)
@@ -33,7 +36,11 @@
 
 ## Features
 
-- **Modern interface.** Panoramic menus and a neon logo, with a matching HUD, stats and admin dashboard. New installations start with The Underground, a prototype 3D venue with beat-synced lighting and an animated audience. You can also choose the menu panorama, black, dark or a Legacy stage under Options → Background. Legacy clubs retain their animated crowd, band and music videos on the LED screen.
+- **The Underground.** Play on a 3D club stage with two guitarists, a moving crowd and lights that follow the beat. Switch to a still panorama, black or a Legacy club with music videos under **Options → Background**.
+- **3D highway.** Raised frets stay lit through sustains. White highlights mark HOPOs, textured caps mark taps and the side rails light up in your Ultra colour.
+- **Campaign and shop.** Go on tour with songs from your library. Earn stars to unlock stages and spend Ultcoins on highway themes, Ultra colours, hit effects, nick styles and titles. Cosmetics leave scoring unchanged.
+- **Setlists and rivals.** Queue songs for a solo or multiplayer session. Race a recorded performance and watch the score gap change as you play.
+- **Performance analysis.** Review timing, missed frets and note types after a song, then practise the sections that cost you points.
 - **Your music.** Reads songs in the Clone Hero format: a folder with `notes.chart` or `notes.mid` plus `song.ini`, a `.zip`, or a `.sng` file. Multi-track audio (guitar, bass, drums, vocals as separate stems) plays in sync.
 - **Full mechanics.** Chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points, charged by special phrases), solos with a bonus, section names.
 - **Two play styles.** *Gamepad mode* (a fret press plays the note, great on a keyboard or pad) or classic *strum mode* (hold the fret, hit strum).
@@ -52,9 +59,12 @@
 
 ## Screenshots
 
+Captured in Ultra Hero 0.5.8 with demo profiles, songs and scores.
+
 | | |
 |:-:|:-:|
 | ![Main menu](docs/screenshots/en-menu.webp) Main menu | ![Song select](docs/screenshots/en-songselect.webp) Song select |
+| ![Campaign](docs/screenshots/en-campaign.webp) Campaign tour | ![Shop](docs/screenshots/en-shop.webp) Highway preview in the shop |
 | ![Results](docs/screenshots/en-results.webp) Results | ![High scores](docs/screenshots/en-highscores.webp) High scores with search |
 | ![How to play](docs/screenshots/en-howto.webp) How to play | ![Options](docs/screenshots/en-settings.webp) Options |
 | ![Multiplayer lobby](docs/screenshots/en-lobby.webp) Multiplayer lobby | ![Co-op high scores](docs/screenshots/en-coop.webp) Co-op high scores |
@@ -72,7 +82,7 @@ On a home server, the `/stats` page and the `/admin` panel in the browser:
 | | |
 |:-:|:-:|
 | ![Statistics](docs/screenshots/en-stats.webp) Statistics (`/stats`) | ![High scores on /stats](docs/screenshots/en-stats-scores.webp) Every score with device and strum icons |
-| ![Administrator panel](docs/screenshots/en-admin.webp) Administrator panel (`/admin`) | |
+| ![Administration](docs/screenshots/en-admin.webp) Player management in /admin | ![Profiles](docs/screenshots/en-profiles.webp) Profile selection in the game |
 
 ## Ways to play
 
@@ -86,7 +96,7 @@ The game is developed and tested in Chromium-based browsers (Chrome, Edge, Opera
 
 ## 1. Desktop app (Windows)
 
-1. Download `UltraHero-<version>-portable.exe` from [Releases](https://github.com/rideee/UltraHero/releases).
+1. Download `UltraHero-<version>-portable.exe` from [Releases](https://github.com/rideee/UltraHero/releases/latest).
 2. Run it. There is no installer: it is a single file you can keep anywhere. The file is not code-signed, so Windows SmartScreen may warn you on first start: *More info → Run anyway*.
 3. In the game: **Play solo → Link music folder…** and pick your songs folder (for example the `Songs` folder of Clone Hero). The app remembers it.
 4. The game asks you to create a profile. The administrator panel (under **Profiles**) asks you to set its password on first use.
@@ -278,7 +288,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - **High scores** show all players by default, grouped by song (harder level and higher score first). ← → switches between the tabs *Mine*, *All players* and *Co-op*, and you can search by player, title, artist or level.
 - **Co-op** has its own table: the team score of each finished co-op song with the line-up (players, parts, levels). On a server a team score is saved when at least one player has a profile; guests who played with them are listed too. Without a server team scores stay in the browser. In multiplayer the score of each player with a profile also goes to their own scores, like solo; guests' own scores are saved only without a server.
 - **Administrator** (Profiles → Administrator): list of profiles, a new password for a player, deleting a profile. On a server the password is `ADMIN_PASSWORD`; in the desktop app you set it on first use.
-- **Statistics page `/stats`** (public, e.g. `https://your-server/stats`), in three tabs: an overview (games per day, most played songs, ranks, difficulties and game modes), players (a sortable table with started and finished games, co-op teams, recently played songs) and high scores (every score of every part, with device and strum icons). It refreshes live when someone logs in or starts a song. It shows only what the game shows anyway: no sessions, settings or failed logins.
+- **Public statistics** at `/stats` include player profiles, leaderboards, individual performances, setlists and campaign tours. Browse the shop there or sign in to spend Ultcoins.
 - **Administrator page `/admin`** (in the browser, outside the game; same password as the in-game panel): an overview with charts (games, logins and failed logins per day, most played songs, most active players, server state), the event log with filters (event type, player, text, dates), profiles (details with settings and sessions, new password, log out everywhere, reset settings, delete, new profile), all stored scores with deleting single ones, the song library (every song in the server folder with search and sorting; hide, upload `.sng`, `.zip` or a song folder, delete to a bin, restore; library problems) and a download of a consistent database backup. Uploading and deleting need write access to the songs folder (`SONGS_PATH` mounted without `:ro`).
 
 ## Licences and credits
@@ -286,6 +296,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
 - **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
 - **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
+- **3D characters** adapted from [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).
 - **Fonts:** Exo 2, Barlow Semi Condensed, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Built with** three.js, Vite, TypeScript and Electron.
 
@@ -298,5 +309,5 @@ Created by Michał Kątnik.
 - **0.2 (done):** local multiplayer for 2–4 players, co-op with band Ultra and a team leaderboard, control profiles. See [CHANGELOG.md](CHANGELOG.md).
 - **0.3 (done):** USB guitar wizard, player settings stored on the server, `/stats` and `/admin` pages, live notices, SQLite database, every score kept with device and strum icons.
 - **0.4 (done):** the live club stage with an animated band and crowd, music videos on the stage's LED screen, practice mode and karaoke, favourites and sorting, Chart Forge.
-- **0.5:** modern interface and 3D venues.
+- **0.5 (available)** brings the new interface and The Underground to the desktop and browser.
 - **Next:** more stages and backgrounds.

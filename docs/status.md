@@ -2,7 +2,9 @@
 
 ## Gra 0.5.8
 
-Lokalnie 0.5.8 na 8090, GitHub 0.5.4. Przeszło 248 testów w 44 plikach, build oraz kontrola typów podglądu toru. W ukrytym Electronie sprawdzono logowanie, kolejkę osiągnięć, długi tytuł, SOLO 8 / 56 i odliczanie 12 s. Następnie sprawdzić powiadomienia w pełnej sesji wieloosobowej. Nadal otwarte testy wydajności sceny i gry na gitarze.
+Kod 0.5.8 jest na GitHubie od a849ceb. Przygotowano wydanie v0.5.8, przenośny EXE x64 i 34 zrzuty PL/EN. Rock Theme Song uruchomiono w gotowym EXE, Edge i Firefoksie. Firefox bez okna zgłosił timeout renderowania w pierwszym przebiegu, ponowny test w 960×540 przeszedł. Pełny utwór i fizyczne kontrolery pozostają do sprawdzenia.
+
+Przeszło 248 testów w 44 plikach, build oraz kontrola typów podglądu toru. W ukrytym Electronie sprawdzono logowanie, kolejkę osiągnięć, długi tytuł, SOLO 8 / 56 i odliczanie 12 s. Następnie sprawdzić powiadomienia w pełnej sesji wieloosobowej. Nadal otwarte testy wydajności sceny i gry na gitarze.
 
 ## Gra 0.5.7
 
