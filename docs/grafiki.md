@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.20
+
+Z katalogu repo uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder basistki>"`. Folder ma zawierać dziewięć animowanych FBX Guitar Playing oraz archiwa Meshy Rockstar FBX i Bass ZIP. Kolejność nazw plików ustala numery klipów. Skrypt tworzy local/meshy/rockstar.glb i instrument.glb. Następnie npm run build:stage. W zwykłym buildzie klub pozostaje pusty. Poprzednie składy poniżej są archiwalne.
+
 ## Od 0.5.17
 
 Lokalna wokalistka ma asymetrię wpisaną w siatkę. Od 0.5.19 przy ładowaniu obliczane są trzy pozy w środkowej połowie zakresu. Brzuch obraca się wraz z pasem. singerLeg wylicza ugięcie z długości uda i podudzia dla każdej pozy. Sprawdzać z przodu i z boku. Porównywać przy pełnej energii z jednej kamery na bitach 3, 4 i 5 w tempie 120 BPM. Nie wymaga ponownego eksportu GLB.

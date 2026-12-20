@@ -16,16 +16,15 @@ const pages: Plugin = {
 };
 
 // Explicit local build only. A regular desktop or server build never bundles private models.
-const quartet = existsSync(new URL('./local/quartet/lead.glb', import.meta.url));
-const pack = quartet ? 'quartet' : 'stage';
-const roles = quartet ? ['lead','rhythm','drums','singer','prs','bass'] : ['lead', 'rhythm', 'drums', 'marauder', 'flying', 'singer', 'dance', 'dance2', 'photo', 'fan', 'fan2', 'fan3'];
+const pack = 'meshy';
+const roles = ['rockstar','instrument'];
 const localFile = (role: string) => new URL(`./local/${pack}/${role}.glb`, import.meta.url);
 const available = roles.filter(role => existsSync(localFile(role)));
 const stagePack: Plugin = {
   name: 'local-stage',
   apply: 'build',
   buildStart() {
-    for (const role of ['lead','rhythm']) if (!available.includes(role)) this.error('Missing local stage model: '+role);
+    for (const role of roles) if (!available.includes(role)) this.error('Missing local stage model: '+role);
     const credits = new URL(`./local/${pack}/credits.md`, import.meta.url);
     if (existsSync(credits)) this.emitFile({ type:'asset', fileName:'stage/credits.md', source:readFileSync(credits) });
     for (const role of available) {

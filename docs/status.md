@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.20
+
+Na 8090 tylko basistka Meshy z basem i dziewięcioma animacjami Mixamo. Poprzedni skład i publiczność usunięte z The Underground. Zwykły build bez postaci. Sprawdzono 267 testów, oba buildy, typy toru, opóźnienie wczytania, zbliżenie i szeroki plan w Electronie. Film 28 s pokazuje część cyklu. Brak testu pełnego utworu. Bas śledzi dłonie, palce nie odpowiadają nutom chartu. Przed kolejną postacią czekamy na ocenę autora. Modele poza repo, bez decyzji o publikacji.
+
 ## Gra 0.5.19
 
 Na 8090 zmniejszono zakres ruchu WSE o połowę i ograniczono rozciąganie brzucha. W skrajnych pozach odległość między punktami talii na wysokości y + 0,35x = 1,08 m zmienia się o 4 mm zamiast 52 mm. Sprawdzono 266 testów, oba buildy, typy toru, ukryty test rozgrywki, trzy pozy i film 120/240 BPM. Bez testu całego utworu. Do oceny ruch na scenie i wybór gitarzysty oraz perkusisty.

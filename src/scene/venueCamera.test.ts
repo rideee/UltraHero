@@ -4,6 +4,11 @@ import { ConcertDirector } from './venueCamera';
 
 const cue={playing:true,seconds:10};
 describe('The Underground cameras',()=>{
+  it('only frames the bassist on the single-player stage',()=>{
+    const director=new ConcertDirector(new Set(['bass','rhythm']));
+    expect(director.shot({...cue,solo:{time:9,end:16}},10)).toBe('rhythm');
+    expect(new Set(Array.from({length:24},(_,i)=>director.shot(cue,i*12)))).toEqual(new Set(['wide','crane','rhythm']));
+  });
   it('picks once per solo, including a reverse angle and pause',()=>{
     const pick=vi.fn().mockReturnValueOnce(.1).mockReturnValueOnce(.9);
     const director=new ConcertDirector(new Set(['lead','rhythm']),pick);

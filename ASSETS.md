@@ -4,7 +4,9 @@ Spis cudzych plików w repozytorium: skąd są i na jakiej licencji. Licencje sp
 
 ## The Underground
 
-Local quartet. Adaptations include mesh simplification, material and costume changes, rescaling, new rigs, posing and animation. All six models are listed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Od 0.5.20 wyłącznie w lokalnym pakiecie testowym: Gothic Rockstar i Realistic Bass Guitar z Meshy oraz dziewięć animacji Mixamo dostarczonych przez autora. Warunki publicznej dystrybucji niezweryfikowane.
+
+Archived local quartet. Adaptations include mesh simplification, material and costume changes, rescaling, new rigs, posing and animation. All six models are listed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - [Human](https://sketchfab.com/3d-models/human-5913acb8485d4ef09d0770d8d7d831ba) — doctortex
 - [Standing Man](https://sketchfab.com/3d-models/standing-man-8401da7cb2564fc08681836cbeff39bc) — zhuoyi0904

@@ -27,6 +27,10 @@ export class ConcertDirector {
 
   shot(cue:ConcertCue, beat:number):Shot {
     if (!cue.playing) return 'wide';
+    if (this.guests.has('bass') && !this.guests.has('lead')) {
+      if (cue.solo) return 'rhythm';
+      return (['wide','rhythm','wide','crane','rhythm'] as const)[Math.floor(Math.max(0,beat)/12)%5];
+    }
     if (this.section !== cue.solo) {
       this.section=cue.solo;
       if (cue.solo) this.soloist=this.random()<.5?'lead':'rhythm';

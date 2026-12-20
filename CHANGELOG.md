@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.20
+
+- Retired the previous Underground lineup and crowd. The optional local stage now features one bassist with nine blended Mixamo performances.
+
 ## 0.5.19
 
 - Reduced the WSE singer’s sway and corrected waist stretching during weight shifts.
@@ -993,6 +997,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.20
+
+- Usunięto poprzedni skład i publiczność The Underground. W lokalnym pakiecie występuje basistka z dziewięcioma animacjami Mixamo i płynnymi przejściami.
 
 ## 0.5.19
 
