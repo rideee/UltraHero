@@ -689,6 +689,40 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
   };
 }
 
+// The WSE scan already leans over the right hip. Build the opposite
+// pose once in bind space, before skinning. The shirt tied at the waist
+// follows the pelvis, with a smooth transition to the knees and ribs.
+function singerWeightTransfer(source:T.Group){
+  const targets:T.SkinnedMesh[]=[];
+  source.traverse(mesh=>{
+    if(!(mesh instanceof T.SkinnedMesh)) return;
+    const geometry=mesh.geometry.clone();
+    const pos=geometry.getAttribute('position');
+    const opposite=pos.clone();
+    const skin=geometry.getAttribute('skinIndex');
+    const smooth=T.MathUtils.smoothstep;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i), y=pos.getY(i);
+      if(y<=.12 || y>=1.32 || /bicep|forearm|palm/.test(mesh.skeleton.bones[skin.getX(i)].name)) continue;
+      const weight=smooth(y,.55,.95)*(1-smooth(y,1.01,1.32));
+      // Reverse the baked bend at the knees as the support leg changes.
+      const knees=smooth(y,.12,.56)*(1-smooth(y,.56,.92));
+      const angle=.72*weight;
+      const dx=x+.045, dy=y-.89;
+      opposite.setXY(i,x-dy*Math.sin(angle)*.32+.118*weight-.022*knees,
+        y+T.MathUtils.clamp(dx,-.17,.17)*Math.sin(angle)*1.12);
+    }
+    geometry.morphTargetsRelative=false;
+    geometry.morphAttributes.position=[opposite];
+    mesh.geometry=geometry;
+    mesh.updateMorphTargets();
+    targets.push(mesh);
+  });
+  return (shift:number)=>{
+    for(const mesh of targets) mesh.morphTargetInfluences![0]=.5+.5*shift;
+  };
+}
+
 function performer(scene:T.Scene,source:T.Group,role:string){
   if(quartet && role==='singer'){
     const handMic=!!source.getObjectByName('bone_palm_r');
@@ -704,6 +738,7 @@ function performer(scene:T.Scene,source:T.Group,role:string){
     // The scan has separate leg roots. Rotate them about their ankles
     // while the pelvis moves, so the boots stay on the stage.
     const pelvis=bone('pelvis'), rest=pelvis.position.clone();
+    const transfer=handMic ? singerWeightTransfer(source) : null;
     const legs=handMic ? ['l','r'].map((side,i)=>{
       const thigh=bone('thigh_'+side);
       const start=thigh.position.clone(), rotation=thigh.quaternion.clone();
@@ -721,7 +756,8 @@ function performer(scene:T.Scene,source:T.Group,role:string){
 
       const shift=Math.sin(t*.5)*power;
       if(handMic){
-        const sway=.078*shift;
+        transfer?.(shift);
+        const sway=.034*shift;
         pelvis.position.copy(rest);
         pelvis.position.x+=sway;
         pelvis.position.y-=.014*power*(1-Math.cos(t));

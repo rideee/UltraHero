@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.17
+
+- The optional WSE vocalist now alternates hip tilt and shifts her weight between both legs.
+
 ## 0.5.16
 
 - Added a beat-driven hip sway to the local vocalist, steadier guitar picking and a tempo limit for fast songs. The smaller bottom-right controls hint appears once per browser profile for newcomers without scores.
@@ -981,6 +985,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.17
+
+- Wokalistka WSE w lokalnym kwartecie przechyla biodra naprzemiennie i przenosi ciężar między nogami.
 
 ## 0.5.16
 

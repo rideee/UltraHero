@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.17
+
+Lokalna wokalistka ma asymetrię wpisaną w siatkę. Przy ładowaniu tworzony jest morph target drugiej pozy w przestrzeni modelu, przed animacją kości. Porównywać przy pełnej energii z jednej kamery na bitach 3, 4 i 5 w tempie 120 BPM. Nie wymaga ponownego eksportu GLB.
+
 ## Od 0.5.15
 
 Claire używa szkieletu CC, map krycia włosów i kości palców. W 38 Singing WSE Girl mikrofon ma wagi dłoni bone_palm_r. Po zmianie źródła sprawdzić w zbliżeniu oba końce mikrofonu. Nie stosować dawnej deformacji ust.

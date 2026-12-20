@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.17
+
+Lokalne 8090. WSE zmienia skos bioder, z korektą kolan i zachowanym limitem tempa. Sprawdzono 266 testów, oba buildy, typy toru, klatki z jednej kamery, film 120/240 BPM oraz rozgrywkę w ukrytym Electronie. Nie testowano całego utworu. Następnie ocenić ruch w grze, nadal do wyboru gitarzysta i perkusista.
+
 ## Gra 0.5.16
 
 Na 8090 ograniczono tempo ruchów, dodano taniec wokalistki, zmieniono pracę łokcia i nadgarstka gitarzysty. Dymek po 6 pudłach bez wejścia tylko bez dodatnich wyników, raz na profil w przeglądarce. 266 testów, oba buildy, typy toru, film 120/240 BPM i ukryty test dymka na 8090. Profile z wynikiem sprawdzone jednostkowo. Nie sprawdzono pełnego utworu na słabym GPU. Następnie ocenić ruchy i dobrać zamienników gitarzysty i perkusisty.
