@@ -17,10 +17,10 @@ const pages: Plugin = {
 
 // Explicit local build only. A regular desktop or server build never bundles private models.
 const pack = 'meshy';
-const drums = ['drummer','kit','stick'];
+const groups = [['drummer','kit','stick'], ['guitarist','explorer']];
 const localFile = (role: string) => new URL(`./local/${pack}/${role}.glb`, import.meta.url);
 const roles = ['rockstar','instrument'];
-if (drums.some(role => existsSync(localFile(role)))) roles.push(...drums);
+for (const group of groups) if (group.some(role => existsSync(localFile(role)))) roles.push(...group);
 const available = roles.filter(role => existsSync(localFile(role)));
 const stagePack: Plugin = {
   name: 'local-stage',

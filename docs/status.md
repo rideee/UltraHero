@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.26
+
+Na 8090 trio z gitarzystą Meshy po prawej. Osiem animacji i Red Explorer. Sprawdzono 271 testów, oba buildy, ukryty podgląd w Electronie, pomiary położenia palców przez 1152 klatki i nagranie 48 s. Bez testu całego utworu, dokładnego palcowania chartu i pełnej kontroli kolizji. Następnie ocena gitarzysty przez autora.
+
 ## Gra 0.5.25
 
 Na 8090 poprawione oba chwyty pałeczek i kąt basistki. 270 testów i build:stage OK. Sprawdzono zbliżenia obu dłoni i basistki w ukrytym Electronie. Nie sprawdzono całego utworu. Następnie ocena w ruchu przez autora.

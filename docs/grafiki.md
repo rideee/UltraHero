@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.26
+
+Gitarzysta wymaga ośmiu Guitar Playing*.fbx oraz archiwów Male_Rocker i Red_Explorer (OBJ). Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder gitarzysty>" --lead`, potem npm run build:stage. W local/meshy powstaną guitarist.glb i explorer.glb. Para jest opcjonalna. Pozycja gitary wynika z położenia bioder, kierunku barków i ruchu rąk. Szkielet ma osobne kości palców. Wspólne funkcje dla obu gitar to teraz addStringPlayer i stringArm.
+
 ## Od 0.5.24
 
 Po przygotowaniu basistki można dodać perkusistę. Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_drums.py -- "<folder perkusisty>"`. Wejście to sześć Playing Drums*.fbx z osadzoną postacią oraz ZIP Rock_Drum_Kit i Wooden_Drumstick z FBX i teksturami. Skrypt tworzy drummer.glb, kit.glb i stick.glb w local/meshy. Po konwersji uruchom npm run build:stage. Wariant z samą basistką wymaga braku wszystkich trzech plików perkusji.

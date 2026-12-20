@@ -18,6 +18,17 @@ describe('The Underground cameras',()=>{
     expect(new Vector3(4.42,2.36,-2.06).project(camera).x).toBeCloseTo(.636);
     expect(director.shot({...cue,solo:{time:9,end:16}},36)).toBe('rhythm');
   });
+  it('includes the Explorer player in the trio and frames his solo on the right',()=>{
+    const director=new ConcertDirector(new Set(['bass','rhythm','drums','lead']),()=>.1);
+    expect([36,72,120].map(beat=>director.shot(cue,beat))).toEqual(['drums','rhythm','lead']);
+    const camera=new PerspectiveCamera();
+    const solo={...cue,solo:{time:9,end:16}};
+    for(const seconds of [10,14]){
+      expect(director.frame(camera,seconds,24,1280,720,{...solo,seconds})).toBe(1);
+      camera.updateMatrixWorld();
+      expect(new Vector3(4.85,2.31,.42).project(camera).x).toBeCloseTo(.572);
+    }
+  });
   it('picks once per solo, including a reverse angle and pause',()=>{
     const pick=vi.fn().mockReturnValueOnce(.1).mockReturnValueOnce(.9);
     const director=new ConcertDirector(new Set(['lead','rhythm']),pick);

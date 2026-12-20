@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.26
+
+- Added the optional lead guitarist and Red Explorer to the local stage with eight blended animations and individual finger placement.
+
 ## 0.5.25
 
 - Adjusted both drumstick grips and turned the bassist slightly towards the highway.
@@ -1017,6 +1021,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.26
+
+- Lokalny wariant sceny obsługuje gitarzystę z Red Explorer, ośmioma animacjami i niezależnym ułożeniem palców.
 
 ## 0.5.25
 
