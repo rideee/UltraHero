@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.18
+
+Na 8090 poprawiono kolana WSE w obu pozach. Sprawdzono porównania z przodu i z boku, film 12 s, ukryty test rozgrywki, 266 testów, oba buildy i typy toru. Bez testu całego utworu. Model ma jedną kość na nogę, ruch interpoluje dwie pozy. Nadal do wyboru gitarzysta i perkusista.
+
 ## Gra 0.5.17
 
 Lokalne 8090. WSE zmienia skos bioder, z korektą kolan i zachowanym limitem tempa. Sprawdzono 266 testów, oba buildy, typy toru, klatki z jednej kamery, film 120/240 BPM oraz rozgrywkę w ukrytym Electronie. Nie testowano całego utworu. Następnie ocenić ruch w grze, nadal do wyboru gitarzysta i perkusista.

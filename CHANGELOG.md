@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.18
+
+- Corrected sideways knee bending during the WSE singer’s weight shifts.
+
 ## 0.5.17
 
 - The optional WSE vocalist now alternates hip tilt and shifts her weight between both legs.
@@ -985,6 +989,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.18
+
+- Poprawiono uginanie kolan wokalistki WSE podczas przenoszenia ciężaru między nogami.
 
 ## 0.5.17
 

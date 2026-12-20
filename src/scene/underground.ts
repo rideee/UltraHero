@@ -689,37 +689,75 @@ function guitarist(scene:T.Scene,side:number,source:T.Group,instrument?:T.Group)
   };
 }
 
-// The WSE scan already leans over the right hip. Build the opposite
-// pose once in bind space, before skinning. The shirt tied at the waist
-// follows the pelvis, with a smooth transition to the knees and ribs.
+// WSE is a scan with one bone per leg. Solve both stances once
+// in model space, using the centres of the boots, knees and hips in metres.
+function singerLeg(left:boolean,opposite:boolean){
+  const ankle=left ? new T.Vector3(.296,.16,-.075) : new T.Vector3(-.26,.16,-.012);
+  const knee=left ? new T.Vector3(.268,.535,-.022) : new T.Vector3(-.205,.505,.022);
+  const hip=left ? new T.Vector3(.133,.83,-.068) : new T.Vector3(-.104,.85,-.014);
+  const top=hip.clone();
+  if(opposite) top.add(new T.Vector3(.117,left ? .031 : -.055,0));
+  const axis=top.clone().sub(ankle);
+  const length=axis.length();
+  axis.normalize();
+  const shin=knee.distanceTo(ankle), thigh=knee.distanceTo(hip);
+  const along=(shin*shin-thigh*thigh+length*length)/(2*length);
+  // Project the toe direction onto the knee's circle of possible positions.
+  const forward=new T.Vector3(left ? .04 : -.10,0,1);
+  forward.addScaledVector(axis,-forward.dot(axis)).normalize();
+  const bent=ankle.clone().addScaledVector(axis,along)
+    .addScaledVector(forward,Math.sqrt(Math.max(0,shin*shin-along*along)));
+  const turn=(from:T.Vector3,to:T.Vector3)=>new T.Quaternion().setFromUnitVectors(
+    from.clone().sub(knee).normalize(),to.clone().sub(bent).normalize());
+  const lower=turn(ankle,ankle), upper=turn(hip,top);
+  const q=new T.Quaternion();
+  return (v:T.Vector3)=>{
+    q.copy(lower).slerp(upper,T.MathUtils.smoothstep(v.y,knee.y-.055,knee.y+.055));
+    return v.sub(knee).applyQuaternion(q).add(bent);
+  };
+}
+
 function singerWeightTransfer(source:T.Group){
   const targets:T.SkinnedMesh[]=[];
+  const stances=[false,true].map(flip=>({left:singerLeg(true,flip),right:singerLeg(false,flip)}));
+  const leg=new T.Vector3(), waist=new T.Vector3();
   source.traverse(mesh=>{
     if(!(mesh instanceof T.SkinnedMesh)) return;
     const geometry=mesh.geometry.clone();
     const pos=geometry.getAttribute('position');
-    const opposite=pos.clone();
+    const poses=stances.map(()=>pos.clone());
     const skin=geometry.getAttribute('skinIndex');
     const smooth=T.MathUtils.smoothstep;
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i), y=pos.getY(i);
       if(y<=.12 || y>=1.32 || /bicep|forearm|palm/.test(mesh.skeleton.bones[skin.getX(i)].name)) continue;
-      const weight=smooth(y,.55,.95)*(1-smooth(y,1.01,1.32));
-      // Reverse the baked bend at the knees as the support leg changes.
-      const knees=smooth(y,.12,.56)*(1-smooth(y,.56,.92));
-      const angle=.72*weight;
-      const dx=x+.045, dy=y-.89;
-      opposite.setXY(i,x-dy*Math.sin(angle)*.32+.118*weight-.022*knees,
-        y+T.MathUtils.clamp(dx,-.17,.17)*Math.sin(angle)*1.12);
+      const z=pos.getZ(i);
+      const weight=smooth(y,.50,.82)*(1-smooth(y,1.01,1.32));
+      const tilt=Math.sin(.72*weight);
+      const blend=smooth(y,.16,.29), skirt=Math.max(smooth(y,.66,.85),1-smooth(Math.abs(x-.03),.02,.09));
+      for(let j=0;j<stances.length;j++){
+        const stance=stances[j];
+        leg.set(x,y,z);
+        const solve=x>.03 ? stance.left : stance.right;
+        solve(leg);
+        if(!j) waist.set(x,y,z);
+        else waist.set(x-(y-.89)*tilt*.32+.136*weight,
+          y+T.MathUtils.clamp(x+.045,-.17,.17)*tilt*1.12,z);
+        leg.lerp(waist,skirt);
+        poses[j].setXYZ(i,x+(leg.x-x)*blend,y+(leg.y-y)*blend,z+(leg.z-z)*blend);
+      }
     }
     geometry.morphTargetsRelative=false;
-    geometry.morphAttributes.position=[opposite];
+    geometry.morphAttributes.position=poses;
     mesh.geometry=geometry;
     mesh.updateMorphTargets();
     targets.push(mesh);
   });
   return (shift:number)=>{
-    for(const mesh of targets) mesh.morphTargetInfluences![0]=.5+.5*shift;
+    for(const mesh of targets){
+      mesh.morphTargetInfluences![0]=.5-.5*shift;
+      mesh.morphTargetInfluences![1]=.5+.5*shift;
+    }
   };
 }
 
@@ -735,34 +773,13 @@ function performer(scene:T.Scene,source:T.Group,role:string){
     source.rotation.y=-.31;
     source.scale.setScalar(1.17);
     scene.add(source);
-    // The scan has separate leg roots. Rotate them about their ankles
-    // while the pelvis moves, so the boots stay on the stage.
-    const pelvis=bone('pelvis'), rest=pelvis.position.clone();
     const transfer=handMic ? singerWeightTransfer(source) : null;
-    const legs=handMic ? ['l','r'].map((side,i)=>{
-      const thigh=bone('thigh_'+side);
-      const start=thigh.position.clone(), rotation=thigh.quaternion.clone();
-      const ankle=new T.Vector3((i?-1:1)*.27,.04,0);
-      const axis=new T.Vector3(0,0,1);
-      return (x:number)=>{
-        const angle=-Math.atan2(x,.81);
-        thigh.position.copy(start).sub(ankle).applyAxisAngle(axis,angle).add(ankle);
-        thigh.quaternion.setFromAxisAngle(axis,angle).multiply(rotation);
-      };
-    }) : [];
     return (_beat:number,energy:number,_solo=0,beat=_beat)=>{
       const t=beat*Math.PI, power=.46+.54*energy;
       joints.forEach((j,i)=>j.quaternion.copy(neutral[i]));
 
       const shift=Math.sin(t*.5)*power;
-      if(handMic){
-        transfer?.(shift);
-        const sway=.034*shift;
-        pelvis.position.copy(rest);
-        pelvis.position.x+=sway;
-        pelvis.position.y-=.014*power*(1-Math.cos(t));
-        for(const plant of legs) plant(sway);
-      }
+      transfer?.(shift);
       joints[0].rotateZ((handMic?.17:.09)*shift);
       joints[1].rotateZ(-.135*shift);
       if(handMic) joints[1].rotateY(.12*power*Math.cos(t*.5));

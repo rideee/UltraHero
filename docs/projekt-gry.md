@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.18 — Kolana WSE mają zginać się do przodu przy przenoszeniu ciężaru. Bez bocznego załamania podudzia.
 - 0.5.17 — Przy tańcu WSE zmieniać również skos miednicy i linię pasa w obie strony. Zachować ruch nóg i górnej części ciała.
 - 0.5.16 — Kołysanie wokalistki i gra gitarzysty w wolniejszym rytmie przy szybkich utworach. Pomoc po pudłach w prawym dolnym rogu tylko dla początkujących.
 - 0.5.15 — Lokalna próba Claire na basie Tolu i 38 Singing WSE Girl na wokalu. Autor chce następnie wymienić gitarzystę i perkusistę. Pierwszą próbę MPFB odłożono ze względu na wygląd.

@@ -2,7 +2,7 @@
 
 ## Od 0.5.17
 
-Lokalna wokalistka ma asymetrię wpisaną w siatkę. Przy ładowaniu tworzony jest morph target drugiej pozy w przestrzeni modelu, przed animacją kości. Porównywać przy pełnej energii z jednej kamery na bitach 3, 4 i 5 w tempie 120 BPM. Nie wymaga ponownego eksportu GLB.
+Lokalna wokalistka ma asymetrię wpisaną w siatkę. Od 0.5.18 przy ładowaniu tworzone są dwa cele morfingu w przestrzeni modelu. singerLeg wylicza ugięcie z długości uda i podudzia dla obu póz. Sprawdzać z przodu i z boku. Porównywać przy pełnej energii z jednej kamery na bitach 3, 4 i 5 w tempie 120 BPM. Nie wymaga ponownego eksportu GLB.
 
 ## Od 0.5.15
 
