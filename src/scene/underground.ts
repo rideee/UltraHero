@@ -219,7 +219,7 @@ function addBassist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],bass:T.G
   const root=new T.Group();
   scene.add(root);
   root.position.set(bandMarks.rhythm.x,.86,bandMarks.rhythm.z);
-  root.rotation.y=.23;
+  root.rotation.y=.4;
   root.add(model,bass);
   model.scale.setScalar(114);
   bass.scale.setScalar(.68);
@@ -300,14 +300,15 @@ function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Gr
     const baton=i?stick.clone():stick;
     baton.scale.set(.28,.31,.31);
     root.add(baton);
-    const base=joint(side+'HandIndex1'),tip=joint(side+'HandIndex3');
+    const thumb=joint(side+'HandThumb3'),indexFinger=joint(side+'HandIndex3');
     const x=new T.Vector3(1,0,0),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
     // In this kit the crossed right arm plays the hi-hat and the left the snare.
-    // Use wrist height for the backswing, keeping the grip inside the curled index.
+    // Use wrist height for the backswing, pivoting between the thumb and index finger.
     const strike=i?new T.Vector3(.13,.77,.53):new T.Vector3(.41,.97,.51);
     return ()=>{
-      point(base,a);point(tip,b);
-      const grip=baton.position.lerpVectors(a,b,.5);
+      point(thumb,a);
+      point(indexFinger,b);
+      const grip=baton.position.lerpVectors(a,b,i?.42:.31);
       const lift=T.MathUtils.clamp((grip.y-(i?.82:1.02))*2.2,0,.37);
       dir.subVectors(strike,grip);
       // Solve elevation for a fixed tip reach, instead of pushing the stick

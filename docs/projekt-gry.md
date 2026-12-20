@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.25 — Podparcie pałeczek między kciukiem i wskazującym. Basistka obrócona o kolejne 0,17 rad w kierunku toru.
 - 0.5.24 — Po akceptacji basistki drugi muzyk w lokalnym The Underground to perkusista z zestawem Meshy i dwiema kopiami pałeczki. Kolejne osoby po ocenie autora.
 - 0.5.23 — Podgląd zamyka tylko Escape. Zrzuty ekranu mają zachować pozycję kamery. Cofnięty prawy łokieć basistki.
 - 0.5.22 — Ukryty podgląd The Underground tylko z menu głównego. Bez utworu, toru i interfejsu. Nie pokazywać skrótu w grze.

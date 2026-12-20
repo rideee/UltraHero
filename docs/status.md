@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.25
+
+Na 8090 poprawione oba chwyty pałeczek i kąt basistki. 270 testów i build:stage OK. Sprawdzono zbliżenia obu dłoni i basistki w ukrytym Electronie. Nie sprawdzono całego utworu. Następnie ocena w ruchu przez autora.
+
 ## Gra 0.5.24
 
 Na 8090 basistka i perkusista z sześcioma klipami, zestawem Meshy i pałeczkami. Sprawdzono konwersję w Blenderze w tle, 270 testów, oba buildy, ukryty podgląd w Electronie i 28 s animacji w kilku kadrach. Bez testu całego utworu. Ruch pochodzi z klipów, bez synchronizacji z nutami chartu ani pełnego wykrywania kolizji. Następnie ocena chwytu, kontaktu z werblem i hi-hatem oraz pozycji na podeście przez autora.
