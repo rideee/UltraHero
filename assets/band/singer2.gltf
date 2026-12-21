@@ -1,76 +1,89 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v5.3.43",
+    "generator": "glTF-Transform v4.5.1",
     "version": "2.0",
     "copyright": "Michał Kątnik (rideee), Ultra Hero, https://github.com/rideee/UltraHero | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ | Meshy"
   },
-  "scene": 0,
-  "scenes": [
+  "accessors": [
     {
-      "nodes": [
-        0
-      ]
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 118642,
+      "max": [
+        0.004873425234109163,
+        0.009510000236332417,
+        0.001810045912861824
+      ],
+      "min": [
+        -0.004876363091170788,
+        -0.009510000236332417,
+        -0.001810045912861824
+      ],
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 118642,
+      "bufferView": 1,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 118642,
+      "bufferView": 2,
+      "byteOffset": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 479517,
+      "bufferView": 3,
+      "byteOffset": 0
     }
   ],
-  "nodes": [
+  "bufferViews": [
     {
-      "mesh": 0,
-      "name": "singer2",
-      "scale": [
-        100,
-        100,
-        100
-      ]
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 1423704
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1423704,
+      "byteLength": 1423704
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2847408,
+      "byteLength": 949136
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3796544,
+      "byteLength": 1918068
     }
   ],
-  "materials": [
+  "samplers": [
     {
-      "name": "VocalistBustier",
-      "normalTexture": {
-        "index": 1,
-        "scale": 0.65
-      },
-      "occlusionTexture": {
-        "index": 2,
-        "strength": 0.48
-      },
-      "pbrMetallicRoughness": {
-        "baseColorTexture": {
-          "index": 0
-        },
-        "metallicRoughnessTexture": {
-          "index": 2
-        },
-        "metallicFactor": 0.8,
-        "roughnessFactor": 1
-      }
-    }
-  ],
-  "meshes": [
-    {
-      "name": "singer2",
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 0,
-            "NORMAL": 1,
-            "TEXCOORD_0": 2
-          },
-          "indices": 3,
-          "material": 0
-        }
-      ]
+      "wrapS": 10497,
+      "wrapT": 10497
     }
   ],
   "textures": [
     {
-      "source": 0
+      "source": 0,
+      "sampler": 0
     },
     {
-      "source": 1
+      "source": 1,
+      "sampler": 0
     },
     {
-      "source": 2
+      "source": 2,
+      "sampler": 0
     }
   ],
   "images": [
@@ -87,78 +100,68 @@
       "uri": "singer2-2.png"
     }
   ],
-  "accessors": [
-    {
-      "bufferView": 0,
-      "componentType": 5126,
-      "count": 480000,
-      "max": [
-        0.004873425213074353,
-        0.00951,
-        0.001810045945461887
-      ],
-      "min": [
-        -0.004876363026544799,
-        -0.009510000000000001,
-        -0.001810045945461887
-      ],
-      "type": "VEC3",
-      "byteOffset": 0
-    },
-    {
-      "bufferView": 1,
-      "componentType": 5126,
-      "count": 480000,
-      "type": "VEC3",
-      "byteOffset": 0
-    },
-    {
-      "bufferView": 2,
-      "componentType": 5126,
-      "count": 480000,
-      "type": "VEC2",
-      "byteOffset": 0
-    },
-    {
-      "bufferView": 3,
-      "componentType": 5125,
-      "count": 480000,
-      "type": "SCALAR",
-      "byteOffset": 0
-    }
-  ],
-  "bufferViews": [
-    {
-      "buffer": 0,
-      "byteOffset": 0,
-      "byteLength": 5760000
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 5760000,
-      "byteLength": 5760000
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 11520000,
-      "byteLength": 3840000
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 15360000,
-      "byteLength": 1920000
-    }
-  ],
-  "samplers": [
-    {
-      "magFilter": 9729,
-      "minFilter": 9987
-    }
-  ],
   "buffers": [
     {
       "uri": "singer2.bin",
-      "byteLength": 17280000
+      "byteLength": 5714612
     }
-  ]
+  ],
+  "materials": [
+    {
+      "name": "VocalistBustier",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.8,
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1,
+        "scale": 0.65
+      },
+      "occlusionTexture": {
+        "index": 2,
+        "strength": 0.48
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "singer2",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 3
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "singer2",
+      "scale": [
+        100,
+        100,
+        100
+      ],
+      "mesh": 0
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "scene": 0
 }

@@ -1,38 +1,130 @@
 {
   "asset": {
-    "generator": "Khronos glTF Blender I/O v5.3.43",
+    "generator": "glTF-Transform v4.5.1",
     "version": "2.0",
     "copyright": "Michał Kątnik (rideee), Ultra Hero, https://github.com/rideee/UltraHero | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ | Meshy"
   },
-  "scene": 0,
-  "scenes": [
+  "accessors": [
     {
-      "nodes": [
-        0
-      ]
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 117220,
+      "max": [
+        0.0051506562158465385,
+        0.009510000236332417,
+        0.0017520715482532978
+      ],
+      "min": [
+        -0.0051506562158465385,
+        -0.009510000236332417,
+        -0.0017520715482532978
+      ],
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 117220,
+      "bufferView": 1,
+      "byteOffset": 0
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 117220,
+      "bufferView": 2,
+      "byteOffset": 0
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 480000,
+      "bufferView": 3,
+      "byteOffset": 0
     }
   ],
-  "nodes": [
+  "bufferViews": [
     {
-      "mesh": 0,
-      "name": "rockstar",
-      "scale": [
-        100,
-        100,
-        100
-      ]
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 1406640
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1406640,
+      "byteLength": 1406640
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2813280,
+      "byteLength": 937760
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3751040,
+      "byteLength": 1920000
+    }
+  ],
+  "samplers": [
+    {
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/jpeg",
+      "uri": "rockstar-0.jpg"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "rockstar-1.png"
+    },
+    {
+      "mimeType": "image/png",
+      "uri": "rockstar-2.png"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "rockstar.bin",
+      "byteLength": 5671040
     }
   ],
   "materials": [
     {
-      "doubleSided": true,
-      "name": "Gothic",
+      "name": "GothicBassist",
       "pbrMetallicRoughness": {
+        "metallicFactor": 0.8,
         "baseColorTexture": {
           "index": 0
         },
-        "metallicFactor": 0,
-        "roughnessFactor": 0.5
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      },
+      "normalTexture": {
+        "index": 1,
+        "scale": 0.65
+      },
+      "occlusionTexture": {
+        "index": 2,
+        "strength": 0.48
       }
     }
   ],
@@ -46,96 +138,30 @@
             "NORMAL": 1,
             "TEXCOORD_0": 2
           },
-          "indices": 3,
-          "material": 0
+          "mode": 4,
+          "material": 0,
+          "indices": 3
         }
       ]
     }
   ],
-  "textures": [
+  "nodes": [
     {
-      "sampler": 0,
-      "source": 0
-    }
-  ],
-  "images": [
-    {
-      "mimeType": "image/jpeg",
-      "uri": "rockstar-0.jpg"
-    }
-  ],
-  "accessors": [
-    {
-      "bufferView": 0,
-      "componentType": 5126,
-      "count": 57270,
-      "max": [
-        0.004941809922456741,
-        0.009511678479611874,
-        0.001815089606679976
+      "name": "rockstar",
+      "scale": [
+        100,
+        100,
+        100
       ],
-      "min": [
-        -0.004933460149914026,
-        -0.009522298350930214,
-        -0.0018155103316530585
-      ],
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 1,
-      "componentType": 5126,
-      "count": 57270,
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 2,
-      "componentType": 5126,
-      "count": 57270,
-      "type": "VEC2"
-    },
-    {
-      "bufferView": 3,
-      "componentType": 5123,
-      "count": 240000,
-      "type": "SCALAR"
+      "mesh": 0
     }
   ],
-  "bufferViews": [
+  "scenes": [
     {
-      "buffer": 0,
-      "byteLength": 687240,
-      "byteOffset": 0,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 687240,
-      "byteOffset": 687240,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 458160,
-      "byteOffset": 1374480,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 480000,
-      "byteOffset": 1832640,
-      "target": 34963
+      "nodes": [
+        0
+      ]
     }
   ],
-  "samplers": [
-    {
-      "magFilter": 9729,
-      "minFilter": 9987
-    }
-  ],
-  "buffers": [
-    {
-      "uri": "rockstar.bin",
-      "byteLength": 2312640
-    }
-  ]
+  "scene": 0
 }

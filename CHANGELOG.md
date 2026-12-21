@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.35
+
+- Compress and cache optional stage models individually. Update the bassist, fix hair stretching during raised-arm poses and verify team builds against a model manifest.
+
 ## 0.5.34
 
 - Preserve the new local vocalist’s material maps and skip the older face correction.
@@ -1053,6 +1057,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.35
+
+- Skompresowano modele i dodano niezależne buforowanie każdego pliku. Zmieniono basistkę, poprawiono włosy wokalistki przy unoszeniu ramion i dodano kontrolę zgodności modeli.
 
 ## 0.5.34
 

@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.5.34",
+  "version": "0.5.35",
   "private": true,
   "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:band": "node tools/check-stage-pack.mjs && npm run build:stage",
     "build:stage": "tsc --noEmit && vite build --mode stage",
     "preview": "vite preview",
     "test": "vitest run",

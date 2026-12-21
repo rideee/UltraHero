@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.34 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.35 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -294,6 +294,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 ## Licencje i autorzy
 
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Wersja z animacjami dla zespołu.** W świeżej kopii repo po instalacji zależności użyj autoryzowanej prywatnej paczki przez `git clone /ścieżka/do/paczki.bundle local/meshy`, następnie `npm run build:band`. Polecenie sprawdza wszystkie dziesięć plików według manifestu. Nie publikuj paczki. Standardowa wersja zawiera klub bez postaci.
 - [Statyczne modele zespołu i wyposażenia](assets/band/README.md) — Michał Kątnik (rideee), wykonane w Meshy, CC BY 4.0. Bez animacji Mixamo.
 - **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
 - **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).

@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.35
+
+Modele lokalne korzystają z Meshopt i WebP. Dla obu nowych postaci zachowaj materiały VocalistBustier i GothicBassist. Kolor 4K, normalne i ORM 2K. Przy podmianie siatki oddziel włosy i ubranie od wag ramion. Sprawdzaj dance11 przy 1,68 s i dance9 przy 1,76 s. Publiczne modele eksportuj tylko z atrybutami pozycji, normalnych, UV i indeksami. Usuń również niepodpięte dane animacji z buforów.
+
 ## Od 0.5.34
 
 Lokalna Bustier ma kolor 8K, normalne 4K i wspólną mapę 2K z AO wypalonym w Blenderze oraz chropowatością i metalicznością z Meshy. Nazwa materiału VocalistBustier pozwala zachować oryginalne ustawienia.

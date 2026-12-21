@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.34 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.35 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -294,6 +294,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 ## Licences and credits
 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- **Animated team build.** With an authorized private stage pack in an empty checkout, run `git clone /path/to/pack.bundle local/meshy` and `npm run build:band` after installing dependencies. This verifies all ten files against the versioned manifest. Keep the bundle private. Standard builds use the club without performers.
 - [Static band models and equipment](assets/band/README.md) by Michał Kątnik (rideee), created with Meshy, CC BY 4.0. Mixamo clips are excluded.
 - **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
 - **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).

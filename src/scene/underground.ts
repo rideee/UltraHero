@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Performer, type Act, type Artist } from './performer';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConcertDirector, bandMarks, type ConcertCue } from './venueCamera';
@@ -783,9 +784,9 @@ export class Underground {
     for(const x of [-10,-8,-6,-4.8,-3.3,-1.5,1.5,3.3,4.8,6,8,10])
       this.fixtures.push(fixture(scene,x,5.19,Math.abs(x)>4?-1.42:.18,halo));
 
-    const loader=new GLTFLoader();
+    const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const files=roles.map(role=>{
-      const url='./stage/'+role+'.glb';
+      const url='./'+(import.meta.env.STAGE_FILES?.[role] ?? 'stage/'+role+'.glb');
       return track(url,loader.loadAsync(url));
     });
     Promise.all([signReady,...files] as const).then(([, ...assets])=>{
@@ -803,7 +804,7 @@ export class Underground {
             if(!(mat instanceof T.MeshStandardMaterial)) continue;
             // Keep the new singer's packed occlusion, roughness and metalness
             // and skip the forehead patch specific to the old face UVs.
-            if(actor===singer2 && mat.name==='VocalistBustier') continue;
+            if((actor===singer2 && mat.name==='VocalistBustier') || (actor===player && mat.name==='GothicBassist')) continue;
             mat.metalness=0;
             mat.roughness=mat.roughnessMap?1:.65;
             if(actor===singer2 && mat.normalMap){

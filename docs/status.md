@@ -1,5 +1,13 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.35
+
+Wdrożono na serwer autora. Zespół 39,13 MB, nowa basistka i poprawione ramiona wokalistki. 287 testów, typy, oba buildy, próbki tańca, odtworzenie 10 plików z prywatnego pakietu Git i kontrola HTTP. Lokalnie drugie pobranie z cache bez transferu. Nie sprawdzono całego utworu ani wszystkich skrajnych póz. Następnie ocenić ruch włosów i chwyt instrumentu. Publiczny klon bez osobnej autoryzowanej paczki nie odtwarza animacji Mixamo.
+
+## Próba kompresji 0.5.34
+
+Lokalne kopie w local/gems/v104. test.glb 21,43 MB (4K), hi.glb 25,76 MB (8K). Porównano zbliżenia w Electronie. Nie testowano całych animacji po kompresji. Bez podmiany w grze. Nowa basistka 160k czeka na dopasowanie i ocenę.
+
 ## Zasoby 0.5.34
 
 Opublikowanie statycznych wersji modeli w assets/band nie zmienia buildu. Sprawdzono w Blenderze 10 importów z teksturami bez kości i klipów. Animowany pakiet pozostaje lokalny.

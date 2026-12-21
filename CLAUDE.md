@@ -9,6 +9,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - 0.5.8. `layoutLanes` po ustawieniu skali toru solo wyznacza `--track-top` z `Highway.horizonY()`. Grupa `.hud-track-info` zawiera SOLO, odliczanie i gotowość Ultra.
 - 0.5.22. freeCamera.ts i gałąź inspection w main.ts renderują The Underground poza rozgrywką. Wywołanie celowo ukryte.
 - 0.5.21. bassArm w underground.ts przywraca kości przed mixer.update, a po ustawieniu instrumentu dopasowuje ręce w jego układzie.
+- 0.5.35. npm run build:band sprawdza tools/stage-pack.json przed build:stage. Po zmianie GLB odśwież manifest na podstawie sprawdzonych plików. W dist/assets/stage nazwy zawierają skrót treści. Nie commituj paczek Git z animacjami.
 - assets/band zawiera publiczne statyczne glTF CC BY 4.0. Nie dodawaj do nich klipów Mixamo ani prywatnych GLB.
 - 0.5.34. underground.ts zachowuje materiał VocalistBustier bez korekty czoła starszej wokalistki. Modele nadal lokalne.
 - 0.5.33. src/scene/recordingCredits.ts grupuje tytuły według wykonawcy i roli. Jawny vocal_gender ma pierwszeństwo, potem tabela i heurystyka. Nie przenoś obsady oryginału na cover. W kampanii ustawienia sesji są oddzielone od solo.

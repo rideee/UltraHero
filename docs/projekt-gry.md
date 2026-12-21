@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- 0.5.35 — Skompresowany zespół, szczegółowa basistka i korekta połączeń ramion z włosami wokalistki. Zgodność paczki animowanej weryfikuje manifest. W publicznym repo pozostają statyczne glTF.
+- Próba optymalizacji wokalistki — połączenie identycznych wierzchołków i WebP bez redukcji trójkątów. Wybór jakości pozostaje otwarty.
 - Autor udostępnia swoje statyczne modele i tekstury w assets/band na CC BY 4.0 z podaniem autora i repozytorium.
 - 0.5.34 — Lokalne testy nowej wokalistki Bustier z pełnym materiałem PBR na 8090.
 - Próba po 0.5.33 — nowy model wokalistki wymaga przeniesienia wag, można zachować dotychczasowe animacje. Wokalistka 160k/4K na lokalnej scenie do oceny autora, poza publicznym wydaniem.
