@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { musicStarted, vocalPlan } from './vocalCue';
+import { musicStarted, stageCast, vocalPlan } from './vocalCue';
 
 const empty={notes:[],beats:[]};
 const plain={stems:[],rate:1,offset:0};
@@ -59,4 +59,16 @@ describe('stage vocals',()=>{
     expect([0,2,6,11].map(vocalPlan(plain,chart))).toEqual(['dance','singer','dance','singer2']);
     expect(vocalPlan(plain,chart,'duet')(2)).toBe('both');
   });
+});
+
+it('uses song credits across lyrics, without guessing covers or overriding chart tags',()=>{
+  const lyrics=[{time:2,end:4,words:[]},{time:10,end:12,words:[]}];
+  const plan=vocalPlan(plain,{...empty,lyrics},stageCast(' Avril Lavigne ','COMPLICATED'));
+  expect([2,6,11].map(plan)).toEqual(['singer2','dance','singer2']);
+  expect(stageCast('Avril Lavigne','Complicated','male')).toBe('male');
+  expect(stageCast('Other','Complicated')).toBe('');
+  expect(stageCast('Avril Lavigne','Other')).toBe('');
+  expect(stageCast('Alice Cooper','School’s Out')).toBe('male');
+  expect(stageCast('Evanescence','Bring Me to Life')).toBe('duet');
+  expect(vocalPlan(plain,empty,stageCast('Lady Gaga','Poker Face'))(1)).toBe('dance');
 });

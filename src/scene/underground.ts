@@ -380,11 +380,31 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const mixer=new T.AnimationMixer(model);
   const takes=(prefix:string)=>clips.filter(c=>c.name.startsWith(prefix)).map(c=>mixer.clipAction(c));
   const vocals=takes('sing'),dances=takes('dance');
+  const idle3=second?undefined:takes('idle')[2];
   const rest=second?{name:'dance7',time:6.924}:{name:'dance5',time:15.52};
   const deck=decks[role]=new Performer(mixer,[...vocals,...dances,...takes('idle'),...takes('wave')],.37,rest,second?1.02:1.18);
   let last=0;
   const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
+  // The female rig has one shared finger chain on each hand. Limit
+  // its rotation relative to bind pose instead of twisting all fingers.
+  const fingers=second?['Left','Right'].flatMap(side=>[1,2,3].map(i=>{
+    const joint=bone(side+'HandIndex'+i);
+    return {joint,rest:joint.quaternion.clone(),right:side==='Right'};
+  })):[];
+  const arms=['Right','Left'].map(side=>{
+    const elbow=bone(side+'ForeArm'), upper=bone(side+'Arm'), wrist=bone(side+'Hand');
+    return {elbow,upper,wrist};
+  });
+  const corrected=[...arms.flatMap(a=>[a.upper,a.elbow]),...fingers.map(f=>f.joint)];
+  const saved=corrected.map(j=>j.quaternion.clone());
+  const point=(j:T.Object3D)=>root.worldToLocal(j.getWorldPosition(new T.Vector3()));
+  const turn=(joint:T.Object3D,end:T.Object3D,delta:T.Vector3)=>{
+    const from=point(end).sub(point(joint));
+    const local=joint.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion()));
+    const to=from.clone().add(delta).normalize().applyQuaternion(local);
+    joint.quaternion.multiply(new T.Quaternion().setFromUnitVectors(from.normalize().applyQuaternion(local),to));
+  };
   const thumb=second?undefined:bone('RightHandThumb3');
   // Read every grip landmark in the same model frame, before correcting
   // root motion. Otherwise the thumb receives the hip offset twice.
@@ -398,28 +418,61 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   scene.add(fill);
   scene.add(root);
   return (time:number,mode:Act)=>{
+    corrected.forEach((j,i)=>j.quaternion.copy(saved[i]));
     deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,mode);
+    corrected.forEach((j,i)=>saved[i].copy(j.quaternion));
+    const weight=vocals.reduce((sum,a)=>sum+(a.isRunning()?a.getEffectiveWeight():0),0);
+    for(const {joint,rest,right} of fingers){
+      const angle=joint.quaternion.angleTo(rest);
+      const limit=right?.38+weight*.65:.38;
+      if(angle>limit) joint.quaternion.slerp(rest,1-limit/angle);
+    }
     last=time;
     model.position.set(0,0,0);
     model.updateWorldMatrix(true,true);
+    const relax=second?0:(idle3?.isRunning()?idle3.getEffectiveWeight():0);
+    if(relax>0) arms.forEach(({upper,wrist},i)=>turn(upper,wrist,new T.Vector3((i?1:-1)*.034*relax,0,0)));
     joints.forEach((j,i)=>root.worldToLocal(j.getWorldPosition(points[i])));
-    model.position.set(T.MathUtils.clamp(hip.x,-.28,.28)-hip.x,.13-Math.min(l.y,r.y),
+    const offset=new T.Vector3(T.MathUtils.clamp(hip.x,-.28,.28)-hip.x,.13-Math.min(l.y,r.y),
       T.MathUtils.clamp(hip.z,-.2,.2)-hip.z);
-    const weight=vocals.reduce((sum,a)=>sum+(a.isRunning()?a.getEffectiveWeight():0),0);
     mic.visible=weight>.05;
-    if(!mic.visible) return;
+    if(!mic.visible){model.position.copy(offset);return;}
     const grip=mic.position.lerpVectors(index,tip,.5);
     if(thumb) grip.lerp(points[6],.44);
+    else grip.lerp(point(arms[0].wrist),.22);
     // Track the mouth in head space, even when the performer turns sideways.
     joints[5].getWorldQuaternion(headRotation);
     root.getWorldQuaternion(inverse).invert();
-    dir.set(0,.045,.125).applyQuaternion(headRotation).applyQuaternion(inverse);
-    dir.add(head).sub(grip);
+    const forward=new T.Vector3(0,0,1).applyQuaternion(headRotation).applyQuaternion(inverse);
+    const mouth=new T.Vector3(0,.045,second?.15:.166).applyQuaternion(headRotation).applyQuaternion(inverse).add(head);
+    // Keep the grille outside the lips. Move the arm with the handle.
+    const {upper,elbow,wrist}=arms[0];
+    const clearance=second?.158:.164;
+    const push=clearance-grip.clone().sub(mouth).dot(forward);
+    if(push>0){
+      const delta=forward.multiplyScalar(Math.min(.16,push)*weight);
+      turn(upper,wrist,delta.clone().multiplyScalar(.64));
+      turn(elbow,wrist,delta.multiplyScalar(.36));
+      grip.lerpVectors(point(joints[3]),point(joints[4]),.5);
+      if(thumb) grip.lerp(point(thumb),.44);
+      else grip.lerp(point(wrist),.22);
+    }
+    dir.subVectors(mouth,grip);
+    const distance=dir.length();
     dir.normalize();
-    mic.scale.setScalar((second?.155:.14)*Math.min(1,weight*2));
+    if(second){
+      // Fold the shared fingertips around the handle, leaving the
+      // knuckles in place so they remain aligned with the thumb.
+      const mid=fingers[4].joint, end=fingers[5].joint;
+      const inward=grip.clone().sub(point(mid)).projectOnPlane(dir);
+      turn(mid,end,inward.multiplyScalar(.94*weight));
+      turn(end,bone('RightHandIndex4'),point(wrist).sub(point(end)).projectOnPlane(dir).multiplyScalar(.33*weight));
+    }
+    const scale=second?.14:.133;
+    mic.scale.setScalar(scale*Math.min(1,weight*2));
     mic.quaternion.setFromUnitVectors(axis,dir);
-    // The hand anchors the handle. Only the direction follows the mouth.
-    grip.addScaledVector(dir,second?.047:.033).add(model.position);
+    model.position.copy(offset);
+    grip.addScaledVector(dir,T.MathUtils.clamp(distance-scale*.96-.012,-.025,.04)).add(model.position);
   };
 }
 

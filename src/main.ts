@@ -4310,7 +4310,7 @@ function frame(now: number): void {
       const waiting=mode==='play' && (!playing || !musicStarted(player,songTime));
       const concert=mode==='play' && playing && !mp && !waiting;
       const vocal=playing && !waiting && underground.hasVocals
-        ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender) : 'dance';
+        ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender,currentEntry.artist,currentEntry.title) : 'dance';
       underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
         playing:concert,seconds:songTime,waiting,
         farewell:!practice && failedAt===null && (mode==='results' ||

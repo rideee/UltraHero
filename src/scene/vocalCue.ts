@@ -5,6 +5,38 @@ export type VocalRole = 'singer' | 'singer2' | 'both' | 'dance';
 type Source = Pick<SongPlayer, 'stems' | 'offset' | 'rate'>;
 type Phrase = { start:number; end:number; role:VocalRole };
 
+// Recording-specific stage casting. Do not assign an entire artist's
+// catalogue (covers, guest singers and lineup changes). Keep timing separate.
+const normalize=(s:string)=>s.trim().toLowerCase().replaceAll('’',"'").replace(/\s+/g,' ');
+const credits=new Map<string,string>();
+function credit(role:'female'|'male'|'duet',artist:string,...songs:string[]){
+  for(const title of songs) credits.set(normalize(artist+'|'+title),role);
+}
+credit('female','Avril Lavigne','Complicated','My Happy Ending','Sk8er Boi');
+credit('female','Heart','Alone','Barracuda');
+credit('female','Halestorm','I Miss the Misery','Bad Romance (Lady Gaga Cover)');
+credit('female','Joan Jett & The Blackhearts',"I Love Rock N' Roll");
+credit('female','Lady Gaga','Poker Face','Bad Romance');
+credit('female','Paramore','Misery Business');
+credit('female','Pat Benatar','Hit Me With Your Best Shot');
+credit('female','The Cranberries','Zombie');
+credit('male','Alice Cooper','No More Mr. Nice Guy',"School's Out");
+credit('male','The Killers','Mr. Brightside');
+credit('male','3 Doors Down','Kryptonite');
+credit('male','a-ha','Take on Me');
+credit('male','Bon Jovi',"It's My Life","Livin' on a Prayer",'You Give Love a Bad Name');
+credit('male','Nirvana','Come As You Are','Come As You Are (Live from MTV Unplugged)',
+  'Lithium','Lithium (Live)','Smells Like Teen Spirit','Heart-Shaped Box','In Bloom');
+credit('male','Soundgarden','Black Hole Sun','Black Rain','Spoonman');
+credit('duet','Evanescence','Bring Me to Life');
+credit('duet','Lady Gaga','Just Dance');
+
+export function stageCast(artist:string,title:string,tag=''){
+  const hint=tag.trim().toLowerCase();
+  if(['male','female','both','duet'].includes(hint)) return hint;
+  return credits.get(normalize(artist.trim()+'|'+title.trim())) ?? '';
+}
+
 // Estimate register only on isolated vocals. A full mix would detect guitars too.
 function pitchHz(samples: Float32Array, rate:number):number {
   const stride = Math.max(1, Math.round(rate / 8000));
@@ -114,9 +146,9 @@ export function vocalPlan(player:Source,chart:Chart,tag=''){
 }
 
 const plans=new WeakMap<Source,ReturnType<typeof vocalPlan>>();
-export function vocalAt(player:Source,chart:Chart,time:number,tag?:string){
+export function vocalAt(player:Source,chart:Chart,time:number,tag?:string,artist='',title=''){
   let plan=plans.get(player);
-  if(!plan){plan=vocalPlan(player,chart,tag);plans.set(player,plan);}
+  if(!plan){plan=vocalPlan(player,chart,stageCast(artist,title,tag));plans.set(player,plan);}
   return plan(time);
 }
 

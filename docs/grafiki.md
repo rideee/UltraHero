@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.32
+
+soften_shoulders wygładza wpływy ramion na klatkę piersiową w konwerterze Meshy. Wokalistka ma jeden łańcuch Index na dłoń bez kości kciuka. Przed aktualizacją miksera przywrócić obroty sprzed korekty. Pozycję bioder stosować dopiero po korekcie chwytu. Idle 3 wokalisty odsuwa dłonie od spodni.
+
 ## Od 0.5.31
 
 Idle wokalisty używają T-pose, model A-pose. Dopasowanie w match_rest_pose. Perkusita/Standing Greeting.fbx daje obu postaciom gest wave (5,08 s z wstępem). W automacie pomijamy wstęp i przesuwamy fazę o 0,16 s.

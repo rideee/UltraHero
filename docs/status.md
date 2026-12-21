@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.32
+
+W próbie 35 SNG heurystyka spójnie dobrała 19/24 pojedynczych ról ze stemem i 0/7 z samym tekstem. 2 duety, 2 bez fraz. Ponowny pomiar sprawdził tabelę 33 przypisań, nie trafność na nieznanych utworach. 285 testów, typy, oba buildy, ukryte podglądy 12 tańców, 11 klipów śpiewu i Idle 3. Bez pełnej rozgrywki. Sprawdzić przejścia i skrajne pozy dłoni, brak osobnych kości palców wokalistki.
+
 ## Gra 0.5.31
 
 Naprawiono ramiona w sześciu Idle i dodano jednorazowe pożegnanie. Sprawdzono klatki Idle, szeroki kadr i 284 testy. Do sprawdzenia pełna rozgrywka z krótkim outro i widoczność gestu pod wynikami. Instrumentaliści nadal bez Idle.

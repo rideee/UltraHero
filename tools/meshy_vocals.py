@@ -33,6 +33,45 @@ out = Path('local/meshy').resolve()
 out.mkdir(exist_ok=True, parents=True)
 
 
+def soften_shoulders(mesh, rig):
+    # Work in armature space on the Meshy singer. Blend the arm/torso
+    # boundary along the surface so a raised arm cannot pull the ribs up.
+    import numpy as np
+    mat = rig.matrix_world.inverted() @ mesh.matrix_world
+    xyz = np.array([mat @ v.co for v in mesh.data.vertices])
+    x, y, z = xyz.T
+    weights = np.zeros((len(x), len(mesh.vertex_groups)))
+    for v in mesh.data.vertices:
+        for g in v.groups:
+            weights[v.index, g.group] = g.weight
+    chest = mesh.vertex_groups['mixamorig:Spine2'].index
+    for side, sign in [('Left', 1), ('Right', -1)]:
+        u = sign*x
+        mask = (u > .045) & (u < .245) & (y > .34) & (y < .665)
+        # Keep the underside of the arm mobile but taper its influence
+        # towards the armpit and the torso.
+        arm = mesh.vertex_groups['mixamorig:'+side+'Arm'].index
+        keep = np.clip((u - .126 + (y-.48)*.29)/.052, 0, 1)
+        keep = np.where(mask, keep*keep*(3-2*keep), 1)
+        weights[:, chest] += weights[:, arm]*(1-keep)
+        weights[:, arm] *= keep
+    edges = np.array([tuple(e.vertices) for e in mesh.data.edges])
+    a, b = np.concatenate((edges, edges[:, ::-1])).T
+    region = (abs(x) > .05) & (abs(x) < .24) & (y > .35) & (y < .63)
+    a, b = a[region[a]], b[region[a]]
+    ids, inv, degree = np.unique(a, return_inverse=True, return_counts=True)
+    for _ in range(10):
+        avg = np.zeros_like(weights[ids])
+        np.add.at(avg, inv, weights[b])
+        weights[ids] = .45*weights[ids]+.55*avg/degree[:, None]
+    for i in np.flatnonzero((abs(x) > .045) & (abs(x) < .245) & (y > .34) & (y < .665)):
+        groups = mesh.vertex_groups
+        for j in [g.group for g in mesh.data.vertices[i].groups]:
+            groups[j].remove([int(i)])
+        for j in np.flatnonzero(weights[i] > .0001):
+            groups[int(j)].add([int(i)], float(weights[i,j]), 'REPLACE')
+
+
 def export(name):
     for image in b.data.images:
         if image.size[0] > 2048:
@@ -100,6 +139,7 @@ for folder, role, dances in [
                 b.data.objects.remove(obj, do_unlink=True)
     # Mixamo drops the surface maps and exports a metallic material.
     if role == 'singer2':
+        soften_shoulders(next(o for o in b.context.scene.objects if o.type == 'MESH'), main)
         original = next(directory.glob('*Vocalist*fbx.zip'), None)
         if original:
             mesh = next(obj for obj in b.context.scene.objects if obj.type == 'MESH')
