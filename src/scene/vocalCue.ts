@@ -58,19 +58,27 @@ export function vocalPlan(player:Source,chart:Chart,tag=''){
   // Reuse a short window. Playback can detach arrays returned by getChannelData.
   const window=new Float32Array(4096);
   let last=-Infinity, heard=-Infinity, role:VocalRole='dance';
-  // Read ahead once per phrase, so the first syllable cannot swap the performer.
+  // Cast once per recording. Individual high notes and backing parts should
+  // not replace a performer in the middle of a verse.
+  let cast:VocalRole|undefined;
   function register(channel:typeof channels[number],start:number,fallback:VocalRole){
     const votes:number[]=[];
-    for(let i=0;i<12;i++){
-      const index=start+Math.floor(i*.115*channel.rate);
-      if(index>=channel.buffer.length) break;
+    const count=Math.min(96,Math.ceil(channel.buffer.duration*8)||24);
+    for(let i=0;i<count;i++){
+      const index=i===0?start:Math.floor(i*channel.buffer.length/count);
       window.fill(0);
       channel.buffer.copyFromChannel(window,channel.index,index);
+      let energy=0;
+      for(let j=0;j<128;j++) energy+=window[j*13]**2;
+      if(energy/128<.000025) continue;
       const hz=pitchHz(window,channel.rate);
       if(hz) votes.push(hz);
     }
-    const median=votes.sort((a,b)=>a-b)[Math.floor(votes.length/2)];
-    return median<210?'singer':median>260?'singer2':fallback;
+    if(!votes.length) return fallback;
+    votes.sort((a,b)=>a-b);
+    const low=votes[Math.floor(votes.length*.25)];
+    const median=votes[Math.floor(votes.length*.5)];
+    return median>=260 && low>=205?'singer2':'singer';
   }
   return (time:number):VocalRole=>{
     if(time>=last && time-last<.1) return role;
@@ -98,7 +106,7 @@ export function vocalPlan(player:Source,chart:Chart,tag=''){
       }
     }
     if(sample){
-      if(role==='dance') role=fixed ?? register(sample,start,phrase?.role ?? 'singer');
+      if(role==='dance') role=cast ??= fixed ?? register(sample,start,phrase?.role ?? 'singer');
       heard=time;
     }else if(bridge) role='dance';
     return role;
@@ -110,4 +118,30 @@ export function vocalAt(player:Source,chart:Chart,time:number,tag?:string){
   let plan=plans.get(player);
   if(!plan){plan=vocalPlan(player,chart,tag);plans.set(player,plan);}
   return plan(time);
+}
+
+const starts=new WeakMap<Source,number>();
+const introSamples=new Float32Array(1024);
+
+// Only gate the intro. Once music has started, later rests do not reset the band.
+export function musicStarted(player:Source,time:number){
+  const pos=(time-player.offset)/player.rate;
+  if(pos<0) return false;
+  const start=starts.get(player);
+  if(start!==undefined && pos>=start) return true;
+  for(const {buffer} of player.stems){
+    const from=Math.floor(pos*buffer.sampleRate);
+    if(from>=buffer.length) continue;
+    for(let i=0;i<buffer.numberOfChannels;i++){
+      introSamples.fill(0);
+      buffer.copyFromChannel(introSamples,i,from);
+      for(let j=0;j<introSamples.length;j+=4){
+        if(Math.abs(introSamples[j])>.002){
+          starts.set(player,pos);
+          return true;
+        }
+      }
+    }
+  }
+  return false;
 }

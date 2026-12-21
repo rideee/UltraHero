@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vocalPlan } from './vocalCue';
+import { musicStarted, vocalPlan } from './vocalCue';
 
 const empty={notes:[],beats:[]};
 const plain={stems:[],rate:1,offset:0};
@@ -12,6 +12,24 @@ function tone(hz:number){
 describe('stage vocals',()=>{
   it('does not interpret the full mix as singing',()=>{
     expect(vocalPlan({...plain,stems:[{name:'song',buffer:tone(330)}]},empty)(2)).toBe('dance');
+  });
+  it('waits through the lead-in and encoded silence but not later breaks',()=>{
+    const source={...plain,stems:[{name:'song',buffer:tone(220)}]};
+    expect([-1,0,.4,1.1,4,-1,0].map(t=>musicStarted(source,t)))
+      .toEqual([false,false,false,true,true,false,false]);
+  });
+  it('keeps the same performer across high and low phrases',()=>{
+    const buffer=tone(180);
+    const copy=buffer.copyFromChannel;
+    const high=tone(350);
+    buffer.copyFromChannel=(out,ch,idx=0)=>{
+      if(idx>=16000 && idx<24000) return;
+      if(idx>=24000) high.copyFromChannel(out,ch,8000);
+      else copy(out,ch,idx);
+    };
+    Object.assign(buffer,{duration:4,length:32000});
+    const plan=vocalPlan({...plain,stems:[{name:'vocals',buffer}]},empty);
+    expect(plan(1)).toBe(plan(3.2));
   });
   it('uses the stem clock, ignores silence and respects a supplied role',()=>{
     const source={stems:[{name:'vocals_1',buffer:tone(320)}],rate:.5,offset:10};

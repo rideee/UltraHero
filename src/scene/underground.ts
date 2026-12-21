@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { Performer, type Act, type Artist } from './performer';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConcertDirector, bandMarks, type ConcertCue } from './venueCamera';
@@ -234,7 +235,9 @@ function stringArm(model:T.Group,instrument:T.Group,left:boolean,lead:boolean){
   };
 }
 
-function addStringPlayer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],instrument:T.Group,role: "lead"|"rhythm"){
+type Decks=Partial<Record<Artist,Performer>>;
+
+function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],instrument:T.Group,role: "lead"|"rhythm"){
   const root=new T.Group();
   scene.add(root);
   const lead=role==='lead';
@@ -253,7 +256,8 @@ function addStringPlayer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],ins
     if(!clip) throw new Error('Missing instrument animation '+i);
     return mixer.clipAction(clip);
   });
-  let index=0, current=actions[0].play(), last=0;
+  const deck=decks[role]=new Performer(mixer,actions,.68);
+  let last=0;
   const joint=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const hands=['RightHandIndex1','LeftHandIndex1','LeftFoot','RightFoot','Hips'].map(joint);
   const [pick,fret,l,r,hips]=hands.map(()=>new T.Vector3());
@@ -262,17 +266,10 @@ function addStringPlayer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],ins
   const right=joint('RightArm'),left=joint('LeftArm');
   const lateral=new T.Vector3(),front=new T.Vector3(),waist=new T.Vector3();
   const bridge=new T.Vector3(),origin=new T.Vector3(),rotation=new T.Quaternion();
-  return (time:number)=>{
-    const dt=last ? Math.min(.1,Math.max(0,time-last)) : 0;
-    last=time;
-    if(current.time>=current.getClip().duration-.8){
-      index=(index+1)%actions.length;
-      const next=actions[index].reset().play();
-      current.crossFadeTo(next,.68,false);
-      current=next;
-    }
+  return (time:number,waiting=false)=>{
     for(const arm of arms) arm.restore();
-    mixer.update(dt);
+    const dt=deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,waiting?'wait':'play');
+    last=time;
     model.position.set(0,0,0);
     model.updateWorldMatrix(true,true);
     hands.forEach((hand,i)=>root.worldToLocal(hand.getWorldPosition(points[i])));
@@ -320,7 +317,7 @@ function addStringPlayer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],ins
   };
 }
 
-function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group,stick:T.Group){
+function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group,stick:T.Group){
   const root=new T.Group();
   root.position.set(bandMarks.drums.x,1.19,bandMarks.drums.z);
   root.rotation.y=-.22;
@@ -332,7 +329,8 @@ function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Gr
   root.add(model,kit);
   const mixer=new T.AnimationMixer(model);
   const actions=clips.map(clip=>mixer.clipAction(clip));
-  let index=0, current=actions[0].play(), last=0;
+  const deck=decks.drums=new Performer(mixer,actions,.22);
+  let last=0;
   const joint=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const point=(bone:T.Object3D,v:T.Vector3)=>root.worldToLocal(bone.getWorldPosition(v));
   const hips=joint('Hips'),seat=new T.Vector3();
@@ -362,16 +360,9 @@ function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Gr
     };
   });
   scene.add(root);
-  return (time:number)=>{
-    const dt=last?T.MathUtils.clamp(time-last,0,.1):0;
+  return (time:number,waiting=false)=>{
+    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,waiting?'wait':'play');
     last=time;
-    if(current.time>=current.getClip().duration-.24){
-      index=(index+1)%actions.length;
-      const next=actions[index].reset().play();
-      current.crossFadeTo(next,.22,false);
-      current=next;
-    }
-    mixer.update(dt);
     model.position.set(0,0,0);
     point(hips,seat);
     model.position.set(.055-seat.x,-.05,.075-seat.z);
@@ -379,7 +370,7 @@ function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Gr
   };
 }
 
-function addVocalist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],mic:T.Group,role:'singer'|'singer2'){
+function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],mic:T.Group,role:'singer'|'singer2'){
   const root=new T.Group();
   const mark=bandMarks[role], second=role==='singer2';
   root.position.set(mark.x,.86,mark.z);
@@ -389,8 +380,9 @@ function addVocalist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],mic:T.G
   const mixer=new T.AnimationMixer(model);
   const takes=(prefix:string)=>clips.filter(c=>c.name.startsWith(prefix)).map(c=>mixer.clipAction(c));
   const vocals=takes('sing'),dances=takes('dance');
-  let voice=0,dance=second?1:0,singing=false,last=0;
-  let current=dances[dance++].play();
+  const rest=second?{name:'dance7',time:6.924}:{name:'dance5',time:15.52};
+  const deck=decks[role]=new Performer(mixer,[...vocals,...dances],.37,rest);
+  let last=0;
   const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
   const thumb=second?undefined:bone('RightHandThumb3');
@@ -402,18 +394,9 @@ function addVocalist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],mic:T.G
   fill.position.set(mark.x*.78,3.55,2.52);
   scene.add(fill);
   scene.add(root);
-  return (time:number,active:boolean)=>{
-    const dt=last?T.MathUtils.clamp(time-last,0,.1):0;
+  return (time:number,mode:Act)=>{
+    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,mode);
     last=time;
-    const end=current.getClip().duration;
-    if(active!==singing || current.time>=end-.4){
-      singing=active;
-      const next=active?vocals[voice++%vocals.length]:dances[dance++%dances.length];
-      next.reset().setEffectiveWeight(1).play();
-      current.crossFadeTo(next,.37,false);
-      current=next;
-    }
-    mixer.update(dt);
     model.position.set(0,0,0);
     model.updateWorldMatrix(true,true);
     joints.forEach((j,i)=>root.worldToLocal(j.getWorldPosition(points[i])));
@@ -429,11 +412,11 @@ function addVocalist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],mic:T.G
     root.getWorldQuaternion(inverse).invert();
     dir.set(0,.045,.125).applyQuaternion(headRotation).applyQuaternion(inverse);
     dir.add(head).sub(grip);
-    const distance=dir.length();
     dir.normalize();
     mic.scale.setScalar((second?.155:.14)*Math.min(1,weight*2));
     mic.quaternion.setFromUnitVectors(axis,dir);
-    grip.addScaledVector(dir,T.MathUtils.clamp(distance-.163,-.043,.063)).add(model.position);
+    // The hand anchors the handle. Only the direction follows the mouth.
+    grip.addScaledVector(dir,second?.047:.033).add(model.position);
   };
 }
 
@@ -449,11 +432,13 @@ export class Underground {
   private reduced=matchMedia('(prefers-reduced-motion: reduce)');
   readonly camera=new T.PerspectiveCamera(42,16/9,.05,60);
   private fixtures:ReturnType<typeof fixture>[]=[];
-  private animateDrums?: (time:number)=>void;
+  readonly performers:Decks={};
+  private sung=false;
+  private animateDrums?: ReturnType<typeof addDrummer>;
   private vocalists: ReturnType<typeof addVocalist>[]=[];
   get hasVocals(){return this.vocalists.length===2;}
-  private animateLead?: (time:number)=>void;
-  private animateBass?: (time:number)=>void;
+  private animateLead?: ReturnType<typeof addStringPlayer>;
+  private animateBass?: ReturnType<typeof addStringPlayer>;
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
   private fills=[new T.PointLight(),new T.PointLight()];
@@ -623,23 +608,23 @@ export class Underground {
       const singer=asset('singer'),singer2=asset('singer2'),mic=asset('mic');
       if(singer && singer2 && mic){
         this.vocalists=[
-          addVocalist(scene,singer.scene,singer.animations,mic.scene,'singer'),
-          addVocalist(scene,singer2.scene,singer2.animations,mic.scene.clone(),'singer2')
+          addVocalist(this.performers,scene,singer.scene,singer.animations,mic.scene,'singer'),
+          addVocalist(this.performers,scene,singer2.scene,singer2.animations,mic.scene.clone(),'singer2')
         ];
         this.ready.add('singer');
         this.ready.add('singer2');
       }
       if(guitarist && guitar){
-        this.animateLead=addStringPlayer(scene,guitarist.scene,guitarist.animations,guitar.scene,'lead');
+        this.animateLead=addStringPlayer(this.performers,scene,guitarist.scene,guitarist.animations,guitar.scene,'lead');
         this.ready.add('lead');
       }
       if(player && bass){
-        this.animateBass=addStringPlayer(scene,player.scene,player.animations,bass.scene,'rhythm');
+        this.animateBass=addStringPlayer(this.performers,scene,player.scene,player.animations,bass.scene,'rhythm');
         this.ready.add('bass');
         this.ready.add('rhythm');
       }
       if(drummer && kit && stick){
-        this.animateDrums=addDrummer(scene,drummer.scene,drummer.animations,kit.scene,stick.scene);
+        this.animateDrums=addDrummer(this.performers,scene,drummer.scene,drummer.animations,kit.scene,stick.scene);
         this.ready.add('drums');
       }
     }).catch(error=>console.error('Stage models',error))
@@ -661,14 +646,18 @@ export class Underground {
       light.color.copy(color(i));light.intensity=31+energy*16+hit*12+(ultra?38:0);
     });
     this.fixtures.forEach((set,i)=>set(.48*Math.sin(.63*time+i*1.83),color(i),.48+hit*.18+(ultra?.23:0)));
-    this.animateBass?.(time);
-    this.animateLead?.(time);
-    this.animateDrums?.(time);
+    const waiting=cue?.waiting ?? false;
+    this.animateBass?.(time,waiting);
+    this.animateLead?.(time,waiting);
+    this.animateDrums?.(time,waiting);
     if(this.hasVocals){
       // In free camera mode demonstrate the roles without loading a song.
       const vocal=cue ? cue.vocal : (['singer','dance','singer2','both'] as const)[Math.floor(beat/16)%4];
-      this.vocalists[0](time,vocal==='singer' || vocal==='both');
-      this.vocalists[1](time,vocal==='singer2' || vocal==='both');
+      if(!cue || waiting) this.sung=false;
+      else if(vocal && vocal!=='dance') this.sung=true;
+      const idle=cue && !this.sung;
+      this.vocalists[0](time,idle?'wait':vocal==='singer' || vocal==='both'?'sing':'dance');
+      this.vocalists[1](time,idle?'wait':vocal==='singer2' || vocal==='both'?'sing':'dance');
     }
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){

@@ -49,4 +49,32 @@ for folder, role, dances in [
         if index:
             for obj in objects:
                 b.data.objects.remove(obj, do_unlink=True)
+    # Mixamo drops the surface maps and exports a metallic material.
+    if role == 'singer2':
+        original = next(directory.glob('*Vocalist*fbx.zip'), None)
+        if original:
+            mesh = next(obj for obj in b.context.scene.objects if obj.type == 'MESH')
+            mat = b.data.materials.new('Vocalist')
+            mat.use_nodes = True
+            nodes, links = mat.node_tree.nodes, mat.node_tree.links
+            shader = nodes.get('Principled BSDF')
+            with TemporaryDirectory() as tmp, ZipFile(original) as archive:
+                for suffix, socket in [('tri.png', 'Base Color'), ('_metallic.png', 'Metallic'),
+                                       ('_roughness.png', 'Roughness'), ('_normal.png', 'Normal')]:
+                    path = archive.extract(next(n for n in archive.namelist() if n.endswith(suffix)), tmp)
+                    tex = nodes.new('ShaderNodeTexImage')
+                    tex.image = b.data.images.load(path)
+                    if socket != 'Base Color':
+                        tex.image.colorspace_settings.name = 'Non-Color'
+                        tex.image.scale(1024, 1024)
+                    tex.image.pack()
+                    output = tex.outputs['Color']
+                    if socket == 'Normal':
+                        normal = nodes.new('ShaderNodeNormalMap')
+                        normal.inputs['Strength'].default_value = .55
+                        links.new(output, normal.inputs['Color'])
+                        output = normal.outputs['Normal']
+                    links.new(output, shader.inputs[socket])
+            mesh.data.materials.clear()
+            mesh.data.materials.append(mat)
     export(role)

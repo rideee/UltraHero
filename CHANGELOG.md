@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.28
+
+- Added individual animation controls to stage inspection. Performers wait for music and vocals. Improved vocal casting, microphone grip and vocalist materials.
+
 ## 0.5.27
 
 - Added two optional vocalists to the local stage. Vocal stems, MIDI notes and karaoke timing guide singing, dancing and camera close-ups.
@@ -1025,6 +1029,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.28
+
+- Dodano sterowanie animacjami poszczególnych postaci. Zespół czeka na muzykę i śpiew. Poprawiono wybór wokalisty, chwyt mikrofonu i materiały wokalistki.
 
 ## 0.5.27
 

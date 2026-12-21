@@ -15,6 +15,7 @@ export interface ConcertCue {
   solo?: {time:number; end:number};
   seconds: number;
   vocal?: VocalRole;
+  waiting?: boolean;
 }
 
 // The same section keeps its guitarist through all frames and camera cuts.

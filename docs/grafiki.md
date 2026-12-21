@@ -1,5 +1,11 @@
 # Grafiki do podmiany
 
+## Od 0.5.28
+
+Przy ponownej konwersji wokalistki umieścić w jej folderze także oryginalny ZIP Vocalist z FBX i mapami koloru, metaliczności, chropowatości i normalnych. Eksport samego Mixamo gubi mapy powierzchni. Uchwyt mikrofonu zakotwiczony w dłoni, usta wyznaczają kierunek.
+
+W wolnej kamerze panel steruje każdą postacią osobno. Po wyjściu obowiązuje automatyczny dobór animacji. Instrumenty czekają na dźwięk, wokaliści do pierwszej wykrytej frazy, potem oboje tańczą podczas przerw. Bez żadnych wskazówek wokalu pozostają w pozycji oczekiwania. Na ścieżce vocals decyzja o obsadzie zapada raz na podstawie próbek z całego nagrania. vocal_gender ma pierwszeństwo. To nadal przybliżenie i nie wykrywa zmian osoby w duetach.
+
 ## Od 0.5.27
 
 Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_vocals.py -- "<folder Meshy>"`. Wymagane podfoldery Wokalista i Wokalistka z animowanymi FBX oraz archiwum Wireless_Mic w pierwszym z nich. Skrypt tworzy singer.glb, singer2.glb i mic.glb w local/meshy do npm run build:stage. Wokalista ma pięć ujęć śpiewu, wokalistka sześć. Każde ma cztery tańce. Wolna kamera pokazuje na zmianę solowe role, taniec i duet. Nie nagrywać filmów bez prośby autora.

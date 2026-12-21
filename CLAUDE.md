@@ -9,6 +9,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - 0.5.8. `layoutLanes` po ustawieniu skali toru solo wyznacza `--track-top` z `Highway.horizonY()`. Grupa `.hud-track-info` zawiera SOLO, odliczanie i gotowość Ultra.
 - 0.5.22. freeCamera.ts i gałąź inspection w main.ts renderują The Underground poza rozgrywką. Wywołanie celowo ukryte.
 - 0.5.21. bassArm w underground.ts przywraca kości przed mixer.update, a po ustawieniu instrumentu dopasowuje ręce w jego układzie.
+- 0.5.28. src/scene/performer.ts zarządza klipami i ręcznym podglądem. Ręczne ustawienia resetowane przy wyjściu. musicStarted w vocalCue.ts obsługuje ciszę początkową, Underground pamięta pierwszy wokal.
 - 0.5.27. Bez filmów z animacji, autor używa wolnej kamery. src/scene/vocalCue.ts steruje rolami na podstawie osobnych ścieżek vocals, nut PART VOCALS lub karaoke. To heurystyka rejestru. Konwersja pary w tools/meshy_vocals.py.
 - 0.5.26. Gitarzysta i basistka używają addStringPlayer i stringArm w underground.ts. Opcjonalna para guitarist i explorer w local/meshy, konwersja tools/meshy_bass.py z --lead.
 - 0.5.24. Opcjonalne trio plików drummer, kit i stick w local/meshy. Konwersja przez tools/meshy_drums.py, ustawienie w addDrummer i bandMarks.drums.

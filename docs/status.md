@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.28
+
+Na 8090 panel animacji, oczekiwanie na muzykę i śpiew, poprawione materiały wokalistki oraz uchwyt mikrofonu. 281 testów, oba buildy, ukryty Electron i kadry śpiewu, test sterowania postacią, kroku i resetu. W Kryptonite cała osobna ścieżka przeanalizowana bez odsłuchu, aktywne fragmenty przypisane wokaliście. Brak testu pełnej rozgrywki i oceny trafności na całej bibliotece. Następnie sprawdzić inne utwory oraz chwyt w ręcznie wybranych animacjach.
+
 ## Gra 0.5.27
 
 Na 8090 pięć osób. Dodano oboje wokalistów, mikrofony, śpiew, taniec i wybór roli. Przeszło 277 testów, oba buildy, ukryty podgląd w Electronie i analiza zmian ról na sześciu nagraniach. Nie weryfikowano trafności przypisania głosu na podstawie odsłuchu ani całej rozgrywki. Wysokość głosu nie identyfikuje osoby. Następnie ocena mikrofonów i przejść między animacjami w wolnej kamerze oraz na utworze.

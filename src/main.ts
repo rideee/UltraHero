@@ -21,7 +21,8 @@ import './neon.css';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
 import { Underground } from './scene/underground';
-import { vocalAt } from './scene/vocalCue';
+import { musicStarted, vocalAt } from './scene/vocalCue';
+import { cast } from './scene/performer';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
@@ -184,10 +185,40 @@ darkScene.background = new THREE.Color(0x0b0a1a);
 let underground: Underground | undefined;
 let inspection: FreeCamera | undefined;
 let captured = false;
+let selectedArtist=2;
+const stageTools=document.createElement('aside');
+stageTools.id='stage-tools';
+stageTools.hidden=true;
+
+function controlArtist(code:string){
+  if(code==='KeyH'){stageTools.hidden=!stageTools.hidden;return;}
+  if(/^Digit[1-5]$/.test(code)) selectedArtist=Number(code.slice(-1))-1;
+  else if(code==='ArrowUp'||code==='ArrowDown')
+    selectedArtist=(selectedArtist+(code==='ArrowUp'?-1:1)+cast.length)%cast.length;
+  else underground?.performers[cast[selectedArtist]]?.control(code);
+}
+
+function showStageTools(stage:Underground){
+  if(stageTools.hidden) return;
+  const pl=language()==='pl';
+  const names=pl?['Basistka','Wokalistka','Wokalista','Perkusista','Gitarzysta']
+    :['Bass','Vocals L','Vocals R','Drums','Guitar'];
+  const labels=pl?{play:'Gra',sing:'Śpiew',dance:'Taniec'}:{play:'Play',sing:'Sing',dance:'Dance'};
+  const info=stage.performers[cast[selectedArtist]]?.status;
+  const mode=info?.paused?'Ⅱ':info?.manual?'↻':'AUTO';
+  const line=info ? labels[info.kind]+' '+info.index+'/'+info.count+'   ·   '+info.time.toFixed(2)+' / '+info.duration.toFixed(1)+' s   '+mode
+    : stage.assetsReady ? (pl?'Brak modelu':'No model') : '…';
+  const text=(selectedArtist+1)+'   '+names[selectedArtist]+'   ↑ ↓\n'+line+'\n'+
+    (pl?'← →  animacja    P  pauza    .  klatka\nHome  od początku    R  auto    H  ukryj':
+        '← →  clip    P  pause    .  step\nHome  restart    R  auto    H  hide');
+  if(stageTools.textContent!==text) stageTools.textContent=text;
+}
 
 function closeInspection(): void {
   if (!inspection) return;
   inspection = undefined;
+  stageTools.remove();
+  if(underground) for(const deck of Object.values(underground.performers)) deck.reset();
   captured = false;
   if (document.pointerLockElement === canvas) document.exitPointerLock();
   document.body.classList.remove('inspecting-stage', 'hide-cursor');
@@ -3834,11 +3865,13 @@ window.addEventListener(
       if (e.repeat) return;
       if (!inspection) {
         inspection = new FreeCamera();
+        document.body.append(stageTools);
+        stageTools.hidden=false;
         document.body.classList.add('inspecting-stage');
         syncMenuMusic();
         lockCamera();
       } else if (e.code === 'Escape') closeInspection();
-      else inspection.keys.add(e.code);
+      else {controlArtist(e.code);inspection.keys.add(e.code);}
       return;
     }
     if (e.code === 'F3') {
@@ -4166,6 +4199,7 @@ function frame(now: number): void {
     const view = inspection;
     freeBeat += dt * 2;
     stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH);
+    showStageTools(stage);
     view.update(dt, renderW/renderH);
     pixels.render(() => {}, undefined, gl => gl.render(stage.scene, view.camera));
     requestAnimationFrame(frame);
@@ -4273,10 +4307,11 @@ function frame(now: number): void {
     };
     if (backdrop === 'underground') {
       underground ??= new Underground();
-      const concert=mode==='play' && playing && !mp;
+      const waiting=mode==='play' && (!playing || !musicStarted(player,songTime));
+      const concert=mode==='play' && playing && !mp && !waiting;
       underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
-        playing:concert,seconds:songTime,
-        vocal:playing && underground.hasVocals ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender) : 'dance',
+        playing:concert,seconds:songTime,waiting,
+        vocal:playing && !waiting && underground.hasVocals ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender) : 'dance',
         solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
       });
     } else if (isClub(backdrop)) {

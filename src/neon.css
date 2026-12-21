@@ -403,5 +403,13 @@ body .highscores .hx-list .hx-nick {font-size:9.4px}
 body .highscores .hx-list .hx-when small {font-size:7.4px;color:#a2bfd5}
 
 body.inspecting-stage #app > :not(#game),
-body.inspecting-stage > :not(#app) { display:none !important; }
+body.inspecting-stage > :not(#app):not(#stage-tools) { display:none !important; }
 body.inspecting-stage #game { pointer-events:auto; cursor:none !important; }
+
+#stage-tools {
+  position:fixed; top:16px; left:16px; z-index:9999; pointer-events:none;
+  padding:12px 18px; border:1px solid #65d8ee55; border-left:3px solid #64e6fa;
+  border-radius:10px; background:#071426e6; color:#c7ddee; white-space:pre;
+  font:500 clamp(12px,1vw,17px)/1.6 'Exo 2',sans-serif; font-variant-numeric:tabular-nums;
+}
+#stage-tools::first-line { color:#80eeff; font-weight:800; font-size:1.2em; }
