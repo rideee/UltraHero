@@ -52,3 +52,20 @@ it('cycles through every dance before repeating, without consecutive repeats',()
   expect(order.length).toBeGreaterThanOrEqual(12);
   for(const start of [0,4,8]) expect(new Set(order.slice(start,start+4)).size).toBe(4);
 });
+
+it('keeps idle clips moving and shuffles independently of dances',()=>{
+  const mixer=new AnimationMixer(new Group());
+  const actions=['sing0','dance1','idle1','idle2','idle3'].map(n=>mixer.clipAction(new AnimationClip(n,2,[])));
+  const d=new Performer(mixer,actions,.2);
+  const seen=new Set<number>();
+  for(let i=0;i<3;i++){
+    d.update(.1,'wait');
+    expect(d.status.kind).toBe('wait');
+    expect(d.status.time).toBeGreaterThan(0);
+    seen.add(d.status.index);
+    d.update(.1,'dance');
+  }
+  expect(seen.size).toBe(3);
+  d.update(.1,'sing');
+  expect(d.status.kind).toBe('sing');
+});

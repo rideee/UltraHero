@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.30
+
+Konwerter dodaje *Idle*.fbx z katalogów wokalistów (6 i 4 klipy). Tryb podglądu pozwala wybrać je ręcznie. Podest pomiędzy słupami ma 3 stopnie.
+
 ## Od 0.5.29
 
 Konwerter wokalistów dodaje samodzielne tańce i pomija wstępy Start oraz duplikaty. Obecny zestaw ma 9 tańców wokalisty i 12 wokalistki. W automacie losowa kolejność bez powtórek i zmiana po maksymalnie 8 s, ręcznie pełne klipy. Brak neutralnych animacji czekania.

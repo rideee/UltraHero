@@ -319,7 +319,7 @@ function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.Animati
 
 function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group,stick:T.Group){
   const root=new T.Group();
-  root.position.set(bandMarks.drums.x,1.19,bandMarks.drums.z);
+  root.position.set(bandMarks.drums.x,bandMarks.drums.y,bandMarks.drums.z);
   root.rotation.y=-.22;
   model.scale.setScalar(114);
   model.rotation.y=-.3;
@@ -381,7 +381,7 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const takes=(prefix:string)=>clips.filter(c=>c.name.startsWith(prefix)).map(c=>mixer.clipAction(c));
   const vocals=takes('sing'),dances=takes('dance');
   const rest=second?{name:'dance7',time:6.924}:{name:'dance5',time:15.52};
-  const deck=decks[role]=new Performer(mixer,[...vocals,...dances],.37,rest);
+  const deck=decks[role]=new Performer(mixer,[...vocals,...dances,...takes('idle')],.37,rest);
   let last=0;
   const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
@@ -552,7 +552,17 @@ export class Underground {
       }
     }
     if(roles.includes('kit')){
-      box(dark,bandMarks.drums.x,1,-1.6,3.35,.38,2.65);
+      const {x,y,z}=bandMarks.drums;
+      const front=z+1.41, rise=(y-.85)/4;
+      const deck=(cx:number,edge:number,top:number,w:number,d:number)=>{
+        const h=top-.85;
+        box(dark,cx,.85+h/2,edge-d/2,w,h-.04,d);
+        box(0x33394d,cx,top-.024,edge-d/2,w,.048,d);
+        box(steel,cx,top-.054,edge+.003,w,.018,.012);
+        box(-0x7ab5d9,cx,top-.084,edge+.005,w-.09,.009,.012);
+      };
+      deck(x,front,y,2.92,2.43);
+      for(let i=1;i<=3;i++) deck(x+.91,front+i*.32,y-i*rise,.94,.32);
     }else{
       box(dark,0,1,-1.35,3.45,.38,2.6);
       bar(steel,[0,1.73,-1.3],[0,1.73,-.45],.55);

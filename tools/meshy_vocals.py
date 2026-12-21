@@ -41,7 +41,7 @@ for folder, role, dances in [
                     and 'Start' not in path.stem
                     and any(word in path.stem for word in ('Danc', 'Uprock')))
     signatures = set()
-    for index, path in enumerate(takes + extras):
+    for index, path in enumerate(takes + extras + sorted(directory.glob('*Idle*.fbx'))):
         b.ops.import_scene.fbx(filepath=str(path), use_image_search=False)
         objects = list(b.context.selected_objects)
         rig = next(obj for obj in objects if obj.type == 'ARMATURE')
@@ -62,7 +62,7 @@ for folder, role, dances in [
             signatures.add(signature)
             print('Dance:', path.name, action.frame_range, flush=True)
         track = main.animation_data.nla_tracks.new()
-        track.name = action.name = ('sing' if path.stem.startswith('Singing') else 'dance') + str(index)
+        track.name = action.name = ('sing' if path.stem.startswith('Singing') else 'idle' if 'Idle' in path.stem else 'dance') + str(index)
         track.strips.new(action.name, 0, action)
         if index:
             for obj in objects:

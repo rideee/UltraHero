@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.30
+
+Lokalne modele mają 10 animacji oczekiwania. Cofnięto wokalistów i dopasowano podest oraz kamery. 283 testy, typecheck i ukryty podgląd 16:9. Bez pełnego utworu. Do oceny przejścia przy pierwszym wokalu. Instrumentaliści nadal bez klipów Idle.
+
 ## Gra 0.5.29
 
 Na 8090 poprawione ustawienie zespołu, chwyt mikrofonu i 21 tańców. 282 testy, oba buildy, ukryty podgląd 16:9 i pomiar osi mikrofonu w 2600 klatkach. Bez pełnego utworu. Oczekiwanie pozostaje statyczne, następnie wpiąć gotowe FBX Idle po dostarczeniu przez autora.

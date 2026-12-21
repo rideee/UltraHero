@@ -8,7 +8,8 @@ export class Performer {
   private current: AnimationAction;
   private lastMode?: Act;
   private next = { play:0, sing:0, dance:0 };
-  private dances: AnimationAction[]=[];
+  private queues:Record<'dance'|'wait', AnimationAction[]>={dance:[],wait:[]};
+  private hasIdle:boolean;
   private manual?: number;
   private step = false;
   private restart = false;
@@ -17,11 +18,12 @@ export class Performer {
   constructor(private mixer:AnimationMixer, private actions:AnimationAction[],
               private fade:number, private rest?:{name:string; time:number}) {
     this.current=actions[0];
+    this.hasIdle=actions.some(a=>this.kind(a)==='wait');
   }
 
-  private kind(a:AnimationAction):Exclude<Act,'wait'>{
+  private kind(a:AnimationAction):Act{
     const name=a.getClip().name;
-    return name.startsWith('sing')?'sing':name.startsWith('dance')?'dance':'play';
+    return name.startsWith('idle')?'wait':name.startsWith('sing')?'sing':name.startsWith('dance')?'dance':'play';
   }
 
   get status(){
@@ -50,16 +52,17 @@ export class Performer {
     }
   }
 
-  private nextDance(choices:AnimationAction[]){
-    if(!this.dances.length){
-      this.dances=choices.slice();
-      for(let i=this.dances.length-1;i>0;i--){
+  private shuffled(mode:'dance'|'wait',choices:AnimationAction[]){
+    const queue=this.queues[mode];
+    if(!queue.length){
+      queue.push(...choices);
+      for(let i=queue.length-1;i>0;i--){
         const j=Math.floor(Math.random()*(i+1));
-        [this.dances[i],this.dances[j]]=[this.dances[j],this.dances[i]];
+        [queue[i],queue[j]]=[queue[j],queue[i]];
       }
-      if(this.dances.length>1 && this.dances.at(-1)===this.current) this.dances.reverse();
+      if(queue.length>1 && queue.at(-1)===this.current) queue.reverse();
     }
-    return this.dances.pop()!;
+    return queue.pop()!;
   }
 
   update(dt:number,mode:Act){
@@ -71,7 +74,7 @@ export class Performer {
         this.mixer.stopAllAction();
         this.current=manual.reset().play();
       }
-    }else if(mode==='wait'){
+    }else if(mode==='wait' && !this.hasIdle){
       if(this.lastMode!=='wait'){
         this.mixer.stopAllAction();
         const pose=this.actions.find(a=>a.getClip().name===this.rest?.name) ?? this.actions[0];
@@ -82,7 +85,7 @@ export class Performer {
     }else if(this.restart || this.lastMode!==mode ||
       (!this.paused && this.current.time>=Math.min(this.current.getClip().duration,mode==='dance'?8:Infinity)-this.fade-.02)){
       const choices=this.actions.filter(a=>this.kind(a)===mode);
-      const next=this.restart?this.current:mode==='dance'?this.nextDance(choices)
+      const next=this.restart?this.current:mode==='dance'||mode==='wait'?this.shuffled(mode,choices)
         :choices[this.next[mode]++%choices.length];
       const blend=this.lastMode!==undefined && !this.restart && next!==this.current;
       if(!blend) this.mixer.stopAllAction();
@@ -92,7 +95,7 @@ export class Performer {
     }
     this.restart=false;
     this.lastMode=mode;
-    this.mixer.update(mode==='wait' && !manual ? 0 : elapsed);
+    this.mixer.update(mode==='wait' && !this.hasIdle && !manual ? 0 : elapsed);
     return elapsed;
   }
 }

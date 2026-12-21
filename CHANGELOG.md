@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.30
+
+- Added randomized idle animations for both singers and a raised drum platform with three steps on the local stage.
+
 ## 0.5.29
 
 - Repositioned the band, fixed microphone drift and expanded the local dance rotation.
@@ -1033,6 +1037,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.30
+
+- Dodano losowe animacje oczekiwania wokalistów i wyższy podest perkusisty z trzema stopniami na lokalnej scenie.
 
 ## 0.5.29
 

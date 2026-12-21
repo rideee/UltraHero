@@ -5,7 +5,7 @@ import { verticalFovFor } from '../render/viewport';
 // Shared marks keep the physical side, camera and solo animation in sync.
 export const bandMarks = {
   lead: {x:5.27,z:.42}, rhythm: {x:-5.32,z:.53},
-  drums: {x:4.42,z:-2.06}, singer: {x:-3.18,z:.46}, singer2: {x:3.03,z:.93}
+  drums: {x:4.04,y:1.65,z:-3.32}, singer: {x:-3.18,z:.08}, singer2: {x:3.03,z:.52}
 };
 export const dancerMark = { x: 5.96, z: -1.32 };
 
@@ -74,7 +74,7 @@ export class ConcertDirector {
       const alternate=solo && cue.solo && Math.floor((cue.seconds-cue.solo.time)/3)%2===1;
       const x=mark?.x ?? (shot==='lead'?(this.guests.has('marauder')?-3.78:-3.48)
         :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*dancerMark.x);
-      const y=shot==='drums' && band?2.36:shot==='drums'?2.83:shot.startsWith('singer')?2.44:shot.startsWith('dance')?2.16:2.31;
+      const y=shot==='drums' && band?bandMarks.drums.y+1.17:shot==='drums'?2.83:shot.startsWith('singer')?2.44:shot.startsWith('dance')?2.16:2.31;
       const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?dancerMark.z:.74);
       const distance=shot==='drums' && band?3.12:shot==='drums'?2.36:shot.startsWith('dance')?2.95:
         shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;
