@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.34
+
+Lokalna Bustier ma kolor 8K, normalne 4K i wspólną mapę 2K z AO wypalonym w Blenderze oraz chropowatością i metalicznością z Meshy. Nazwa materiału VocalistBustier pozwala zachować oryginalne ustawienia.
+
 ## Od 0.5.33
 
 The Underground używa pięciu reflektorów i słabszego światła otoczenia. Postaci mają wspólną niemetaliczną bazę materiału. Zachowujemy mapy detali. W underground.ts sprawdzaj kontakt butów z podłogą, obrót wokalisty, odstęp basu od ud i chwyt pałeczek także w przejściach między klipami.

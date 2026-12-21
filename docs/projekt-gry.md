@@ -2,6 +2,8 @@
 
 ## Styl 0.5
 
+- 0.5.34 — Lokalne testy nowej wokalistki Bustier z pełnym materiałem PBR na 8090.
+- Próba po 0.5.33 — nowy model wokalistki wymaga przeniesienia wag, można zachować dotychczasowe animacje. Wokalistka 160k/4K na lokalnej scenie do oceny autora, poza publicznym wydaniem.
 - 0.5.33 — Rozszerzona obsada wg nagrania, ciemniejszy klub ze światłami Ultra, poprawki ruchu zespołu. Kampania osobno wybiera schemat, strum i przegraną.
 - 0.5.32 — Obsada według vocal_gender, następnie wykonawcy i tytułu, na końcu heurystyka. Zachować wszystkie 12 tańców wokalistki.
 - 0.5.31 — Pożegnanie obojga wokalistów na końcu utworu, potem powrót do Idle.

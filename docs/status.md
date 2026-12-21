@@ -1,5 +1,13 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.34
+
+Na 8090 lokalny wariant Bustier 160k, 23 klipy z poprzedniego szkieletu. Kopia poprzedniej wersji 4K w local/gems/v98/test.glb. Model poza Git. Sprawdzono próbki na scenie, HTTP 200, 287 testów, typy i oba buildy. Do oceny w ruchu cień twarzy, łokcie, chwyt i koszt 8K. Bez pełnego utworu.
+
+## Próba nowej wokalistki (lokalna, poza buildem)
+
+Meshy OBJ 160k/4K po dopasowaniu ramion i przeniesieniu wag singer2 odtwarza 23 klipy. Sprawdzono jedną pozę na klip w Three.js bez mikrofonu. Wariant testowy w local/gems/v98/test.glb, plansza 26.png. Następnie sprawdzić chwyt mikrofonu, łokcie i przejścia na scenie. Model podmieniony lokalnie w local/meshy/singer2.glb i na 8090, poprzedni w local/gems/v98/previous.glb. Sprawdzono jedną pozę z mikrofonem na scenie i HTTP 200. Widoczne załamanie łokcia. Czeka na ocenę autora w ruchu.
+
 ## Gra 0.5.33
 
 Lokalnie. Biblioteka 363 nagrań, 332 obsady, 20 instrumentalnych, 11 automatycznych. Bez znaczników czasu sam tytuł nie uruchamia śpiewu. Poprawiono światło, materiały, taniec, bas i pałeczki oraz wybór sterowania w kampanii. Przeszło 287 testów, typecheck i oba buildy. Sprawdzono próbki 9 animacji basu i 9 tańców, menu kampanii na profilu testowym. Pozostaje pełny utwór z padem i kontrola zbliżeń dłoni oraz szwów tekstury w ruchu.

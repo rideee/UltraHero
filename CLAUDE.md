@@ -9,6 +9,7 @@ Rozmawiamy z autorem po polsku. Decyzje projektowe: `docs/projekt-gry.md` (czyta
 - 0.5.8. `layoutLanes` po ustawieniu skali toru solo wyznacza `--track-top` z `Highway.horizonY()`. Grupa `.hud-track-info` zawiera SOLO, odliczanie i gotowość Ultra.
 - 0.5.22. freeCamera.ts i gałąź inspection w main.ts renderują The Underground poza rozgrywką. Wywołanie celowo ukryte.
 - 0.5.21. bassArm w underground.ts przywraca kości przed mixer.update, a po ustawieniu instrumentu dopasowuje ręce w jego układzie.
+- 0.5.34. underground.ts zachowuje materiał VocalistBustier bez korekty czoła starszej wokalistki. Modele nadal lokalne.
 - 0.5.33. src/scene/recordingCredits.ts grupuje tytuły według wykonawcy i roli. Jawny vocal_gender ma pierwszeństwo, potem tabela i heurystyka. Nie przenoś obsady oryginału na cover. W kampanii ustawienia sesji są oddzielone od solo.
 - 0.5.32. stageCast w vocalCue.ts dobiera obsadę przy tworzeniu planu. Nie zmienia chwil śpiewu. Bez ścieżki, MIDI i tekstu sama obsada nie uruchamia wokalu.
 - 0.5.31. meshy_vocals.py przelicza obroty Idle i Standing Greeting do pozy bazowej modelu. Po zmianie konwertera odtworzyć lokalne GLB.

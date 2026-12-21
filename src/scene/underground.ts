@@ -801,6 +801,9 @@ export class Underground {
           if(!(node instanceof T.SkinnedMesh)) return;
           for(const mat of Array.isArray(node.material)?node.material:[node.material]){
             if(!(mat instanceof T.MeshStandardMaterial)) continue;
+            // Keep the new singer's packed occlusion, roughness and metalness
+            // and skip the forehead patch specific to the old face UVs.
+            if(actor===singer2 && mat.name==='VocalistBustier') continue;
             mat.metalness=0;
             mat.roughness=mat.roughnessMap?1:.65;
             if(actor===singer2 && mat.normalMap){

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.34
+
+- Preserve the new local vocalist’s material maps and skip the older face correction.
+
 ## 0.5.33
 
 - Expanded song casting with automatic fallback. Updated club lights, band materials, bass and drum grips, and dance transitions. Campaign now offers separate control preset, strum and failure options.
@@ -1049,6 +1053,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.34
+
+- Nowa lokalna wokalistka korzysta z własnych map materiału bez korekty twarzy starszego modelu.
 
 ## 0.5.33
 
