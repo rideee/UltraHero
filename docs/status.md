@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Zasoby 0.5.34
+
+Opublikowanie statycznych wersji modeli w assets/band nie zmienia buildu. Sprawdzono w Blenderze 10 importów z teksturami bez kości i klipów. Animowany pakiet pozostaje lokalny.
+
 ## Gra 0.5.34
 
 Na 8090 lokalny wariant Bustier 160k, 23 klipy z poprzedniego szkieletu. Kopia poprzedniej wersji 4K w local/gems/v98/test.glb. Model poza Git. Sprawdzono próbki na scenie, HTTP 200, 287 testów, typy i oba buildy. Do oceny w ruchu cień twarzy, łokcie, chwyt i koszt 8K. Bez pełnego utworu.

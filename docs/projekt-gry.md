@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- Autor udostępnia swoje statyczne modele i tekstury w assets/band na CC BY 4.0 z podaniem autora i repozytorium.
 - 0.5.34 — Lokalne testy nowej wokalistki Bustier z pełnym materiałem PBR na 8090.
 - Próba po 0.5.33 — nowy model wokalistki wymaga przeniesienia wag, można zachować dotychczasowe animacje. Wokalistka 160k/4K na lokalnej scenie do oceny autora, poza publicznym wydaniem.
 - 0.5.33 — Rozszerzona obsada wg nagrania, ciemniejszy klub ze światłami Ultra, poprawki ruchu zespołu. Kampania osobno wybiera schemat, strum i przegraną.

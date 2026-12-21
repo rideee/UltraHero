@@ -294,6 +294,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 ## Licences and credits
 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- [Static band models and equipment](assets/band/README.md) by Michał Kątnik (rideee), created with Meshy, CC BY 4.0. Mixamo clips are excluded.
 - **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
 - **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
 - **3D characters** adapted from [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).

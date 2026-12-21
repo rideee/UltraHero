@@ -294,6 +294,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 ## Licencje i autorzy
 
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
+- [Statyczne modele zespołu i wyposażenia](assets/band/README.md) — Michał Kątnik (rideee), wykonane w Meshy, CC BY 4.0. Bez animacji Mixamo.
 - **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
 - **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
 - **Modele postaci 3D** na podstawie [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).

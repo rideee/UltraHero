@@ -1,0 +1,156 @@
+{
+  "asset": {
+    "generator": "Khronos glTF Blender I/O v5.3.43",
+    "version": "2.0",
+    "copyright": "Michał Kątnik (rideee), Ultra Hero, https://github.com/rideee/UltraHero | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ | Meshy"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0,
+      "name": "instrument"
+    }
+  ],
+  "materials": [
+    {
+      "doubleSided": true,
+      "name": "Material.001",
+      "normalTexture": {
+        "index": 0
+      },
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 1
+        },
+        "metallicRoughnessTexture": {
+          "index": 2
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "instrument",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2
+          },
+          "indices": 3,
+          "material": 0
+        }
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/jpeg",
+      "uri": "instrument-0.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "instrument-1.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "instrument-2.jpg"
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 19108,
+      "max": [
+        0.2711978554725647,
+        0.950796365737915,
+        0.061889562755823135
+      ],
+      "min": [
+        -0.271324098110199,
+        -0.9519104957580566,
+        -0.05626117065548897
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 19108,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 19108,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5123,
+      "count": 75000,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 229296,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 229296,
+      "byteOffset": 229296,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 152864,
+      "byteOffset": 458592,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 150000,
+      "byteOffset": 611456,
+      "target": 34963
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "instrument.bin",
+      "byteLength": 761456
+    }
+  ]
+}
