@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.37 — Zamknięto otwory pod pachami wokalistki. Wydzielenie samych klipów to rozważany pomysł, bez zmian w budowaniu gry.
 - 0.5.36 — Wyższa oś kolan wokalistki Bustier, zachowane trajektorie stóp. Zmiana tylko w prywatnym pakiecie i jego manifeście.
 - 0.5.35 — Skompresowany zespół, szczegółowa basistka i korekta połączeń ramion z włosami wokalistki. Zgodność paczki animowanej weryfikuje manifest. W publicznym repo pozostają statyczne glTF.
 - Próba optymalizacji wokalistki — połączenie identycznych wierzchołków i WebP bez redukcji trójkątów. Wybór jakości pozostaje otwarty.

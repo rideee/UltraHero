@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.37
+
+Lokalne 8090 i prywatny pakiet. Przywrócono 161 trójkątów wokalistki. Po kompresji każda krawędź ma dwie przyległe ściany. Kontrola 4 póz z 3 stron, 287 testów i build:band OK. Do oceny w ruchu, bez pełnego utworu.
+
 ## Gra 0.5.36
 
 Lokalne 8090 i nowy prywatny pakiet. Korekta obu kolan, 23 klipy, 16 068 porównań pozycji kostek po kompresji (maks. 0,000473 jednostki), podglądy głębokich zgięć, 287 testów i build:band OK. Do oceny w pełnym utworze, bez wdrożenia.

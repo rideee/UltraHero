@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.37
+
+- Close gaps under the vocalist’s arms and smooth shoulder deformation.
+
 ## 0.5.36
 
 - Raise both knee pivots on the optional vocalist and preserve foot motion across 23 clips.
@@ -1061,6 +1065,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.37
+
+- Usunięto prześwity pod pachami wokalistki i wygładzono zgięcia ramion.
 
 ## 0.5.36
 

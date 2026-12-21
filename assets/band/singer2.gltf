@@ -8,7 +8,7 @@
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 118642,
+      "count": 118669,
       "max": [
         0.004873425234109163,
         0.009510000236332417,
@@ -25,21 +25,21 @@
     {
       "type": "VEC3",
       "componentType": 5126,
-      "count": 118642,
+      "count": 118669,
       "bufferView": 1,
       "byteOffset": 0
     },
     {
       "type": "VEC2",
       "componentType": 5126,
-      "count": 118642,
+      "count": 118669,
       "bufferView": 2,
       "byteOffset": 0
     },
     {
       "type": "SCALAR",
       "componentType": 5125,
-      "count": 479517,
+      "count": 480000,
       "bufferView": 3,
       "byteOffset": 0
     }
@@ -48,22 +48,22 @@
     {
       "buffer": 0,
       "byteOffset": 0,
-      "byteLength": 1423704
+      "byteLength": 1424028
     },
     {
       "buffer": 0,
-      "byteOffset": 1423704,
-      "byteLength": 1423704
+      "byteOffset": 1424028,
+      "byteLength": 1424028
     },
     {
       "buffer": 0,
-      "byteOffset": 2847408,
-      "byteLength": 949136
+      "byteOffset": 2848056,
+      "byteLength": 949352
     },
     {
       "buffer": 0,
-      "byteOffset": 3796544,
-      "byteLength": 1918068
+      "byteOffset": 3797408,
+      "byteLength": 1920000
     }
   ],
   "samplers": [
@@ -103,7 +103,7 @@
   "buffers": [
     {
       "uri": "singer2.bin",
-      "byteLength": 5714612
+      "byteLength": 5717408
     }
   ],
   "materials": [

@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.37
+
+Przy unoszeniu rąk wokalistki sprawdzaj obie pachy z boku na kontrastowym tle. Zachowaj wszystkie 160 000 ścian. Wygładzaj wagi po sąsiedztwie siatki zamiast wycinać rozciągnięte trójkąty.
+
 ## Od 0.5.36
 
 Bustier w układzie modelu o wysokości 1,902 ma osie kolan w (±0,128, −0,344, −0,007). Przy zmianie aktualizuj macierze pozycji spoczynkowej, wagi i ścieżki translacji, następnie przelicz obroty obu nóg z zachowaniem pozycji i orientacji stóp. Kontrola w dance7 przy 8,72 s i dance17 przy 5,76 s.
