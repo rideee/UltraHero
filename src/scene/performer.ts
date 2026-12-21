@@ -1,6 +1,6 @@
 import type { AnimationAction, AnimationMixer } from 'three';
 
-export type Act = 'play' | 'sing' | 'dance' | 'wait';
+export type Act = 'play' | 'sing' | 'dance' | 'wait' | 'wave';
 export const cast = ['rhythm','singer2','singer','drums','lead'] as const;
 export type Artist = typeof cast[number];
 
@@ -10,19 +10,24 @@ export class Performer {
   private next = { play:0, sing:0, dance:0 };
   private queues:Record<'dance'|'wait', AnimationAction[]>={dance:[],wait:[]};
   private hasIdle:boolean;
+  private hasWave:boolean;
+  private waved=false;
   private manual?: number;
   private step = false;
   private restart = false;
   paused = false;
 
   constructor(private mixer:AnimationMixer, private actions:AnimationAction[],
-              private fade:number, private rest?:{name:string; time:number}) {
+              private fade:number, private rest?:{name:string; time:number},
+              private waveStart=1.18) {
     this.current=actions[0];
+    this.hasWave=actions.some(a=>this.kind(a)==='wave');
     this.hasIdle=actions.some(a=>this.kind(a)==='wait');
   }
 
   private kind(a:AnimationAction):Act{
     const name=a.getClip().name;
+    if(name==='wave') return 'wave';
     return name.startsWith('idle')?'wait':name.startsWith('sing')?'sing':name.startsWith('dance')?'dance':'play';
   }
 
@@ -35,6 +40,7 @@ export class Performer {
 
   reset(){
     this.manual=undefined;
+    this.waved=false;
     this.paused=this.step=this.restart=false;
     this.lastMode=undefined;
     this.next={play:0,sing:0,dance:0};
@@ -67,6 +73,12 @@ export class Performer {
 
   update(dt:number,mode:Act){
     const manual=this.manual===undefined?undefined:this.actions[this.manual];
+    if(mode!=='wave') this.waved=false;
+    if(mode==='wave' && !manual){
+      if(this.lastMode==='wave' && this.current.time>=this.current.getClip().duration-this.fade-.1)
+        this.waved=true;
+      if(!this.hasWave || this.waved) mode='wait';
+    }
     const elapsed=this.step?1/30:this.paused?0:dt;
     this.step=false;
     if(manual){
@@ -85,11 +97,13 @@ export class Performer {
     }else if(this.restart || this.lastMode!==mode ||
       (!this.paused && this.current.time>=Math.min(this.current.getClip().duration,mode==='dance'?8:Infinity)-this.fade-.02)){
       const choices=this.actions.filter(a=>this.kind(a)===mode);
-      const next=this.restart?this.current:mode==='dance'||mode==='wait'?this.shuffled(mode,choices)
+      const next=this.restart?this.current:mode==='wave'?choices[0]:mode==='dance'||mode==='wait'?this.shuffled(mode,choices)
         :choices[this.next[mode]++%choices.length];
       const blend=this.lastMode!==undefined && !this.restart && next!==this.current;
       if(!blend) this.mixer.stopAllAction();
       next.reset().setEffectiveWeight(1).play();
+      // Skip the neutral lead-in before the hand rises.
+      if(mode==='wave') next.time=Math.min(this.waveStart,next.getClip().duration*.25);
       if(blend) this.current.crossFadeTo(next,this.fade,false);
       this.current=next;
     }

@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.31
+
+Idle wokalisty używają T-pose, model A-pose. Dopasowanie w match_rest_pose. Perkusita/Standing Greeting.fbx daje obu postaciom gest wave (5,08 s z wstępem). W automacie pomijamy wstęp i przesuwamy fazę o 0,16 s.
+
 ## Od 0.5.30
 
 Konwerter dodaje *Idle*.fbx z katalogów wokalistów (6 i 4 klipy). Tryb podglądu pozwala wybrać je ręcznie. Podest pomiędzy słupami ma 3 stopnie.

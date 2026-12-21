@@ -381,7 +381,7 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const takes=(prefix:string)=>clips.filter(c=>c.name.startsWith(prefix)).map(c=>mixer.clipAction(c));
   const vocals=takes('sing'),dances=takes('dance');
   const rest=second?{name:'dance7',time:6.924}:{name:'dance5',time:15.52};
-  const deck=decks[role]=new Performer(mixer,[...vocals,...dances,...takes('idle')],.37,rest);
+  const deck=decks[role]=new Performer(mixer,[...vocals,...dances,...takes('idle'),...takes('wave')],.37,rest,second?1.02:1.18);
   let last=0;
   const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
@@ -669,8 +669,8 @@ export class Underground {
       if(!cue || waiting) this.sung=false;
       else if(vocal && vocal!=='dance') this.sung=true;
       const idle=cue && !this.sung;
-      this.vocalists[0](time,idle?'wait':vocal==='singer' || vocal==='both'?'sing':'dance');
-      this.vocalists[1](time,idle?'wait':vocal==='singer2' || vocal==='both'?'sing':'dance');
+      this.vocalists[0](time,cue?.farewell?'wave':idle?'wait':vocal==='singer' || vocal==='both'?'sing':'dance');
+      this.vocalists[1](time,cue?.farewell?'wave':idle?'wait':vocal==='singer2' || vocal==='both'?'sing':'dance');
     }
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){

@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.31
+
+- Fixed twisted arms in the male singer’s idle clips and added a farewell wave for both singers.
+
 ## 0.5.30
 
 - Added randomized idle animations for both singers and a raised drum platform with three steps on the local stage.
@@ -1037,6 +1041,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.31
+
+- Poprawiono ułożenie rąk wokalisty podczas oczekiwania. Oboje wokaliści machają na pożegnanie.
 
 ## 0.5.30
 

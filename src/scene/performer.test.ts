@@ -69,3 +69,23 @@ it('keeps idle clips moving and shuffles independently of dances',()=>{
   d.update(.1,'sing');
   expect(d.status.kind).toBe('sing');
 });
+
+it('waves once per ending, then idles, including with older assets',()=>{
+  const mixer=new AnimationMixer(new Group());
+  const actions=['sing0','idle1','wave'].map(n=>mixer.clipAction(new AnimationClip(n,5.083,[])));
+  const d=new Performer(mixer,actions,.3);
+  d.update(.1,'wave');
+  expect(d.status.kind).toBe('wave');
+  expect(d.status.time).toBeGreaterThan(1);
+  for(let i=0;i<200;i++){
+    d.update(.1,'wave');
+    if(i<30) expect(d.status.kind).toBe('wave');
+    if(i>36) expect(d.status.kind).toBe('wait');
+  }
+  d.update(.1,'sing');
+  d.update(.1,'wave');
+  expect(d.status.kind).toBe('wave');
+  const old=deck();
+  old.update(.1,'wave');
+  expect(old.status.time).toBe(1);
+});

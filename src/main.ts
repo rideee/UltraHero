@@ -203,7 +203,7 @@ function showStageTools(stage:Underground){
   const pl=language()==='pl';
   const names=pl?['Basistka','Wokalistka','Wokalista','Perkusista','Gitarzysta']
     :['Bass','Vocals R','Vocals L','Drums','Guitar'];
-  const labels=pl?{play:'Gra',sing:'Śpiew',dance:'Taniec',wait:'Czekanie'}:{play:'Play',sing:'Sing',dance:'Dance',wait:'Idle'};
+  const labels=pl?{play:'Gra',sing:'Śpiew',dance:'Taniec',wait:'Czekanie',wave:'Pożegnanie'}:{play:'Play',sing:'Sing',dance:'Dance',wait:'Idle',wave:'Wave'};
   const info=stage.performers[cast[selectedArtist]]?.status;
   const mode=info?.paused?'Ⅱ':info?.manual?'↻':'AUTO';
   const line=info ? labels[info.kind]+' '+info.index+'/'+info.count+'   ·   '+info.time.toFixed(2)+' / '+info.duration.toFixed(1)+' s   '+mode
@@ -4309,9 +4309,13 @@ function frame(now: number): void {
       underground ??= new Underground();
       const waiting=mode==='play' && (!playing || !musicStarted(player,songTime));
       const concert=mode==='play' && playing && !mp && !waiting;
+      const vocal=playing && !waiting && underground.hasVocals
+        ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender) : 'dance';
       underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
         playing:concert,seconds:songTime,waiting,
-        vocal:playing && !waiting && underground.hasVocals ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender) : 'dance',
+        farewell:!practice && failedAt===null && (mode==='results' ||
+          (mode==='play' && playing && vocal==='dance' && resultAt!==null && songTime>=resultAt-3.5)),
+        vocal,
         solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
       });
     } else if (isClub(backdrop)) {

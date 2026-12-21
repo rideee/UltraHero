@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.31
+
+Naprawiono ramiona w sześciu Idle i dodano jednorazowe pożegnanie. Sprawdzono klatki Idle, szeroki kadr i 284 testy. Do sprawdzenia pełna rozgrywka z krótkim outro i widoczność gestu pod wynikami. Instrumentaliści nadal bez Idle.
+
 ## Gra 0.5.30
 
 Lokalne modele mają 10 animacji oczekiwania. Cofnięto wokalistów i dopasowano podest oraz kamery. 283 testy, typecheck i ukryty podgląd 16:9. Bez pełnego utworu. Do oceny przejścia przy pierwszym wokalu. Instrumentaliści nadal bez klipów Idle.

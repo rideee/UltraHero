@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.31 — Pożegnanie obojga wokalistów na końcu utworu, potem powrót do Idle.
 - 0.5.30 — Wokaliści czekają w ruchu do pierwszego wokalu. Obie pozycje cofnięte. Wyższy podest między słupami z trzema stopniami po prawej.
 - 0.5.29 — Gitary bliżej krawędzi, wokalista po lewej nieco głębiej, wokalistka po prawej. Nie tworzyć ruchów oczekiwania, autor poszuka gotowych klipów Mixamo.
 - 0.5.28 — Zespół czeka na dźwięk, wokaliści na pierwszy śpiew. Podgląd sceny z niezależnym sterowaniem animacjami. Dla osobnej ścieżki wokalu stała rola szacowana z całego utworu.

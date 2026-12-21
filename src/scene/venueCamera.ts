@@ -16,6 +16,7 @@ export interface ConcertCue {
   seconds: number;
   vocal?: VocalRole;
   waiting?: boolean;
+  farewell?: boolean;
 }
 
 // The same section keeps its guitarist through all frames and camera cuts.
@@ -29,7 +30,7 @@ export class ConcertDirector {
   }
 
   shot(cue:ConcertCue, beat:number):Shot {
-    if (!cue.playing) return 'wide';
+    if (!cue.playing || cue.farewell) return 'wide';
     if (this.guests.has('bass') && !this.guests.has('lead')) {
       if (cue.solo) return 'rhythm';
       const cycle = this.guests.has('drums')

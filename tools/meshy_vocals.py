@@ -4,6 +4,29 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 import sys
 import bpy as b
+from mathutils import Quaternion
+
+
+def match_rest_pose(action, source, target):
+    # Mixamo may export T-pose channels for an A-pose skin. Preserve the
+    # animated parent-relative rotations, keeping the target bone lengths.
+    curves = action.layers[0].strips[0].channelbags[0].fcurves
+    channels = {(c.data_path, c.array_index): c for c in curves}
+    for bone in source.pose.bones:
+        dst = target.pose.bones.get(bone.name)
+        if not dst:
+            continue
+        path = bone.path_from_id('rotation_quaternion')
+        if (path, 0) not in channels:
+            continue
+        correction = dst.bone.matrix.to_quaternion().inverted() @ bone.bone.matrix.to_quaternion()
+        tracks = [channels[path, i] for i in range(4)]
+        for keys in zip(*(c.keyframe_points for c in tracks), strict=True):
+            q = correction @ Quaternion(tuple(k.co.y for k in keys))
+            for key, value in zip(keys, q):
+                key.co.y = value
+                key.interpolation = 'LINEAR'
+
 
 src = Path(sys.argv[sys.argv.index('--') + 1])
 out = Path('local/meshy').resolve()
@@ -41,7 +64,11 @@ for folder, role, dances in [
                     and 'Start' not in path.stem
                     and any(word in path.stem for word in ('Danc', 'Uprock')))
     signatures = set()
-    for index, path in enumerate(takes + extras + sorted(directory.glob('*Idle*.fbx'))):
+    greeting = src / 'Perkusita' / 'Standing Greeting.fbx'
+    takes += extras + sorted(directory.glob('*Idle*.fbx'))
+    if greeting.exists():
+        takes.append(greeting)
+    for index, path in enumerate(takes):
         b.ops.import_scene.fbx(filepath=str(path), use_image_search=False)
         objects = list(b.context.selected_objects)
         rig = next(obj for obj in objects if obj.type == 'ARMATURE')
@@ -61,8 +88,12 @@ for folder, role, dances in [
                 continue
             signatures.add(signature)
             print('Dance:', path.name, action.frame_range, flush=True)
+        if 'Idle' in path.stem or path == greeting:
+            match_rest_pose(action, rig, main)
         track = main.animation_data.nla_tracks.new()
         track.name = action.name = ('sing' if path.stem.startswith('Singing') else 'idle' if 'Idle' in path.stem else 'dance') + str(index)
+        if path == greeting:
+            track.name = action.name = 'wave'
         track.strips.new(action.name, 0, action)
         if index:
             for obj in objects:
