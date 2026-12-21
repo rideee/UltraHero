@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.29 — Gitary bliżej krawędzi, wokalista po lewej nieco głębiej, wokalistka po prawej. Nie tworzyć ruchów oczekiwania, autor poszuka gotowych klipów Mixamo.
 - 0.5.28 — Zespół czeka na dźwięk, wokaliści na pierwszy śpiew. Podgląd sceny z niezależnym sterowaniem animacjami. Dla osobnej ścieżki wokalu stała rola szacowana z całego utworu.
 - 0.5.27 — Wokalista i wokalistka na scenie razem. Podczas śpiewu druga osoba tańczy, w przerwach tańczą oboje. Autor chce podgląd w wolnej kamerze bez nagrywania filmów.
 - 0.5.26 — Po prawej z przodu gitarzysta z Red Explorer, po lewej basistka. Osiem animacji gitarzysty. Solówki mogą pokazywać oboje.

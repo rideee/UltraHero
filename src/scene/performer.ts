@@ -8,6 +8,7 @@ export class Performer {
   private current: AnimationAction;
   private lastMode?: Act;
   private next = { play:0, sing:0, dance:0 };
+  private dances: AnimationAction[]=[];
   private manual?: number;
   private step = false;
   private restart = false;
@@ -49,6 +50,18 @@ export class Performer {
     }
   }
 
+  private nextDance(choices:AnimationAction[]){
+    if(!this.dances.length){
+      this.dances=choices.slice();
+      for(let i=this.dances.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [this.dances[i],this.dances[j]]=[this.dances[j],this.dances[i]];
+      }
+      if(this.dances.length>1 && this.dances.at(-1)===this.current) this.dances.reverse();
+    }
+    return this.dances.pop()!;
+  }
+
   update(dt:number,mode:Act){
     const manual=this.manual===undefined?undefined:this.actions[this.manual];
     const elapsed=this.step?1/30:this.paused?0:dt;
@@ -67,9 +80,10 @@ export class Performer {
         this.next={play:0,sing:0,dance:0};
       }
     }else if(this.restart || this.lastMode!==mode ||
-      (!this.paused && this.current.time>=this.current.getClip().duration-this.fade-.02)){
+      (!this.paused && this.current.time>=Math.min(this.current.getClip().duration,mode==='dance'?8:Infinity)-this.fade-.02)){
       const choices=this.actions.filter(a=>this.kind(a)===mode);
-      const next=this.restart?this.current:choices[this.next[mode]++%choices.length];
+      const next=this.restart?this.current:mode==='dance'?this.nextDance(choices)
+        :choices[this.next[mode]++%choices.length];
       const blend=this.lastMode!==undefined && !this.restart && next!==this.current;
       if(!blend) this.mixer.stopAllAction();
       next.reset().setEffectiveWeight(1).play();

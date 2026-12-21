@@ -202,7 +202,7 @@ function showStageTools(stage:Underground){
   if(stageTools.hidden) return;
   const pl=language()==='pl';
   const names=pl?['Basistka','Wokalistka','Wokalista','Perkusista','Gitarzysta']
-    :['Bass','Vocals L','Vocals R','Drums','Guitar'];
+    :['Bass','Vocals R','Vocals L','Drums','Guitar'];
   const labels=pl?{play:'Gra',sing:'Śpiew',dance:'Taniec'}:{play:'Play',sing:'Sing',dance:'Dance'};
   const info=stage.performers[cast[selectedArtist]]?.status;
   const mode=info?.paused?'Ⅱ':info?.manual?'↻':'AUTO';

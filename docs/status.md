@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.29
+
+Na 8090 poprawione ustawienie zespołu, chwyt mikrofonu i 21 tańców. 282 testy, oba buildy, ukryty podgląd 16:9 i pomiar osi mikrofonu w 2600 klatkach. Bez pełnego utworu. Oczekiwanie pozostaje statyczne, następnie wpiąć gotowe FBX Idle po dostarczeniu przez autora.
+
 ## Gra 0.5.28
 
 Na 8090 panel animacji, oczekiwanie na muzykę i śpiew, poprawione materiały wokalistki oraz uchwyt mikrofonu. 281 testów, oba buildy, ukryty Electron i kadry śpiewu, test sterowania postacią, kroku i resetu. W Kryptonite cała osobna ścieżka przeanalizowana bez odsłuchu, aktywne fragmenty przypisane wokaliście. Brak testu pełnej rozgrywki i oceny trafności na całej bibliotece. Następnie sprawdzić inne utwory oraz chwyt w ręcznie wybranych animacjach.

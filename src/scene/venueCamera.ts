@@ -4,8 +4,8 @@ import { verticalFovFor } from '../render/viewport';
 
 // Shared marks keep the physical side, camera and solo animation in sync.
 export const bandMarks = {
-  lead: {x:4.85,z:.42}, rhythm: {x:-4.95,z:.53},
-  drums: {x:4.42,z:-2.06}, singer: {x:3.03,z:.93}, singer2: {x:-3.03,z:.93}
+  lead: {x:5.27,z:.42}, rhythm: {x:-5.32,z:.53},
+  drums: {x:4.42,z:-2.06}, singer: {x:-3.18,z:.46}, singer2: {x:3.03,z:.93}
 };
 export const dancerMark = { x: 5.96, z: -1.32 };
 

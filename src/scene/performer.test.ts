@@ -39,3 +39,16 @@ it('inspects one performer independently and restores automatic playback',()=>{
   expect(a.status.manual).toBe(false);
   expect(a.status.kind).toBe('sing');
 });
+
+it('cycles through every dance before repeating, without consecutive repeats',()=>{
+  const mixer=new AnimationMixer(new Group());
+  const actions=['dance0','dance1','dance2','dance3'].map(n=>mixer.clipAction(new AnimationClip(n,20,[])));
+  const d=new Performer(mixer,actions,.3);
+  const order:number[]=[];
+  for(let i=0;i<1000;i++){
+    d.update(.1,'dance');
+    if(order.at(-1)!==d.status.index) order.push(d.status.index);
+  }
+  expect(order.length).toBeGreaterThanOrEqual(12);
+  for(const start of [0,4,8]) expect(new Set(order.slice(start,start+4)).size).toBe(4);
+});

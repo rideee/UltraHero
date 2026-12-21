@@ -374,7 +374,7 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const root=new T.Group();
   const mark=bandMarks[role], second=role==='singer2';
   root.position.set(mark.x,.86,mark.z);
-  root.rotation.y=second?.24:-.24;
+  root.rotation.y=second?-.24:.24;
   model.scale.setScalar(second?106:114);
   root.add(model,mic);
   const mixer=new T.AnimationMixer(model);
@@ -386,6 +386,9 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
   const thumb=second?undefined:bone('RightHandThumb3');
+  // Read every grip landmark in the same model frame, before correcting
+  // root motion. Otherwise the thumb receives the hip offset twice.
+  if(thumb) joints.push(thumb);
   const points=joints.map(()=>new T.Vector3());
   const [hip,l,r,index,tip,head]=points;
   const axis=new T.Vector3(0,1,0),dir=new T.Vector3();
@@ -406,7 +409,7 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
     mic.visible=weight>.05;
     if(!mic.visible) return;
     const grip=mic.position.lerpVectors(index,tip,.5);
-    if(thumb) grip.lerp(root.worldToLocal(thumb.getWorldPosition(dir)),.44);
+    if(thumb) grip.lerp(points[6],.44);
     // Track the mouth in head space, even when the performer turns sideways.
     joints[5].getWorldQuaternion(headRotation);
     root.getWorldQuaternion(inverse).invert();

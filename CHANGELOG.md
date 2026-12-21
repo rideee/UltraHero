@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.29
+
+- Repositioned the band, fixed microphone drift and expanded the local dance rotation.
+
 ## 0.5.28
 
 - Added individual animation controls to stage inspection. Performers wait for music and vocals. Improved vocal casting, microphone grip and vocalist materials.
@@ -1029,6 +1033,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.29
+
+- Zmieniono rozstaw zespołu, poprawiono chwyt mikrofonu i rozszerzono zestaw tańców na lokalnej scenie.
 
 ## 0.5.28
 

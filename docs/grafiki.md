@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.29
+
+Konwerter wokalistów dodaje samodzielne tańce i pomija wstępy Start oraz duplikaty. Obecny zestaw ma 9 tańców wokalisty i 12 wokalistki. W automacie losowa kolejność bez powtórek i zmiana po maksymalnie 8 s, ręcznie pełne klipy. Brak neutralnych animacji czekania.
+
 ## Od 0.5.28
 
 Przy ponownej konwersji wokalistki umieścić w jej folderze także oryginalny ZIP Vocalist z FBX i mapami koloru, metaliczności, chropowatości i normalnych. Eksport samego Mixamo gubi mapy powierzchni. Uchwyt mikrofonu zakotwiczony w dłoni, usta wyznaczają kierunek.

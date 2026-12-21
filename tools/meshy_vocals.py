@@ -35,7 +35,13 @@ for folder, role, dances in [
     b.context.scene.render.fps = 30
     directory = src / folder
     takes = sorted(directory.glob('Singing*.fbx')) + [directory / (d + '.fbx') for d in dances]
-    for index, path in enumerate(takes):
+    # Keep the original indices for the resting poses. Intro-only clips are
+    # transitions into a specific dance, not standalone loops.
+    extras = sorted(path for path in directory.glob('*.fbx') if path not in takes
+                    and 'Start' not in path.stem
+                    and any(word in path.stem for word in ('Danc', 'Uprock')))
+    signatures = set()
+    for index, path in enumerate(takes + extras):
         b.ops.import_scene.fbx(filepath=str(path), use_image_search=False)
         objects = list(b.context.selected_objects)
         rig = next(obj for obj in objects if obj.type == 'ARMATURE')
@@ -43,6 +49,18 @@ for folder, role, dances in [
             main = rig
         action = rig.animation_data.action
         rig.animation_data.action = None
+        if path in extras or path.stem in dances:
+            # Numbered downloads may contain exactly the same motion.
+            curves = action.layers[0].strips[0].channelbags[0].fcurves
+            signature = tuple((c.data_path, c.array_index, len(c.keyframe_points),
+                               tuple(round(c.evaluate(t), 5) for t in (1, 8, 17, 26, 35))) for c in curves)
+            if signature in signatures:
+                print('Duplicate dance:', path.name, flush=True)
+                for obj in objects:
+                    b.data.objects.remove(obj, do_unlink=True)
+                continue
+            signatures.add(signature)
+            print('Dance:', path.name, action.frame_range, flush=True)
         track = main.animation_data.nla_tracks.new()
         track.name = action.name = ('sing' if path.stem.startswith('Singing') else 'dance') + str(index)
         track.strips.new(action.name, 0, action)

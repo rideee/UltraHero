@@ -8,11 +8,11 @@ describe('The Underground cameras',()=>{
     const director=new ConcertDirector(new Set(['bass','lead','singer','singer2']));
     const camera=new PerspectiveCamera();
     for(const vocal of ['singer','singer2'] as const){
-      const side=vocal==='singer'?1:-1;
+      const side=vocal==='singer'?-1:1;
       expect(director.shot({...cue,vocal},12)).toBe(vocal);
       director.frame(camera,1,12,1280,720,{...cue,vocal});
       camera.updateMatrixWorld();
-      expect(new Vector3(3.03*side,2.44,.93).project(camera).x).toBeCloseTo(side*.636);
+      expect(new Vector3(side<0?-3.18:3.03,2.44,side<0?.46:.93).project(camera).x).toBeCloseTo(side*.636);
     }
   });
   it('only frames the bassist on the single-player stage',()=>{
@@ -37,7 +37,7 @@ describe('The Underground cameras',()=>{
     for(const seconds of [10,14]){
       expect(director.frame(camera,seconds,24,1280,720,{...solo,seconds})).toBe(1);
       camera.updateMatrixWorld();
-      expect(new Vector3(4.85,2.31,.42).project(camera).x).toBeCloseTo(.572);
+      expect(new Vector3(5.27,2.31,.42).project(camera).x).toBeCloseTo(.572);
     }
   });
   it('picks once per solo, including a reverse angle and pause',()=>{
@@ -57,7 +57,7 @@ describe('The Underground cameras',()=>{
     const camera=new PerspectiveCamera();
     director.frame(camera,1,12,1280,720,cue);
     camera.updateMatrixWorld();
-    expect(new Vector3(3.03,2.44,.93).project(camera).x).toBeCloseTo(.636);
+    expect(new Vector3(-3.18,2.44,.46).project(camera).x).toBeCloseTo(-.636);
   });
 
   it('keeps quartet members outside the highway and follows the swapped soloists',()=>{
@@ -67,7 +67,7 @@ describe('The Underground cameras',()=>{
       for(const time of [0,9,26,41]){
         director.frame(camera,time,0,1280,720,cue);
         camera.updateMatrixWorld();
-        for(const [x,y,z] of [[4.85,1.96,.42],[-4.95,1.96,.53],[3.03,1.98,.93],[4.42,2.7,-2.06]]){
+        for(const [x,y,z] of [[5.27,1.96,.42],[-5.32,1.96,.53],[-3.18,1.98,.46],[3.03,1.98,.93],[4.42,2.7,-2.06]]){
           const p=new Vector3(x,y,z).project(camera);
           expect(Math.abs(p.x)).toBeGreaterThan(.42);
           expect(Math.abs(p.x)).toBeLessThan(.88);
