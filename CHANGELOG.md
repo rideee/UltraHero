@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.36
+
+- Raise both knee pivots on the optional vocalist and preserve foot motion across 23 clips.
+
 ## 0.5.35
 
 - Compress and cache optional stage models individually. Update the bassist, fix hair stretching during raised-arm poses and verify team builds against a model manifest.
@@ -1057,6 +1061,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.36
+
+- Podniesiono osie obu kolan wokalistki i zachowano ruch stóp w 23 animacjach opcjonalnego zespołu.
 
 ## 0.5.35
 

@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.36
+
+Lokalne 8090 i nowy prywatny pakiet. Korekta obu kolan, 23 klipy, 16 068 porównań pozycji kostek po kompresji (maks. 0,000473 jednostki), podglądy głębokich zgięć, 287 testów i build:band OK. Do oceny w pełnym utworze, bez wdrożenia.
+
 ## Gra 0.5.35
 
 Wdrożono na serwer autora. Zespół 39,13 MB, nowa basistka i poprawione ramiona wokalistki. 287 testów, typy, oba buildy, próbki tańca, odtworzenie 10 plików z prywatnego pakietu Git i kontrola HTTP. Lokalnie drugie pobranie z cache bez transferu. Nie sprawdzono całego utworu ani wszystkich skrajnych póz. Następnie ocenić ruch włosów i chwyt instrumentu. Publiczny klon bez osobnej autoryzowanej paczki nie odtwarza animacji Mixamo.

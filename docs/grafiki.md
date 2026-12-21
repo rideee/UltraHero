@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.36
+
+Bustier w układzie modelu o wysokości 1,902 ma osie kolan w (±0,128, −0,344, −0,007). Przy zmianie aktualizuj macierze pozycji spoczynkowej, wagi i ścieżki translacji, następnie przelicz obroty obu nóg z zachowaniem pozycji i orientacji stóp. Kontrola w dance7 przy 8,72 s i dance17 przy 5,76 s.
+
 ## Od 0.5.35
 
 Modele lokalne korzystają z Meshopt i WebP. Dla obu nowych postaci zachowaj materiały VocalistBustier i GothicBassist. Kolor 4K, normalne i ORM 2K. Przy podmianie siatki oddziel włosy i ubranie od wag ramion. Sprawdzaj dance11 przy 1,68 s i dance9 przy 1,76 s. Publiczne modele eksportuj tylko z atrybutami pozycji, normalnych, UV i indeksami. Usuń również niepodpięte dane animacji z buforów.
