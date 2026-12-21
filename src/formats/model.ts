@@ -63,6 +63,7 @@ export interface RawChart {
   /** Tekst piosenki (autor 2026-12-11, karaoke): sylaby z ticku i frazy wokalu (linijki). */
   lyrics?: { tick: number; text: string }[];
   phrases?: TickSpan[];
+  vocalNotes?: (TickSpan & { pitch: number })[];
   tracks: Partial<Record<Instrument, Partial<Record<Difficulty, RawTrack>>>>;
   /** Ostatni tick z jakąkolwiek treścią (do linii taktu). */
   endTick: number;

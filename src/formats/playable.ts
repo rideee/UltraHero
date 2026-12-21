@@ -82,6 +82,7 @@ export function buildPlayable(raw: RawChart, instrument: Instrument, difficulty:
     ultra: spans(track?.ultra),
     solos: spans(track?.solos),
     sections: raw.sections.map((s) => ({ time: sec(s.tick), name: s.name })),
+    vocalNotes: raw.vocalNotes?.map(n => ({ time: sec(n.tick), end: sec(n.tick + n.length), pitch: n.pitch })),
     lyrics: raw.lyrics?.length
       ? buildLyricLines(
           raw.lyrics.map((l) => ({ time: sec(l.tick), text: l.text })),

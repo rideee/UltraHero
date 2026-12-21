@@ -379,6 +379,64 @@ function addDrummer(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Gr
   };
 }
 
+function addVocalist(scene:T.Scene,model:T.Group,clips:T.AnimationClip[],mic:T.Group,role:'singer'|'singer2'){
+  const root=new T.Group();
+  const mark=bandMarks[role], second=role==='singer2';
+  root.position.set(mark.x,.86,mark.z);
+  root.rotation.y=second?.24:-.24;
+  model.scale.setScalar(second?106:114);
+  root.add(model,mic);
+  const mixer=new T.AnimationMixer(model);
+  const takes=(prefix:string)=>clips.filter(c=>c.name.startsWith(prefix)).map(c=>mixer.clipAction(c));
+  const vocals=takes('sing'),dances=takes('dance');
+  let voice=0,dance=second?1:0,singing=false,last=0;
+  let current=dances[dance++].play();
+  const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
+  const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
+  const thumb=second?undefined:bone('RightHandThumb3');
+  const points=joints.map(()=>new T.Vector3());
+  const [hip,l,r,index,tip,head]=points;
+  const axis=new T.Vector3(0,1,0),dir=new T.Vector3();
+  const headRotation=new T.Quaternion(), inverse=new T.Quaternion();
+  const fill=new T.PointLight(0xffe6d9,second?10:4,3.8);
+  fill.position.set(mark.x*.78,3.55,2.52);
+  scene.add(fill);
+  scene.add(root);
+  return (time:number,active:boolean)=>{
+    const dt=last?T.MathUtils.clamp(time-last,0,.1):0;
+    last=time;
+    const end=current.getClip().duration;
+    if(active!==singing || current.time>=end-.4){
+      singing=active;
+      const next=active?vocals[voice++%vocals.length]:dances[dance++%dances.length];
+      next.reset().setEffectiveWeight(1).play();
+      current.crossFadeTo(next,.37,false);
+      current=next;
+    }
+    mixer.update(dt);
+    model.position.set(0,0,0);
+    model.updateWorldMatrix(true,true);
+    joints.forEach((j,i)=>root.worldToLocal(j.getWorldPosition(points[i])));
+    model.position.set(T.MathUtils.clamp(hip.x,-.28,.28)-hip.x,.13-Math.min(l.y,r.y),
+      T.MathUtils.clamp(hip.z,-.2,.2)-hip.z);
+    const weight=vocals.reduce((sum,a)=>sum+(a.isRunning()?a.getEffectiveWeight():0),0);
+    mic.visible=weight>.05;
+    if(!mic.visible) return;
+    const grip=mic.position.lerpVectors(index,tip,.5);
+    if(thumb) grip.lerp(root.worldToLocal(thumb.getWorldPosition(dir)),.44);
+    // Track the mouth in head space, even when the performer turns sideways.
+    joints[5].getWorldQuaternion(headRotation);
+    root.getWorldQuaternion(inverse).invert();
+    dir.set(0,.045,.125).applyQuaternion(headRotation).applyQuaternion(inverse);
+    dir.add(head).sub(grip);
+    const distance=dir.length();
+    dir.normalize();
+    mic.scale.setScalar((second?.155:.14)*Math.min(1,weight*2));
+    mic.quaternion.setFromUnitVectors(axis,dir);
+    grip.addScaledVector(dir,T.MathUtils.clamp(distance-.163,-.043,.063)).add(model.position);
+  };
+}
+
 const roles:string[] = import.meta.env.STAGE_ROLES ?? [];
 
 export class Underground {
@@ -392,6 +450,8 @@ export class Underground {
   readonly camera=new T.PerspectiveCamera(42,16/9,.05,60);
   private fixtures:ReturnType<typeof fixture>[]=[];
   private animateDrums?: (time:number)=>void;
+  private vocalists: ReturnType<typeof addVocalist>[]=[];
+  get hasVocals(){return this.vocalists.length===2;}
   private animateLead?: (time:number)=>void;
   private animateBass?: (time:number)=>void;
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
@@ -560,6 +620,15 @@ export class Underground {
       const player=asset('rockstar'),bass=asset('instrument');
       const drummer=asset('drummer'),kit=asset('kit'),stick=asset('stick');
       const guitarist=asset('guitarist'),guitar=asset('explorer');
+      const singer=asset('singer'),singer2=asset('singer2'),mic=asset('mic');
+      if(singer && singer2 && mic){
+        this.vocalists=[
+          addVocalist(scene,singer.scene,singer.animations,mic.scene,'singer'),
+          addVocalist(scene,singer2.scene,singer2.animations,mic.scene.clone(),'singer2')
+        ];
+        this.ready.add('singer');
+        this.ready.add('singer2');
+      }
       if(guitarist && guitar){
         this.animateLead=addStringPlayer(scene,guitarist.scene,guitarist.animations,guitar.scene,'lead');
         this.ready.add('lead');
@@ -595,6 +664,12 @@ export class Underground {
     this.animateBass?.(time);
     this.animateLead?.(time);
     this.animateDrums?.(time);
+    if(this.hasVocals){
+      // In free camera mode demonstrate the roles without loading a song.
+      const vocal=cue ? cue.vocal : (['singer','dance','singer2','both'] as const)[Math.floor(beat/16)%4];
+      this.vocalists[0](time,vocal==='singer' || vocal==='both');
+      this.vocalists[1](time,vocal==='singer2' || vocal==='both');
+    }
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){
       const side=i<40?-1:1;

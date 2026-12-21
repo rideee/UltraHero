@@ -1,18 +1,20 @@
 import * as T from 'three';
+import type { VocalRole } from './vocalCue';
 import { verticalFovFor } from '../render/viewport';
 
 // Shared marks keep the physical side, camera and solo animation in sync.
 export const bandMarks = {
   lead: {x:4.85,z:.42}, rhythm: {x:-4.95,z:.53},
-  drums: {x:4.42,z:-2.06}, singer: {x:3.03,z:.93}
+  drums: {x:4.42,z:-2.06}, singer: {x:3.03,z:.93}, singer2: {x:-3.03,z:.93}
 };
 export const dancerMark = { x: 5.96, z: -1.32 };
 
-export type Shot = 'wide' | 'crane' | 'lead' | 'rhythm' | 'singer' | 'drums' | 'dance' | 'dance2';
+export type Shot = 'wide' | 'crane' | 'lead' | 'rhythm' | 'singer' | 'singer2' | 'drums' | 'dance' | 'dance2';
 export interface ConcertCue {
   playing: boolean;
   solo?: {time:number; end:number};
   seconds: number;
+  vocal?: VocalRole;
 }
 
 // The same section keeps its guitarist through all frames and camera cuts.
@@ -41,6 +43,10 @@ export class ConcertDirector {
     if (cue.solo) return this.soloist;
     const slot=Math.max(0, Math.floor(beat/12));
     const shot=this.sequence[slot % this.sequence.length];
+    if (shot==='singer' && this.guests.has('singer2')) {
+      if(cue.vocal==='singer2' || cue.vocal==='singer') return cue.vocal;
+      return slot%2 ? 'singer2' : 'singer';
+    }
     if (shot==='wide'||shot==='crane'||this.guests.has(shot)) return shot;
     return 'wide';
   }
@@ -49,7 +55,7 @@ export class ConcertDirector {
     const shot=this.shot(cue,beat);
     const solo=cue.playing && !!cue.solo;
     const band=this.guests.has('prs') || this.guests.has('bass');
-    const mark=band && (shot==='lead'||shot==='rhythm'||shot==='singer'||shot==='drums')?bandMarks[shot]:null;
+    const mark=band && (shot==='lead'||shot==='rhythm'||shot==='singer'||shot==='singer2'||shot==='drums')?bandMarks[shot]:null;
     const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' || shot==='dance' ? -1 : 1;
     const drift=Math.sin(time*.51);
     camera.aspect=w/h;
@@ -67,7 +73,7 @@ export class ConcertDirector {
       const alternate=solo && cue.solo && Math.floor((cue.seconds-cue.solo.time)/3)%2===1;
       const x=mark?.x ?? (shot==='lead'?(this.guests.has('marauder')?-3.78:-3.48)
         :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*dancerMark.x);
-      const y=shot==='drums' && band?2.36:shot==='drums'?2.83:shot==='singer'?2.44:shot.startsWith('dance')?2.16:2.31;
+      const y=shot==='drums' && band?2.36:shot==='drums'?2.83:shot.startsWith('singer')?2.44:shot.startsWith('dance')?2.16:2.31;
       const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?dancerMark.z:.74);
       const distance=shot==='drums' && band?3.12:shot==='drums'?2.36:shot.startsWith('dance')?2.95:
         shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;

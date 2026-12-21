@@ -21,6 +21,7 @@ import './neon.css';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
 import { Underground } from './scene/underground';
+import { vocalAt } from './scene/vocalCue';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
@@ -4275,6 +4276,7 @@ function frame(now: number): void {
       const concert=mode==='play' && playing && !mp;
       underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
         playing:concert,seconds:songTime,
+        vocal:playing && underground.hasVocals ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender) : 'dance',
         solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
       });
     } else if (isClub(backdrop)) {

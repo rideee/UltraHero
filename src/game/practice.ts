@@ -68,6 +68,7 @@ export function practiceChart(chart: Chart, from: number, to: number): Chart {
     solos: inside(chart.solos),
     sections: inside(chart.sections),
     lyrics: chart.lyrics,
+    vocalNotes: chart.vocalNotes,
   };
 }
 

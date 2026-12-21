@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.27
+
+- Added two optional vocalists to the local stage. Vocal stems, MIDI notes and karaoke timing guide singing, dancing and camera close-ups.
+
 ## 0.5.26
 
 - Added the optional lead guitarist and Red Explorer to the local stage with eight blended animations and individual finger placement.
@@ -1021,6 +1025,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.27
+
+- Lokalna scena obsługuje dwoje wokalistów. Ścieżki wokalu, nuty MIDI i czasy karaoke sterują śpiewem, tańcem i zbliżeniami.
 
 ## 0.5.26
 

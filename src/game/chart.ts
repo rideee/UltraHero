@@ -46,6 +46,7 @@ export interface Chart {
   sections?: Section[];
   /** Tekst piosenki w linijkach (karaoke), gdy chart go ma. */
   lyrics?: LyricLine[];
+  vocalNotes?: (TimeSpan & { pitch: number })[];
 }
 
 /** Linie taktu dla stałego tempa. */

@@ -4,6 +4,8 @@ Spis cudzych plików w repozytorium: skąd są i na jakiej licencji. Licencje sp
 
 ## The Underground
 
+Od 0.5.27 w pakiecie lokalnym Rock Vocalist, Realistic Female Vocalist i Wireless Mic z Meshy oraz animacje śpiewu i tańca Mixamo od autora. Bez modeli w repo, prawa do publicznej dystrybucji niezweryfikowane.
+
 Od 0.5.26 w lokalnym pakiecie także Realistic Male Rocker i Red Explorer Guitar z Meshy oraz osiem animacji Guitar Playing z Mixamo od autora. Modele poza repo, warunki publicznej dystrybucji niezweryfikowane.
 
 Od 0.5.24 lokalnie także Rock Drummer, Rock Drum Kit i Wooden Drumstick z Meshy oraz sześć animacji Playing Drums z Mixamo od autora. Bez modeli w repo i bez weryfikacji praw do publikacji.

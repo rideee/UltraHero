@@ -1,5 +1,11 @@
 # Grafiki do podmiany
 
+## Od 0.5.27
+
+Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_vocals.py -- "<folder Meshy>"`. Wymagane podfoldery Wokalista i Wokalistka z animowanymi FBX oraz archiwum Wireless_Mic w pierwszym z nich. Skrypt tworzy singer.glb, singer2.glb i mic.glb w local/meshy do npm run build:stage. Wokalista ma pięć ujęć śpiewu, wokalistka sześć. Każde ma cztery tańce. Wolna kamera pokazuje na zmianę solowe role, taniec i duet. Nie nagrywać filmów bez prośby autora.
+
+W grze źródłem czasu jest osobna ścieżka vocals, następnie PART VOCALS (nuty MIDI 36–84), następnie linie karaoke. Przy braku danych oboje tańczą. Opcjonalne vocal_gender w song.ini lub metadanych SNG przyjmuje male, female, duet albo both. Bez tego ustawienia działa przybliżony wybór według wysokości wokalu lub nut, przy samym tekście naprzemiennie według fragmentów. To nie jest identyfikacja osoby ani synchronizacja ust z fonemami.
+
 ## Od 0.5.26
 
 Gitarzysta wymaga ośmiu Guitar Playing*.fbx oraz archiwów Male_Rocker i Red_Explorer (OBJ). Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder gitarzysty>" --lead`, potem npm run build:stage. W local/meshy powstaną guitarist.glb i explorer.glb. Para jest opcjonalna. Pozycja gitary wynika z położenia bioder, kierunku barków i ruchu rąk. Szkielet ma osobne kości palców. Wspólne funkcje dla obu gitar to teraz addStringPlayer i stringArm.

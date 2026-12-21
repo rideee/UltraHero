@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.27
+
+Na 8090 pięć osób. Dodano oboje wokalistów, mikrofony, śpiew, taniec i wybór roli. Przeszło 277 testów, oba buildy, ukryty podgląd w Electronie i analiza zmian ról na sześciu nagraniach. Nie weryfikowano trafności przypisania głosu na podstawie odsłuchu ani całej rozgrywki. Wysokość głosu nie identyfikuje osoby. Następnie ocena mikrofonów i przejść między animacjami w wolnej kamerze oraz na utworze.
+
 ## Gra 0.5.26
 
 Na 8090 trio z gitarzystą Meshy po prawej. Osiem animacji i Red Explorer. Sprawdzono 271 testów, oba buildy, ukryty podgląd w Electronie, pomiary położenia palców przez 1152 klatki i nagranie 48 s. Bez testu całego utworu, dokładnego palcowania chartu i pełnej kontroli kolizji. Następnie ocena gitarzysty przez autora.

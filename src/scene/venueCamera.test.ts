@@ -4,6 +4,17 @@ import { ConcertDirector } from './venueCamera';
 
 const cue={playing:true,seconds:10};
 describe('The Underground cameras',()=>{
+  it('frames the active vocalist on their side of the highway',()=>{
+    const director=new ConcertDirector(new Set(['bass','lead','singer','singer2']));
+    const camera=new PerspectiveCamera();
+    for(const vocal of ['singer','singer2'] as const){
+      const side=vocal==='singer'?1:-1;
+      expect(director.shot({...cue,vocal},12)).toBe(vocal);
+      director.frame(camera,1,12,1280,720,{...cue,vocal});
+      camera.updateMatrixWorld();
+      expect(new Vector3(3.03*side,2.44,.93).project(camera).x).toBeCloseTo(side*.636);
+    }
+  });
   it('only frames the bassist on the single-player stage',()=>{
     const director=new ConcertDirector(new Set(['bass','rhythm']));
     expect(director.shot({...cue,solo:{time:9,end:16}},10)).toBe('rhythm');

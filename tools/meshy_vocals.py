@@ -1,0 +1,52 @@
+# Blender --background --factory-startup --disable-autoexec --python tools/meshy_vocals.py -- <folder>
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+import sys
+import bpy as b
+
+src = Path(sys.argv[sys.argv.index('--') + 1])
+out = Path('local/meshy').resolve()
+out.mkdir(exist_ok=True, parents=True)
+
+
+def export(name):
+    for image in b.data.images:
+        if image.size[0] > 2048:
+            image.scale(2048, 2048)
+    b.ops.export_scene.gltf(filepath=str(out / (name + '.glb')), export_image_format='JPEG',
+                            export_jpeg_quality=88, export_animations=name != 'mic',
+                            export_animation_mode='NLA_TRACKS')
+
+
+b.ops.wm.read_factory_settings(use_empty=True)
+with TemporaryDirectory() as tmp, ZipFile(next(src.glob('Wokalista/*Wireless_Mic*.zip'))) as archive:
+    for path in archive.namelist():
+        if path.endswith(('tri.fbx', 'tri.png')):
+            archive.extract(path, tmp)
+    b.ops.import_scene.fbx(filepath=str(next(Path(tmp).rglob('*.fbx'))), use_image_search=False)
+    export('mic')
+
+for folder, role, dances in [
+    ('Wokalista', 'singer', ['Dancing', 'Hip Hop Dancing', 'Jazz Dancing', 'Swing Dancing']),
+    ('Wokalistka', 'singer2', ['Dancing', 'House Dancing', 'Rumba Dancing', 'Hip Hop Dancing']),
+]:
+    b.ops.wm.read_factory_settings(use_empty=True)
+    b.context.scene.render.fps = 30
+    directory = src / folder
+    takes = sorted(directory.glob('Singing*.fbx')) + [directory / (d + '.fbx') for d in dances]
+    for index, path in enumerate(takes):
+        b.ops.import_scene.fbx(filepath=str(path), use_image_search=False)
+        objects = list(b.context.selected_objects)
+        rig = next(obj for obj in objects if obj.type == 'ARMATURE')
+        if not index:
+            main = rig
+        action = rig.animation_data.action
+        rig.animation_data.action = None
+        track = main.animation_data.nla_tracks.new()
+        track.name = action.name = ('sing' if path.stem.startswith('Singing') else 'dance') + str(index)
+        track.strips.new(action.name, 0, action)
+        if index:
+            for obj in objects:
+                b.data.objects.remove(obj, do_unlink=True)
+    export(role)

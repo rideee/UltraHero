@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { vocalPlan } from './vocalCue';
+
+const empty={notes:[],beats:[]};
+const plain={stems:[],rate:1,offset:0};
+function tone(hz:number){
+  const data=Float32Array.from({length:24000},(_,i)=>i<8000?0:Math.sin(2*Math.PI*hz*i/8000)*.2);
+  return {sampleRate:8000,numberOfChannels:1,length:data.length,
+    copyFromChannel:(out:Float32Array,_ch:number,idx:number)=>out.set(data.subarray(idx,idx+out.length))
+  } as AudioBuffer;
+}
+describe('stage vocals',()=>{
+  it('does not interpret the full mix as singing',()=>{
+    expect(vocalPlan({...plain,stems:[{name:'song',buffer:tone(330)}]},empty)(2)).toBe('dance');
+  });
+  it('uses the stem clock, ignores silence and respects a supplied role',()=>{
+    const source={stems:[{name:'vocals_1',buffer:tone(320)}],rate:.5,offset:10};
+    const plan=vocalPlan(source,empty);
+    expect(plan(10)).toBe('dance');
+    expect(plan(10.7)).toBe('singer2');
+    expect(plan(13)).toBe('dance');
+    expect(plan(10)).toBe('dance');
+    expect(vocalPlan(source,empty,'male')(11)).toBe('singer');
+    expect(vocalPlan({...plain,stems:[{name:'vocals',buffer:tone(135)}]},empty)(2)).toBe('singer');
+  });
+  it('holds a singer through a breath and switches to dance in a long break',()=>{
+    const source=tone(135);
+    const copy=source.copyFromChannel;
+    source.copyFromChannel=(out,ch,idx=0)=>{
+      if(idx<1800 || (idx>=16000 && idx<19000)) copy(out,ch,8000);
+    };
+    const plan=vocalPlan({...plain,stems:[{name:'vocals',buffer:source}]},empty);
+    for(let i=0;i<22;i++) expect(plan(i*.11)).toBe('singer');
+    for(let i=22;i<40;i++) plan(i*.11);
+    expect(plan(4.5)).toBe('dance');
+  });
+  it('uses MIDI register or alternates separate karaoke passages',()=>{
+    const midi=vocalPlan(plain,{...empty,vocalNotes:[{time:1,end:3,pitch:52},{time:7,end:9,pitch:68}]});
+    expect([2,5,8].map(midi)).toEqual(['singer','dance','singer2']);
+    const chart={...empty,lyrics:[{time:2,end:4,words:[]},{time:10,end:12,words:[]}]};
+    expect([0,2,6,11].map(vocalPlan(plain,chart))).toEqual(['dance','singer','dance','singer2']);
+    expect(vocalPlan(plain,chart,'duet')(2)).toBe('both');
+  });
+});

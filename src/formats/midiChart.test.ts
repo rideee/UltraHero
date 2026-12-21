@@ -111,3 +111,9 @@ describe('parseMidiChart', () => {
     expect(c.notes[4].time).toBeCloseTo(2);
   });
 });
+
+it('keeps vocal note timing without lyrics and excludes phrase markers',()=>{
+  const data=midi(480,[track([[0,text(3,'PART VOCALS')],[0,on(105)],[480,on(62)],[960,off(62)],[960,off(105)]])]);
+  const chart=buildPlayable(parseMidiChart(data),'guitar','expert',{delayMs:100});
+  expect(chart.vocalNotes).toEqual([{time:.6,end:1.1,pitch:62}]);
+});

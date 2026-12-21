@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.27 — Wokalista i wokalistka na scenie razem. Podczas śpiewu druga osoba tańczy, w przerwach tańczą oboje. Autor chce podgląd w wolnej kamerze bez nagrywania filmów.
 - 0.5.26 — Po prawej z przodu gitarzysta z Red Explorer, po lewej basistka. Osiem animacji gitarzysty. Solówki mogą pokazywać oboje.
 - 0.5.25 — Podparcie pałeczek między kciukiem i wskazującym. Basistka obrócona o kolejne 0,17 rad w kierunku toru.
 - 0.5.24 — Po akceptacji basistki drugi muzyk w lokalnym The Underground to perkusista z zestawem Meshy i dwiema kopiami pałeczki. Kolejne osoby po ocenie autora.
