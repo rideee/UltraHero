@@ -72,6 +72,8 @@ export class Performer {
   }
 
   update(dt:number,mode:Act){
+    const transition=this.lastMode==='dance' && mode==='dance'
+      ? Math.min(.84,this.current.getClip().duration*.4) : this.fade;
     const manual=this.manual===undefined?undefined:this.actions[this.manual];
     if(mode!=='wave') this.waved=false;
     if(mode==='wave' && !manual){
@@ -84,27 +86,31 @@ export class Performer {
     if(manual){
       if(manual!==this.current || this.restart){
         this.mixer.stopAllAction();
-        this.current=manual.reset().play();
+        this.current=manual.reset().setEffectiveTimeScale(1).play();
       }
     }else if(mode==='wait' && !this.hasIdle){
       if(this.lastMode!=='wait'){
         this.mixer.stopAllAction();
         const pose=this.actions.find(a=>a.getClip().name===this.rest?.name) ?? this.actions[0];
-        this.current=pose.reset().play();
+        this.current=pose.reset().setEffectiveTimeScale(1).play();
         pose.time=this.rest?.time ?? 0;
         this.next={play:0,sing:0,dance:0};
       }
     }else if(this.restart || this.lastMode!==mode ||
-      (!this.paused && this.current.time>=Math.min(this.current.getClip().duration,mode==='dance'?8:Infinity)-this.fade-.02)){
+      (!this.paused && this.current.time>=Math.min(this.current.getClip().duration,mode==='dance'?8:Infinity)-transition-.02)){
       const choices=this.actions.filter(a=>this.kind(a)===mode);
       const next=this.restart?this.current:mode==='wave'?choices[0]:mode==='dance'||mode==='wait'?this.shuffled(mode,choices)
         :choices[this.next[mode]++%choices.length];
       const blend=this.lastMode!==undefined && !this.restart && next!==this.current;
       if(!blend) this.mixer.stopAllAction();
-      next.reset().setEffectiveWeight(1).play();
+      next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
       // Skip the neutral lead-in before the hand rises.
       if(mode==='wave') next.time=Math.min(this.waveStart,next.getClip().duration*.25);
-      if(blend) this.current.crossFadeTo(next,this.fade,false);
+      if(blend){
+        // Finish a turn without wrapping the outgoing clip back to its first pose.
+        if(transition>this.fade) this.current.setEffectiveTimeScale(.74);
+        this.current.crossFadeTo(next,transition,false);
+      }
       this.current=next;
     }
     this.restart=false;

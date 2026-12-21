@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.33
+
+- Expanded song casting with automatic fallback. Updated club lights, band materials, bass and drum grips, and dance transitions. Campaign now offers separate control preset, strum and failure options.
+
 ## 0.5.32
 
 - Added recording-specific vocal casting and improved microphone clearance, finger poses and shoulder skinning.
@@ -1045,6 +1049,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.33
+
+- Rozszerzono obsadę utworów z automatycznym doborem przy braku danych. Poprawiono światła klubu, materiały postaci, ułożenie basu, chwyt pałeczek i przejścia tańca. Kampania pozwala osobno wybrać schemat, strum i przegraną.
 
 ## 0.5.32
 

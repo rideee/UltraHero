@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.33 — Rozszerzona obsada wg nagrania, ciemniejszy klub ze światłami Ultra, poprawki ruchu zespołu. Kampania osobno wybiera schemat, strum i przegraną.
 - 0.5.32 — Obsada według vocal_gender, następnie wykonawcy i tytułu, na końcu heurystyka. Zachować wszystkie 12 tańców wokalistki.
 - 0.5.31 — Pożegnanie obojga wokalistów na końcu utworu, potem powrót do Idle.
 - 0.5.30 — Wokaliści czekają w ruchu do pierwszego wokalu. Obie pozycje cofnięte. Wyższy podest między słupami z trzema stopniami po prawej.

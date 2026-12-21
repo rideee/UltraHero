@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.33
+
+Lokalnie. Biblioteka 363 nagrań, 332 obsady, 20 instrumentalnych, 11 automatycznych. Bez znaczników czasu sam tytuł nie uruchamia śpiewu. Poprawiono światło, materiały, taniec, bas i pałeczki oraz wybór sterowania w kampanii. Przeszło 287 testów, typecheck i oba buildy. Sprawdzono próbki 9 animacji basu i 9 tańców, menu kampanii na profilu testowym. Pozostaje pełny utwór z padem i kontrola zbliżeń dłoni oraz szwów tekstury w ruchu.
+
 ## Gra 0.5.32
 
 W próbie 35 SNG heurystyka spójnie dobrała 19/24 pojedynczych ról ze stemem i 0/7 z samym tekstem. 2 duety, 2 bez fraz. Ponowny pomiar sprawdził tabelę 33 przypisań, nie trafność na nieznanych utworach. 285 testów, typy, oba buildy, ukryte podglądy 12 tańców, 11 klipów śpiewu i Idle 3. Bez pełnej rozgrywki. Sprawdzić przejścia i skrajne pozy dłoni, brak osobnych kości palców wokalistki.

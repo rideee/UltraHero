@@ -89,3 +89,17 @@ it('waves once per ending, then idles, including with older assets',()=>{
   old.update(.1,'wave');
   expect(old.status.time).toBe(1);
 });
+
+it('slows the outgoing dance and restores its speed in preview',()=>{
+  const mixer=new AnimationMixer(new Group());
+  const clips=['dance0','dance1'].map(n=>mixer.clipAction(new AnimationClip(n,10,[])));
+  const d=new Performer(mixer,clips,.37);
+  d.update(.1,'dance');
+  const first=d.status.index;
+  for(let i=0;i<72;i++) d.update(.1,'dance');
+  expect(d.status.index).not.toBe(first);
+  expect(clips[first-1].getEffectiveTimeScale()).toBeLessThan(1);
+  d.control('ArrowRight');
+  d.update(.1,'dance');
+  expect(clips[first-1].getEffectiveTimeScale()).toBe(1);
+});

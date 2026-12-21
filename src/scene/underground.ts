@@ -265,6 +265,8 @@ function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.Animati
   const neck=new T.Vector3(),across=new T.Vector3(),face=new T.Vector3(),basis=new T.Matrix4();
   const right=joint('RightArm'),left=joint('LeftArm');
   const lateral=new T.Vector3(),front=new T.Vector3(),waist=new T.Vector3();
+  const thighs=['RightUpLeg','LeftUpLeg','RightLeg','LeftLeg'].map(joint);
+  const legs=thighs.map(()=>new T.Vector3());
   const bridge=new T.Vector3(),origin=new T.Vector3(),rotation=new T.Quaternion();
   return (time:number,waiting=false)=>{
     for(const arm of arms) arm.restore();
@@ -293,26 +295,53 @@ function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.Animati
       pick.y+=height;
       fret.copy(pick).addScaledVector(lateral,.55).addScaledVector(front,.065);
       fret.y+=lift;
+    }else{
+      // The bass hangs from a strap. Follow the pelvis and shoulders,
+      // not the picking wrist, which can cross the body during a strum.
+      thighs.forEach((j,i)=>root.worldToLocal(j.getWorldPosition(legs[i])).add(model.position));
+      lateral.subVectors(legs[1],legs[0]);
+      const shoulders=root.worldToLocal(left.getWorldPosition(origin))
+        .sub(root.worldToLocal(right.getWorldPosition(front)));
+      lateral.normalize().lerp(shoulders.normalize(),.36);
+      lateral.y=0;
+      lateral.normalize();
+      front.set(-lateral.z,0,lateral.x);
+      waist.copy(hips).add(model.position);
+      const lift=T.MathUtils.clamp((fret.y-pick.y)*.65,.06,.42);
+      const height=T.MathUtils.clamp((pick.y-waist.y)*.35,.04,.14);
+      pick.copy(waist).addScaledVector(lateral,-.15).addScaledVector(front,.335);
+      pick.y+=height;
+      fret.copy(pick).addScaledVector(lateral,.6).addScaledVector(front,.075);
+      fret.y+=lift;
     }
     // Filter the picking hand independently so a strum does not swing the neck.
-    if(!dt) bridge.copy(pick);
+    if(!dt || !lead) bridge.copy(pick);
     else bridge.lerp(pick,1-Math.exp(-dt*8));
     neck.subVectors(fret,bridge).normalize();
-    if(lead) face.copy(front);
-    else face.set(0,0,1);
+    face.copy(front);
     across.crossVectors(neck,face).normalize();
     face.crossVectors(across,neck);
     // Tilt the top edge back towards the chest when the picking shoulder
     // recedes. Leave the fretting hand on the same neck axis.
     const shoulder=root.worldToLocal(right.getWorldPosition(origin)).sub(bridge);
-    const tilt=T.MathUtils.clamp(Math.atan2(-shoulder.dot(face),-shoulder.dot(across))-.11,0,lead?.28:1.22);
+    const tilt=T.MathUtils.clamp(Math.atan2(-shoulder.dot(face),-shoulder.dot(across))-.11,0,lead?.28:.19);
     across.applyAxisAngle(neck,-tilt);
     face.crossVectors(across,neck);
     rotation.setFromRotationMatrix(basis.makeBasis(across,neck,face));
     origin.copy(bridge).addScaledVector(neck,lead?.265:.35).addScaledVector(face,-.069);
-    const blend=dt ? 1-Math.exp(-dt*32) : 1;
+    const blend=dt ? 1-Math.exp(-dt*(lead?32:13)) : 1;
     instrument.position.lerp(origin,blend);
     instrument.quaternion.slerp(rotation,blend);
+    if(!lead){
+      // Check the actual smoothed plane against both upper thighs.
+      face.set(0,0,1).applyQuaternion(instrument.quaternion);
+      let push=0;
+      for(let i=0;i<2;i++){
+        const thigh=legs[i].lerp(legs[i+2],.22);
+        push=Math.max(push,.165+thigh.sub(instrument.position).dot(face));
+      }
+      instrument.position.addScaledVector(face,push);
+    }
     for(const arm of arms) arm.solve();
   };
 }
@@ -338,15 +367,29 @@ function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCli
     const baton=i?stick.clone():stick;
     baton.scale.set(.28,.31,.31);
     root.add(baton);
-    const thumb=joint(side+'HandThumb3'),indexFinger=joint(side+'HandIndex3');
+    const thumb=joint(side+'HandThumb3'),indexFinger=joint(side+'HandIndex2');
+    const base=joint(side+'HandIndex1'),tip=joint(side+'HandIndex3');
+    const knuckle=new T.Vector3(),finger=new T.Vector3();
+    const wrist=joint(side+'Hand');
+    const saved=indexFinger.quaternion.clone(), savedWrist=wrist.quaternion.clone();
+    const axis=new T.Vector3(),adjust=new T.Quaternion(),space=new T.Quaternion();
+    const fingertip=joint(side+'HandIndex4');
     const x=new T.Vector3(1,0,0),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
     // In this kit the crossed right arm plays the hi-hat and the left the snare.
     // Use wrist height for the backswing, pivoting between the thumb and index finger.
     const strike=i?new T.Vector3(.13,.77,.53):new T.Vector3(.41,.97,.51);
-    return ()=>{
+    return {restore(){
+      indexFinger.quaternion.copy(saved);
+      wrist.quaternion.copy(savedWrist);
+    },solve(){
+      savedWrist.copy(wrist.quaternion);
+      saved.copy(indexFinger.quaternion);
       point(thumb,a);
       point(indexFinger,b);
-      const grip=baton.position.lerpVectors(a,b,i?.42:.31);
+      point(base,knuckle);
+      point(tip,finger);
+      // Centre the shaft in the opening, slightly behind the thumb pad.
+      const grip=baton.position.lerpVectors(a,b,.52).lerp(knuckle,.22).lerp(finger,.22);
       const lift=T.MathUtils.clamp((grip.y-(i?.82:1.02))*2.2,0,.37);
       dir.subVectors(strike,grip);
       // Solve elevation for a fixed tip reach, instead of pushing the stick
@@ -355,18 +398,73 @@ function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCli
       dir.y=0;
       dir.setLength(Math.sqrt(1-rise*rise));
       dir.y=rise;
+      // Rotate the palm towards the shaft before finding its final centre.
+      // Preserve the animated wrist when the fingers are already aligned.
+      axis.subVectors(b,knuckle).cross(finger.clone().sub(b)).normalize();
+      if(axis.dot(dir)<0) axis.negate();
+      wrist.getWorldQuaternion(space).invert().multiply(root.getWorldQuaternion(adjust));
+      adjust.setFromUnitVectors(axis.applyQuaternion(space),dir.clone().applyQuaternion(space));
+      wrist.quaternion.multiply(new T.Quaternion().rotateTowards(adjust,.55));
+      point(thumb,a);
+      point(indexFinger,b);
+      point(tip,finger);
+      point(base,knuckle);
+      grip.lerpVectors(b,finger,.66).lerp(knuckle,.18).lerp(a,.28);
       grip.addScaledVector(dir,.135);
       baton.quaternion.setFromUnitVectors(x,dir);
-    };
+      // Close the index chain round the shaft rather than the fingertip.
+      const end=point(fingertip,finger);
+      const radial=end.clone().sub(grip).projectOnPlane(dir);
+      const correction=radial.clone().setLength(Math.max(0,radial.length()-.025)*.95);
+      const local=indexFinger.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion()));
+      const from=end.sub(b);
+      const to=from.clone().sub(correction).normalize().applyQuaternion(local);
+      indexFinger.quaternion.multiply(new T.Quaternion().setFromUnitVectors(from.normalize().applyQuaternion(local),to));
+    }};
   });
   scene.add(root);
   return (time:number,waiting=false)=>{
+    for(const hand of hands) hand.restore();
     deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,waiting?'wait':'play');
     last=time;
     model.position.set(0,0,0);
     point(hips,seat);
     model.position.set(.055-seat.x,-.05,.075-seat.z);
-    for(const hand of hands) hand();
+    for(const hand of hands) hand.solve();
+  };
+}
+
+// Sample the support hull of each boot in bind space once. At runtime
+// skin just those points, including the toe joint, in the singer's frame.
+function bootFloor(model:T.Group,root:T.Group){
+  const skin=model.getObjectByProperty('isSkinnedMesh',true) as T.SkinnedMesh|undefined;
+  if(!skin) return;
+  const pos=skin.geometry.getAttribute('position');
+  skin.geometry.computeBoundingBox();
+  const bounds=skin.geometry.boundingBox!;
+  const cutoff=bounds.min.y+(bounds.max.y-bounds.min.y)*.10;
+  const support=new Set<number>();
+  for(const sign of [-1,1]){
+    for(let i=0;i<16;i++){
+      const dx=Math.cos(i*Math.PI/8),dz=Math.sin(i*Math.PI/8);
+      for(const dy of [-4,-1,-.3,0]){
+        let best=-Infinity,index=-1;
+        for(let j=0;j<pos.count;j++){
+          if(pos.getY(j)>cutoff || pos.getX(j)*sign<0) continue;
+          const projection=dx*pos.getX(j)+dy*pos.getY(j)+dz*pos.getZ(j);
+          if(projection>best){best=projection;index=j;}
+        }
+        if(index>=0) support.add(index);
+      }
+    }
+  }
+  const v=new T.Vector3(), local=new T.Matrix4();
+  return ()=>{
+    skin.updateMatrixWorld(true);
+    local.copy(root.matrixWorld).invert().multiply(skin.matrixWorld);
+    let floor=Infinity;
+    for(const i of support) floor=Math.min(floor,skin.getVertexPosition(i,v).applyMatrix4(local).y);
+    return floor;
   };
 }
 
@@ -396,8 +494,10 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
     const elbow=bone(side+'ForeArm'), upper=bone(side+'Arm'), wrist=bone(side+'Hand');
     return {elbow,upper,wrist};
   });
-  const corrected=[...arms.flatMap(a=>[a.upper,a.elbow]),...fingers.map(f=>f.joint)];
+  const corrected=[joints[0],...arms.flatMap(a=>[a.upper,a.elbow]),...fingers.map(f=>f.joint)];
   const saved=corrected.map(j=>j.quaternion.clone());
+  const previousHip=joints[0].quaternion.clone();
+  let turning=false;
   const point=(j:T.Object3D)=>root.worldToLocal(j.getWorldPosition(new T.Vector3()));
   const turn=(joint:T.Object3D,end:T.Object3D,delta:T.Vector3)=>{
     const from=point(end).sub(point(joint));
@@ -413,14 +513,24 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const [hip,l,r,index,tip,head]=points;
   const axis=new T.Vector3(0,1,0),dir=new T.Vector3();
   const headRotation=new T.Quaternion(), inverse=new T.Quaternion();
-  const fill=new T.PointLight(0xffe6d9,second?10:4,3.8);
-  fill.position.set(mark.x*.78,3.55,2.52);
-  scene.add(fill);
+  const sole=second?undefined:bootFloor(model,root);
   scene.add(root);
   return (time:number,mode:Act)=>{
     corrected.forEach((j,i)=>j.quaternion.copy(saved[i]));
-    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,mode);
+    const elapsed=deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,mode);
     corrected.forEach((j,i)=>saved[i].copy(j.quaternion));
+    // Bound the change of pelvis orientation through a turn, including
+    // transitions whose two source clips face opposite directions.
+    if(!second && !elapsed && turning && deck.paused){
+      joints[0].quaternion.copy(previousHip);
+    }else if(!second && elapsed && (mode==='dance' || turning)){
+      previousHip.rotateTowards(joints[0].quaternion,elapsed*4.6);
+      turning=previousHip.angleTo(joints[0].quaternion)>.001;
+      joints[0].quaternion.copy(previousHip);
+    }else{
+      previousHip.copy(joints[0].quaternion);
+      turning=false;
+    }
     const weight=vocals.reduce((sum,a)=>sum+(a.isRunning()?a.getEffectiveWeight():0),0);
     for(const {joint,rest,right} of fingers){
       const angle=joint.quaternion.angleTo(rest);
@@ -435,6 +545,10 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
     joints.forEach((j,i)=>root.worldToLocal(j.getWorldPosition(points[i])));
     const offset=new T.Vector3(T.MathUtils.clamp(hip.x,-.28,.28)-hip.x,.13-Math.min(l.y,r.y),
       T.MathUtils.clamp(hip.z,-.2,.2)-hip.z);
+    if(sole){
+      const bottom=sole();
+      if(Number.isFinite(bottom)) offset.y=-.001-bottom;
+    }
     mic.visible=weight>.05;
     if(!mic.visible){model.position.copy(offset);return;}
     const grip=mic.position.lerpVectors(index,tip,.5);
@@ -498,18 +612,26 @@ export class Underground {
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
   private fills=[new T.PointLight(),new T.PointLight()];
+  private spots:T.SpotLight[]=[];
   private accent=new T.Color();
   private bars=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),80);
   constructor(){
     const scene=this.scene;
     scene.background=new T.Color(0x070b15);
     scene.fog=new T.FogExp2(0x0d1021,.034);
-    scene.add(new T.HemisphereLight(0xbabdeb,0x211032,1.2));
-    const key=new T.DirectionalLight(0xffe6c6,1.3);
+    scene.add(new T.HemisphereLight(0xaebee8,0x23152f,.29));
+    const key=new T.DirectionalLight(0xffe6c6,.18);
     key.position.set(-3,6,4);scene.add(key);
-    const front=new T.DirectionalLight(0xffeadb,1.08);
-    front.position.set(1,2,7);
-    scene.add(front);
+    // Focus the front truss on the performers. Soft cones keep the
+    // brick wall dark and leave a warm key on faces during Ultra.
+    for(const [role,mark] of Object.entries(bandMarks)){
+      const drums=role==='drums';
+      const spot=new T.SpotLight(0xffeadc,drums?40:54,9,drums?.36:.43,.76,2);
+      spot.position.set(mark.x*.8,5.25,drums?-.48:2.85);
+      spot.target.position.set(mark.x,drums?2.45:1.75,mark.z);
+      this.spots.push(spot);
+      scene.add(spot,spot.target);
+    }
     const wall=new T.Mesh(new T.PlaneGeometry(62,8),new T.MeshStandardMaterial({map:masonry()}));
     wall.position.set(0,3.6,-4.9);scene.add(wall);
     const {box,bar,ball,finish,put}=buildSet(scene);
@@ -655,7 +777,7 @@ export class Underground {
       const pool=new T.Mesh(new T.PlaneGeometry(5.2,3.1),new T.MeshBasicMaterial({
         map:halo,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending
       }));
-      pool.rotation.x=-Math.PI*.5;pool.position.set(side*3.5,.87,.3);
+      pool.rotation.x=-Math.PI*.5;pool.position.set(side*4.8,.87,-.04);
       this.pools.push(pool); scene.add(pool);
     }
     for(const x of [-10,-8,-6,-4.8,-3.3,-1.5,1.5,3.3,4.8,6,8,10])
@@ -672,6 +794,36 @@ export class Underground {
       const drummer=asset('drummer'),kit=asset('kit'),stick=asset('stick');
       const guitarist=asset('guitarist'),guitar=asset('explorer');
       const singer=asset('singer'),singer2=asset('singer2'),mic=asset('mic');
+      // FBX defaults differ by exporter, including a metallic singer and
+      // doubled specular tint. Preserve authored roughness and normal maps.
+      for(const actor of [player,guitarist,drummer,singer,singer2]){
+        actor?.scene.traverse(node=>{
+          if(!(node instanceof T.SkinnedMesh)) return;
+          for(const mat of Array.isArray(node.material)?node.material:[node.material]){
+            if(!(mat instanceof T.MeshStandardMaterial)) continue;
+            mat.metalness=0;
+            mat.roughness=mat.roughnessMap?1:.65;
+            if(actor===singer2 && mat.normalMap){
+              mat.normalScale.set(.16,.16);
+              // Soften the baked seam on the forehead in bind coordinates.
+              mat.onBeforeCompile=shader=>{
+                shader.vertexShader='varying vec3 restPosition;\n'+shader.vertexShader.replace(
+                  '#include <begin_vertex>', '#include <begin_vertex>\nrestPosition=position*100.;');
+                shader.fragmentShader='varying vec3 restPosition;\n'+shader.fragmentShader.replace(
+                  '#include <map_fragment>', `#include <map_fragment>
+                  float brow=smoothstep(.807,.824,restPosition.y)*(1.-smoothstep(.858,.878,restPosition.y));
+                  brow*=smoothstep(.074,.091,restPosition.z)*(1.-smoothstep(.053,.07,abs(restPosition.x)));
+                  brow*=smoothstep(.08,.26,diffuseColor.r);
+                  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.312,.25),.8*brow);`);
+              };
+            }
+            if(mat instanceof T.MeshPhysicalMaterial){
+              mat.specularColor.set(0xffffff);
+              mat.specularIntensity=1;
+            }
+          }
+        });
+      }
       if(singer && singer2 && mic){
         this.vocalists=[
           addVocalist(this.performers,scene,singer.scene,singer.animations,mic.scene,'singer'),
@@ -706,12 +858,22 @@ export class Underground {
     accent.setRGB(...ultraBeam(state.ultraLook,time*1000),T.SRGBColorSpace);
     const hit=Math.exp(-5*(beat-Math.floor(beat)));
     const color=(i:number)=>ultra?accent:i%2?cyan:violet;
-    this.fills.forEach((light,i)=>{
-      this.pools[i].material.color.copy(color(i));
-      this.pools[i].material.opacity=.33+hit*.17;
-      light.color.copy(color(i));light.intensity=31+energy*16+hit*12+(ultra?38:0);
+    this.spots.forEach((spot,i)=>{
+      spot.color.set(0xffeadc).lerp(accent,ultra?.46:0);
+      spot.target.position.x=spot.position.x/.8+.16*Math.sin(time*.7+i);
     });
-    this.fixtures.forEach((set,i)=>set(.48*Math.sin(.63*time+i*1.83),color(i),.48+hit*.18+(ultra?.23:0)));
+    const sweep=(i:number)=>.48*Math.sin(.63*time+i*1.83);
+    this.fills.forEach((light,i)=>{
+      // Project each outer beam onto the deck instead of leaving the glow
+      // at a fixed point while the lamp swings away.
+      const lamp=i?8:3, angle=sweep(lamp);
+      this.pools[i].position.x=(i?4.8:-4.8)+4.32*Math.tan(angle)/Math.cos(.31);
+      this.pools[i].material.color.copy(color(lamp));
+      this.pools[i].material.opacity=.18+hit*.12;
+      light.color.copy(color(lamp)).lerp(white,ultra?.08:.36);
+      light.intensity=12+energy*7+hit*5+(ultra?16:0);
+    });
+    this.fixtures.forEach((set,i)=>set(sweep(i),color(i),.48+hit*.18+(ultra?.23:0)));
     const waiting=cue?.waiting ?? false;
     this.animateBass?.(time,waiting);
     this.animateLead?.(time,waiting);

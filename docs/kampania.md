@@ -2,6 +2,8 @@
 
 Tryb kariery na wzór Guitar Hero 3: trasa koncertowa z etapami coraz trudniejszych utworów, pieniądze w Ultcoinach, historia między etapami, zapis wielu kampanii na serwerze. Dokument opisuje plan; po każdym zrobionym kroku dopisujemy „zrobione w 0.x.y”.
 
+W 0.5.33 wybór schematu, strumu i przegranej jest niezależny dla bieżącej sesji każdego profilu. Przegrana domyślnie włączona.
+
 W 0.4.78 dodano wybór schematu sterowania przed piosenką i występem. Zmiana nie nadpisuje preferencji solo.
 
 ## Co wiemy o karierze w Guitar Hero 3 (research 2026-12-17)
@@ -19,7 +21,7 @@ W 0.4.78 dodano wybór schematu sterowania przed piosenką i występem. Zmiana n
 - **8 etapów** po 5 utworów, od najłatwiejszych do najtrudniejszych utworów biblioteki.
 - **Bez bisów**: zamiast nich zdarzenia między etapami (prośba publiczności, oferta sponsora i inne, niżej).
 - **Rywal-duch jako opcja** za dodatkowe Ultcoiny: przy utworze kampanii, jeśli na tym utworze, partii i poziomie jest zapisany duch (przebieg wyniku innego gracza), można go wyzwać.
-- **Przegrana zawsze włączona** (jak w GH3): nieudane podejście nic nie płaci, można grać od nowa.
+- **Przegrana opcjonalna** (od 0.5.33). Gdy włączona, nieudane podejście nic nie płaci, można grać od nowa.
 - **Płaci tylko poprawa**: utwór płaci różnicę, gdy pobijesz swoje gwiazdki; przy 5★ nic więcej.
 - Zapis automatyczny po każdym utworze i zmianie etapu; **wiele kampanii naraz**, każda z własną nazwą (gra proponuje losową tematyczną, gracz może zmienić).
 - Kampanie na serwerze, przypisane do profilu. Poziomu trudności nie da się zmienić w trakcie.
@@ -31,7 +33,7 @@ W 0.4.78 dodano wybór schematu sterowania przed piosenką i występem. Zmiana n
 
 - Kampania wymaga zalogowanego profilu (serwer; aplikacja na komputer ma własny serwer). Bez serwera pozycji KAMPANIA nie ma.
 - Przy tworzeniu gracz wybiera **instrument** (gitara, bas, rytm, klawisze; tylko te, które ma dość utworów) i **poziom** (łatwy, średni, trudny, ekspert). Oba stałe do końca.
-- Tryb strumu (pad / strum) bierzemy z profilu, jak w zwykłej grze. **Bez modyfikatorów** w kampanii, żeby wyniki były porównywalne. Lustro wolno (nie daje przewagi).
+- Tryb strumu ustawia się przed utworem lub występem. **Bez modyfikatorów** w kampanii, żeby wyniki były porównywalne. Lustro wolno (nie daje przewagi).
 - Pula obejmuje partie prawdziwe i wygenerowane przez grę („(auto)”) (autor 2026-12-18, 0.4.54; wcześniej wygenerowane tylko przy mniej niż 40 prawdziwych). W utworze, który ma prawdziwą partię poziomu, gra się prawdziwą.
 - Tylko solo; kampania w kooperacji może przyjść później (GH3 ma osobną).
 

@@ -72,3 +72,12 @@ it('uses song credits across lyrics, without guessing covers or overriding chart
   expect(stageCast('Evanescence','Bring Me to Life')).toBe('duet');
   expect(vocalPlan(plain,empty,stageCast('Lady Gaga','Poker Face'))(1)).toBe('dance');
 });
+
+it('keeps covers separate and silences spurious lyric events in instrumentals',()=>{
+  expect(stageCast('Angra','Wuthering Heights (Kate Bush Cover)')).toBe('male');
+  expect(stageCast('The Rolling Stones','Gimme Shelter')).toBe('duet');
+  expect(stageCast('Unknown','Gimme Shelter')).toBe('');
+  const cast=stageCast('Joe Satriani','Satch Boogie');
+  expect(vocalPlan(plain,{...empty,lyrics:[{time:0,end:3,words:[]}]},cast)(1)).toBe('dance');
+  expect(stageCast('Joe Satriani','Satch Boogie','female')).toBe('female');
+});

@@ -977,8 +977,8 @@ function restartSong(): void {
   soloClean = false;
   // Stan postępu bez serwera przed zapisem wyniku (dymki osiągnięć po wyniku).
   if (!profiles.available && !localProg) localProg = localProgress();
-  // Kampania (0.4.53): przegrana zawsze włączona i bez modyfikatorów (decyzja autora, wyniki porównywalne).
-  failOn = campRun ? true : prefs.failOn(soloOwner());
+  // Kampania ma własny wybór przegranej, niezależny od solo.
+  failOn = campRun?.fail ?? prefs.failOn(soloOwner());
   failedAt = null;
   suddenFail = false;
   soloMods = campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
@@ -2229,6 +2229,7 @@ function cancelSetRun(): void {
 // --- Kampania (autor 2026-12-17/18, docs/kampania.md krok 3) ---
 /** Grany utwór kampanii (null = zwykła gra). */
 interface CampRun {
+  fail: boolean;
   choice: ControlChoice;
   profileId: string;
   camp: CampaignState;
@@ -2470,10 +2471,13 @@ async function showMissingGig(c: CampaignState): Promise<void> {
 
 /** Tabela wyników kampanii: tryb strumu gracza, zawsze bez modyfikatorów. */
 const campaignChoices = new Map<string, ControlChoice>();
+const campaignFail = new Map<string, boolean>();
 function campaignChoice(id: string) {
   const list = prefs.choicesFor(id);
   const saved = campaignChoices.get(id);
-  return (saved && list.find(c => choiceKey(c) === choiceKey(saved))) ?? fitDevice(prefs.lastChoice(id), list);
+  const current = saved && list.find(c => choiceKey(c) === choiceKey(saved));
+  return current && saved ? { ...current, cp: { ...current.cp, gamepadMode: saved.cp.gamepadMode } }
+    : fitDevice(prefs.lastChoice(id), list);
 }
 const campTable = (): string => {
   const who = campProfile();
@@ -2540,17 +2544,48 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
   const list = prefs.choicesFor(id);
   const selected = campaignChoice(id);
   campControls.subtitle = () => entry.title;
-  campControls.items = list.map(choice => ({
-    label: () => prefs.label(choice, id),
-    value: () => t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'),
-    valueIcon: () => deviceIcon(profileDevice(choice.cp, onlyGuitarPad())),
-    run: () => {
-      campaignChoices.set(id, choice);
-      popScreen();
-      void begin(choice);
+  let index = Math.max(0, list.findIndex(cp => choiceKey(cp) === choiceKey(selected)));
+  let pad = selected.cp.gamepadMode;
+  let fail = campaignFail.get(id) ?? true;
+  const start = () => {
+    const source = list[index];
+    const choice = { ...source, cp: { ...source.cp, gamepadMode: pad } };
+    campaignChoices.set(id, choice);
+    campaignFail.set(id, fail);
+    popScreen();
+    void begin(choice);
+  };
+  campControls.items = [
+    {
+      label: () => t('ps.controls'), value: () => prefs.label(list[index], id),
+      valueIcon: () => deviceIcon(profileDevice(list[index].cp, onlyGuitarPad())),
+      list: () => ({ labels: list.map(c => prefs.label(c, id)), cur: index, pick: i => { index = i; } }),
+      run: start,
     },
-  }));
-  campControls.selected = Math.max(0, list.findIndex(cp => choiceKey(cp) === choiceKey(selected)));
+    {
+      label: () => t('ps.mode'), value: () => t(pad ? 'cp.mode.pad' : 'cp.mode.strum'),
+      valueIcon: () => strumIcon(!pad),
+      list: () => ({ labels: [t('cp.mode.strum'), t('cp.mode.pad')], cur: +pad, pick: i => { pad = i === 1; } }),
+      run: start,
+    },
+    {
+      label: () => t('fail.row'), value: () => t(fail ? 'fail.on' : 'fail.off'),
+      list: () => ({ labels: [t('fail.on'), t('fail.off')], cur: fail ? 0 : 1, pick: i => { fail = i === 0; } }),
+      run: start,
+    },
+    { label: () => t('ps.play'), run: start },
+  ];
+  campControls.onAdjust = step => {
+    switch (campControls.selected) {
+      case 0: index = (index + step + list.length) % list.length; break;
+      case 1: pad = !pad; break;
+      case 2: fail = !fail; break;
+      default: return;
+    }
+    sfx('move');
+    campControls.render();
+  };
+  campControls.selected = 3;
   pushScreen(campControls);
   async function begin(choice: ControlChoice) {
     if (!who || !entry || !p || campLoading || who !== campProfile()) return;
@@ -2569,7 +2604,7 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
     multiMode = false;
     playerId = who.profile.id;
     activeGhost = ghost && { key: gKey, ghost };
-    campRun = { choice, profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
+    campRun = { choice, fail, profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
     applySettings();
     campCleared = false;
     campGigDone = null;

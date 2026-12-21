@@ -1,5 +1,9 @@
 # Grafiki do podmiany
 
+## Od 0.5.33
+
+The Underground używa pięciu reflektorów i słabszego światła otoczenia. Postaci mają wspólną niemetaliczną bazę materiału. Zachowujemy mapy detali. W underground.ts sprawdzaj kontakt butów z podłogą, obrót wokalisty, odstęp basu od ud i chwyt pałeczek także w przejściach między klipami.
+
 ## Od 0.5.32
 
 soften_shoulders wygładza wpływy ramion na klatkę piersiową w konwerterze Meshy. Wokalistka ma jeden łańcuch Index na dłoń bez kości kciuka. Przed aktualizacją miksera przywrócić obroty sprzed korekty. Pozycję bioder stosować dopiero po korekcie chwytu. Idle 3 wokalisty odsuwa dłonie od spodni.
