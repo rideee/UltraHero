@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.41
+
+Nowe wagi i kości skrętne perkusisty. Szerokość talii w klipach 99,6–100% pozy bazowej (wcześniej 85–99%), najmniejsza objętość ciała 94% (wcześniej 87%). Sprawdzone w kadrach z 4 stron i wolną kamerą w grze, 295 testów, typy i oba buildy. Do oceny w ruchu, bez pełnego utworu.
+
 ## Gra 0.5.40
 
 Perkusista z własnymi animacjami zamiast Mixamo (`tools/drummer.py`, `assets/band/live/drummer.glb`). 101 uderzeń w czterech klipach, największe pudło 0,8 cm. Sprawdzone na osobnych danych: wolna kamera, początek utworu z autoplay (ok. 56 kl./s), testy, typy i oba buildy. Do oceny autora w ruchu, bez pełnego utworu. Zwykły build nadal bez zespołu, bo pozostali muzycy mają klipy Mixamo.

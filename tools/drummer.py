@@ -8,6 +8,7 @@ Input: static models in assets/band (drummer, kit, stick). The script builds a s
 closes each finger round the stick and plays drum patterns written in beats (GROOVES). Every clip has a whole
 number of beats, so the game can lock it to the song. Preview of the frames: tools/drummer_preview.py.
 """
+import heapq
 import json
 import math
 import random
@@ -131,7 +132,10 @@ for s, n in SIDES:
     bone('Clavicle' + n, (s * .04, .04, .6), J['sh' + n], 'Chest')
     bone('UpperArm' + n, J['sh' + n], J['el' + n], 'Clavicle' + n)
     bone('Forearm' + n, J['el' + n], J['wr' + n], 'UpperArm' + n)
-    bone('Hand' + n, J['wr' + n], (chain[n]['Middle'][0] + chain[n]['Ring'][0]) / 2, 'Forearm' + n)
+    # The lower halves carry the twist, so that neither the shoulder nor the elbow is wrung.
+    bone('UpperTwist' + n, J['sh' + n].lerp(J['el' + n], .5), J['el' + n], 'UpperArm' + n)
+    bone('ForeTwist' + n, J['el' + n].lerp(J['wr' + n], .5), J['wr' + n], 'Forearm' + n)
+    bone('Hand' + n, J['wr' + n], (chain[n]['Middle'][0] + chain[n]['Ring'][0]) / 2, 'ForeTwist' + n)
     for f, js in chain[n].items():
         for i in range(3):
             bone(f'{f}{i + 1}{n}', js[i], js[i + 1], f'{f}{i}{n}' if i else 'Hand' + n)
@@ -143,7 +147,8 @@ bpy.ops.object.mode_set(mode='OBJECT')
 # ---------------------------------------------------------------- weights
 # Body: heat weights of a closed voxel copy, moved back to the original mesh.
 digits = [b for b in bones if b[:-2] in (*FINGERS, 'Thumb')]
-for b in digits:
+late = digits + [b + n for b in ('UpperTwist', 'ForeTwist') for n in 'RL']
+for b in late:
     rig.data.bones[b].use_deform = False
 proxy = man.copy()
 proxy.data = man.data.copy()
@@ -162,7 +167,7 @@ mod.vert_mapping, mod.layers_vgroup_select_src, mod.layers_vgroup_select_dst = '
 activate(man)
 bpy.ops.object.modifier_apply(modifier='move')
 bpy.data.objects.remove(proxy)
-for b in digits:
+for b in late:
     rig.data.bones[b].use_deform = True
 
 names = list(bones)
@@ -195,13 +200,103 @@ def along(p, js):
     return best
 
 
+# Texture seams split the mesh. Vertices in one place share their neighbours and weights, or the skin would crack.
+where = {}
+for i, p in enumerate(points):
+    where.setdefault(tuple(round(c * 2e4) for c in p), []).append(i)
+near = [set() for _ in points]
+same = {i: g for g in where.values() for i in g}
+for e in man.data.edges:
+    a, b = e.vertices
+    for i in same[a]:
+        near[i].add(b)
+    for i in same[b]:
+        near[i].add(a)
+
+
+def surface_distance(seeds, most):
+    """Distance along the skin from a set of vertices. The arm touches the side of the belly only through the air."""
+    d = np.full(len(points), 9.)
+    d[seeds] = 0
+    heap = [(0., int(i)) for i in seeds]
+    while heap:
+        x, i = heapq.heappop(heap)
+        if x > d[i]:
+            continue
+        for j in near[i]:
+            y = x + (points[i] - points[j]).length
+            if y < d[j] and y < most:
+                d[j] = y
+                heapq.heappush(heap, (y, j))
+    return d
+
+
+# Heat weights let the arms pull the sides of the belly and the thighs pull the ribs. Torso, shoulders and hips are
+# therefore divided by shape: arms by the way along the skin, the back by height, legs at the groin.
+heat = W.copy()
+W[:] = 0
+co = np.array(points)
+ramp = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+rest = np.ones(len(points))          # what is left for the torso
+for s, n in SIDES:
+    low = [col[b + n] for b in ('Forearm', 'Hand')]
+    way = surface_distance(np.nonzero(heat[:, low].sum(1) > .5)[0], .7)
+    el, sh = np.array(J['el' + n]), np.array(J['sh' + n])
+    size = np.linalg.norm(sh - el)
+    up = (co - el) @ (sh - el) / size
+    arm = ramp((co[:, 0] * s - .225) / .17 + .5) * (1 - ramp((way - np.maximum(up, 0) - .02) / .14))
+    arm[way == 0] = 1
+    part = heat[:, [col['UpperArm' + n], *low]]
+    part[part.sum(1) < .05] = (1, 0, 0)
+    part /= part.sum(1, keepdims=True)
+    twist = ramp((.8 - up / size) / .8)
+    W[:, col['UpperArm' + n]] = arm * part[:, 0] * (1 - twist)
+    W[:, col['UpperTwist' + n]] = arm * part[:, 0] * twist
+    wr = np.array(J['wr' + n])
+    twist = ramp((co - el) @ (wr - el) / ((wr - el) @ (wr - el)))
+    W[:, col['Forearm' + n]] = arm * part[:, 1] * (1 - twist)
+    W[:, col['ForeTwist' + n]] = arm * part[:, 1] * twist
+    W[:, col['Hand' + n]] = arm * part[:, 2]
+    rest -= arm
+rest = np.clip(rest, 0, 1)
+skull = heat[:, col['Neck']] + heat[:, col['Head']]
+skull *= ramp((co[:, 2] - .58) / .08)
+for b in ('Neck', 'Head'):
+    W[:, col[b]] = rest * skull * heat[:, col[b]] / np.maximum(heat[:, col['Neck']] + heat[:, col['Head']], 1e-6)
+rest *= 1 - skull
+for s, n in SIDES:
+    c = ramp((co[:, 0] * s - .05) / .15) * ramp((co[:, 2] - .40) / .16) * .85
+    W[:, col['Clavicle' + n]] = rest * c
+rest -= W[:, col['ClavicleR']] + W[:, col['ClavicleL']]
+legs = 1 - ramp((co[:, 2] + .21) / .25)
+for s, n in SIDES:
+    side = ramp(co[:, 0] * s / .06 + .5)
+    knee = heat[:, [col[b + n] for b in ('Thigh', 'Shin', 'Foot')]]
+    knee[knee.sum(1) < .05] = (1, 0, 0)
+    knee /= knee.sum(1, keepdims=True)
+    for k, b in enumerate(('Thigh', 'Shin', 'Foot')):
+        W[:, col[b + n]] = rest * legs * side * knee[:, k]
+rest *= 1 - legs
+waist, ribs = ramp((co[:, 2] - .07) / .24 + .5), ramp((co[:, 2] - .24) / .22 + .5)
+W[:, col['Hips']] = rest * (1 - waist)
+W[:, col['Spine']] = rest * waist * (1 - ribs)
+W[:, col['Chest']] = rest * waist * ribs
+W /= W.sum(1, keepdims=True)
+# Soften every border of the body. The hands are divided below.
+a, b = np.array([(i, j) for i, g in enumerate(near) for j in g]).T
+count = np.bincount(a, minlength=len(points))[:, None]
+soft = W[:, [col['HandR'], col['HandL']]].sum(1) < .02
+for _ in range(24):
+    mean = np.stack([np.bincount(a, W[b, k], len(points)) for k in range(len(names))], 1) / count
+    W[soft] = .4 * W[soft] + .6 * mean[soft]
+
 # Hands: the nearest finger takes the vertex, joints blend over a few millimetres.
 hand_verts = []
 for s, n in SIDES:
     h = col['Hand' + n]
     for i in np.nonzero(W[:, h] > .02)[0]:
         p, share = points[i], W[i, h]
-        near = min((along(p, chain[n][f]), f) for f in FINGERS)
+        close = min((along(p, chain[n][f]), f) for f in FINGERS)
         palm = min(along(p, [J['wr' + n], chain[n][f][0]])[0] for f in FINGERS)
         thumb = along(p, chain[n]['Thumb'])
         w = {}
@@ -216,26 +311,14 @@ for s, n in SIDES:
                                (f + '2' + n, k[0] * k[1] * (1 - k[2])), (f + '3' + n, k[0] * k[1] * k[2])):
                 w[name] = w.get(name, 0) + part * amount
 
-        other = min(near[0][0], palm)
+        other = min(close[0][0], palm)
         t = smooth((other - thumb[0]) / .016 + .5)
         spread('Thumb', thumb[1], t)
-        spread(near[1], near[0][1], 1 - t)
+        spread(close[1], close[0][1], 1 - t)
         W[i, h] = 0
         for name, part in w.items():
             W[i, col[name]] += part * share
         hand_verts.append(i)
-# Texture seams split the mesh. Vertices in one place share their neighbours and weights, or the skin would crack.
-where = {}
-for i, p in enumerate(points):
-    where.setdefault(tuple(round(c * 2e4) for c in p), []).append(i)
-near = [set() for _ in points]
-same = {i: g for g in where.values() for i in g}
-for e in man.data.edges:
-    a, b = e.vertices
-    for i in same[a]:
-        near[i].add(b)
-    for i in same[b]:
-        near[i].add(a)
 for _ in range(3):
     fresh = {i: .5 * W[i] + .5 * W[list(near[i])].mean(0) for i in hand_verts if near[i]}
     for i, w in fresh.items():
@@ -243,10 +326,12 @@ for _ in range(3):
 for g in where.values():
     if len(g) > 1:
         W[g] = W[g].mean(0)
-order = np.argsort(-W, axis=1)
-for i in range(len(points)):
-    W[i, order[i, 4:]] = 0
-W /= W.sum(1, keepdims=True)
+# The game uses four bones per vertex. Cut the rest gradually, so that neighbours keep similar sets.
+print('weight beyond four bones', np.sort(W, 1)[:, :-4].sum(1).max().round(3))
+for left in (.5, .25, 0):
+    fifth = np.sort(W, 1)[:, -5:-4]
+    W = np.maximum(W - fifth * (1 - left), 0)
+    W /= W.sum(1, keepdims=True)
 for g in man.vertex_groups:
     g.remove(range(len(points)))
 for b, c in col.items():
@@ -523,19 +608,29 @@ def pose(st):
     for s, n in SIDES:
         g = grip[n]
         target, way, lift = st[n]
-        put('Clavicle' + n, D['Chest'] @ euler(0, s * lift * .12, 0))
-        sh = P['Clavicle' + n] + D['Clavicle' + n] @ (bones['UpperArm' + n][0] - bones['Clavicle' + n][0])
         way = [*way[:3], way[3] + st['rest']]
-        a = solve_arm(s, n, sh, target + V((0, 0, THICK + lift * .36)), way)
-        el, wr, fo, hand, sd = a['el'], a['wr'], a['fo'], a['hand'], a['sd']
-        st['short'] = max(st['short'], a['short'])
-        up = (el - sh).normalized()
-        hinge = up.cross(fo)
         r0 = (bones['UpperArm' + n][1] - bones['UpperArm' + n][0]).normalized()
         r1 = (bones['Forearm' + n][1] - bones['Forearm' + n][0]).normalized()
-        put('UpperArm' + n, turn(r0, r0.cross(ahead), up, hinge))
+        girdle = Q()
+        for _ in range(3):
+            # The shoulder follows a part of the arm's swing.
+            put('Clavicle' + n, girdle @ D['Chest'])
+            sh = P['Clavicle' + n] + D['Clavicle' + n] @ (bones['UpperArm' + n][0] - bones['Clavicle' + n][0])
+            a = solve_arm(s, n, sh, target + V((0, 0, THICK + lift * .36)), way)
+            up = (a['el'] - sh).normalized()
+            girdle = Q().slerp((D['Chest'] @ r0).rotation_difference(up), .28)
+        el, wr, fo, hand, sd = a['el'], a['wr'], a['fo'], a['hand'], a['sd']
+        st['short'] = max(st['short'], a['short'])
+        hinge = up.cross(fo)
+        full = turn(r0, r0.cross(ahead), up, hinge)
+        swing = (D['Clavicle' + n] @ r0).rotation_difference(up) @ D['Clavicle' + n]
+        put('UpperArm' + n, swing.slerp(full, .3))
+        put('UpperTwist' + n, full)
+        st['roll' + n] = math.degrees(swing.rotation_difference(full).angle)
         bend = turn(r1, r1.cross(ahead), fo, hinge)
-        put('Forearm' + n, bend.slerp(turn(r1, g['palm'], fo, hand @ g['palm']), .55))
+        palm = turn(r1, g['palm'], fo, hand @ g['palm'])
+        put('Forearm' + n, bend.slerp(palm, .15))
+        put('ForeTwist' + n, bend.slerp(palm, .75))
         put('Hand' + n, hand)
         for b, q in g['turn'].items():
             put(b, hand @ q)
@@ -635,7 +730,7 @@ def clip(name, bpm, beats, per_beat, R, L, kicks, hats, nod=.1, bang=0, lean=0, 
     action = bpy.data.actions.new(name)
     action.use_fake_user = True
     rig.animation_data.action = action
-    before, errors, wrists, gaps, speed, last = {}, [], [], [], [], {}
+    before, errors, wrists, rolls, gaps, speed, last = {}, [], [], [], [], [], {}
     for i in range(frames + 1):
         b = i / per_beat
         st = state(b, need[i % frames])
@@ -643,6 +738,7 @@ def clip(name, bpm, beats, per_beat, R, L, kicks, hats, nod=.1, bang=0, lean=0, 
         for n, hits in (('R', R), ('L', L)):
             errors += [((st['tip'][n] - heads[d + n if d == 'snare' else d]).length - THICK, n + ' ' + d) for h, d, _ in hits if abs(h - b) < 1e-4]
             wrists.append(st['wrist' + n])
+            rolls.append(min(st['roll' + n], 360 - st['roll' + n]))
             if n in last:
                 speed.append((st['armR' if n == 'R' else 'armL'][1] - last[n]).length)
             last[n] = st['arm' + n][1]
@@ -663,7 +759,7 @@ def clip(name, bpm, beats, per_beat, R, L, kicks, hats, nod=.1, bang=0, lean=0, 
             if not parent[n]:
                 pb.location = local.to_translation()
                 pb.keyframe_insert('location', frame=at)
-    print(f'{name}: hits {len(errors)}, worst miss {max(errors)[0] * 100:.1f} cm ({max(errors)[1]}), wrist {np.median(wrists):.0f} / {max(wrists):.0f} deg,'
+    print(f'{name}: hits {len(errors)}, worst miss {max(errors)[0] * 100:.1f} cm ({max(errors)[1]}), wrist {np.median(wrists):.0f} / {max(wrists):.0f} deg, arm roll {max(rolls):.0f} deg,'
           f' sticks and arms {min(gaps) * 100:.1f} cm, lean {max(need):.2f} at beat {need.index(max(need)) / per_beat:.1f}, hand {max(speed) * per_beat * bpm / 60:.1f} m/s')
     report[name] = dict(bpm=bpm, beats=beats)
     return action

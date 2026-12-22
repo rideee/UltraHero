@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.41
+
+- Drummer: the body no longer deforms while he plays. Waist, belly and back keep their shape, the shoulders follow the arms and the arms are not wrung.
+
 ## 0.5.40
 
 - The Underground: the drummer has new animations of our own (idle, slow, fast, head banging). He holds the sticks in his fists, hits the drums and cymbals and plays in time with the song. In Ultra and solos he bangs his head.
@@ -1086,6 +1090,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.41
+
+- Perkusista: ciało nie odkształca się już podczas grania. Talia, brzuch i plecy trzymają kształt, barki idą za rękami, a ramiona nie skręcają się jak wyżymane.
 
 ## 0.5.40
 
