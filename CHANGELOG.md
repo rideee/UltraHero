@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.53
+
+- Female vocalist: raised arms no longer pull the side of her chest and her hair, and the shoulders keep their shape.
+- Removed the dark patches under her arms.
+- Removed one dance (the former 5/9).
+
 ## 0.5.52
 
 - Female vocalist: recorded dances no longer twist her feet, wrists and hips, and her face keeps its shape when the head turns.
@@ -1146,6 +1152,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.53
+
+- Wokalistka: podniesione ręce nie ciągną już boku tułowia i włosów, a barki trzymają kształt.
+- Usunięte ciemne plamy pod pachami.
+- Usunięty jeden taniec (dawny 5/9).
 
 ## 0.5.52
 

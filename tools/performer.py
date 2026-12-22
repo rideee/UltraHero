@@ -204,6 +204,70 @@ for e in girl.data.edges:
     for i in same[b]:
         near[i].add(a)
 
+if getattr(cfg, 'ARM_LINE', None):
+    # The rig hangs the side of the chest and the locks of hair beside it partly on the arms, so a raised arm pulled
+    # them like a web. The arm is divided from the rest by shape: below the armpit by the mesh itself, above it at the
+    # notch, with a soft passage across the shoulder.
+    links = np.array([(i, k) for i, group in enumerate(near) for k in group])
+    for s, n in SIDES:
+        line = [V((x * s, y, z)) for x, y, z in cfg.ARM_LINE]
+        arm = [col[b + n] for b in ('UpperArm', 'UpperTwist', 'Forearm', 'ForeTwist', 'Hand')]
+        elbow = int(np.argmin(np.linalg.norm(co - np.array(line[-1]) - (s * .04, 0, 0), axis=1)))
+        inner, armpit = cfg.NOTCH, .50
+        while True:
+            # The highest cut under which the arm is no longer joined to the chest.
+            below = co[:, 2] < armpit
+            limb, stack = {elbow}, [elbow]
+            while stack:
+                for k in near[stack.pop()]:
+                    if below[k] and k not in limb:
+                        limb.add(k)
+                        stack.append(k)
+            limb = np.array(sorted(limb))
+            if (co[limb, 0] * s).min() > inner - .02:
+                break
+            armpit -= .002
+        mine = np.zeros(len(points), bool)
+        mine[limb] = True
+        print('armpit', n, round(armpit, 3), len(limb), 'vertices of the arm')
+        x, z = co[:, 0] * s, co[:, 2]
+        off = x - inner - .12 * np.maximum(z - armpit, 0)
+        way = np.where(below, np.where(mine, 1, -1) * (np.abs(off) + armpit - z), off)
+        far = np.array([along(q, line)[0] if .3 < q.z < .66 and q.x * s > .1 else 9 for q in points])
+        share = ramp(way / (.055 + .35 * np.clip(z - armpit, 0, .1)) + .5)
+        share *= np.where(mine, 1, 1 - ramp((far - .062 - .6 * np.maximum(z - .51, 0)) / (.014 + .4 * np.maximum(z - .51, 0))))       # hair in front of and behind the arm
+        old = W[:, arm].sum(1)
+        zone = (x > .05) & (z > .25)
+        share = np.where(zone, share, old)
+        # What the body gets back is shared like its neighbours.
+        body = W.copy()
+        body[:, arm] = 0
+        sure = body.sum(1)
+        sure[mine & (sure < .3)] = 0
+        body[sure < .2] = 0
+        known = sure >= .2
+        body[known] /= body[known].sum(1, keepdims=True)
+        count = np.maximum(np.bincount(links[:, 0], minlength=len(points)), 1)[:, None]
+        fill = zone & ~known
+        for _ in range(60):
+            total = np.zeros_like(body)
+            np.add.at(total, links[:, 0], body[links[:, 1]])
+            body[fill] = (total / count)[fill]
+        size = body.sum(1, keepdims=True)
+        body = np.where(size > 1e-6, body / np.maximum(size, 1e-6), np.eye(len(names))[col['Clavicle' + n]])
+        part = W[:, arm]
+        p, q = map(np.array, bones['UpperArm' + n])
+        t = ramp((co - p) @ (q - p) / ((q - p) @ (q - p)))
+        part = np.where(old[:, None] > .3, part / np.maximum(old, 1e-6)[:, None], np.stack([1 - t, t, 0 * t, 0 * t, 0 * t], 1))
+        fresh = body * (1 - share)[:, None]
+        fresh[:, arm] += part * share[:, None]
+        W[zone] = fresh[zone]
+        soft_ = zone & (z > armpit - .05) & (np.abs(off) < .05 + .8 * np.maximum(z - armpit, 0)) & (far < .10)
+        for _ in range(14):
+            total = np.zeros_like(W)
+            np.add.at(total, links[:, 0], W[links[:, 1]])
+            W[soft_] = .5 * W[soft_] + .5 * (total / count)[soft_]
+
 hand_verts = []
 for s, n in SIDES:
     h = col['Hand' + n]
@@ -254,6 +318,59 @@ if getattr(cfg, 'JAW', None):
     soft_ = soft_ + .20 * ramp((away - .060) / .045)
     face = ramp((co[:, 2] - chin_z - slope * (co[:, 1] - chin_y)) / soft_ + 1)[:, None]
     W[:] = W * (1 - face) + np.eye(len(names))[col['Head']] * face
+
+
+def clean_armpits(o):
+    """The texture has the shadow of the hair baked under the arms. With an arm up it looked like a tear."""
+    mesh = o.data
+    links_ = [l for m in mesh.materials for l in m.node_tree.links if l.to_socket.name == 'Base Color']
+    image = links_[0].from_node.image
+    wide, high = image.size
+    px = np.empty(wide * high * 4, np.float32)
+    image.pixels.foreach_get(px)
+    px = px.reshape(high, wide, 4)
+    uv = np.empty(len(mesh.loops) * 2)
+    mesh.uv_layers.active.data.foreach_get('uv', uv)
+    uv = uv.reshape(-1, 2) * (wide, high) - .5
+    mesh.calc_loop_triangles()
+    tris = np.array([(t.loops[:], t.vertices[:]) for t in mesh.loop_triangles])
+    x, y, z = np.abs(co[:, 0]), co[:, 1], co[:, 2]
+    low, top, front, back = cfg.ARMPIT_SKIN
+    mask = ramp((z - low) / .02) * ramp((top - z) / .02) * ramp((y - front) / .012) * ramp((back - y) / .012) * ramp((x - .115) / .015)
+    mid = co[tris[:, 1]].mean(1)
+    outer = (np.abs(mid[:, 0]) > .25) & (mid[:, 2] > .36) & (mid[:, 2] < .46)
+    at = uv[tris[outer, 0]].mean(1).astype(int)
+    tone = np.median(px[at[:, 1] % high, at[:, 0] % wide, :3], 0)
+    share = np.full((high, wide), -1, np.float32)      # painted once per texel, the padding never over a neighbour
+    for loops_, verts_ in tris[mask[tris[:, 1]].max(1) > 0]:
+        p = uv[loops_]
+        x0, y0 = np.floor(p.min(0)).astype(int) - 2
+        x1, y1 = np.ceil(p.max(0)).astype(int) + 3
+        gx, gy = np.meshgrid(np.arange(x0, x1), np.arange(y0, y1))
+        e1, e2 = p[1] - p[0], p[2] - p[0]
+        area = e1[0] * e2[1] - e1[1] * e2[0]
+        if abs(area) < 1e-6:
+            continue
+        dx, dy = gx - p[0, 0], gy - p[0, 1]
+        b, c = (dx * e2[1] - dy * e2[0]) / area, (e1[0] * dy - e1[1] * dx) / area
+        m = np.clip((1 - b - c) * mask[verts_[0]] + b * mask[verts_[1]] + c * mask[verts_[2]], 0, 1)
+        inside = (b >= 0) & (c >= 0) & (b + c <= 1)
+        gx, gy = gx % wide, gy % high
+        put_ = inside | (share[gy, gx] < 0)
+        share[gy[put_], gx[put_]] = m[put_]
+    iy, ix = np.nonzero(share > 0)
+    now = px[iy, ix, :3]
+    dark = ramp((tone.mean() - .03 - now.mean(1)) / .10)
+    px[iy, ix, :3] = now + (tone * .95 - now) * (share[iy, ix] * dark)[:, None]
+    done = len(ix)
+    image.pixels.foreach_set(px.ravel())
+    image.update()
+    image.pack()
+    print('armpits', done, 'texels, skin', tone.round(2))
+
+
+if getattr(cfg, 'ARMPIT_SKIN', None):
+    clean_armpits(girl)
 
 
 def bind(o, weights):

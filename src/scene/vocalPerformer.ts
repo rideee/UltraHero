@@ -4,7 +4,7 @@ import type { Act, Deck } from './performer';
 
 /** Clip lengths in beats, the same as in tools/vocalist.py. idle* and wave* run on the clock, not on the beat. */
 export const VOCAL_BEATS: Record<string, number> = { sing: 32, dance: 16,
-  danceStage: 40, danceNight: 16, dancePop: 32, danceTurn: 16, danceArms: 24, danceBass: 8, danceDisco: 16 };
+  danceStage: 40, danceNight: 16, danceTurn: 16, danceArms: 24, danceBass: 8, danceDisco: 16 };
 const beatsOf = (part: Part, name: string) => VOCAL_BEATS[name] ?? VOCAL_BEATS[part];
 type Part = 'sing' | 'dance';
 
@@ -15,8 +15,8 @@ export function vocalClips(part: Part, bpm: number, mood: Mood): string[] {
     return bpm >= 118 ? ['sing2', 'sing4', 'sing3'] : ['sing1', 'sing4', 'sing3'];
   }
   return mood.ultra || mood.solo || bpm >= 124 && mood.energy >= .2
-    ? ['danceNight', 'dancePop', 'danceStage', 'danceTurn', 'danceArms', 'dance4', 'danceDisco', 'danceBass', 'dance1']
-    : ['danceStage', 'danceNight', 'danceBass', 'dancePop', 'dance1', 'danceArms', 'danceTurn', 'danceDisco', 'dance4'];
+    ? ['danceNight', 'danceStage', 'danceTurn', 'danceArms', 'dance4', 'danceDisco', 'danceBass', 'dance1']
+    : ['danceStage', 'danceNight', 'danceBass', 'dance1', 'danceArms', 'danceTurn', 'danceDisco', 'dance4'];
 }
 
 /**

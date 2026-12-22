@@ -20,6 +20,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.modules['player'] = types.SimpleNamespace(
     NAME='Vocalist', BODY='singer2', RIG='singer2-rig.npz', EXTRA=(('Mic', 'HandR'),),
+    # Middle of the left arm from the shoulder to the elbow, and how far out the notch of the armpit lies.
+    ARM_LINE=((.178, .049, .556), (.2006, .0475, .48), (.2125, .0475, .44), (.230, .041, .40), (.250, .040, .37), (.281, .035, .335)),
+    NOTCH=.155,
+    ARMPIT_SKIN=(.415, .54, -.006, .100),  # bottom, top, front and back of the bare skin under the arm
     JAW=(-.070, .683, .35, .060),  # chin (y, z), rise of the jaw towards the ears, width of the transition on the neck
     # Back view of the right hand, joints in its pixels.
     VIEW=(-.97716, -.20243, .06475), MID={'R': (-.4672, -.0579, .0047), 'L': (.4665, -.0578, .0041)},
@@ -885,7 +889,6 @@ actions = [
     # The author's own Meshy animations (danceStage comes from the author's film).
     recorded_clip('danceStage', ['Sensual_Stage_Dance_Motion'], (36, 40, 44, 48), sigma=1.7, least=780, mix=20, apart=.04, tall=.5),
     recorded_clip('danceNight', ['All_Night_Dance'], (12, 16), reach_x=.40),
-    recorded_clip('dancePop', ['Denim_Pop_Dance'], (24, 28, 32)),
     recorded_clip('danceTurn', ['Not_Your_Mom'], (12, 16)),
     recorded_clip('danceArms', ['Pop_Dance_LSA2'], (16, 20, 24)),
     recorded_clip('danceBass', ['Bass_Beats'], (8, 12)),

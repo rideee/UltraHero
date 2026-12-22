@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.53
+
+Wokalistka: nowe wagi barków i pach, oczyszczona tekstura pod pachami, bez tańca `dancePop`. Najgorsze miejsca skóry wyszukane pomiarem i obejrzane z bliska we wszystkich nagranych tańcach. Nie sprawdzone: cały utwór.
+
 ## Gra 0.5.52
 
 Poprawione odkształcenia w nagranych tańcach wokalistki (uwaga autora): kierunek stóp, granice stawów, wagi twarzy, doświetlenie skóry w grze. Zmierzone kąty stawów i skoki między klatkami we wszystkich nagranych klipach, zbliżenia obejrzane w Blenderze i w wolnej kamerze. Nie sprawdzone: cały utwór.
