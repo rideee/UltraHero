@@ -21,7 +21,7 @@ export const ULTRA_FULL_BEATS = 32;
 export const ULTRA_WHAMMY_PER_BEAT = 1 / 32;
 
 /** Progi gwiazdek: wynik ÷ wynik bazowy (bez mnożnika). Pięć gwiazdek wymaga grania z mnożnikiem i Ultra. */
-export const STAR_THRESHOLDS = [0.21, 0.46, 0.77, 1.85, 3.08];
+export const STAR_THRESHOLDS = [0.21, 0.46, 0.77, 2.2, 3.5];
 
 /** Ultra mnoży mnożnik ×2 (solo i rywalizacja). */
 export const ULTRA_FACTOR = 2;

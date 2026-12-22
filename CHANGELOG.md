@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.39
+
+- Player level grows much faster: ten times more experience per song and gentler level thresholds. Level 50 takes about 30 hours of play.
+- Stricter stars: 4★ from 2.2 and 5★ from 3.5 times the base score (was 1.85 and 3.08).
+
 ## 0.5.38
 
 - Campaign: PLAY AGAIN after a finished song keeps its result. Failing a song you have already passed takes nothing away and no longer counts as a loss.
@@ -1076,6 +1081,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.39
+
+- Poziom gracza rośnie dużo szybciej: dziesięć razy więcej doświadczenia za utwór i łagodniejsze progi. Poziom 50 wypada po ok. 30 godzinach grania.
+- Ostrzejsze gwiazdki: 4★ od 2,2, a 5★ od 3,5 wyniku bazowego (wcześniej 1,85 i 3,08).
 
 ## 0.5.38
 

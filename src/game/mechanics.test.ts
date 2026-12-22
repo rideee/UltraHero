@@ -217,7 +217,9 @@ describe('oceny końcowe', () => {
     expect(starsFor(0, 1000)).toBe(0);
     expect(starsFor(500, 1000)).toBe(2);
     expect(starsFor(1000, 1000)).toBe(3);
-    expect(starsFor(3100, 1000)).toBe(5);
+    expect(starsFor(2100, 1000)).toBe(3);
+    expect(starsFor(3400, 1000)).toBe(4);
+    expect(starsFor(3500, 1000)).toBe(5);
   });
 
   it('ranga z celności', () => {

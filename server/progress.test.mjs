@@ -5,7 +5,7 @@ const sc = (o) => ({ key: 's|guitar|expert', score: 1000, stars: 4, accuracy: 0.
 
 describe('postęp gracza', () => {
   it('liczy doświadczenie z gwiazdek, trudności i celności', () => {
-    expect(xpForScore(sc({}))).toBe(Math.round(120 * 1.25 * 0.95));
+    expect(xpForScore(sc({}))).toBe(Math.round(1200 * 1.25 * 0.95));
     expect(xpForScore(sc({ key: 's|guitar|easy' }))).toBeLessThan(xpForScore(sc({})));
     expect(xpForScore(sc({ score: 0 }))).toBe(0);
   });
@@ -13,7 +13,10 @@ describe('postęp gracza', () => {
   it('poziomy mają rosnące progi', () => {
     expect(levelOf(0)).toEqual({ level: 1, into: 0, need: xpToNext(1) });
     expect(levelOf(xpToNext(1)).level).toBe(2);
-    expect(xpToNext(10)).toBeGreaterThan(xpToNext(2) * 5);
+    expect(xpToNext(10)).toBeGreaterThan(xpToNext(2));
+    // Szczytowe osiągnięcie (poziom 50) po ok. 30 godzinach: 12 tys. doświadczenia na godzinę.
+    expect(levelOf(29 * 12000).level).toBeLessThan(50);
+    expect(levelOf(31 * 12000).level).toBeGreaterThanOrEqual(50);
   });
 
   it('osiągnięcia z datą pierwszego wyniku, wstecz także bez wyczynów', () => {

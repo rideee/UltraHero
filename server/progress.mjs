@@ -17,12 +17,15 @@ export function xpForScore(s) {
   const diff = String(s.key ?? '').split('|').pop();
   const stars = Math.max(0, Math.min(5, s.stars ?? 0));
   const acc = Math.max(0, Math.min(1, s.accuracy ?? 0));
-  return Math.round((40 + 20 * stars) * (DIFF_XP[diff] ?? 1) * (0.5 + 0.5 * acc));
+  return Math.round(10 * (40 + 20 * stars) * (DIFF_XP[diff] ?? 1) * (0.5 + 0.5 * acc));
 }
 
-/** Doświadczenie potrzebne, żeby z poziomu `n` wejść na `n + 1` (rośnie z każdym poziomem, jak w Diablo). */
+/**
+ * Doświadczenie potrzebne, żeby z poziomu `n` wejść na `n + 1`. Dobrane tak, żeby poziom 50 (ostatnie osiągnięcie)
+ * wypadał po ok. 30 godzinach grania (wyniki graczy z 2026-12-22: 11–14 tys. na godzinę), a 25 po 6–8.
+ */
 export function xpToNext(n) {
-  return Math.round(120 * Math.pow(n, 1.45));
+  return 300 * n;
 }
 
 /** Poziom z całkowitego doświadczenia: poziom, zdobyte na bieżącym poziomie i potrzebne do następnego. */
