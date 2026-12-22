@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.46
+
+- New original animations for the female vocalist: three ways of waiting (stretching, looking around, waving to people), four of singing, five dances and a goodbye to the crowd. Singing and dancing follow the tempo of the song.
+- She now keeps the microphone in her hand all the time, also while dancing and waiting.
+
 ## 0.5.45
 
 - The bassist and the guitarist no longer look frozen while waiting: they shift their weight, step, tap a foot, look around and play a few quiet notes. Each has their own 32-second sequence.
@@ -1109,6 +1114,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.46
+
+- Nowe, własne animacje wokalistki: trzy rodzaje czekania (rozciąganie, rozglądanie się, machanie do ludzi), cztery śpiewu, pięć tańców i pożegnanie z publicznością. Śpiew i taniec trzymają się tempa utworu.
+- Mikrofon wokalistka ma teraz zawsze w dłoni, także gdy tańczy i czeka.
 
 ## 0.5.45
 

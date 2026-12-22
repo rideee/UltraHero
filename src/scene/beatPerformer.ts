@@ -9,7 +9,7 @@ export const GROOVE_BEATS: Beats = { idle: 12, slow: 16, fast: 16, headbang: 16 
 export const BASS_BEATS: Beats = { idle: 32, slow: 32, fast: 32, headbang: 16 };
 /** The guitarist, the only one with a clip for solos (tools/guitarist.py). */
 export const GUITAR_BEATS: Beats = { ...BASS_BEATS, solo: 32 };
-const BAR = 4;
+export const BAR = 4;
 
 export interface Mood { energy: number; ultra: boolean; solo: boolean }
 
@@ -28,14 +28,34 @@ export function grooveTime(bpm: number, groove: Groove): number {
   return bpm > top ? .5 : bpm < 62 ? 2 : 1;
 }
 
+/** Beat of the song for the movement of a performer: runs at the measured tempo and never jumps. */
+export class BeatPhase {
+  pos = 0;
+  bpm = 120;
+  private last?: number;
+
+  /** `free` = nothing on the beat is visible, so the phase may jump. */
+  update(dt: number, beat: number, free: boolean) {
+    const db = this.last === undefined ? 0 : beat - this.last;
+    this.last = beat;
+    if (dt > 0 && db > 0 && db < 1) this.bpm += (Math.min(400, db / dt * 60) - this.bpm) * Math.min(1, dt * 5);
+    if (free) this.pos = beat;
+    else {
+      // Pause, seek and restart move the song beat at once. Catch up within the bar instead of jumping.
+      this.pos += this.bpm / 60 * dt;
+      const off = beat - this.pos;
+      const near = off - Math.round(off / BAR) * BAR;
+      this.pos += Math.sign(near) * Math.min(Math.abs(near), dt * 3);
+    }
+  }
+}
+
 /** Plays clips written in beats, locked to the beat of the song. The clip may change only at the start of a bar. */
 export class BeatPerformer implements Deck {
   private readonly weights: number[];
   private readonly rates: number[];
   private current = 0;
-  private pos = 0;
-  private lastBeat?: number;
-  private bpm = 120;
+  private phase = new BeatPhase();
   private idleTime = 0;
   private manual?: number;
   private manualTime = 0;
@@ -86,27 +106,18 @@ export class BeatPerformer implements Deck {
   }
 
   update(dt: number, beat: number, waiting: boolean, mood: Mood) {
-    const db = this.lastBeat === undefined ? 0 : beat - this.lastBeat;
-    this.lastBeat = beat;
-    if (dt > 0 && db > 0 && db < 1) this.bpm += (Math.min(400, db / dt * 60) - this.bpm) * Math.min(1, dt * 5);
     this.idleTime += dt;
     const idle = this.index('idle');
-    const bar = Math.floor(this.pos / BAR);
-    if (this.current === idle && this.weights[idle] > .98) this.pos = beat;
-    else {
-      // Pause, seek and restart move the song beat at once. Catch up within the bar instead of jumping.
-      this.pos += this.bpm / 60 * dt;
-      const off = beat - this.pos;
-      const near = off - Math.round(off / BAR) * BAR;
-      this.pos += Math.sign(near) * Math.min(Math.abs(near), dt * 3);
-    }
+    const bar = Math.floor(this.phase.pos / BAR);
+    this.phase.update(dt, beat, this.current === idle && this.weights[idle] > .98);
+    const { pos, bpm } = this.phase;
     const start = this.current === idle;
     if (waiting) this.current = idle;
-    else if (start || Math.floor(this.pos / BAR) !== bar) {
-      const next = this.index(mood.solo && this.beats.solo ? 'solo' : pickGroove(this.bpm, mood, Math.floor(this.pos / 16) + this.shift));
+    else if (start || Math.floor(pos / BAR) !== bar) {
+      const next = this.index(mood.solo && this.beats.solo ? 'solo' : pickGroove(bpm, mood, Math.floor(pos / 16) + this.shift));
       if (next !== this.current) {
         this.current = next;
-        this.rates[next] = grooveTime(this.bpm, this.name(next));
+        this.rates[next] = grooveTime(bpm, this.name(next));
       }
     }
 
@@ -126,7 +137,7 @@ export class BeatPerformer implements Deck {
       const { duration } = a.getClip();
       const beats = this.beats[this.name(i)] ?? 16;
       const at = i === this.manual ? this.manualTime / duration
-        : i === idle ? this.idleTime / duration : this.pos * this.rates[i] / beats;
+        : i === idle ? this.idleTime / duration : pos * this.rates[i] / beats;
       a.enabled = true;
       a.setEffectiveWeight(this.weights[i] / sum);
       a.time = (at - Math.floor(at)) * duration;

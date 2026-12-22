@@ -21,4 +21,6 @@ Keep each .gltf file beside its matching .bin and numbered images. Open the .glt
 
 `live/guitarist.glb` and `live/guitarist-rig.npz` are the same for the guitarist with his Explorer, strap and pick, made by [tools/guitarist.py](../../tools/guitarist.py).
 
+`live/singer2.glb` and `live/singer2-rig.npz` are the same for the female vocalist with her microphone, made by [tools/vocalist.py](../../tools/vocalist.py).
+
 The other exports include game-specific mesh, pose and material adjustments. They contain no rigs or Mixamo animation clips. They are reference assets for reuse, separate from the optional animated stage build. The licence here covers only the models and textures in this directory. It grants no trademark rights.

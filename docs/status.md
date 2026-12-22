@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.46
+
+Wokalistka z własnymi animacjami (13 klipów, bez Mixamo) i mikrofonem na stałe w dłoni. Obejrzane kadry każdego klipu, zbliżenia dłoni i wolna kamera, testy, typy i oba buildy. Bez całego utworu. Został wokalista. Do oceny autora.
+
 ## Gra 0.5.45
 
 Żywsze czekanie basistki i gitarzysty (uwaga autora). Obejrzane w 12 kadrach na osobę i w wolnej kamerze, ciało nie wchodzi w instrument, testy, typy i oba buildy. Do oceny autora.

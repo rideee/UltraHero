@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 SC = .625
 sys.modules['player'] = types.SimpleNamespace(
-    NAME='Bassist', INSTRUMENT_NAME='BassGuitar', BODY='rockstar', INSTRUMENT='instrument', RIG='bassist-rig.npz', LAID=0,
+    EXTRA=(('Bass', 'Hips'),), NAME='Bassist', INSTRUMENT_NAME='BassGuitar', BODY='rockstar', INSTRUMENT='instrument', RIG='bassist-rig.npz', LAID=0,
     # Back view of the right hand, joints in its pixels.
     VIEW=(-.82617, -.08784, .55654), MID={'R': (-.4684, -.016, -.0105), 'L': (.4684, -.016, -.0105)},
     JOINTS={'Index': ((556, 365), (590, 770)), 'Middle': ((466, 358), (486, 805)), 'Ring': ((392, 370), (385, 745)), 'Pinky': ((322, 388), (284, 640))},

@@ -1,0 +1,379 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Shared part of every performer with the author's Meshy rig (run tools/bassist.py, guitarist.py or vocalist.py).
+
+A performer script registers its settings as the module `player`. Here: loading the static model, skeleton and weights
+from the rig, fingers and twist bones, bends of a finger, looped lines of keys, steps and small helpers for movement.
+"""
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix as M, Quaternion as Q, Vector as V
+from mathutils.bvhtree import BVHTree
+
+import player as cfg
+
+ARGS = sys.argv[sys.argv.index('--') + 1:]
+OUT = Path(ARGS[0]).resolve()
+BAND = Path(__file__).resolve().parent.parent / 'assets/band'
+SIDES = ((-1, 'R'), (1, 'L'))
+FINGERS = ('Index', 'Middle', 'Ring', 'Pinky')
+FPS = 30
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+scene.render.fps = FPS
+
+
+def activate(*objs):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[-1]
+
+
+def load(name):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(BAND / (name + '.gltf')))
+    group = [o for o in bpy.data.objects if o not in before]
+    mesh = next(o for o in group if o.type == 'MESH')
+    world = mesh.matrix_world.copy()
+    mesh.parent = None
+    mesh.matrix_world = world
+    activate(mesh)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    for o in group:
+        if o != mesh:
+            bpy.data.objects.remove(o)
+    return mesh
+
+
+def smooth(x):
+    x = max(0., min(1., x))
+    return x * x * (3 - 2 * x)
+
+
+def euler(x=0, y=0, z=0):
+    return Q((0, 0, 1), z) @ Q((0, 1, 0), y) @ Q((1, 0, 0), x)
+
+
+def frame(x, y):
+    x = x.normalized()
+    y = (y - x * y.dot(x)).normalized()
+    return M((x, y, x.cross(y))).transposed()
+
+
+def turn(x0, y0, x1, y1):
+    return (frame(x1, y1) @ frame(x0, y0).transposed()).to_quaternion()
+
+
+girl = load(cfg.BODY)
+points = [v.co.copy() for v in girl.data.vertices]
+co = np.array(points)
+
+# ---------------------------------------------------------------- skeleton
+# The model faces -Y in an A pose, its right hand is on -X. Joints come from the Meshy rig.
+data = np.load(BAND / 'live' / cfg.RIG)
+meshy = [str(n) for n in data['names']]
+J = {n: V(map(float, p)) for n, p in zip(meshy, data['joints'])}
+
+# Finger joints read off a back view of the right hand (pixels, .25 mm each), then moved to the bone depth.
+VIEW = V(cfg.VIEW).normalized()
+LOOK = VIEW.to_track_quat('Z', 'Y')
+
+
+def pick(s, px, py, depth):
+    """Joint under a pixel of the hand view. The hands are not quite mirrored, so a miss looks around for the skin."""
+    flip = lambda v: V((v.x * -s, v.y, v.z))
+    for far in range(0, 45, 4):
+        for k in range(12 if far else 1):
+            x, y = px + far * math.cos(k * math.pi / 6), py + far * math.sin(k * math.pi / 6)
+            p = V(cfg.MID['R' if s < 0 else 'L']) + flip(LOOK @ V(((x - 500) * .00025, (500 - y) * .00025, 0)))
+            ok, hit, _, _ = girl.ray_cast(p + flip(VIEW) * .15, -flip(VIEW), distance=.19)
+            if ok:
+                return hit - flip(VIEW) * depth
+    raise ValueError(f'No hand surface at {px}, {py}')
+
+
+def hand_joints(s):
+    out = {}
+    for f, (k, t) in cfg.JOINTS.items():
+        at = lambda u: (k[0] + (t[0] - k[0]) * u, k[1] + (t[1] - k[1]) * u)
+        out[f] = [pick(s, *at(0), .012), pick(s, *at(.45), .009), pick(s, *at(.74), .008), pick(s, *at(.96), .0065)]
+    out['Thumb'] = [pick(s, *p, d) for p, d in zip(cfg.THUMB, (.014, .011, .009, .0075))]
+    return out
+
+
+
+bones, parent = {}, {}
+rig = bpy.data.objects.new(cfg.NAME + 'Rig', bpy.data.armatures.new(cfg.NAME + 'Rig'))
+scene.collection.objects.link(rig)
+activate(rig)
+bpy.ops.object.mode_set(mode='EDIT')
+
+
+def bone(name, head, tail, up=None):
+    e = rig.data.edit_bones.new(name)
+    e.head, e.tail = head, tail
+    bones[name] = (V(head), V(tail))
+    parent[name] = up
+    if up:
+        e.parent = rig.data.edit_bones[up]
+
+
+bone('Hips', J['Hips'], J['Spine'])
+bone('Spine', J['Spine'], J['Spine1'], 'Hips')
+bone('Spine1', J['Spine1'], J['Spine2'], 'Spine')
+bone('Spine2', J['Spine2'], J['Neck'], 'Spine1')
+bone('Neck', J['Neck'], J['Head'], 'Spine2')
+bone('Head', J['Head'], J['HeadTop_End'], 'Neck')
+chain, source = {}, {'Hips': 'Hips', 'Spine': 'Spine', 'Spine1': 'Spine1', 'Spine2': 'Spine2', 'Neck': 'Neck', 'Head': 'Head',
+                     'headfront': 'Head', 'HeadTop_End': 'Head'}
+for s, n in SIDES:
+    side = 'Right' if s < 0 else 'Left'
+    j = {k: J[side + k] for k in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase')}
+    chain[n] = hand_joints(s)
+    bone('Clavicle' + n, j['Shoulder'], j['Arm'], 'Spine2')
+    bone('UpperArm' + n, j['Arm'], j['ForeArm'], 'Clavicle' + n)
+    bone('UpperTwist' + n, j['Arm'].lerp(j['ForeArm'], .5), j['ForeArm'], 'UpperArm' + n)
+    bone('Forearm' + n, j['ForeArm'], j['Hand'], 'UpperArm' + n)
+    bone('ForeTwist' + n, j['ForeArm'].lerp(j['Hand'], .5), j['Hand'], 'Forearm' + n)
+    bone('Hand' + n, j['Hand'], (chain[n]['Middle'][0] + chain[n]['Ring'][0]) / 2, 'ForeTwist' + n)
+    for f, js in chain[n].items():
+        for i in range(3):
+            bone(f'{f}{i + 1}{n}', js[i], js[i + 1], f'{f}{i}{n}' if i else 'Hand' + n)
+    bone('Thigh' + n, j['UpLeg'], j['Leg'], 'Hips')
+    bone('Shin' + n, j['Leg'], j['Foot'], 'Thigh' + n)
+    bone('Foot' + n, j['Foot'], j['ToeBase'], 'Shin' + n)
+    bone('Toe' + n, j['ToeBase'], j['ToeBase'] + V((s * .02, -.1, 0)), 'Foot' + n)
+    source.update({side + 'Shoulder': 'Clavicle' + n, side + 'Arm': 'UpperArm' + n, side + 'ForeArm': 'Forearm' + n, side + 'Hand': 'Hand' + n,
+                   side + 'UpLeg': 'Thigh' + n, side + 'Leg': 'Shin' + n, side + 'Foot': 'Foot' + n, side + 'ToeBase': 'Toe' + n})
+for name, up in cfg.EXTRA:
+    bone(name, (0, -.2, .1), (.2, -.2, .1), up)
+bpy.ops.object.mode_set(mode='OBJECT')
+
+# ---------------------------------------------------------------- weights
+names = list(bones)
+col = {b: i for i, b in enumerate(names)}
+W = np.zeros((len(points), len(names)))
+to = np.array([col[source[n]] for n in meshy])
+for k in range(4):
+    np.add.at(W, (np.arange(len(points)), to[data['index'][:, k]]), data['weight'][:, k] / 255)
+W /= W.sum(1, keepdims=True)
+ramp = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+for s, n in SIDES:
+    # The lower halves of the arm carry the twist, so that neither the shoulder nor the elbow is wrung.
+    for a, t in (('UpperArm' + n, 'UpperTwist' + n), ('Forearm' + n, 'ForeTwist' + n)):
+        p, q = map(np.array, bones[a])
+        part = ramp((co - p) @ (q - p) / ((q - p) @ (q - p)))
+        W[:, col[t]] = W[:, col[a]] * part
+        W[:, col[a]] *= 1 - part
+
+
+def along(p, js):
+    """Distance to a chain of joints and the arc length of the nearest point (negative before the first joint)."""
+    best, start = (9., 0.), 0.
+    for a, b in zip(js, js[1:]):
+        size = (b - a).length
+        u = (p - a).dot(b - a) / size ** 2
+        if u < 0:
+            q, pos = a, start + (u * size if a is js[0] else 0)
+        elif u > 1:
+            q, pos = b, start + size
+        else:
+            q, pos = a.lerp(b, u), start + u * size
+        best = min(best, ((p - q).length, pos))
+        start += size
+    return best
+
+
+# Texture seams split the mesh. Vertices in one place share their neighbours and weights, or the skin would crack.
+where = {}
+for i, p in enumerate(points):
+    where.setdefault(tuple(round(c * 2e4) for c in p), []).append(i)
+near = [set() for _ in points]
+same = {i: g for g in where.values() for i in g}
+for e in girl.data.edges:
+    a, b = e.vertices
+    for i in same[a]:
+        near[i].add(b)
+    for i in same[b]:
+        near[i].add(a)
+
+hand_verts = []
+for s, n in SIDES:
+    h = col['Hand' + n]
+    wrist = bones['Hand' + n][0]
+    for i in np.nonzero(W[:, h] > .02)[0]:
+        p, share = points[i], W[i, h]
+        close = min((along(p, chain[n][f]), f) for f in FINGERS)
+        palm = min(along(p, [wrist, chain[n][f][0]])[0] for f in FINGERS)
+        thumb = along(p, chain[n]['Thumb'])
+        w = {}
+
+        def spread(f, pos, amount):
+            js = chain[n][f]
+            a = (js[1] - js[0]).length
+            b = a + (js[2] - js[1]).length
+            k = [smooth((pos - at) / (2 * e) + .5) for at, e in zip((0, a, b), (.009, .005, .004))]
+            for name, part in (('Hand' + n, 1 - k[0]), (f + '1' + n, k[0] - k[1] * k[0]),
+                               (f + '2' + n, k[0] * k[1] * (1 - k[2])), (f + '3' + n, k[0] * k[1] * k[2])):
+                w[name] = w.get(name, 0) + part * amount
+
+        t = smooth((min(close[0][0], palm) - thumb[0]) / .014 + .5)
+        spread('Thumb', thumb[1], t)
+        spread(close[1], close[0][1], 1 - t)
+        W[i, h] = 0
+        for name, part in w.items():
+            W[i, col[name]] += part * share
+        hand_verts.append(i)
+for _ in range(3):
+    fresh = {i: .5 * W[i] + .5 * W[list(near[i])].mean(0) for i in hand_verts if near[i]}
+    for i, w in fresh.items():
+        W[i] = w
+for g in where.values():
+    if len(g) > 1:
+        W[g] = W[g].mean(0)
+# The game uses four bones per vertex. Cut the rest gradually, so that neighbours keep similar sets.
+print('weight beyond four bones', np.sort(W, 1)[:, :-4].sum(1).max().round(3))
+for left in (.5, .25, 0):
+    fifth = np.sort(W, 1)[:, -5:-4]
+    W = np.maximum(W - fifth * (1 - left), 0)
+    W /= W.sum(1, keepdims=True)
+
+
+def bind(o, weights):
+    for b in names:
+        o.vertex_groups.new(name=b)
+    for b, c in col.items():
+        for i in np.nonzero(weights[:, c] > .002)[0]:
+            o.vertex_groups[b].add([int(i)], float(weights[i, c]), 'REPLACE')
+    o.modifiers.new('rig', 'ARMATURE').object = rig
+    o.parent = rig
+
+
+bind(girl, W)
+
+# ---------------------------------------------------------------- hands
+def limb(a, b, size):
+    return max(-1., min(1., (a * a + size * size - b * b) / (2 * a * size)))
+
+
+def length(b):
+    return (bones[b][1] - bones[b][0]).length
+
+
+hand = {}
+for s, n in SIDES:
+    wrist = bones['Hand' + n][0]
+    F = frame(bones['Hand' + n][1] - wrist, V((s * VIEW.x, -VIEW.y, -VIEW.z)))
+    Fi = F.transposed()
+    loc = {f: [Fi @ (p - wrist) for p in js] for f, js in chain[n].items()}
+    hand[n] = dict(F=F, loc=loc, size={f: [(q[i + 1] - q[i]).length for i in range(3)] for f, q in loc.items()},
+                   rest={f: [(q[i + 1] - q[i]).normalized() for i in range(3)] for f, q in loc.items()}, mid=(loc['Middle'][0] + loc['Index'][0]) / 2)
+
+
+def finger(n, f, a):
+    """Directions of the phalanges and the tip in the hand frame. a = spread, three bends."""
+    h = hand[n]
+    p, dirs, total = h['loc'][f][0].copy(), [], 0
+    if f == 'Thumb':
+        rot = euler(a[0], a[1], a[2])
+        d1 = rot @ h['rest'][f][0]
+        hinge = rot @ h['rest'][f][0].cross(V((0, 1, 0))).normalized()
+        for i in range(3):
+            d = Q(hinge, a[3] * i * .5) @ (rot @ h['rest'][f][i])
+            dirs.append(d)
+            p = p + d * h['size'][f][i]
+        return dirs, p
+    for i in range(3):
+        total += a[1 + i]
+        d = V((math.cos(total) * math.cos(a[0]), math.sin(total), math.cos(total) * math.sin(a[0])))
+        dirs.append(d)
+        p = p + d * h['size'][f][i]
+    return dirs, p
+
+
+# ---------------------------------------------------------------- lines and steps
+def keys_at(keys, b, beats):
+    """keys: sorted (beat, vector). Smooth steps between them, looped."""
+    b %= beats
+    i = max((k for k in range(len(keys)) if keys[k][0] <= b), default=-1)
+    a = keys[i] if i >= 0 else (keys[-1][0] - beats, keys[-1][1])
+    c = keys[i + 1] if i + 1 < len(keys) else (keys[0][0] + beats, keys[0][1])
+    u = smooth((b - a[0]) / max(1e-6, c[0] - a[0]))
+    return a[1] * (1 - u) + c[1] * u
+
+
+def tidy(keys, beats):
+    out = []
+    for t, v in sorted(((t % beats, v) for t, v in keys), key=lambda k: k[0]):
+        if out and t - out[-1][0] < 1e-3:
+            out[-1] = (t, v)
+        else:
+            out.append((t, v))
+    return out
+
+
+FEET = {n: bones['Toe' + n][0].copy() for n in 'LR'}
+
+
+
+
+REST = {b: rig.data.bones[b].matrix_local.copy() for b in bones}
+for b in rig.pose.bones:
+    b.rotation_mode = 'QUATERNION'
+rig.animation_data_create()
+
+
+def world(name, D, P):
+    return M.Translation(P[name]) @ D[name].to_matrix().to_4x4() @ REST[name].to_3x3().to_4x4()
+
+
+def local_key(name, D, P):
+    p = parent[name]
+    if not p:
+        return REST[name].inverted() @ world(name, D, P)
+    return (REST[p].inverted() @ REST[name]).inverted() @ world(p, D, P).inverted() @ world(name, D, P)
+
+
+def steps(moves, beats, n):
+    """moves: (beat, x, y, yaw) landing places of a foot. Returns ball position, yaw and lift at a beat."""
+    moves = sorted(moves)
+
+    def at(b):
+        b %= beats
+        i = max((k for k in range(len(moves)) if moves[k][0] <= b), default=-1)
+        a = moves[i]
+        c = moves[(i + 1) % len(moves)]
+        land = (c[0] - b) % beats
+        u = 1 - land / .62 if land < .62 and a[1:] != c[1:] else 0
+        k = smooth(u)
+        x, y, yaw = (a[j] + (c[j] - a[j]) * k for j in (1, 2, 3))
+        return V((x, y, FEET[n].z + .055 * math.sin(math.pi * u) ** 1.3)), yaw, .32 * math.sin(math.pi * min(1, u * 1.35)) if u < .74 else 0
+    return at
+
+
+w = 2 * math.pi
+sin, cos = math.sin, math.cos
+
+
+def bump(x, wide=.18):
+    """1 on the beat, softly falling around it."""
+    x = (x + .5) % 1 - .5
+    return math.exp(-(x / wide) ** 2)
+
+
+def during(b, a, c, ease=1.1):
+    """0..1: one part of a clip, with a soft start and end."""
+    return smooth((b - a) / ease) * smooth((c - b) / ease)
+
+
+def shift(b, period, hold=.62):
+    """-1..1: weight on one leg, a calm move to the other one."""
+    x = sin(w * b / period)
+    return math.tanh(x / (1 - hold) * .8) / math.tanh(1 / (1 - hold) * .8)

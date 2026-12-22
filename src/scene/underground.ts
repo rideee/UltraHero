@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Performer, type Deck, type Act, type Artist } from './performer';
 import { BASS_BEATS, GUITAR_BEATS, BeatPerformer, type Mood } from './beatPerformer';
+import { VocalPerformer } from './vocalPerformer';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -211,6 +212,24 @@ function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.Animati
   };
 }
 
+// Clips and microphone from tools/vocalist.py: feet at zero, the mic stays in her hand.
+function addFrontwoman(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[]){
+  const root=new T.Group();
+  root.position.set(bandMarks.singer2.x,.86,bandMarks.singer2.z);
+  root.rotation.y=-.24;
+  model.scale.setScalar(1.06);
+  root.add(model);
+  model.traverse(node=>{node.frustumCulled=false;});
+  scene.add(root);
+  const mixer=new T.AnimationMixer(model);
+  const deck=decks.singer2=new VocalPerformer(mixer,clips.map(clip=>mixer.clipAction(clip)));
+  let last=0;
+  return (time:number,mode:Act,beat:number,mood:Mood)=>{
+    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,beat,mode,mood);
+    last=time;
+  };
+}
+
 // Sample the support hull of each boot in bind space once. At runtime
 // skin just those points, including the toe joint, in the singer's frame.
 function bootFloor(model:T.Group,root:T.Group){
@@ -382,7 +401,7 @@ export class Underground {
   readonly performers:Decks={};
   private sung=false;
   private animateDrums?: ReturnType<typeof addDrummer>;
-  private vocalists: ReturnType<typeof addVocalist>[]=[];
+  private vocalists: ((time:number,mode:Act,beat:number,mood:Mood)=>void)[]=[];
   get hasVocals(){return this.vocalists.length===2;}
   private animateLead?: ReturnType<typeof addStringPlayer>;
   private animateBass?: ReturnType<typeof addStringPlayer>;
@@ -607,7 +626,7 @@ export class Underground {
       if(singer && singer2 && mic){
         this.vocalists=[
           addVocalist(this.performers,scene,singer.scene,singer.animations,mic.scene,'singer'),
-          addVocalist(this.performers,scene,singer2.scene,singer2.animations,mic.scene.clone(),'singer2')
+          addFrontwoman(this.performers,scene,singer2.scene,singer2.animations)
         ];
         this.ready.add('singer');
         this.ready.add('singer2');
@@ -666,8 +685,8 @@ export class Underground {
       if(!cue || waiting) this.sung=false;
       else if(vocal && vocal!=='dance') this.sung=true;
       const idle=cue && !this.sung;
-      this.vocalists[0](time,cue?.farewell?'wave':idle?'wait':vocal==='singer' || vocal==='both'?'sing':'dance');
-      this.vocalists[1](time,cue?.farewell?'wave':idle?'wait':vocal==='singer2' || vocal==='both'?'sing':'dance');
+      this.vocalists[0](time,cue?.farewell?'wave':idle?'wait':vocal==='singer' || vocal==='both'?'sing':'dance',beat,mood);
+      this.vocalists[1](time,cue?.farewell?'wave':idle?'wait':vocal==='singer2' || vocal==='both'?'sing':'dance',beat,mood);
     }
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){

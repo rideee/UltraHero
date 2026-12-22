@@ -48,6 +48,10 @@ Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --p
 
 W grze źródłem czasu jest osobna ścieżka vocals, następnie PART VOCALS (nuty MIDI 36–84), następnie linie karaoke. Przy braku danych oboje tańczą. Opcjonalne vocal_gender w song.ini lub metadanych SNG przyjmuje male, female, duet albo both. Bez tego ustawienia działa przybliżony wybór według wysokości wokalu lub nut, przy samym tekście naprzemiennie według fragmentów. To nie jest identyfikacja osoby ani synchronizacja ust z fonemami.
 
+## Od 0.5.46: wokalistka bez Mixamo
+
+`tools/vocalist.py` bierze modele singer2 i mic oraz `singer2-rig.npz`, wynik po kompresji (jak u basistki) to `assets/band/live/singer2.glb`. Szkielet, wagi i kroki: `tools/performer.py`. Podgląd kadrów: `tools/bassist_preview.py`. Opisy wokalistki z Mixamo i `meshy_vocals.py` niżej są historyczne, wokalista jeszcze z nich korzysta.
+
 ## Od 0.5.43: gitarzysta bez Mixamo
 
 Tak samo jak basistka (niżej), tylko `tools/guitarist.py`, modele guitarist i explorer, `guitarist-rig.npz` i wynik `assets/band/live/guitarist.glb`. Wspólny kod obojga: `tools/string_player.py`. Liczba bitów klipów: `GUITAR_BEATS`. Opis z `meshy_bass.py --lead` niżej jest historyczny.
