@@ -18,13 +18,13 @@ const pages: Plugin = {
 
 // Explicit local build only. A regular desktop or server build never bundles private models.
 const pack = 'meshy';
-const groups = [['drummer','kit'], ['guitarist','explorer'], ['singer','singer2','mic']];
+const groups = [['drummer','kit'], ['singer','singer2','mic']];
 // Animated models made without licensed clips live in the repository and replace the private ones.
 const localFile = (role: string) => {
   const own = new URL(`./assets/band/live/${role}.glb`, import.meta.url);
   return existsSync(own) ? own : new URL(`./local/${pack}/${role}.glb`, import.meta.url);
 };
-const roles = ['rockstar'];
+const roles = ['rockstar','guitarist'];
 for (const group of groups) if (group.some(role => existsSync(localFile(role)))) roles.push(...group);
 const available = roles.filter(role => existsSync(localFile(role)));
 // The server caches /assets/ immutably. Change only the URL of a replaced model.

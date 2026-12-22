@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Frames of the bassist: blender --background preview.blend --python tools/bassist_preview.py -- <folder> <name:clip:beat:x,y,z:x,y,z:lens> ...
+"""Frames of the bassist or the guitarist: blender --background preview.blend --python tools/bassist_preview.py -- <folder> <name:clip:beat:x,y,z:x,y,z:lens> ...
 
 Camera and target are in the model's space (Blender axes, feet at zero).
 """
@@ -11,7 +11,7 @@ from mathutils import Vector as V
 
 folder, *shots = sys.argv[sys.argv.index('--') + 1:]
 scene = bpy.context.scene
-rig = bpy.data.objects['BassistRig']
+rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 scene.render.engine = 'BLENDER_WORKBENCH'
 scene.display.shading.color_type = 'TEXTURE'
 scene.display.shading.light = 'STUDIO'
@@ -28,7 +28,7 @@ for shot in shots:
     name, clip, beat, at, to, lens = shot.split(':')
     action = bpy.data.actions[clip]
     rig.animation_data.action = action
-    beats = {'slow': 32, 'fast': 32}.get(clip, 16)
+    beats = {'slow': 32, 'fast': 32, 'solo': 32}.get(clip, 16)
     frame = float(beat) / beats * action.frame_range[1]
     scene.frame_set(int(frame), subframe=frame % 1)
     at, to = V(map(float, at.split(','))), V(map(float, to.split(',')))

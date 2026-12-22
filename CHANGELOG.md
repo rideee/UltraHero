@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.43
+
+- The guitarist has his own animations instead of Mixamo: standing, slow and fast playing, head banging and a separate movement for solos. His left hand frets the chords and the right one plays with a pick.
+- Bassist: the right thumb has a natural shape and the fingers move more calmly.
+
 ## 0.5.42
 
 - The bassist has her own animations instead of Mixamo: standing, slow playing, fast expressive playing, and swaying with head banging. Her fingers meet the strings and the movement follows the tempo of the song.
@@ -1095,6 +1100,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.43
+
+- Gitarzysta ma własne animacje zamiast Mixamo: spokojne stanie, wolne i szybkie granie, machanie głową oraz osobny ruch na solówki. Lewa ręka układa akordy na strunach, prawa gra kostką.
+- Basistka: kciuk prawej ręki ma naturalny kształt, a palce ruszają się spokojniej.
 
 ## 0.5.42
 

@@ -12,3 +12,4 @@ CLAUDE.local.md
 native/gameinput/build/
 forge/dist/
 release-forge/
+__pycache__/

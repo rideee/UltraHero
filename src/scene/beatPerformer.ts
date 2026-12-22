@@ -1,11 +1,14 @@
 import type { AnimationAction, AnimationMixer } from 'three';
 import type { Deck } from './performer';
 
-export type Groove = 'idle' | 'slow' | 'fast' | 'headbang';
+export type Groove = 'idle' | 'slow' | 'fast' | 'headbang' | 'solo';
+type Beats = Record<Exclude<Groove, 'solo'>, number> & { solo?: number };
 /** Clip lengths in beats, the same as GROOVES in tools/drummer.py. */
-export const GROOVE_BEATS: Record<Groove, number> = { idle: 12, slow: 16, fast: 16, headbang: 16 };
+export const GROOVE_BEATS: Beats = { idle: 12, slow: 16, fast: 16, headbang: 16 };
 /** The bassist, CLIPS in tools/bassist.py. */
-export const BASS_BEATS: Record<Groove, number> = { idle: 16, slow: 32, fast: 32, headbang: 16 };
+export const BASS_BEATS: Beats = { idle: 16, slow: 32, fast: 32, headbang: 16 };
+/** The guitarist, the only one with a clip for solos (tools/guitarist.py). */
+export const GUITAR_BEATS: Beats = { ...BASS_BEATS, solo: 32 };
 const BAR = 4;
 
 export interface Mood { energy: number; ultra: boolean; solo: boolean }
@@ -41,7 +44,7 @@ export class BeatPerformer implements Deck {
 
   /** `shift` = phrases ahead of the other players, so that the band does not change movement together. */
   constructor(private mixer: AnimationMixer, private actions: AnimationAction[],
-              private beats: Record<Groove, number> = GROOVE_BEATS, private shift = 0) {
+              private beats: Beats = GROOVE_BEATS, private shift = 0) {
     this.current = this.index('idle');
     this.weights = actions.map((_, i) => Number(i === this.current));
     this.rates = actions.map(() => 1);
@@ -100,7 +103,7 @@ export class BeatPerformer implements Deck {
     const start = this.current === idle;
     if (waiting) this.current = idle;
     else if (start || Math.floor(this.pos / BAR) !== bar) {
-      const next = this.index(pickGroove(this.bpm, mood, Math.floor(this.pos / 16) + this.shift));
+      const next = this.index(mood.solo && this.beats.solo ? 'solo' : pickGroove(this.bpm, mood, Math.floor(this.pos / 16) + this.shift));
       if (next !== this.current) {
         this.current = next;
         this.rates[next] = grooveTime(this.bpm, this.name(next));
@@ -121,7 +124,7 @@ export class BeatPerformer implements Deck {
     });
     this.actions.forEach((a, i) => {
       const { duration } = a.getClip();
-      const beats = this.beats[this.name(i)];
+      const beats = this.beats[this.name(i)] ?? 16;
       const at = i === this.manual ? this.manualTime / duration
         : i === idle ? this.idleTime / duration : this.pos * this.rates[i] / beats;
       a.enabled = true;

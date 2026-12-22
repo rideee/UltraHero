@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.43
+
+Gitarzysta z własnymi animacjami (`tools/guitarist.py`), pięć klipów, opuszek najdalej 0,8 mm od struny, ciało nie wchodzi w gitarę (10 kadrów na klip). Basistka: poprawiony kciuk i spokojniejsze palce prawej ręki (uwagi autora). Sprawdzone w wolnej kamerze i na początku utworu na osobnych danych, testy, typy i oba buildy. Ruch na solówki sprawdzony w wolnej kamerze i testem, nie w prawdziwej solówce. Do oceny autora. Zostali wokaliści (rig wokalisty z Meshy jest już u autora).
+
 ## Gra 0.5.42
 
 Basistka z własnymi animacjami (`tools/bassist.py`, `assets/band/live/rockstar.glb`, rig Meshy autora z dorobionymi palcami). Cztery klipy, 135 nut. Opuszek najdalej 5 mm od struny, ciało wchodzi w bas najwyżej 0,3 cm (10 kadrów na klip). Sprawdzone w wolnej kamerze i przez 16 s utworu na osobnych danych, testy, typy i oba buildy. Do oceny autora w ruchu, bez pełnego utworu, Ultra i solówki.

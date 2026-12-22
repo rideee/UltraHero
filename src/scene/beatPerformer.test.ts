@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D } from 'three';
-import { BASS_BEATS, BeatPerformer, GROOVE_BEATS, grooveTime, pickGroove, type Groove } from './beatPerformer';
+import { BASS_BEATS, GUITAR_BEATS, BeatPerformer, GROOVE_BEATS, grooveTime, pickGroove, type Groove } from './beatPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
 function drummer() {
@@ -57,6 +57,16 @@ it('waits in idle and goes back to it', () => {
   expect(deck.status.kind).toBe('play');
   deck.update(1 / 60, 2.1, true, calm);
   expect(deck.status.kind).toBe('wait');
+});
+
+it('plays the solo clip in solos when the player has one', () => {
+  const mixer = new AnimationMixer(new Object3D());
+  const actions = (['idle', 'slow', 'fast', 'headbang', 'solo'] as Groove[]).map((n) => mixer.clipAction(new AnimationClip(n, 8, [new NumberKeyframeTrack('.position[x]', [0, 8], [0, 8])])));
+  const { deck: drums } = drummer();
+  const guitar = new BeatPerformer(mixer, actions, GUITAR_BEATS, 1);
+  for (let t = 0; t < 4; t += 1 / 60) for (const deck of [guitar, drums]) deck.update(1 / 60, t * 2, false, { ...calm, solo: true });
+  expect(guitar.status.index).toBe(4);
+  expect(drums.status.index).toBe(3);
 });
 
 it('has manual control for the free camera', () => {

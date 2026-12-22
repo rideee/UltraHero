@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Performer, type Deck, type Act, type Artist } from './performer';
-import { BASS_BEATS, BeatPerformer, type Mood } from './beatPerformer';
+import { BASS_BEATS, GUITAR_BEATS, BeatPerformer, type Mood } from './beatPerformer';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -166,187 +166,7 @@ function contour(rows:Ring[], n=12) {
   return geo;
 }
 
-// Solve in instrument-local metres. X runs across the strings (downwards),
-// Y along the neck and Z out of the soundboard.
-function stringArm(model:T.Group,instrument:T.Group,left:boolean,lead:boolean){
-  const bone=(part:string)=>model.getObjectByName('mixamorig'+(left?'Left':'Right')+part)!;
-  const arm=bone('Arm'), elbow=bone('ForeArm'), wrist=bone('Hand');
-  const digit=(name:string)=>[1,2,3,4].map(i=>bone('Hand'+name+i));
-  const fingers=digit('Index'), thumb=digit('Thumb');
-  const others=lead?['Middle','Ring','Pinky'].map(digit):[];
-  const bones=[arm,elbow,wrist,...fingers,...thumb,...others.flat()];
-  const saved=bones.map(b=>b.quaternion.clone());
-  let applied=false;
-  const point=(b:T.Object3D)=>instrument.worldToLocal(b.getWorldPosition(new T.Vector3())).multiplyScalar(instrument.scale.x);
-  const orient=(b:T.Object3D,end:T.Object3D,dir:T.Vector3)=>{
-    const from=point(end).sub(point(b)).normalize();
-    const local=b.getWorldQuaternion(new T.Quaternion()).invert().multiply(instrument.getWorldQuaternion(new T.Quaternion()));
-    b.quaternion.multiply(new T.Quaternion().setFromUnitVectors(
-      from.applyQuaternion(local),dir.normalize().applyQuaternion(local)));
-  };
-  return {
-    restore(){
-      if(applied) bones.forEach((b,i)=>b.quaternion.copy(saved[i]));
-    },
-    solve(){
-      bones.forEach((b,i)=>saved[i].copy(b.quaternion));
-      applied=true;
-      const handRotation=wrist.getWorldQuaternion(new T.Quaternion());
-      const shoulder=point(arm), bend=point(elbow), hand=point(wrist), palm=point(fingers[0]);
-      const u=shoulder.distanceTo(bend), v=bend.distanceTo(hand);
-      const slide=T.MathUtils.clamp(palm.y,lead?.17:.105,lead?.335:.385);
-      const stroke=T.MathUtils.clamp(palm.x,-.032,.032);
-      const target=left ? new T.Vector3(lead?.085:.062,slide,lead?-.094:-.036)
-        : new T.Vector3((lead?-.117:-.085)+stroke*.5,lead?-.33:-.415,.123);
-      const axis=target.clone().sub(shoulder);
-      const d=T.MathUtils.clamp(axis.length(),Math.abs(u-v)+.002,u+v-.002);
-      axis.normalize();
-      const along=(u*u-v*v+d*d)/(2*d);
-      const pole=left ? new T.Vector3(.7,.5,-1) : new T.Vector3(-.42,-1.45,.38);
-      pole.addScaledVector(axis,-pole.dot(axis)).setLength(Math.sqrt(Math.max(0,u*u-along*along)));
-      orient(arm,elbow,axis.multiplyScalar(along).add(pole));
-      orient(elbow,wrist,target.clone().sub(point(elbow)));
-      wrist.quaternion.copy(wrist.parent!.getWorldQuaternion(new T.Quaternion()).invert().multiply(handRotation));
-      const knuckle=left ? new T.Vector3(.048,slide,.054) : new T.Vector3(-.026+stroke,-.355,.085);
-      if(lead){
-        if(left) knuckle.set(.052,slide,.063);
-        else knuckle.set(-.008+stroke,-.23,.079);
-      }
-      orient(wrist,fingers[0],knuckle.sub(point(wrist)));
-      if(lead && left){
-        // Roll the fretting hand around the index metacarpal so the other
-        // fingers follow the neck instead of fanning out below the strings.
-        const axis=point(fingers[0]).sub(point(wrist)).normalize();
-        const span=point(others[2][0]).sub(point(fingers[0])).projectOnPlane(axis).normalize();
-        const along=new T.Vector3(0,-1,0).projectOnPlane(axis).normalize();
-        const roll=Math.atan2(axis.dot(span.clone().cross(along)),span.dot(along));
-        const local=wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(instrument.getWorldQuaternion(new T.Quaternion()));
-        wrist.rotateOnAxis(axis.applyQuaternion(local),roll);
-      }
-      const curl=lead && left ? [[-1,-.05,.06],[-1,0,-.25],[-.5,0,-.9]] : left ? [[-.78,-.46,.04],[-.83,-.35,-.06],[-.54,-.27,-.42]]
-        : [[.67,.61,-.14],[.2,.35,-.36],[-.57,-.72,.24]];
-      const brace=lead && left ? [[-.8,.12,.48],[-.91,.16,.28],[-.75,.2,.39]] : left ? [[-1,.24,-1.45],[-.8,.65,-.03],[-.42,.9,.32]]
-        : [[.35,.8,-.25],[.72,.3,-.24],[.78,-.3,-.19]];
-      brace.forEach((dir,i)=>orient(thumb[i],thumb[i+1],new T.Vector3(...dir)));
-      [fingers,...others].forEach((chain,j)=>{
-        // Shorter fingers start farther behind the fretboard.
-        const reach=left && j ? [[-1,0,.24*j],[-1,0,-.12],[-.65,0,-.68]] : curl;
-        reach.forEach((dir,i)=>orient(chain[i],chain[i+1],new T.Vector3(...dir)));
-      });
-    }
-  };
-}
-
 type Decks=Partial<Record<Artist,Deck>>;
-
-function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],instrument:T.Group,role: "lead"|"rhythm"){
-  const root=new T.Group();
-  scene.add(root);
-  const lead=role==='lead';
-  const mark=bandMarks[role];
-  root.position.set(mark.x,.86,mark.z);
-  root.rotation.y=lead?-.42:.4;
-  root.add(model,instrument);
-  model.scale.setScalar(114);
-  instrument.scale.setScalar(lead?.63:.68);
-  const arms=[stringArm(model,instrument,false,lead),stringArm(model,instrument,true,lead)];
-  const mixer=new T.AnimationMixer(model);
-  // Alternate upright takes with bends, dance steps and the longer finale.
-  const order=lead?[1,4,0,6,2,7,3,5]:[0,5,2,7,1,6,3,8,4];
-  const actions=order.map(i=>{
-    const clip=T.AnimationClip.findByName(clips,'play0'+i);
-    if(!clip) throw new Error('Missing instrument animation '+i);
-    return mixer.clipAction(clip);
-  });
-  const deck=decks[role]=new Performer(mixer,actions,.68);
-  let last=0;
-  const joint=(name:string)=>model.getObjectByName('mixamorig'+name)!;
-  const hands=['RightHandIndex1','LeftHandIndex1','LeftFoot','RightFoot','Hips'].map(joint);
-  const [pick,fret,l,r,hips]=hands.map(()=>new T.Vector3());
-  const points=[pick,fret,l,r,hips];
-  const neck=new T.Vector3(),across=new T.Vector3(),face=new T.Vector3(),basis=new T.Matrix4();
-  const right=joint('RightArm'),left=joint('LeftArm');
-  const lateral=new T.Vector3(),front=new T.Vector3(),waist=new T.Vector3();
-  const thighs=['RightUpLeg','LeftUpLeg','RightLeg','LeftLeg'].map(joint);
-  const legs=thighs.map(()=>new T.Vector3());
-  const bridge=new T.Vector3(),origin=new T.Vector3(),rotation=new T.Quaternion();
-  return (time:number,waiting=false)=>{
-    for(const arm of arms) arm.restore();
-    const dt=deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,waiting?'wait':'play');
-    last=time;
-    model.position.set(0,0,0);
-    model.updateWorldMatrix(true,true);
-    hands.forEach((hand,i)=>root.worldToLocal(hand.getWorldPosition(points[i])));
-    // Retain the steps and pelvic motion, limiting drift towards the highway.
-    model.position.set(T.MathUtils.clamp(hips.x,-.32,.32)-hips.x,.14-Math.min(l.y,r.y),
-      T.MathUtils.clamp(hips.z,-.24,.24)-hips.z);
-    pick.add(model.position);
-    fret.add(model.position);
-    if(lead){
-      // During turns the hands can cross the torso. Anchor the Explorer to
-      // the waist, retaining the take's neck lift in the player's own frame.
-      root.worldToLocal(left.getWorldPosition(lateral));
-      lateral.sub(root.worldToLocal(right.getWorldPosition(origin)));
-      lateral.y=0;
-      lateral.normalize();
-      front.set(-lateral.z,0,lateral.x);
-      waist.copy(hips).add(model.position);
-      const height=T.MathUtils.clamp(pick.y-waist.y,-.06,.22);
-      const lift=T.MathUtils.clamp(fret.y-pick.y,.04,.56);
-      pick.copy(waist).addScaledVector(lateral,-.15).addScaledVector(front,.307);
-      pick.y+=height;
-      fret.copy(pick).addScaledVector(lateral,.55).addScaledVector(front,.065);
-      fret.y+=lift;
-    }else{
-      // The bass hangs from a strap. Follow the pelvis and shoulders,
-      // not the picking wrist, which can cross the body during a strum.
-      thighs.forEach((j,i)=>root.worldToLocal(j.getWorldPosition(legs[i])).add(model.position));
-      lateral.subVectors(legs[1],legs[0]);
-      const shoulders=root.worldToLocal(left.getWorldPosition(origin))
-        .sub(root.worldToLocal(right.getWorldPosition(front)));
-      lateral.normalize().lerp(shoulders.normalize(),.36);
-      lateral.y=0;
-      lateral.normalize();
-      front.set(-lateral.z,0,lateral.x);
-      waist.copy(hips).add(model.position);
-      const lift=T.MathUtils.clamp((fret.y-pick.y)*.65,.06,.42);
-      const height=T.MathUtils.clamp((pick.y-waist.y)*.35,.04,.14);
-      pick.copy(waist).addScaledVector(lateral,-.15).addScaledVector(front,.335);
-      pick.y+=height;
-      fret.copy(pick).addScaledVector(lateral,.6).addScaledVector(front,.075);
-      fret.y+=lift;
-    }
-    // Filter the picking hand independently so a strum does not swing the neck.
-    if(!dt || !lead) bridge.copy(pick);
-    else bridge.lerp(pick,1-Math.exp(-dt*8));
-    neck.subVectors(fret,bridge).normalize();
-    face.copy(front);
-    across.crossVectors(neck,face).normalize();
-    face.crossVectors(across,neck);
-    // Tilt the top edge back towards the chest when the picking shoulder
-    // recedes. Leave the fretting hand on the same neck axis.
-    const shoulder=root.worldToLocal(right.getWorldPosition(origin)).sub(bridge);
-    const tilt=T.MathUtils.clamp(Math.atan2(-shoulder.dot(face),-shoulder.dot(across))-.11,0,lead?.28:.19);
-    across.applyAxisAngle(neck,-tilt);
-    face.crossVectors(across,neck);
-    rotation.setFromRotationMatrix(basis.makeBasis(across,neck,face));
-    origin.copy(bridge).addScaledVector(neck,lead?.265:.35).addScaledVector(face,-.069);
-    const blend=dt ? 1-Math.exp(-dt*(lead?32:13)) : 1;
-    instrument.position.lerp(origin,blend);
-    instrument.quaternion.slerp(rotation,blend);
-    if(!lead){
-      // Check the actual smoothed plane against both upper thighs.
-      face.set(0,0,1).applyQuaternion(instrument.quaternion);
-      let push=0;
-      for(let i=0;i<2;i++){
-        const thigh=legs[i].lerp(legs[i+2],.22);
-        push=Math.max(push,.165+thigh.sub(instrument.position).dot(face));
-      }
-      instrument.position.addScaledVector(face,push);
-    }
-    for(const arm of arms) arm.solve();
-  };
-}
 
 /** Own rig and clips (tools/drummer.py). The model is saved in the kit's space with the sticks in its hands. */
 function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group){
@@ -373,17 +193,17 @@ function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCli
   };
 }
 
-// The bass, its strap and both hands are part of the clips, so nothing is solved here.
-function addBassist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[]){
-  const root=new T.Group();
-  root.position.set(bandMarks.rhythm.x,.86,bandMarks.rhythm.z);
-  root.rotation.y=.4;
+// The instrument, its strap and both hands are part of the clips, so nothing is solved here.
+function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],role:'lead'|'rhythm'){
+  const root=new T.Group(),lead=role==='lead';
+  root.position.set(bandMarks[role].x,.86,bandMarks[role].z);
+  root.rotation.y=lead?-.42:.4;
   model.scale.setScalar(1.14);
   root.add(model);
   model.traverse(node=>{node.frustumCulled=false;});
   scene.add(root);
   const mixer=new T.AnimationMixer(model);
-  const deck=decks.rhythm=new BeatPerformer(mixer,clips.map(clip=>mixer.clipAction(clip)),BASS_BEATS,2);
+  const deck=decks[role]=new BeatPerformer(mixer,clips.map(clip=>mixer.clipAction(clip)),lead?GUITAR_BEATS:BASS_BEATS,lead?1:2);
   let last=0;
   return (time:number,beat:number,waiting:boolean,mood:Mood)=>{
     deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,beat,waiting,mood);
@@ -565,7 +385,7 @@ export class Underground {
   private vocalists: ReturnType<typeof addVocalist>[]=[];
   get hasVocals(){return this.vocalists.length===2;}
   private animateLead?: ReturnType<typeof addStringPlayer>;
-  private animateBass?: ReturnType<typeof addBassist>;
+  private animateBass?: ReturnType<typeof addStringPlayer>;
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
   private fills=[new T.PointLight(),new T.PointLight()];
@@ -749,7 +569,7 @@ export class Underground {
       const asset=(name:string)=>assets[roles.indexOf(name)];
       const player=asset('rockstar');
       const drummer=asset('drummer'),kit=asset('kit');
-      const guitarist=asset('guitarist'),guitar=asset('explorer');
+      const guitarist=asset('guitarist');
       const singer=asset('singer'),singer2=asset('singer2'),mic=asset('mic');
       // FBX defaults differ by exporter, including a metallic singer and
       // doubled specular tint. Preserve authored roughness and normal maps.
@@ -792,12 +612,12 @@ export class Underground {
         this.ready.add('singer');
         this.ready.add('singer2');
       }
-      if(guitarist && guitar){
-        this.animateLead=addStringPlayer(this.performers,scene,guitarist.scene,guitarist.animations,guitar.scene,'lead');
+      if(guitarist){
+        this.animateLead=addStringPlayer(this.performers,scene,guitarist.scene,guitarist.animations,'lead');
         this.ready.add('lead');
       }
       if(player){
-        this.animateBass=addBassist(this.performers,scene,player.scene,player.animations);
+        this.animateBass=addStringPlayer(this.performers,scene,player.scene,player.animations,'rhythm');
         this.ready.add('bass');
         this.ready.add('rhythm');
       }
@@ -838,7 +658,7 @@ export class Underground {
     const mood={energy,ultra,solo:Boolean(cue?.solo)};
     const resting=waiting || Boolean(cue?.farewell && !cue.playing);
     this.animateBass?.(time,beat,resting,mood);
-    this.animateLead?.(time,waiting);
+    this.animateLead?.(time,beat,resting,mood);
     this.animateDrums?.(time,beat,resting,mood);
     if(this.hasVocals){
       // In free camera mode demonstrate the roles without loading a song.
