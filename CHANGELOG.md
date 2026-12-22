@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.47
+
+- Female vocalist: three new, smoother dances (rumba, flowing arms, side-on groove) instead of the headbanging one, seven in total.
+- Her hand no longer goes behind the head when she touches her hair.
+
 ## 0.5.46
 
 - New original animations for the female vocalist: three ways of waiting (stretching, looking around, waving to people), four of singing, five dances and a goodbye to the crowd. Singing and dancing follow the tempo of the song.
@@ -1114,6 +1119,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.47
+
+- Wokalistka: trzy nowe, płynniejsze tańce (rumba, taniec z falą rąk, taniec bokiem do widowni) zamiast machania głową, razem siedem.
+- Dłoń przy poprawianiu włosów nie wchodzi już za głowę.
 
 ## 0.5.46
 
