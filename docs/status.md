@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.49
+
+Cztery tańce wokalistki usunięte, w pięciu pozostałych ręce bliżej ciała i bez podskakiwania w 6 i 9. Kadry obejrzane, dłonie nie wchodzą w ciało poza lekkim oparciem na biodrze w `dance5`. Czeka: taniec na poziomie dawnego 5/12 z biblioteki Meshy autora.
+
 ## Gra 0.5.48
 
 Tańce wokalistki bliżej dawnych: trzy od nowa, dwa nowe, ręce bliżej ciała. Obejrzane kadry i wolna kamera, bez całego utworu. Do oceny autora.

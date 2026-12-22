@@ -12,9 +12,9 @@ export function vocalClips(part: Part, bpm: number, mood: Mood): string[] {
     if (mood.ultra) return ['sing2', 'sing3'];
     return bpm >= 118 ? ['sing2', 'sing4', 'sing3'] : ['sing1', 'sing4', 'sing3'];
   }
-  if (mood.ultra || mood.solo) return ['dance8', 'dance4', 'dance6', 'dance3'];
-  if (mood.energy < .2) return ['dance9', 'dance2', 'dance5'];
-  return bpm >= 124 ? ['dance8', 'dance9', 'dance6', 'dance4', 'dance7', 'dance1', 'dance3'] : ['dance2', 'dance9', 'dance6', 'dance7', 'dance5', 'dance1', 'dance3'];
+  if (mood.ultra || mood.solo) return ['dance4', 'dance6', 'dance1'];
+  if (mood.energy < .2) return ['dance9', 'dance5', 'dance6'];
+  return bpm >= 124 ? ['dance9', 'dance6', 'dance4', 'dance1'] : ['dance6', 'dance9', 'dance5', 'dance1'];
 }
 
 /** Half time in fast songs, double in very slow ones, so that the movement keeps a human speed. */
