@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { Performer, type Act, type Artist } from './performer';
+import { Performer, type Deck, type Act, type Artist } from './performer';
+import { BeatPerformer, type Mood } from './beatPerformer';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -236,7 +237,7 @@ function stringArm(model:T.Group,instrument:T.Group,left:boolean,lead:boolean){
   };
 }
 
-type Decks=Partial<Record<Artist,Performer>>;
+type Decks=Partial<Record<Artist,Deck>>;
 
 function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],instrument:T.Group,role: "lead"|"rhythm"){
   const root=new T.Group();
@@ -347,91 +348,28 @@ function addStringPlayer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.Animati
   };
 }
 
-function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group,stick:T.Group){
+/** Own rig and clips (tools/drummer.py). The model is saved in the kit's space with the sticks in its hands. */
+function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[],kit:T.Group){
   const root=new T.Group();
   root.position.set(bandMarks.drums.x,bandMarks.drums.y,bandMarks.drums.z);
   root.rotation.y=-.22;
-  model.scale.setScalar(114);
-  model.rotation.y=-.3;
-  kit.rotation.y=Math.PI;
-  kit.scale.set(.88,.98,.98);
-  kit.position.set(-.21,.643,.47);
-  root.add(model,kit);
+  const set=new T.Group();
+  // The rest of the band is 2.17 m tall. Keep the drummer and the kit in the same scale.
+  const scale=1.16;
+  set.rotation.y=Math.PI;
+  set.scale.setScalar(scale);
+  set.position.set(-.12,.656*scale,.33);
+  set.add(kit,model);
+  root.add(set);
+  // Bounds come from the standing pose.
+  model.traverse(node=>{node.frustumCulled=false;});
   const mixer=new T.AnimationMixer(model);
-  const actions=clips.map(clip=>mixer.clipAction(clip));
-  const deck=decks.drums=new Performer(mixer,actions,.22);
-  let last=0;
-  const joint=(name:string)=>model.getObjectByName('mixamorig'+name)!;
-  const point=(bone:T.Object3D,v:T.Vector3)=>root.worldToLocal(bone.getWorldPosition(v));
-  const hips=joint('Hips'),seat=new T.Vector3();
-  const hands=['Right','Left'].map((side,i)=>{
-    const baton=i?stick.clone():stick;
-    baton.scale.set(.28,.31,.31);
-    root.add(baton);
-    const thumb=joint(side+'HandThumb3'),indexFinger=joint(side+'HandIndex2');
-    const base=joint(side+'HandIndex1'),tip=joint(side+'HandIndex3');
-    const knuckle=new T.Vector3(),finger=new T.Vector3();
-    const wrist=joint(side+'Hand');
-    const saved=indexFinger.quaternion.clone(), savedWrist=wrist.quaternion.clone();
-    const axis=new T.Vector3(),adjust=new T.Quaternion(),space=new T.Quaternion();
-    const fingertip=joint(side+'HandIndex4');
-    const x=new T.Vector3(1,0,0),a=new T.Vector3(),b=new T.Vector3(),dir=new T.Vector3();
-    // In this kit the crossed right arm plays the hi-hat and the left the snare.
-    // Use wrist height for the backswing, pivoting between the thumb and index finger.
-    const strike=i?new T.Vector3(.13,.77,.53):new T.Vector3(.41,.97,.51);
-    return {restore(){
-      indexFinger.quaternion.copy(saved);
-      wrist.quaternion.copy(savedWrist);
-    },solve(){
-      savedWrist.copy(wrist.quaternion);
-      saved.copy(indexFinger.quaternion);
-      point(thumb,a);
-      point(indexFinger,b);
-      point(base,knuckle);
-      point(tip,finger);
-      // Centre the shaft in the opening, slightly behind the thumb pad.
-      const grip=baton.position.lerpVectors(a,b,.52).lerp(knuckle,.22).lerp(finger,.22);
-      const lift=T.MathUtils.clamp((grip.y-(i?.82:1.02))*2.2,0,.37);
-      dir.subVectors(strike,grip);
-      // Solve elevation for a fixed tip reach, instead of pushing the stick
-      // through the head as the hand moves closer to it.
-      const rise=T.MathUtils.clamp((dir.y+lift)/.401,-.9,.94);
-      dir.y=0;
-      dir.setLength(Math.sqrt(1-rise*rise));
-      dir.y=rise;
-      // Rotate the palm towards the shaft before finding its final centre.
-      // Preserve the animated wrist when the fingers are already aligned.
-      axis.subVectors(b,knuckle).cross(finger.clone().sub(b)).normalize();
-      if(axis.dot(dir)<0) axis.negate();
-      wrist.getWorldQuaternion(space).invert().multiply(root.getWorldQuaternion(adjust));
-      adjust.setFromUnitVectors(axis.applyQuaternion(space),dir.clone().applyQuaternion(space));
-      wrist.quaternion.multiply(new T.Quaternion().rotateTowards(adjust,.55));
-      point(thumb,a);
-      point(indexFinger,b);
-      point(tip,finger);
-      point(base,knuckle);
-      grip.lerpVectors(b,finger,.66).lerp(knuckle,.18).lerp(a,.28);
-      grip.addScaledVector(dir,.135);
-      baton.quaternion.setFromUnitVectors(x,dir);
-      // Close the index chain round the shaft rather than the fingertip.
-      const end=point(fingertip,finger);
-      const radial=end.clone().sub(grip).projectOnPlane(dir);
-      const correction=radial.clone().setLength(Math.max(0,radial.length()-.025)*.95);
-      const local=indexFinger.getWorldQuaternion(new T.Quaternion()).invert().multiply(root.getWorldQuaternion(new T.Quaternion()));
-      const from=end.sub(b);
-      const to=from.clone().sub(correction).normalize().applyQuaternion(local);
-      indexFinger.quaternion.multiply(new T.Quaternion().setFromUnitVectors(from.normalize().applyQuaternion(local),to));
-    }};
-  });
+  const deck=decks.drums=new BeatPerformer(mixer,clips.map(clip=>mixer.clipAction(clip)));
   scene.add(root);
-  return (time:number,waiting=false)=>{
-    for(const hand of hands) hand.restore();
-    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,waiting?'wait':'play');
+  let last=0;
+  return (time:number,beat:number,waiting:boolean,mood:Mood)=>{
+    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,beat,waiting,mood);
     last=time;
-    model.position.set(0,0,0);
-    point(hips,seat);
-    model.position.set(.055-seat.x,-.05,.075-seat.z);
-    for(const hand of hands) hand.solve();
   };
 }
 
@@ -792,7 +730,7 @@ export class Underground {
     Promise.all([signReady,...files] as const).then(([, ...assets])=>{
       const asset=(name:string)=>assets[roles.indexOf(name)];
       const player=asset('rockstar'),bass=asset('instrument');
-      const drummer=asset('drummer'),kit=asset('kit'),stick=asset('stick');
+      const drummer=asset('drummer'),kit=asset('kit');
       const guitarist=asset('guitarist'),guitar=asset('explorer');
       const singer=asset('singer'),singer2=asset('singer2'),mic=asset('mic');
       // FBX defaults differ by exporter, including a metallic singer and
@@ -845,8 +783,8 @@ export class Underground {
         this.ready.add('bass');
         this.ready.add('rhythm');
       }
-      if(drummer && kit && stick){
-        this.animateDrums=addDrummer(this.performers,scene,drummer.scene,drummer.animations,kit.scene,stick.scene);
+      if(drummer && kit){
+        this.animateDrums=addDrummer(this.performers,scene,drummer.scene,drummer.animations,kit.scene);
         this.ready.add('drums');
       }
     }).catch(error=>console.error('Stage models',error))
@@ -881,7 +819,7 @@ export class Underground {
     const waiting=cue?.waiting ?? false;
     this.animateBass?.(time,waiting);
     this.animateLead?.(time,waiting);
-    this.animateDrums?.(time,waiting);
+    this.animateDrums?.(time,beat,waiting || Boolean(cue?.farewell && !cue.playing),{energy,ultra,solo:Boolean(cue?.solo)});
     if(this.hasVocals){
       // In free camera mode demonstrate the roles without loading a song.
       const vocal=cue ? cue.vocal : (['singer','dance','singer2','both'] as const)[Math.floor(beat/16)%4];

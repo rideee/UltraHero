@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.40
+
+- The Underground: the drummer has new animations of our own (idle, slow, fast, head banging). He holds the sticks in his fists, hits the drums and cymbals and plays in time with the song. In Ultra and solos he bangs his head.
+- The rig, the clips and the script that makes them are in the repository. The other musicians will follow.
+
 ## 0.5.39
 
 - Player level grows much faster: ten times more experience per song and gentler level thresholds. Level 50 takes about 30 hours of play.
@@ -1081,6 +1086,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.40
+
+- The Underground: perkusista ma nowe, własne animacje (czekanie, wolne granie, szybkie granie, machanie głową). Trzyma pałeczki w dłoniach, trafia w bębny i talerze i gra w tempie utworu. W Ultra i solówkach macha głową.
+- Szkielet, animacje i program, który je tworzy, są w repozytorium. Pozostali muzycy czekają na taką samą wymianę.
 
 ## 0.5.39
 

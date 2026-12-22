@@ -48,6 +48,17 @@ Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --p
 
 W grze źródłem czasu jest osobna ścieżka vocals, następnie PART VOCALS (nuty MIDI 36–84), następnie linie karaoke. Przy braku danych oboje tańczą. Opcjonalne vocal_gender w song.ini lub metadanych SNG przyjmuje male, female, duet albo both. Bez tego ustawienia działa przybliżony wybór według wysokości wokalu lub nut, przy samym tekście naprzemiennie według fragmentów. To nie jest identyfikacja osoby ani synchronizacja ust z fonemami.
 
+## Od 0.5.40: perkusista bez Mixamo
+
+`tools/drummer.py` liczy szkielet, wagi, chwyt i klipy z modeli w assets/band. Wynik trzeba skompresować:
+
+```
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/drummer.py -- drummer-raw.glb preview.blend
+npx @gltf-transform/cli@4.5.1 optimize drummer-raw.glb assets/band/live/drummer.glb --compress meshopt --texture-compress webp --texture-size 2048 --simplify false --join false --flatten false --palette false --instance false
+```
+
+Skrypt wypisuje błąd każdego uderzenia, zgięcie nadgarstka i odległość pałeczek od rąk. Kadry kontrolne: `tools/drummer_preview.py`. Rytmy zmienia się w `GROOVES` (uderzenia w bitach). Po zmianie liczby bitów poprawić `GROOVE_BEATS` w `src/scene/beatPerformer.ts`. Stary `tools/meshy_drums.py` opisuje dawną wersję.
+
 ## Od 0.5.26
 
 Gitarzysta wymaga ośmiu Guitar Playing*.fbx oraz archiwów Male_Rocker i Red_Explorer (OBJ). Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder gitarzysty>" --lead`, potem npm run build:stage. W local/meshy powstaną guitarist.glb i explorer.glb. Para jest opcjonalna. Pozycja gitary wynika z położenia bioder, kierunku barków i ruchu rąk. Szkielet ma osobne kości palców. Wspólne funkcje dla obu gitar to teraz addStringPlayer i stringArm.

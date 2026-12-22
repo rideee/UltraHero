@@ -15,4 +15,6 @@ Keep each .gltf file beside its matching .bin and numbered images. Open the .glt
 | drummer | kit, stick |
 | singer, singer2 (Bustier) | mic |
 
-These exports include game-specific mesh, pose and material adjustments. They contain no rigs or Mixamo animation clips. They are reference assets for reuse, separate from the optional animated stage build. The licence here covers only the models and textures in this directory. It grants no trademark rights.
+`live/drummer.glb` is the drummer with a rig, animation clips and sticks, all made by [tools/drummer.py](../../tools/drummer.py) without any Mixamo data. It has the same licence and attribution.
+
+The other exports include game-specific mesh, pose and material adjustments. They contain no rigs or Mixamo animation clips. They are reference assets for reuse, separate from the optional animated stage build. The licence here covers only the models and textures in this directory. It grants no trademark rights.

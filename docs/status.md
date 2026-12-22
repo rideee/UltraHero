@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.40
+
+Perkusista z własnymi animacjami zamiast Mixamo (`tools/drummer.py`, `assets/band/live/drummer.glb`). 101 uderzeń w czterech klipach, największe pudło 0,8 cm. Sprawdzone na osobnych danych: wolna kamera, początek utworu z autoplay (ok. 56 kl./s), testy, typy i oba buildy. Do oceny autora w ruchu, bez pełnego utworu. Zwykły build nadal bez zespołu, bo pozostali muzycy mają klipy Mixamo.
+
 ## Gra 0.5.39
 
 Szybsze poziomy gracza i ostrzejsze progi gwiazdek (decyzja autora 2026-12-22). Testy, typy i oba buildy OK.
