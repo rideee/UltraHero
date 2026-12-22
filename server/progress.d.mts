@@ -67,6 +67,7 @@ export const GUESS_SECONDS: number;
 export const ACHIEVEMENTS: Achievement[];
 export const CAMPAIGNS_DONE: number[];
 export const ULTCOINS_K: number[];
+export const SPENT_K: number[];
 export const TOUR_ULTCOINS: number;
 export function xpForScore(s: ProgressScore): number;
 export function xpToNext(n: number): number;

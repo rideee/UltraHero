@@ -65,8 +65,8 @@ describe('długie utwory i wymiana', () => {
     expect(lengthMult(360000)).toBe(1.5);
     expect(lengthMult(1853593)).toBe(7.7);
     expect(lengthMult(3 * 3600e3)).toBe(15);
-    expect(songPay(4, 'expert', 1, 480000)).toBe(900);
-    expect(payImprovement(3, 4, 'hard', 1, 480000)).toBe(360);
+    expect(songPay(4, 'expert', 1, 480000)).toBe(1500);
+    expect(payImprovement(3, 4, 'hard', 1, 480000)).toBe(720);
     expect(payImprovement(4, 4, 'hard', 1, 480000)).toBe(0);
   });
   it('wymienia na utwór z tej samej części puli, spoza trasy, bez oddanych, póki są inne', () => {
@@ -82,14 +82,15 @@ describe('długie utwory i wymiana', () => {
 
 describe('Ultcoiny i etapy', () => {
   it('płaci za gwiazdki, poziom i etap, a przy powtórce tylko poprawę', () => {
-    expect(songPay(4, 'expert', 1)).toBe(450);
-    expect(songPay(4, 'expert', 8)).toBe(1240);
-    expect(songPay(5, 'easy', 1)).toBe(300);
+    expect(songPay(4, 'expert', 1)).toBe(750);
+    expect(songPay(4, 'expert', 8)).toBe(2065);
+    expect(songPay(5, 'easy', 1)).toBe(225);
+    expect(songPay(5, 'medium', 1)).toBe(450);
     expect(songPay(0, 'hard', 3)).toBe(0);
-    expect(payImprovement(3, 4, 'hard', 1)).toBe(180);
+    expect(payImprovement(3, 4, 'hard', 1)).toBe(360);
     expect(payImprovement(4, 4, 'hard', 1)).toBe(0);
     expect(payImprovement(5, 3, 'hard', 1)).toBe(0);
-    expect(rivalPay(4, 'expert', 1)).toBe(225);
+    expect(rivalPay(4, 'expert', 1)).toBe(375);
     expect(sponsorAdvance(2, 'great')).toBe(600);
     expect(sponsorAdvance(3, 'barely')).toBe(360);
   });

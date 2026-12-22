@@ -502,12 +502,15 @@ function layoutLanes(): void {
   // Szerokość na linii krążków z zapasem; dół toru szerszy od pasa gracza przycina `drawHighways`.
   const w = highway.widthFraction() * 1.1;
   const ys = highway.strikeY();
-  const lay = laneLayout(mp.lanes.length, w, ys);
+  // Największy rozmiar z ustawienia SZEROKOŚĆ TORU gracza, jak w grze solo.
+  const own = mp.lanes.map((L) => prefs.highwayScale(L.owner));
+  const lay = laneLayout(mp.lanes.length, w, ys, Math.max(...own));
   mp.layout = lay;
   mp.lanes.forEach((L, i) => {
     const s = lay.slots[i];
-    L.highway.place(s.center, lay.scale, s.strike);
-    L.hud.place(v, s, lay.scale, w, ys);
+    const scale = Math.min(lay.scale, own[i]);
+    L.highway.place(s.center, scale, s.strike);
+    L.hud.place(v, s, scale, w, ys);
   });
 }
 
@@ -598,6 +601,7 @@ function applyPlayerPrefs(): void {
     hw.colorblind = prefs.colorblind(owner);
     hw.mirror = prefs.mirror(owner);
     hw.setLook(wornBy(owner));
+    hw.setView(prefs.trackAngle(owner), prefs.trackLength(owner));
   }
   if (previewUltra) sendPreviewUltra();
   for (const L of mp?.lanes ?? []) L.hud.setUltraColors(cssHex(L.highway.ultraColors.light), cssHex(L.highway.ultraColors.fill));
@@ -606,7 +610,7 @@ function applyPlayerPrefs(): void {
   const look = highway.ultraColors;
   hud.element.style.setProperty('--ultra', cssHex(look.light));
   hud.element.style.setProperty('--ultra-d', cssHex(look.fill));
-  if (!mp) highway.place(0.5, prefs.highwayScale(soloOwner()));
+  layoutLanes();
 }
 
 /** Kolory Ultra sceny: gracza, który je włączył; gdy ma je kilku naraz, zmieniają się co 2 s. */
@@ -738,31 +742,54 @@ function releaseIfUnused(e: LibraryEntry | null): void {
   releaseEntry(e);
 }
 
-/** Dźwięk i chart utworu naraz; gdyby coś zwolniło chart po drodze, wczytuje go jeszcze raz. */
+/**
+ * Dźwięk i chart utworu naraz; gdyby coś zwolniło chart po drodze, wczytuje go jeszcze raz. Utwór zostaje
+ * w `loadingEntries`: zdejmuje go wywołujący, gdy ustawi już `currentEntry`.
+ */
 async function loadFully(entry: LibraryEntry): Promise<Stem[]> {
   loadingEntries.add(entry);
   try {
-    const stems = await prepareEntry(audio.ctx, entry);
-    if (entry.origin !== 'metronome' && !entry.pkg) entry.pkg = (await entry.load()) ?? undefined;
-    if (entry.origin !== 'metronome' && !entry.pkg) throw new Error(t('toast.noChart'));
-    entry.stems = stems;
-    return stems;
-  } finally {
-    loadingEntries.delete(entry);
+    return await loadOnce(entry);
+  } catch (e) {
+    // Druga próba po zwolnieniu wszystkiego, co zostało w pamięci (dekodowanie pada, gdy jej brakuje).
+    console.warn('Ultra Hero: ponawiam wczytywanie', entry.title, e);
+    stopMenuMusic();
+    void startPreview(null);
+    for (const x of library.entries) if (x.stems || x.pkg) releaseIfUnused(x);
+    if (entry !== currentEntry) releaseEntry(entry);
+    await new Promise((r) => setTimeout(r, 400));
+    return loadOnce(entry);
   }
+}
+async function loadOnce(entry: LibraryEntry): Promise<Stem[]> {
+  const stems = await prepareEntry(audio.ctx, entry);
+  if (entry.origin !== 'metronome' && !entry.pkg) entry.pkg = (await entry.load()) ?? undefined;
+  if (entry.origin !== 'metronome' && !entry.pkg) throw new Error(t('toast.noChart'));
+  entry.stems = stems;
+  return stems;
+}
+
+/** Utwór się nie wczytał: komunikat i powrót tam, skąd gracz przyszedł (kampania albo wybór utworu). */
+function loadFailed(entry: LibraryEntry, e: unknown): void {
+  const text = t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message });
+  console.warn('Ultra Hero:', text, e);
+  hud.toast(text);
+  if (mode !== 'play') return;
+  if (campRun) openCampaignAfterSong();
+  else openSongSelectFromMenu();
+  menuNote(text);
 }
 
 /** Ładuje utwór z biblioteki (i partię); zachowuje tryb gry. */
 function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
+  // Błąd w środku nie może zablokować następnych utworów (`loading` zostawało odrzucone aż do odświeżenia strony).
   loading = loading.then(async () => {
     if (entry.origin !== 'metronome' && !entry.stems) hud.toast(t('toast.loading', { title: entry.title }), 10000);
     let stems;
     try {
       stems = await loadFully(entry);
     } catch (e) {
-      hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
-      if (mode === 'play') openSongSelectFromMenu();
-      return;
+      return loadFailed(entry, e);
     }
     const wasPlaying = player.playing || mode === 'play';
     // Modyfikator tempa (autor 2026-12-17, 0.4.21): ścieżki rozciągnięte bez zmiany wysokości, jak w ćwiczeniach.
@@ -773,9 +800,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
         const end = Math.max(...stems.map((s) => s.buffer.duration));
         stems = await practiceStems(audio.ctx, stems, 0, end, rate);
       } catch (e) {
-        hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
-        if (mode === 'play') openSongSelectFromMenu();
-        return;
+        return loadFailed(entry, e);
       }
       hud.toast('', 1);
     }
@@ -792,7 +817,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     restartSong();
     if (wasPlaying && mode === 'play') playWhenReady();
     if (mode === 'play') hud.toast(mp ? `${entry.title} · ${entry.artist}` : `${entry.title} · ${entry.artist} · ${partLabel(part)}`);
-  });
+  }).catch((e) => loadFailed(entry, e)).finally(() => loadingEntries.delete(entry));
   return loading;
 }
 
@@ -1127,6 +1152,22 @@ function setStack(list: Screen[]): void {
 // gra w menu i jego ekranach, cichnie w wyborze utworu (tam są podglądy), w grze, pauzie i na wynikach.
 let menuMusicEntry: LibraryEntry | null = null;
 let menuMusicToken = 0;
+let menuMusicKey: string | undefined;
+
+/**
+ * Muzyka historii między etapami kampanii: utwór proponowanego występu, a bez propozycji losowy z następnego
+ * etapu (po ostatnim z całej trasy). undefined = zwykła muzyka menu.
+ */
+function storyMusic(): { key: string; pool: LibraryEntry[] } | undefined {
+  const c = top() === campStory ? campStory.state : null;
+  if (!c) return undefined;
+  const gig = gigAfter(c, campStory.afterStage);
+  const offered = gig && (gig.state === 'offer' || gig.state === 'accepted') ? gig.song.id : null;
+  const next = c.songs.filter((s) => s.stage === campStory.afterStage);
+  const ids = offered ? [offered] : (next.length ? next : c.songs).map((s) => s.id);
+  const pool = library.entries.filter((e) => ids.includes(e.id) && !audioUnsupported(e));
+  return pool.length ? { key: `${c.id}|${ids.join('|')}`, pool } : undefined;
+}
 function wantsMenuMusic(): boolean {
   return !inspection && mode === 'menu' && !mainMenu.waiting && stack.length > 0 && !stack.includes(songSelect) && (top() === campStory || !(stack.includes(campaignScreen) && campaignScreen.view === 'stage'));
 }
@@ -1137,6 +1178,7 @@ function syncMenuMusic(): void {
     if (menuMusicEntry) stopMenuMusic();
     return;
   }
+  if (menuMusicEntry && menuMusicKey !== storyMusic()?.key) stopMenuMusic();
   if (!menuMusicEntry) void startMenuMusic();
 }
 function stopMenuMusic(): void {
@@ -1148,7 +1190,9 @@ function stopMenuMusic(): void {
   releaseIfUnused(e);
 }
 async function startMenuMusic(previous: LibraryEntry | null = null): Promise<void> {
-  const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e));
+  const story = storyMusic();
+  menuMusicKey = story?.key;
+  const pool = story?.pool ?? library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e));
   const choices = pool.length > 1 ? pool.filter((e) => e !== previous) : pool;
   if (!choices.length) return;
   const entry = choices[Math.floor(Math.random() * choices.length)];
@@ -1156,7 +1200,7 @@ async function startMenuMusic(previous: LibraryEntry | null = null): Promise<voi
   menuMusicEntry = entry;
   try {
     const stems = await prepareEntry(audio.ctx, entry);
-    if (token !== menuMusicToken) return;
+    if (token !== menuMusicToken) return releaseIfUnused(entry);
     if (!wantsMenuMusic()) return stopMenuMusic();
     menuAudio.startMusic(stems, () => {
       if (token !== menuMusicToken) return;
@@ -1168,6 +1212,7 @@ async function startMenuMusic(previous: LibraryEntry | null = null): Promise<voi
     mainMenu.setNowPlaying({ title: entry.title, artist: entry.artist });
   } catch {
     if (token === menuMusicToken) menuMusicEntry = null;
+    releaseIfUnused(entry);
   }
 }
 
@@ -1179,6 +1224,9 @@ function pushScreen(sc: Screen): void {
     // Pamięć profilu (autor 2026-12-16): ostatni filtr / sortowanie i ostatni utwór.
     songSelect.sort = prefs.songSort(favoritesOwner());
     songSelect.preferredId = prefs.lastSong(favoritesOwner());
+    const last = prefs.lastPart(favoritesOwner());
+    songSelect.instrument = last.instrument;
+    songSelect.difficulty = last.difficulty;
     songSelect.open();
   } else sc.show();
   syncMenuMusic();
@@ -1258,8 +1306,6 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   if (!setlistStarting) cancelSetRun();
   if (!campStarting) campRun = null;
   settings.lastSong = entry.id;
-  settings.lastInstrument = wanted.instrument;
-  settings.lastDifficulty = wanted.difficulty;
   saveSettings(settings);
   const who = profiles.available ? (playerId && profiles.session(playerId)) || profiles.sessions[0] : null;
   if (who) live.announcePlay(who.token, entry.title, entry.artist, 'solo', [], playDetail(entry, wanted));
@@ -1332,9 +1378,7 @@ const songSelect = new SongSelect(ui.root, library, {
   message: (text) => hud.toast(text),
   sfx,
   partChanged: (p) => {
-    settings.lastInstrument = p.instrument;
-    settings.lastDifficulty = p.difficulty;
-    saveSettings(settings);
+    prefs.setLastPart(favoritesOwner(), p);
   },
   toggleFavorite: (id) => prefs.toggleFavorite(favoritesOwner(), id),
   sortChanged: (sort) => prefs.setSongSort(favoritesOwner(), sort),
@@ -1445,7 +1489,8 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   const many = profiles.sessions.length >= 2;
   let pickPlayer = Math.max(0, profiles.sessions.findIndex((x) => x.profile.id === soloPlayer()));
   const who = () => profiles.sessions[pickPlayer]?.profile.id ?? null;
-  const lastFor = (id: string | null) => fitDevice(prefs.lastChoice(id), prefs.choicesFor(id));
+  // Zawsze ostatnio używany profil, także gdy gracz chodzi po menu innym urządzeniem niż to, na którym gra.
+  const lastFor = (id: string | null) => prefs.lastChoice(id);
   let choice: ControlChoice = lastFor(who());
   // Rywale (pojedynek z duchem, 0.4.27): z serwera albo z tej przeglądarki; tabela z trybu i modyfikatorów gracza.
   const gKey = scoreKey(entry.id, wanted.instrument, wanted.difficulty);
@@ -1489,6 +1534,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     disposeMp();
     playerId = who();
     prefs.remember(playerId, choice);
+    if (playerId && playerId !== favoritesOwner()) prefs.setLastPart(playerId, wanted);
     const g = gPicked();
     activeGhost = g ? { key: gKey, ghost: g } : null;
     applySettings();
@@ -2389,6 +2435,7 @@ const campStory = new CampaignStoryScreen(ui.root, {
   has: (g, c) => !!gigEntry(c, g),
   answer: (c, g, accept) => answerGig(c, g, accept),
   playGig: (c, g) => void playGig(c, g),
+  changed: () => syncMenuMusic(),
   sfx,
 });
 /** Obejrzane w tej sesji: odpowiedź serwera sprzed oznaczenia nie otwiera historyjki drugi raz. */
@@ -2474,10 +2521,10 @@ const campaignChoices = new Map<string, ControlChoice>();
 const campaignFail = new Map<string, boolean>();
 function campaignChoice(id: string) {
   const list = prefs.choicesFor(id);
+  const last = prefs.lastChoice(id);
   const saved = campaignChoices.get(id);
-  const current = saved && list.find(c => choiceKey(c) === choiceKey(saved));
-  return current && saved ? { ...current, cp: { ...current.cp, gamepadMode: saved.cp.gamepadMode } }
-    : fitDevice(prefs.lastChoice(id), list);
+  const current = list.find(c => choiceKey(c) === choiceKey(last)) ?? last;
+  return saved && choiceKey(saved) === choiceKey(current) ? { ...current, cp: { ...current.cp, gamepadMode: saved.cp.gamepadMode } } : current;
 }
 const campTable = (): string => {
   const who = campProfile();
@@ -2551,6 +2598,7 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
     const source = list[index];
     const choice = { ...source, cp: { ...source.cp, gamepadMode: pad } };
     campaignChoices.set(id, choice);
+    prefs.remember(id, source);
     campaignFail.set(id, fail);
     popScreen();
     void begin(choice);
@@ -2683,10 +2731,11 @@ function openNewCampaign(): void {
     used.add(nameIdx);
     nameIdx = pickUnused(CAMPAIGN_NAMES, used).index;
   };
+  const last = prefs.lastPart(who.profile.id);
   const insts = INSTRUMENTS.filter((i): i is Exclude<Instrument, 'coop'> => i !== 'coop');
   const diffs: Difficulty[] = ['easy', 'medium', 'hard', 'expert'];
-  let inst = insts.find((i) => i === settings.lastInstrument) ?? 'guitar';
-  let diff: Difficulty = (settings.lastDifficulty as Difficulty) ?? 'medium';
+  let inst = insts.find((i) => i === last.instrument) ?? 'guitar';
+  let diff: Difficulty = last.difficulty as Difficulty;
   if (!diffs.includes(diff)) diff = 'medium';
   const poolSize = () => campaignPool(inst, diff).length;
   const rows: ((st: number) => void)[] = [];
@@ -3059,8 +3108,9 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
       hud.toast(practiceText(), 4000);
     } catch (e) {
       practiceBusy = false;
-      hud.toast(t('toast.cannotLoad', { title: entry.title, msg: (e as Error).message }));
-      if (mode === 'play') openSongSelectFromMenu();
+      loadFailed(entry, e);
+    } finally {
+      loadingEntries.delete(entry);
     }
   });
 }
@@ -3131,6 +3181,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
     const choice = prefs.resolve(p.controls) ?? prefs.lastChoice(p.playerId);
     const c = choice.cp;
     prefs.remember(p.playerId, choice);
+    if (p.playerId) prefs.setLastPart(p.playerId, p);
     const owner = prefs.owner(p.playerId);
     let hw = highway;
     if (i > 0) hw = extraHighways[i - 1] ??= new Highway();
@@ -3291,7 +3342,10 @@ failMenu.icon = () => failIconUrl;
 failMenu.subtitle = () =>
   failedAt === null
     ? ''
-    : t(suddenFail ? 'mods.suddenAt' : 'fail.at', { time: formatClock(failedAt), pct: player.duration > 0 ? Math.min(100, Math.round((failedAt / player.duration) * 100)) : 0 });
+    : (campPassed() ? `${t('camp.failKept')} ` : '') + t(suddenFail ? 'mods.suddenAt' : 'fail.at', { time: formatClock(failedAt), pct: player.duration > 0 ? Math.min(100, Math.round((failedAt / player.duration) * 100)) : 0 });
+
+/** Utwór kampanii zaliczony wcześniej: przegrana powtórka niczego nie zabiera. */
+const campPassed = (): boolean => !!campRun && (campRun.gig ? campGigDone?.state === 'done' : !!campRun.camp.songs.find((s) => s.id === campRun!.song.id)?.passed);
 
 function quitFailed(): void {
   sfx('back');
@@ -3568,14 +3622,20 @@ async function startPreview(entry: LibraryEntry | null): Promise<void> {
   if (!entry || audioUnsupported(entry) || !previewOpen()) return;
   try {
     const stems = await prepareEntry(audio.ctx, entry);
-    if (token !== previewToken || !previewOpen()) return;
+    // Gracz przewinął dalej, zanim utwór się zdekodował: bez zwolnienia każdy taki zostawał w pamięci do końca sesji.
+    if (token !== previewToken || !previewOpen()) return dropPreview(entry);
     const duration = Math.max(...stems.map((st) => st.buffer.duration));
     songSelect.setLength(entry.id, duration);
     const start = entry.previewMs >= 0 ? entry.previewMs / 1000 : entry.origin === 'metronome' ? 0 : duration * 0.35;
     menuAudio.startPreview(stems, start);
   } catch {
     // Bez podglądu: błąd zobaczy gracz dopiero przy próbie gry.
+    dropPreview(entry);
   }
+}
+function dropPreview(entry: LibraryEntry): void {
+  if (previewEntry === entry && !previewOpen()) previewEntry = null;
+  releaseIfUnused(entry);
 }
 
 /** Zapisuje utwory z plików w przeglądarce. */
@@ -4313,7 +4373,8 @@ function frame(now: number): void {
   }
   freeBeat += dt * 2;
   // One shared scene for split screen, chosen by the first player.
-  const backdrop = mode === 'menu' || mode === 'start' ? 'house' : gameBackground();
+  // Kalibracja na lekkim tle menu: scena 3D obciążała komputer i psuła pomiar.
+  const backdrop = mode === 'menu' || mode === 'start' || mode === 'calibrate' ? 'house' : gameBackground();
   curtain.hidden = mode !== 'play' || backdrop !== 'underground' || player.playing;
   if (!curtain.hidden) {
     curtain.querySelector('strong')!.textContent = t('concert.loading');
@@ -4421,7 +4482,7 @@ function frame(now: number): void {
       gl.clearDepth();
       overlay.render(gl);
     },
-    inGame ? drawHighways : undefined,
+    inGame && !(mode === 'calibrate' && calibKind === 'audio') ? drawHighways : undefined,
     clubOn ? (gl) => gl.render(club.scene, club.camera)
       : backdrop === 'underground' ? (gl) => {
         if (!underground?.assetsReady) return renderHouse(gl);

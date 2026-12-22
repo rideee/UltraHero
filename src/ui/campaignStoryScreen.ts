@@ -20,6 +20,8 @@ export interface StoryActions {
   /** Odpowiedź na występ (0.4.63); błąd = klucz tekstu. */
   answer(c: CampaignState, gig: CampaignGig, accept: boolean): Promise<{ camp: CampaignState } | { error: TKey }>;
   playGig(c: CampaignState, gig: CampaignGig): void;
+  /** Zmieniła się propozycja albo odpowiedź (muzyka historii). */
+  changed(): void;
   done(): void;
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
 }
@@ -83,6 +85,11 @@ export class CampaignStoryScreen extends Screen {
     return this.c;
   }
 
+  /** Po ilu zaliczonych etapach jest historia. */
+  get afterStage(): number {
+    return this.after;
+  }
+
   /** Nowy stan z serwera (doszła propozycja występu): ta sama strona zostaje na ekranie. */
   update(c: CampaignState): void {
     if (this.c?.id !== c.id) return;
@@ -90,7 +97,9 @@ export class CampaignStoryScreen extends Screen {
     this.c = c;
     this.pages = this.build(c, this.after);
     this.page = Math.max(0, this.pages.findIndex((p) => p.id === id));
-    if (this.isOpen) this.render();
+    if (!this.isOpen) return;
+    this.render();
+    this.actions.changed();
   }
 
   /** Występ czekający na odpowiedź na bieżącej stronie. */
@@ -117,6 +126,7 @@ export class CampaignStoryScreen extends Screen {
     this.actions.sfx('back');
     this.page++;
     this.render();
+    this.actions.changed();
   }
 
   private fail(key: TKey): void {

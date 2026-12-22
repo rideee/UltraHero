@@ -475,9 +475,10 @@ export class ProfileClient {
   private async shopCall(profileId: string, method: string, path: string, body?: unknown): Promise<void> {
     const s = this.session(profileId);
     if (!s) throw new Error('session');
-    const r = await this.call<{ shop: ShopState; ultcoins: number }>(method, path, body, s.token);
+    const r = await this.call<{ shop: ShopState; ultcoins: number; progress?: Progress }>(method, path, body, s.token);
     s.shop = r.shop;
     s.ultcoins = r.ultcoins;
+    this.takeProgress(s, r.progress);
     setNickLook(s.profile.nick, { nick: r.shop.worn.nick, title: r.shop.worn.title });
   }
 

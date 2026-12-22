@@ -97,7 +97,11 @@ const TAIL_SHEET = { cols: 15, colW: 104, gutter: 4, contentW: 96, bodyW: 64, ti
 const TAIL_BODY_W = 0.2;
 const TAIL_SPRITE_W = TAIL_BODY_W * (TAIL_SHEET.contentW / TAIL_SHEET.bodyW);
 const TAIL_TILE_LEN = TAIL_SPRITE_W * (TAIL_SHEET.tileH / TAIL_SHEET.contentW);
-const FADE_FROM = -6;
+const FADE_FROM = 0.6;
+/** Koniec bieżącego toru (ustawiany przed liczeniem pozycji, jak lustro). */
+let farZ = FAR_Z;
+/** Kąt kamery nad torem (stopnie) i długość toru, dla których powstała gra. */
+export const DEFAULT_TRACK_ANGLE = 31;
 /** Jak długo nieoceniona nuta jest widoczna za linią trafień (s): do końca okna trafienia. */
 const PAST_VISIBLE = 0.12;
 const MISSED_COLOR = 0x4a4658;
@@ -135,8 +139,9 @@ function laneX(lane: number): number {
 }
 
 function fadeFor(z: number): number {
-  if (z > FADE_FROM) return 1;
-  return Math.max(0, 1 - (FADE_FROM - z) / (FADE_FROM - FAR_Z));
+  const from = farZ * FADE_FROM;
+  if (z > from) return 1;
+  return Math.max(0, 1 - (from - z) / (from - farZ));
 }
 
 export class Highway {
@@ -173,6 +178,7 @@ export class Highway {
   /** Ustawia lustro dla obliczeń tego toru i przestawia krążki, gdy się zmieniło. */
   private useMirror(): void {
     mirrorOn = this.mirror;
+    farZ = this.far;
     if (this.placedMirror === this.mirror) return;
     this.placedMirror = this.mirror;
     for (const { obj, lane } of this.laneObjs) obj.position.x = laneX(lane);
@@ -220,9 +226,7 @@ export class Highway {
   private lastHit = new Array<number>(LANES).fill(-Infinity);
 
   constructor() {
-    this.camera.position.set(0, 1.8, 3);
-    this.camera.lookAt(0, 0, -3.5);
-
+    this.aim(DEFAULT_TRACK_ANGLE);
     this.buildBoard();
     this.buildStrikers();
     this.buildFretSprites();
@@ -230,9 +234,38 @@ export class Highway {
     this.buildPools();
   }
 
+  private far = FAR_Z;
+  private angle = DEFAULT_TRACK_ANGLE;
+
+  /** Kamera obrócona wokół linii krążków, więc krążki zostają na swoim miejscu i w tym samym rozmiarze. */
+  private aim(angle: number): void {
+    const d = ((angle - DEFAULT_TRACK_ANGLE) * Math.PI) / 180;
+    const turn = (y: number, z: number): [number, number, number] => [0, y * Math.cos(d) + z * Math.sin(d), z * Math.cos(d) - y * Math.sin(d)];
+    this.camera.position.set(...turn(1.8, 3));
+    this.camera.lookAt(...turn(0, -3.5));
+    this.camera.updateMatrixWorld();
+  }
+
+  /** Ustawienia gracza: kąt toru (stopnie, większy = bardziej z góry) i długość (1 = zwykła). */
+  setView(angle: number, length: number): void {
+    if (this.angle !== angle) {
+      this.angle = angle;
+      this.aim(angle);
+      this.updateLaneLean();
+      const { y, z } = this.camera.position;
+      this.fretBase.forEach((m) => m.lookAt(m.position.x, y, z));
+    }
+    if (this.far !== FAR_Z * length) {
+      this.far = FAR_Z * length;
+      this.surface.setFar(this.far);
+      this.shade.scale.y = this.surface.board.scale.y;
+      this.shade.position.z = this.surface.board.position.z;
+    }
+  }
+
   /** Ile sekund nuta jedzie od końca toru do linii trafień przy bieżącej prędkości. */
   get lookahead(): number {
-    return -FAR_Z / (UNITS_PER_SECOND * this.speed);
+    return -this.far / (UNITS_PER_SECOND * this.speed);
   }
 
   setChart(chart: Chart, noteState: Uint8Array | null = null, tailState: Uint8Array | null = null): void {
@@ -350,7 +383,7 @@ export class Highway {
 
   /** Top edge after place(), including the player's highway scale. */
   horizonY(): number {
-    return (1 - new THREE.Vector3(0, 0, FAR_Z).project(this.camera).y) / 2;
+    return (1 - new THREE.Vector3(0, 0, this.far).project(this.camera).y) / 2;
   }
 
   /** Wysokość linii krążków na obrazie (0 = góra, 1 = dół) w pełnym rozmiarze. */
@@ -506,7 +539,7 @@ export class Highway {
         start = this.droppedAt.get(i)!;
       }
       const zStart = Math.min(zFor(start), pastZ);
-      const zEnd = Math.max(zFor(Math.min(end, until)), FAR_Z);
+      const zEnd = Math.max(zFor(Math.min(end, until)), this.far);
       if (zStart - zEnd <= 0.01) continue;
       const open = n.lane === OPEN_LANE;
       const grey = state === NoteState.Missed || tail === TailState.Dropped;

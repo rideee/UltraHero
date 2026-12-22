@@ -939,7 +939,10 @@ describe('Kampania (0.4.52)', () => {
       const random = (kind) => send('PUT', '/api/shop/wear', { kind, item: 'random' }, tok);
       await send('POST', '/api/shop/buy', { item: 'trackChrome' }, tok);
       expect((await random('track')).status).toBe(400);
-      await send('POST', '/api/shop/buy', { item: 'trackForest' }, tok);
+      // Wydane 70 tys.: osiągnięcie od razu w odpowiedzi.
+      const spent = (await send('POST', '/api/shop/buy', { item: 'trackForest' }, tok)).progress.achievements;
+      expect(spent).toHaveProperty('spent50');
+      expect(spent).not.toHaveProperty('spent100');
       expect((await random('track')).shop.worn.track).toBe('random');
       expect((await random('nick')).status).toBe(400);
       await send('PUT', '/api/shop/wear', { kind: 'track', item: null }, tok);
@@ -992,11 +995,11 @@ describe('Kampania (0.4.52)', () => {
       expect(rv.some((x) => x.id === 's-0-2' || x.score === 700)).toBe(false);
       // Wygrana z rywalem: +50% raz; zmyślony wynik rywala nic nie daje; przegrana nic nie zabiera.
       expect((await result(bet, 's-0-0', { rivalScore: 123 })).rival).toBe(0);
-      expect((await result(bet, 's-0-0', { rivalScore: 900 })).rival).toBe(225);
+      expect((await result(bet, 's-0-0', { rivalScore: 900 })).rival).toBe(375);
       let r = await result(bet, 's-0-0', { rivalScore: 900 });
       expect(r.rival).toBe(0);
       expect(r.campaign.songs[0].rival).toBe(true);
-      expect((await result(bet, 's-0-1', { rivalScore: 5000 }))).toMatchObject({ rival: 0, paid: 450 });
+      expect((await result(bet, 's-0-1', { rivalScore: 5000 }))).toMatchObject({ rival: 0, paid: 750 });
       // Propozycja tylko po zaliczonym etapie i tylko spoza trasy.
       expect((await gig(bet, { stage: 1, song: song('zaklad'), table: 'pad' })).status).toBe(409);
       await result(bet, 's-0-2', {});
@@ -1005,7 +1008,7 @@ describe('Kampania (0.4.52)', () => {
       expect((await gig(bet, { stage: 1, song: song('zaklad'), table: 'pad' }, other)).status).toBe(404);
       r = await gig(bet, { stage: 1, song: song('zaklad'), table: 'pad' });
       let g = r.campaign.events.at(-1);
-      expect(g).toMatchObject({ type: 'gig', stage: 1, kind: 'bet', state: 'offer', rival: { nick: 'Duch', score: 2000 }, stake: 225 });
+      expect(g).toMatchObject({ type: 'gig', stage: 1, kind: 'bet', state: 'offer', rival: { nick: 'Duch', score: 2000 }, stake: 375 });
       expect((await gig(bet, { stage: 1, song: song('drugi') })).status).toBe(409);
       // Bez przyjęcia nie da się grać; stawka schodzi przy przyjęciu, przegrana oddaje pół, powtórka już nic.
       expect((await result(bet, 'zaklad', { gig: 1 })).status).toBe(409);
@@ -1016,11 +1019,11 @@ describe('Kampania (0.4.52)', () => {
       expect((await gig(bet, { stage: 1, accept: false })).status).toBe(409);
       expect((await send('POST', `/api/campaigns/${bet}/play`, { songId: 'zaklad' }, tok)).status).toBe(200);
       r = await result(bet, 'zaklad', { gig: 1, score: 1500 });
-      expect(r).toMatchObject({ paid: 115, gig: { state: 'lost' } });
-      expect(r.ultcoins).toBe(bank - 225 + 115);
-      expect(r.campaign.ultcoins).toBe(earned - 225 + 115);
+      expect(r).toMatchObject({ paid: 190, gig: { state: 'lost' } });
+      expect(r.ultcoins).toBe(bank - 375 + 190);
+      expect(r.campaign.ultcoins).toBe(earned - 375 + 190);
       r = await result(bet, 'zaklad', { gig: 1, score: 9999 });
-      expect(r).toMatchObject({ settled: true, paid: 0, ultcoins: bank - 110 });
+      expect(r).toMatchObject({ settled: true, paid: 0, ultcoins: bank - 185 });
 
       // Zakład bez rywala zamienia się w prośbę publiczności; wygrany zakład oddaje stawkę ×3.
       const bet2 = await start(seedOf('bet'));
@@ -1030,7 +1033,7 @@ describe('Kampania (0.4.52)', () => {
       await clear(bet3, 0);
       await gig(bet3, { stage: 1, song: song('zaklad'), table: 'pad' });
       await gig(bet3, { stage: 1, accept: true });
-      expect((await result(bet3, 'zaklad', { gig: 1, score: 2001 })).paid).toBe(songPay(4, 'expert', 2) + 3 * 225);
+      expect((await result(bet3, 'zaklad', { gig: 1, score: 2001 })).paid).toBe(songPay(4, 'expert', 2) + 3 * 375);
 
       // Radio: przegrana nic nie kosztuje i można dalej; dograne płaci z premią za celność.
       const radio = await start(seedOf('radio'));
@@ -1101,19 +1104,22 @@ describe('Kampania (0.4.52)', () => {
       // Przegrana nic nie płaci.
       let r = await (await result('song-0-0', { failed: true })).json();
       expect(r.paid).toBe(0);
-      // 3★ = 120 × 1,5 = 180 UC; powtórka 3★ nic; poprawa do 4★ = 450 − 180 = 270.
-      expect((await (await result('song-0-0', { stars: 3, score: 100, accuracy: 0.9 })).json()).paid).toBe(180);
+      // 3★ = 120 × 2,5 = 300 UC; powtórka 3★ nic; poprawa do 4★ = 750 − 300 = 450.
+      expect((await (await result('song-0-0', { stars: 3, score: 100, accuracy: 0.9 })).json()).paid).toBe(300);
       expect((await (await result('song-0-0', { stars: 3, score: 120, accuracy: 0.9 })).json()).paid).toBe(0);
-      expect((await (await result('song-0-0', { stars: 4, score: 150, accuracy: 0.95 })).json()).paid).toBe(270);
+      expect((await (await result('song-0-0', { stars: 4, score: 150, accuracy: 0.95 })).json()).paid).toBe(450);
+      // Przegrana powtórka zaliczonego utworu: podejście się liczy, przegrana nie, wynik zostaje.
+      r = await (await result('song-0-0', { failed: true })).json();
+      expect(r.campaign.songs.find((s) => s.id === 'song-0-0')).toMatchObject({ passed: true, stars: 4, plays: 5, fails: 1 });
       // Jeszcze dwa po 4★ = 12 gwiazdek: etap zaliczony, sponsor 200 × 1 × 1 (dobrze).
       await result('song-0-1', { stars: 4, score: 150, accuracy: 0.95 });
       r = await (await result('song-0-2', { stars: 4, score: 150, accuracy: 0.95 })).json();
-      expect(r).toMatchObject({ paid: 450, cleared: 1, grade: 'good', sponsor: 200, finished: false });
+      expect(r).toMatchObject({ paid: 750, cleared: 1, grade: 'good', sponsor: 200, finished: false });
       expect(r.campaign.stage).toBe(1);
       // Historyjka po etapie (0.4.58): ocena z tej chwili, oznaczona jako obejrzana nie wraca.
       expect(r.campaign.events).toMatchObject([{ type: 'stage', stage: 1, grade: 'good', stars: 12, sponsor: 200, seen: false }]);
       expect((await (await send('PATCH', `/api/campaigns/${id}`, { seen: 1 }, tok)).json()).campaign.events[0].seen).toBe(true);
-      expect(r.ultcoins).toBe(450 * 3 + 200);
+      expect(r.ultcoins).toBe(750 * 3 + 200);
       // Etap 2: wszystkie pięć na 1★ (słabo) = też dalej (zabezpieczenie), sponsor 200 × 2 × 0,6.
       for (let i = 0; i < 4; i++) await result(`song-1-${i}`, { stars: 1, score: 10, accuracy: 0.5 });
       r = await (await result('song-1-4', { stars: 1, score: 10, accuracy: 0.5 })).json();
@@ -1149,9 +1155,9 @@ describe('Kampania (0.4.52)', () => {
       const poorSwap = (old) => send('PATCH', `/api/campaigns/${poor}`, { reroll: { old, song: { id: 'z', title: 'z', artist: 'C' } } }, other);
       expect((await (await poorSwap('song-0-0')).json()).error).toBe('money');
       expect((await (await poorSwap('song-1-0')).json()).error).toBe('locked');
-      // Długi utwór (0.4.61): 8 minut = podwójna wypłata; 1★ na ekspercie, etap 3 = 25 × 1,5 × 1,5 × 2.
+      // Długi utwór (0.4.61): 8 minut = podwójna wypłata; 1★ na ekspercie, etap 3 = 25 × 2,5 × 1,5 × 2.
       const longPaid = (await (await result('inny', { stars: 1, score: 5, accuracy: 0.5, lengthMs: 480000 })).json()).paid;
-      expect(longPaid).toBe(115);
+      expect(longPaid).toBe(190);
       // Usunięcie: kampania znika, Ultcoiny na koncie zostają.
       const before = list.ultcoins - 500 + longPaid;
       await send('DELETE', `/api/campaigns/${id}`, undefined, tok);
@@ -1171,7 +1177,7 @@ describe('Kampania (0.4.52)', () => {
 /** Wypłata na poziomie eksperta (pomocnik testu, te same liczby co `songPay`). */
 function songPayFor(stars, stage) {
   const base = [0, 25, 60, 120, 300, 600][stars];
-  return Math.round((base * 1.5 * (1 + 0.25 * (stage - 1))) / 5) * 5;
+  return Math.round((base * 2.5 * (1 + 0.25 * (stage - 1))) / 5) * 5;
 }
 
 describe('Czas gry (0.4.55)', () => {

@@ -128,6 +128,7 @@ export class LobbyScreen extends Screen {
     for (const p of this.players) {
       if (p.playerId && used.has(p.playerId)) p.playerId = null;
       if (p.playerId) used.add(p.playerId);
+      this.recall(p);
       this.fixControls(p);
       this.fixPart(p);
       p.mods = this.modsFor(p);
@@ -170,6 +171,19 @@ export class LobbyScreen extends Screen {
 
   private profile(p: LobbyPlayer): ControlProfile {
     return this.choice(p).cp;
+  }
+
+  /** Ostatnio używane sterowanie gracza (pasujące do jego urządzenia) oraz partia i poziom, także z gry solo. */
+  private recall(p: LobbyPlayer): void {
+    if (!p.playerId) return;
+    const last = this.d.prefs.lastChoice(p.playerId);
+    const b = last.cp.bindings;
+    // Na klawiaturze profil wybiera klawisz dołączenia; przy dwóch graczach zmiana mogłaby zająć klawisze drugiego.
+    const alone = this.players.every((q) => q === p || q.device !== 'keyboard');
+    if (p.device === 'gamepad' ? b.gamepad.fret0.length > 0 : alone && b.keyboard.fret0.length > 0) p.controls = choiceKey(last);
+    const { instrument, difficulty } = this.d.prefs.lastPart(p.playerId);
+    p.instrument = instrument;
+    p.difficulty = difficulty;
   }
 
   /** Sterowanie musi należeć do listy gracza (np. po zmianie gracza albo wylogowaniu): inaczej jego ostatnie. */
@@ -244,6 +258,8 @@ export class LobbyScreen extends Screen {
       const same = own.find((c) => c.cp.id === this.d.prefs.resolve(p.controls)?.cp.id);
       player.controls = choiceKey(same ?? this.d.prefs.lastChoice(player.playerId));
     }
+    if (player.device === 'gamepad') this.recall(player);
+    else if (player.playerId) Object.assign(player, this.d.prefs.lastPart(player.playerId));
     this.fixControls(player);
     this.fixPart(player);
     player.mods = this.modsFor(player);
@@ -503,7 +519,9 @@ export class LobbyScreen extends Screen {
             p.playerId = v as string | null;
             // Inny gracz = jego profile sterowania (ostatnio używany).
             p.controls = choiceKey(this.d.prefs.lastChoice(p.playerId));
+            this.recall(p);
             this.fixControls(p);
+            this.fixPart(p);
             p.mods = this.modsFor(p);
           },
         };

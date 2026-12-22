@@ -192,6 +192,15 @@ export class TrackSurface {
     this.edges = [strip(-HALF - 0.08, 0.06, EDGE_COLOR, 0.9), strip(HALF + 0.08, 0.06, EDGE_COLOR, 0.9)];
   }
 
+  /** Koniec toru w głębi (z < 0): deska, struny, krawędzie i smugi rozciągnięte od strony gracza. */
+  setFar(far: number): void {
+    const k = (NEAR_Z - far) / (NEAR_Z - FAR_Z);
+    for (const m of [this.board, this.strings, ...this.edges, ...(this.rails.group.children as THREE.Mesh[])]) {
+      m.scale.y = k;
+      m.position.z = (NEAR_Z + far) / 2;
+    }
+  }
+
   reset(): void {
     this.lastMs = -1;
     this.active = false;

@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.38
+
+Poprawki z listy autora 2026-12-22 (opis w CHANGELOG). Sprawdzone w przeglądarce na osobnych danych: jeszcze raz i przegrana powtórka w kampanii, muzyka propozycji, ostatnio grane po błędzie sieci, kąt i długość toru, dwa tory 16:9, obie kalibracje, nieudane wczytanie utworu. 290 testów, typy i oba buildy OK. Bez sprawdzenia długiej sesji w aplikacji Electron, bez prawdziwej gitary i pełnego utworu. Progi gwiazdek bez zmian, czekają na decyzję autora.
+
 ## Gra 0.5.37
 
 Lokalne 8090 i prywatny pakiet. Przywrócono 161 trójkątów wokalistki. Po kompresji każda krawędź ma dwie przyległe ściany. Kontrola 4 póz z 3 stron, 287 testów i build:band OK. Do oceny w ruchu, bez pełnego utworu.

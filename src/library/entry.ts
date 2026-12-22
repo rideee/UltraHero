@@ -126,9 +126,20 @@ export function chartFor(entry: LibraryEntry, part: Part): Chart {
   });
 }
 
-/** Wczytuje paczkę (jeśli trzeba) i dekoduje ścieżki audio. */
-export async function prepareEntry(ctx: AudioContext, entry: LibraryEntry): Promise<Stem[]> {
-  if (entry.stems) return entry.stems;
+const preparing = new WeakMap<LibraryEntry, Promise<Stem[]>>();
+
+/** Wczytuje paczkę (jeśli trzeba) i dekoduje ścieżki audio; podgląd i gra tego samego utworu dzielą jedno dekodowanie. */
+export function prepareEntry(ctx: AudioContext, entry: LibraryEntry): Promise<Stem[]> {
+  if (entry.stems) return Promise.resolve(entry.stems);
+  let job = preparing.get(entry);
+  if (!job) {
+    job = decodeEntry(ctx, entry).finally(() => preparing.delete(entry));
+    preparing.set(entry, job);
+  }
+  return job;
+}
+
+async function decodeEntry(ctx: AudioContext, entry: LibraryEntry): Promise<Stem[]> {
   if (entry.origin === 'metronome') {
     entry.stems = [{ name: 'song', buffer: createMetronomeBuffer(ctx) }];
     return entry.stems;

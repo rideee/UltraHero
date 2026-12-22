@@ -9,6 +9,12 @@ describe('układ torów', () => {
     expect(l.slots[0].strike).toBe(0.8);
   });
 
+  it('szerokość z ustawień ogranicza rozmiar', () => {
+    const l = laneLayout(2, 0.2, 0.8, 0.8);
+    expect(l.scale).toBe(0.8);
+    expect(laneLayout(3, 0.45, 0.8, 0.8).scale).toBe(laneLayout(3, 0.45, 0.8).scale);
+  });
+
   it('mieszczą się: pełny rozmiar, symetrycznie wokół środka', () => {
     const l = laneLayout(2, 0.2, 0.8);
     expect(l.scale).toBe(1);

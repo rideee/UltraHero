@@ -375,6 +375,10 @@ export function cleanPrefs(body) {
   if (typeof body.noteSpeed === 'number' && body.noteSpeed >= 0.5 && body.noteSpeed <= 5) out.noteSpeed = body.noteSpeed;
   if (['underground', 'black', 'house', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'].includes(body.background)) out.background = body.background;
   if (typeof body.highwayScale === 'number' && body.highwayScale >= 0.5 && body.highwayScale <= 1) out.highwayScale = body.highwayScale;
+  if (typeof body.trackAngle === 'number' && body.trackAngle >= 10 && body.trackAngle <= 60) out.trackAngle = body.trackAngle;
+  if (typeof body.trackLength === 'number' && body.trackLength >= 0.3 && body.trackLength <= 2) out.trackLength = body.trackLength;
+  if (typeof body.lastPart?.instrument === 'string' && typeof body.lastPart.difficulty === 'string')
+    out.lastPart = { instrument: body.lastPart.instrument.slice(0, 20), difficulty: body.lastPart.difficulty.slice(0, 20) };
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
@@ -750,12 +754,15 @@ export function startServer(opts) {
       const p = store.session(bearer(req));
       if (!p) return sendJson(res, 401, { error: 'session' });
       const { item, kind } = await readJson(req);
+      let progress;
       if (path === '/api/shop/buy') {
         const out = store.buyItem(p.id, String(item));
         if (out !== 'ok') return sendJson(res, out === 'missing' ? 404 : 409, { error: out });
+        store.awardCampaigns(p.id);
+        progress = store.progress(p.id);
         log.add({ type: 'shopBuy', nick: p.nick, name: String(item), uc: shopItem(item).price });
       } else if (!SHOP_KINDS.includes(kind) || !(item === null || typeof item === 'string') || !store.wearItem(p.id, kind, item)) return sendJson(res, 400, { error: 'item' });
-      return sendJson(res, 200, { shop: store.shop(p.id), ultcoins: store.ultcoins(p.id) });
+      return sendJson(res, 200, { shop: store.shop(p.id), ultcoins: store.ultcoins(p.id), progress });
     }
     // Mój profil (0.4.45, /stats po zalogowaniu): wygląd, grafika, hasło, inne urządzenia.
     if (path.startsWith('/api/profile/')) {

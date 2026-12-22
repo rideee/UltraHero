@@ -816,6 +816,9 @@ export class HighScoresScreen extends Screen {
   private recentQuery = '';
   private recentTimer = 0;
   private recentToken = 0;
+  private recentFails = 0;
+  /** Ostatnio grane pokazują domyślnie wszystkie tabele: filtr trybu gracza chował gry ze strumem. */
+  private recentTable = 'any';
 
   private query = '';
   private builtLang: string | null = null;
@@ -890,15 +893,25 @@ export class HighScoresScreen extends Screen {
     this.recentPage = -1;
     this.recentPages = 1;
     this.recentToken++;
+    this.recentLoading = false;
+    this.recentFails = 0;
     this.sel = 0;
     this.tableSel = this.defaultTable();
+    this.recentTable = 'any';
+  }
+
+  /** Tabela wybrana w bieżącej zakładce. */
+  private get shownTable(): string {
+    return this.tab === 'recent' ? this.recentTable : this.tableSel;
   }
 
   /** Następna tabela (Tab / Ⓧ albo klik w okienko tabeli). */
   private cycleTable(dir: number): void {
     const list = [...this.tableIds, 'any'];
-    const i = Math.max(0, list.indexOf(this.tableSel));
-    this.tableSel = list[(i + dir + list.length) % list.length]!;
+    const i = Math.max(0, list.indexOf(this.shownTable));
+    const next = list[(i + dir + list.length) % list.length]!;
+    if (this.tab === 'recent') this.recentTable = next;
+    else this.tableSel = next;
     this.sel = 0;
     this.render();
   }
@@ -950,7 +963,7 @@ export class HighScoresScreen extends Screen {
 
   private tail(score: number, rank: string, stars: number, device?: PlayDevice, strum?: boolean, mods?: string): string {
     // Przy WSZYSTKICH TABELACH znaczek modyfikatorów (w jednej tabeli wszystkie mają te same).
-    const tag = this.tableSel === 'any' && mods ? `<span class="hx-mods">${esc(modsTag(mods, tAny))}</span>` : '';
+    const tag = this.shownTable === 'any' && mods ? `<span class="hx-mods">${esc(modsTag(mods, tAny))}</span>` : '';
     return (
       `<span class="hx-ic">${tag}${playIconsHtml(device, strum)}</span><span class="hx-score">${formatScore(score)}</span>` +
       `<span class="hx-rank rank-${esc(rank)}">${esc(rank)}</span><span class="hx-stars">${starsHtml(Math.min(5, stars))}</span>`
@@ -992,7 +1005,7 @@ export class HighScoresScreen extends Screen {
     const ids = new Set<string>([this.defaultTable()].filter((x) => x !== 'any'));
     const okTable = (r: { strum?: boolean; mods?: string }) => {
       ids.add(tableOf(r));
-      return this.tableSel === 'any' || tableOf(r) === this.tableSel;
+      return this.shownTable === 'any' || tableOf(r) === this.shownTable;
     };
 
     if (this.tab === 'recent') {
@@ -1014,6 +1027,8 @@ export class HighScoresScreen extends Screen {
         )
         .join('');
       if (!html) html = local || !this.recentLoading ? empty(searching ? 'hs.noMatch' : 'hs.empty') : '';
+      // Filtr tabeli może schować całą stronę: dociągamy następne, aż jest co pokazać.
+      if (!local && !this.recentLoading && this.recentPage >= 0 && entries.length < 20) this.moreRecent();
       if (!local && this.recentLoading) html += `<div class="hx-more">…</div>`;
     } else if (this.tab === 'coop') {
       // Kooperacja: utwory po tytule, w utworze drużyny od najlepszego wyniku; skład z partiami.
@@ -1132,7 +1147,7 @@ export class HighScoresScreen extends Screen {
     this.tableIds = [...ids].sort((a, b) => (a.includes('|') ? 1 : 0) - (b.includes('|') ? 1 : 0) || a.localeCompare(b));
     const tblEl = this.el.querySelector<HTMLElement>('.hx-tbl')!;
     tblEl.hidden = this.tab === 'coop';
-    tblEl.textContent = this.tableSel === 'any' ? t('tbl.any') : tableLabel(this.tableSel, tAny);
+    tblEl.textContent = this.shownTable === 'any' ? t('tbl.any') : tableLabel(this.shownTable, tAny);
     tblEl.title = t('tbl.label');
     const keepTop = list.scrollTop;
     list.innerHTML = html;
@@ -1161,6 +1176,7 @@ export class HighScoresScreen extends Screen {
       this.recentPage = -1;
       this.recentPages = 1;
       this.recentToken++;
+      this.recentLoading = false;
       this.moreRecent();
     }, 300);
   }
@@ -1178,7 +1194,15 @@ export class HighScoresScreen extends Screen {
         this.recentPages = d.pages;
       })
       .catch(() => {
-        if (token === this.recentToken) this.recentPages = 0;
+        // Chwilowy brak sieci: następne próby same, zamiast pustej listy do końca sesji.
+        if (token !== this.recentToken) return;
+        this.recentPages = this.recentPage + 1;
+        if (this.recentPages === 0 && this.recentFails++ < 5)
+          window.setTimeout(() => {
+            if (token !== this.recentToken || !this.isOpen || this.tab !== 'recent') return;
+            this.recentPages = 1;
+            this.fill();
+          }, 2000);
       })
       .finally(() => {
         if (token === this.recentToken) this.recentLoading = false;

@@ -62,6 +62,8 @@ export interface Settings {
   missSound: boolean;
   /** Szerokość toru w grze solo 0,6–1 (autor 2026-12-16, 0.3.36: inne gry mają węższy tor); bez gracza (zalogowani mają swoją w `PlayerPrefs`). */
   highwayScale: number;
+  trackAngle: number;
+  trackLength: number;
   /** Dymki na żywo z serwera: ktoś się zalogował, ktoś zaczął grać (autor 2026-12-10). */
   liveNotices: boolean;
   /**
@@ -127,6 +129,11 @@ export const HIGHWAY_SCALES = [0.6, 0.7, 0.8, 0.9, 1];
 export const DEFAULT_HIGHWAY_SCALE = 0.8;
 export const highwayScaleLabel = (v: number): string => `${Math.round((v + 0.2) * 100)}%`;
 
+/** Kąt toru (stopnie kamery nad torem; 31 = zwykły) i długość toru (1 = zwykła; dłuższy tor = nuty widać wcześniej). */
+export const TRACK_ANGLES = [21, 26, 31, 36, 41];
+export const DEFAULT_ANGLE = 31;
+export const TRACK_LENGTHS = [0.6, 0.8, 1, 1.2, 1.4];
+
 const KEY = 'ultrahero.settings';
 function defaults(): Settings {
   return {
@@ -146,6 +153,8 @@ function defaults(): Settings {
     failOn: true,
     missSound: true,
     highwayScale: 0.8,
+    trackAngle: DEFAULT_ANGLE,
+    trackLength: 1,
     videoOffset: 0,
     liveNotices: true,
     sharedCalib: true,
@@ -183,6 +192,8 @@ export function loadSettings(): Settings {
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = defaults().background;
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
+      if (!TRACK_ANGLES.includes(s.trackAngle)) s.trackAngle = DEFAULT_ANGLE;
+      if (!TRACK_LENGTHS.includes(s.trackLength)) s.trackLength = 1;
       // 0.3.47 (autor): Klub domyślnym tłem i tor 0,8 dla wszystkich, także w starszych zapisach (raz).
       if ((saved.defaultsV ?? 0) < 1) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       // Preserve valid saved backgrounds, including Legacy stages.

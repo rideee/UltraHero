@@ -15,7 +15,7 @@ import type { ProfileClient } from './profiles';
 import { t } from './i18n';
 import { cleanMods, type Mods } from './game/modifiers';
 import { NOTE_SPEEDS } from './scene/highway';
-import { BACKGROUNDS, DEFAULT_BACKGROUND, type Background, DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, type Settings } from './settings';
+import { BACKGROUNDS, DEFAULT_BACKGROUND, type Background, DEFAULT_ANGLE, DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, type Settings } from './settings';
 
 export interface PlayerPrefs {
   controlProfiles: ControlProfile[];
@@ -23,6 +23,9 @@ export interface PlayerPrefs {
   /** Szerokość toru w grze solo (autor 2026-12-16, 0.3.37: każdy gracz ma swoją). */
   background: Background;
   highwayScale: number;
+  /** Kąt i długość toru. */
+  trackAngle: number;
+  trackLength: number;
   colorblind: boolean;
   autoUltra: boolean;
   /** Pudło wycisza ścieżkę instrumentu (domyślnie wyłączone). */
@@ -54,6 +57,8 @@ export interface PlayerPrefs {
   /** Wybór utworu (autor 2026-12-16): ostatnie sortowanie / filtr i ostatnio zaznaczony utwór profilu. */
   songSort?: SongSort;
   lastSong?: string | null;
+  /** Ostatnio wybrana partia i poziom (gra solo i wieloosobowa; kampania ma swoje). */
+  lastPart?: { instrument: string; difficulty: string };
 }
 
 /** Zestaw sprzętu: nazwa (np. „Salon – głośniki”) i obie kalibracje w ms. */
@@ -123,6 +128,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     background: s.background && BACKGROUNDS.includes(s.background) ? s.background : DEFAULT_BACKGROUND,
     highwayScale: s.highwayScaleV === 1 && typeof s.highwayScale === 'number' && HIGHWAY_SCALES.includes(s.highwayScale) ? s.highwayScale : DEFAULT_HIGHWAY_SCALE,
     highwayScaleV: 1,
+    trackAngle: TRACK_ANGLES.includes(s.trackAngle as number) ? s.trackAngle! : DEFAULT_ANGLE,
+    trackLength: TRACK_LENGTHS.includes(s.trackLength as number) ? s.trackLength! : 1,
     colorblind: s.colorblind === true,
     autoUltra: s.autoUltra !== false,
     // Domyślnie włączone (autor 2026-12-10, 0.2.21); zapisy sprzed tej zmiany też dostają je włączone.
@@ -140,6 +147,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     favorites: Array.isArray(s.favorites) ? s.favorites.filter((f): f is string => typeof f === 'string') : [],
     ...(SONG_SORTS.includes(s.songSort as SongSort) ? { songSort: s.songSort } : {}),
     ...(typeof s.lastSong === 'string' ? { lastSong: s.lastSong } : {}),
+    ...(typeof s.lastPart?.instrument === 'string' && typeof s.lastPart.difficulty === 'string' ? { lastPart: { instrument: s.lastPart.instrument, difficulty: s.lastPart.difficulty } } : {}),
   };
 }
 
@@ -259,6 +267,28 @@ export class PrefsManager {
   highwayScale(owner: string | null): number {
     const v = this.prefs(owner)?.highwayScale ?? this.settings.highwayScale;
     return HIGHWAY_SCALES.includes(v) ? v : DEFAULT_HIGHWAY_SCALE;
+  }
+
+  trackAngle(owner: string | null): number {
+    return this.prefs(owner)?.trackAngle ?? this.settings.trackAngle;
+  }
+  trackLength(owner: string | null): number {
+    return this.prefs(owner)?.trackLength ?? this.settings.trackLength;
+  }
+
+  /** Ostatnia partia i poziom wybrane przez gracza; bez zapisu z tej przeglądarki. */
+  lastPart(owner: string | null): { instrument: string; difficulty: string } {
+    return this.prefs(owner)?.lastPart ?? { instrument: this.settings.lastInstrument, difficulty: this.settings.lastDifficulty };
+  }
+  setLastPart(owner: string | null, part: { instrument: string; difficulty: string }): void {
+    const { instrument, difficulty } = part;
+    const p = this.prefs(owner);
+    if (p) p.lastPart = { instrument, difficulty };
+    else {
+      this.settings.lastInstrument = instrument;
+      this.settings.lastDifficulty = difficulty;
+    }
+    this.save(owner);
   }
 
   colorblind(owner: string | null): boolean {

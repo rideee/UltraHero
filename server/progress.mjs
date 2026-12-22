@@ -36,14 +36,16 @@ export function levelOf(xp) {
   return { level, into: left, need: level >= MAX_LEVEL ? 0 : xpToNext(level) };
 }
 
-const PLAYS = [1, 10, 100, 500, 1000];
-const HOURS = [1, 10, 50];
+const PLAYS = [1, 10, 100, 200, 500];
+const HOURS = [1, 10, 30];
 const LEVELS = [5, 10, 25, 50];
 /** Kampanie (0.4.69): ukończone trasy i łączny zarobek w tysiącach UC. */
-export const CAMPAIGNS_DONE = [1, 3, 10];
+export const CAMPAIGNS_DONE = [1, 3, 5];
 export const ULTCOINS_K = [10, 50, 100, 500, 1000];
+/** Wydatki w sklepie w tysiącach UC. */
+export const SPENT_K = [50, 100, 200];
 /** Zarobek w jednej kampanii na osiągnięcie `ucTour`. */
-export const TOUR_ULTCOINS = 100_000;
+export const TOUR_ULTCOINS = 40_000;
 const isPerfect = (s) => (s.accuracy ?? 0) >= 0.99995;
 const hasMod = (s, m) => String(s.mods ?? '').split('+').includes(m);
 
@@ -69,6 +71,7 @@ export const ACHIEVEMENTS = [
   { id: 'campStars', group: 'campaign' },
   ...ULTCOINS_K.map((n) => ({ id: `uc${n}`, group: 'campaign', n })),
   { id: 'ucTour', group: 'campaign' },
+  ...SPENT_K.map((n) => ({ id: `spent${n}`, group: 'campaign', n })),
 ];
 
 /** Długość gry wyniku w sekundach: zapisana przez grę, z przebiegu (próbka co sekundę) albo szacunek. */

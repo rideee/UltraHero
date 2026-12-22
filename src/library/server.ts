@@ -54,6 +54,51 @@ function fileUrl(path: string): string {
   return `/api/songs/file?p=${encodeURIComponent(path)}`;
 }
 
+const TRIES = 3;
+/** Tyle bez ani jednego nowego bajtu = zerwane połączenie. */
+const STALL_MS = 15000;
+
+/**
+ * Plik utworu z serwera z ponawianiem: po długiej sesji pojedyncze zapytanie potrafi się zerwać albo zawisnąć
+ * (uśpione Wi-Fi, restart serwera), a wczytywanie utworu czekało wtedy bez końca albo wyrzucało do menu.
+ */
+export async function download(url: string, init: RequestInit = {}, wait = 700): Promise<Uint8Array> {
+  for (let i = 1; ; i++) {
+    const ctl = new AbortController();
+    let timer = setTimeout(() => ctl.abort(), STALL_MS);
+    let status = 0;
+    try {
+      const res = await fetch(url, { ...init, signal: ctl.signal });
+      status = res.status;
+      if (!res.ok || !res.body) return await bytes(res);
+      const reader = res.body.getReader();
+      const parts: Uint8Array[] = [];
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        clearTimeout(timer);
+        timer = setTimeout(() => ctl.abort(), STALL_MS);
+        parts.push(value);
+        size += value.length;
+      }
+      const out = new Uint8Array(size);
+      let at = 0;
+      for (const p of parts) {
+        out.set(p, at);
+        at += p.length;
+      }
+      return out;
+    } catch (e) {
+      // Brak pliku (4xx) się nie naprawi; błąd sieci albo serwera może.
+      if (i >= TRIES || (status >= 400 && status < 500)) throw e;
+      await new Promise((r) => setTimeout(r, wait * i));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
 async function bytes(res: Response): Promise<Uint8Array> {
   if (!res.ok && res.status !== 206) throw new Error(`serwer: ${res.status} ${res.statusText}`);
   return new Uint8Array(await res.arrayBuffer());
@@ -80,10 +125,10 @@ export async function serverSongFiles(): Promise<ScanFile[]> {
     path: f.path,
     size: f.size,
     lastModified: f.mtime,
-    read: async () => bytes(await fetch(fileUrl(f.path))),
+    read: () => download(fileUrl(f.path)),
     readRange: async (start, end) => {
       if (end <= start) return new Uint8Array(0);
-      const data = await bytes(await fetch(fileUrl(f.path), { headers: { Range: `bytes=${start}-${end - 1}` } }));
+      const data = await download(fileUrl(f.path), { headers: { Range: `bytes=${start}-${end - 1}` } });
       // Serwer bez Range odda cały plik: tniemy sami.
       return data.length > end - start ? data.subarray(start, end) : data;
     },

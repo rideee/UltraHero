@@ -74,7 +74,7 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 
 - Wypłata za utwór = podstawa za gwiazdki × mnożnik poziomu × mnożnik etapu.
 - Podstawa: 1★ 25, 2★ 60, 3★ 120, 4★ 300, 5★ 600 UC.
-- Poziom: łatwy ×0,5, średni ×0,75, trudny ×1, ekspert ×1,5.
+- Poziom (od 0.5.38, autor: na średnim zarabiało się więcej niż na trudnym): łatwy ×0,375, średni ×0,75, trudny ×2, ekspert ×2,5. Na trudnym typowe jest 3★, na średnim 5★, więc sam dodatek 25% nie wystarczał.
 - Etap: ×(1 + 0,25 × (etap − 1)), czyli etap 8 = ×2,75.
 - Długość (autor 2026-12-18, 0.4.61): utwory od 6 minut płacą × (długość / 4 minuty), np. 6 min ×1,5, 8 min ×2, album 31 min ×7,7 (najwyżej ×15); krótsze ×1.
 - Poprawa gwiazdek płaci różnicę między nową a starą wypłatą.
@@ -114,7 +114,7 @@ Po etapie 8: **propozycja na koniec trasy**: losowy utwór z biblioteki o poziom
 Kampania dokłada własne osiągnięcia do listy z 0.4.43 (`ACHIEVEMENTS` w `server/progress.mjs`, liczone wstecz jak reszta). Tylko za **ukończenie kampanii** i **zarobione Ultcoiny**, nie za poziom gracza:
 
 - **Ukończenie**: pierwsza ukończona kampania („Pierwsza trasa”), 3 i 10 ukończonych kampanii, kampania ukończona bez żadnej przegranej, przyjęta i zagrana propozycja na koniec trasy, wszystkie utwory kampanii na 5★.
-- **Pieniądze**: łączny zarobek 10 tys., 50 tys., 100 tys., 500 tys. i 1 mln UC; 100 tys. UC w jednej kampanii.
+- **Pieniądze**: łączny zarobek 10 tys., 50 tys., 100 tys., 500 tys. i 1 mln UC; 40 tys. UC w jednej kampanii (od 0.5.38, wcześniej 100 tys.); wydatki w sklepie 50 tys., 100 tys. i 200 tys. UC.
 - Liczone z tabel `campaigns` i `ultcoin_log` (data zdobycia = chwila ukończenia albo wypłaty, która przekroczyła próg); dymek w grze i karta na stronie gracza na /stats jak przy pozostałych osiągnięciach (nowa grupa `campaign`).
 
 ## Kolejność budowy (wersje 0.4.x)

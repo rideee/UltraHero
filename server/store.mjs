@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
-import { CAMPAIGNS_DONE, progressOf, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
+import { CAMPAIGNS_DONE, progressOf, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
 import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, harderLevel, payImprovement, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
@@ -214,9 +214,11 @@ export class Store {
       this.db.exec('ALTER TABLE campaigns ADD COLUMN lost INTEGER NOT NULL DEFAULT 0');
     }
     this.importOld();
-    if (!this.meta('campaignAwards')) {
+    // Drugi raz po zmianie progów (trasa 40 tys., 5 kampanii) i nowych osiągnięciach za wydatki w sklepie.
+    if (this.meta('campaignAwards') !== '2') {
+      this.db.exec("DELETE FROM campaign_awards WHERE id = 'camp10'");
       for (const r of this.db.prepare('SELECT DISTINCT profile_id AS id FROM ultcoin_log').all()) this.awardCampaigns(r.id);
-      this.meta('campaignAwards', '1');
+      this.meta('campaignAwards', '2');
     }
   }
 
@@ -914,7 +916,7 @@ Object.assign(Store.prototype, {
       const now = Date.now();
       const out = { paid: 0, rival: 0, sponsor: 0, grade: null, cleared: null, finished: false };
       if (r.failed) {
-        this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + 1, last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
+        this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + (passed = 0), last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
       } else {
         const old = s.passed ? Number(s.stars) : 0;
         out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs);
@@ -1311,6 +1313,11 @@ Object.assign(Store.prototype, {
     for (const r of this.db.prepare(`SELECT amount, t FROM ultcoin_log WHERE profile_id = ? AND reason IN (${EARNINGS.map(() => '?').join(', ')}) ORDER BY id`).all(pid, ...EARNINGS)) {
       sum += Number(r.amount);
       for (const n of ULTCOINS_K) if (sum >= n * 1000) give(`uc${n}`, r.t);
+    }
+    let spent = 0;
+    for (const r of this.db.prepare("SELECT amount, t FROM ultcoin_log WHERE profile_id = ? AND reason = 'shop' ORDER BY id").all(pid)) {
+      spent -= Number(r.amount);
+      for (const n of SPENT_K) if (spent >= n * 1000) give(`spent${n}`, r.t);
     }
   },
 

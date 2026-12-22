@@ -1,5 +1,5 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, HIGHWAY_SCALES, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
+import { BACKGROUNDS, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -112,7 +112,7 @@ export class SettingsScreen extends Screen {
     const s = settings;
     const d = defaultSettings();
     // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
-    const g = (): { background: Settings['background']; noteSpeed: number; highwayScale: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
+    const g = (): { background: Settings['background']; noteSpeed: number; highwayScale: number; trackAngle: number; trackLength: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
     const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
@@ -281,6 +281,38 @@ export class SettingsScreen extends Screen {
           apply: (i) => (g().highwayScale = HIGHWAY_SCALES[i]),
         }),
         reset: () => (g().highwayScale = d.highwayScale),
+      },
+      {
+        label: 'set.trackAngle',
+        desc: 'set.desc.trackAngle',
+        player: true,
+        value: () => choice(TRACK_ANGLES, g().trackAngle, (v) => `${v}°`),
+        adjust: (st) => {
+          const i = Math.max(0, TRACK_ANGLES.indexOf(g().trackAngle));
+          g().trackAngle = TRACK_ANGLES[Math.max(0, Math.min(TRACK_ANGLES.length - 1, i + st))];
+        },
+        list: () => ({
+          labels: TRACK_ANGLES.map((v) => `${v}°`),
+          cur: TRACK_ANGLES.indexOf(g().trackAngle),
+          apply: (i) => (g().trackAngle = TRACK_ANGLES[i]),
+        }),
+        reset: () => (g().trackAngle = d.trackAngle),
+      },
+      {
+        label: 'set.trackLength',
+        desc: 'set.desc.trackLength',
+        player: true,
+        value: () => choice(TRACK_LENGTHS, g().trackLength, (v) => `${Math.round(v * 100)}%`),
+        adjust: (st) => {
+          const i = Math.max(0, TRACK_LENGTHS.indexOf(g().trackLength));
+          g().trackLength = TRACK_LENGTHS[Math.max(0, Math.min(TRACK_LENGTHS.length - 1, i + st))];
+        },
+        list: () => ({
+          labels: TRACK_LENGTHS.map((v) => `${Math.round(v * 100)}%`),
+          cur: TRACK_LENGTHS.indexOf(g().trackLength),
+          apply: (i) => (g().trackLength = TRACK_LENGTHS[i]),
+        }),
+        reset: () => (g().trackLength = d.trackLength),
       },
       {
         label: 'set.autoUltra',

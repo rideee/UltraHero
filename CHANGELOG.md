@@ -4,6 +4,17 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.38
+
+- Campaign: PLAY AGAIN after a finished song keeps its result. Failing a song you have already passed takes nothing away and no longer counts as a loss.
+- Campaign pay by difficulty: easy pays 50% less than medium, medium is unchanged, hard and expert pay clearly more. The story screens play the offered song, or a random song from the next stage.
+- Songs that fail to load are retried, a failed load returns to the campaign, and previews no longer stay in memory during long sessions.
+- Recently played appears reliably and shows all tables by default.
+- New player settings: highway angle and highway length. Highway width now also limits the size in multiplayer.
+- The game remembers each player's last control profile, part and difficulty, also in the multiplayer lobby.
+- Calibration runs on the light menu background, without the stage.
+- Achievements: new thresholds (200 and 500 songs, 30 hours, 5 campaigns, 40,000 UC in one campaign) and three new ones for spending in the shop.
+
 ## 0.5.37
 
 - Close gaps under the vocalist’s arms and smooth shoulder deformation.
@@ -1065,6 +1076,17 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.38
+
+- Kampania: JESZCZE RAZ po ukończonym utworze zachowuje jego wynik. Przegrana powtórka zaliczonego utworu niczego nie zabiera i nie liczy się jako przegrana.
+- Wypłaty w kampanii według poziomu: łatwy płaci o 50% mniej niż średni, średni bez zmian, trudny i ekspert płacą wyraźnie więcej. Na ekranach historii gra proponowany utwór albo losowy z następnego etapu.
+- Utwór, który się nie wczytał, jest pobierany ponownie, po nieudanej próbie gra wraca do kampanii, a podglądy nie zostają w pamięci przy długiej grze.
+- Ostatnio grane pojawiają się zawsze i domyślnie pokazują wszystkie tabele.
+- Nowe ustawienia gracza: kąt i długość toru. Szerokość toru ogranicza też rozmiar w grze wieloosobowej.
+- Gra pamięta ostatni profil sterowania, partię i poziom każdego gracza, także w lobby gry wieloosobowej.
+- Kalibracja działa na lekkim tle menu, bez sceny.
+- Osiągnięcia: nowe progi (200 i 500 utworów, 30 godzin, 5 kampanii, 40 000 UC w jednej kampanii) i trzy nowe za wydatki w sklepie.
 
 ## 0.5.37
 

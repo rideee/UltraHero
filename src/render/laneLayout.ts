@@ -33,12 +33,13 @@ const EDGE = 0.01;
  * @param count liczba torów
  * @param laneWidth szerokość jednego toru w pełnym rozmiarze (ułamek szerokości obrazu)
  * @param strikeY wysokość linii krążków w pełnym rozmiarze (0–1)
+ * @param maxScale największa skala toru (ustawienie SZEROKOŚĆ TORU)
  */
-export function laneLayout(count: number, laneWidth: number, strikeY: number): LaneLayout {
+export function laneLayout(count: number, laneWidth: number, strikeY: number, maxScale = 1): LaneLayout {
   const n = Math.max(1, Math.floor(count));
   const pitch = laneWidth * (1 + LANE_GAP);
   const total = n * laneWidth + (n - 1) * laneWidth * LANE_GAP;
-  const rowScale = Math.min(1, (1 - 2 * EDGE) / total);
+  const rowScale = Math.min(maxScale, (1 - 2 * EDGE) / total);
   // Siatka 2×2: tor w połowie wysokości (i szerokości, jeśli trzeba).
   const gridScale = Math.min(0.5, 0.5 / (laneWidth * (1 + LANE_GAP)));
   if (n === 4 && gridScale > rowScale) {

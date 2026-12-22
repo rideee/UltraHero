@@ -10,7 +10,11 @@ export const GREAT_STARS = 20;
 
 /** Wypłata za gwiazdki (UC), poziom trudności, etap (propozycja z planu, do strojenia). */
 export const PAY_STARS = [0, 25, 60, 120, 300, 600];
-export const PAY_DIFFICULTY = { easy: 0.5, medium: 0.75, hard: 1, expert: 1.5 };
+/**
+ * Trudny i ekspert płacą dużo więcej, bo na trudnym typowe jest 3★ zamiast 5★ (3★ to 1/5 wypłaty za 5★):
+ * na 80 utworach z kampanii utwór trudny dawał średnio 152 UC, a średni 354. Teraz wychodzi podobnie.
+ */
+export const PAY_DIFFICULTY = { easy: 0.375, medium: 0.75, hard: 2, expert: 2.5 };
 export const PAY_STAGE_STEP = 0.25;
 export const SPONSOR_BASE = 200;
 export const SPONSOR_GRADE = { great: 1.5, good: 1, barely: 0.6 };
