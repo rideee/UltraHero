@@ -647,6 +647,11 @@ def bump(x, wide=.18):
     return math.exp(-(x / wide) ** 2)
 
 
+def during(b, a, c, ease=1.1):
+    """0..1: one part of a clip, with a soft start and end."""
+    return smooth((b - a) / ease) * smooth((c - b) / ease)
+
+
 def shift(b, period, hold=.62):
     """-1..1: weight on one leg, a calm move to the other one."""
     x = sin(w * b / period)

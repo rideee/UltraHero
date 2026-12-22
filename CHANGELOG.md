@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.45
+
+- The bassist and the guitarist no longer look frozen while waiting: they shift their weight, step, tap a foot, look around and play a few quiet notes. Each has their own 32-second sequence.
+
 ## 0.5.44
 
 - Bassist: the fingers of the right hand no longer spread sideways, and a pluck is a small movement.
@@ -1105,6 +1109,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.45
+
+- Basistka i gitarzysta nie stoją już jak zamrożeni, gdy czekają: przenoszą ciężar, robią kroki, przytupują, rozglądają się i cicho przebierają palcami. Każde ma własną, 32-sekundową sekwencję.
 
 ## 0.5.44
 

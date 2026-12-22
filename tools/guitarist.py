@@ -173,11 +173,17 @@ def report_reach():
 
 # ---------------------------------------------------------------- body
 def idle_body(b):
+    """32 seconds of waiting: weight from leg to leg, a look back at the drummer, loose shoulders, a nod to the crowd with the neck up."""
+    b %= 32
     breath = sin(w * b / 4)
-    side = shift(b - 3, 16, .55)
-    look = shift(b, 16, .7)
-    return dict(x=.045 * side, y=.008 * sin(w * b / 8), z=-.008 - .002 * breath, hip_y=-.045 * side, hip_z=.05 * side, side=.06 * side, twist=-.05 * side,
-                lean=.03 + .013 * breath, nod=.09 + .05 * sin(w * b / 8 + 2) + .02 * breath, look=-.22 * look, tilt=.05 * sin(w * b / 8 + 1), neck=math.radians(-6 + 1.4 * breath), heelL=.03 * max(0, -side))
+    side = shift(b - 4, 32 / 3, .45)
+    groove = .35 + .65 * max(during(b, 0, 5), during(b, 17, 25))
+    beat_ = cos(w * b)
+    drums, loose, crowd, frets = during(b, 6, 10.5), during(b, 11.5, 16.5), during(b, 18, 24), during(b, 26, 31)
+    return dict(x=.098 * side, y=.014 * sin(w * b / 8 + 1) - .02 * crowd, z=-.034 - .004 * breath - .015 * groove * beat_ - .012 * crowd, hip_y=-.110 * side, hip_z=.12 * sin(w * b / 8) - .16 * drums, side=.155 * shift(b - 4.4, 32 / 3, .45) + .03 * sin(w * b / 4 + 1),
+                twist=-.10 * side - .28 * drums + .17 * loose * sin(w * (b - 11.5) / 2.5), lean=.03 + .018 * breath - .08 * loose + .08 * frets - .09 * crowd + .035 * groove * cos(w * (b - .08)), nod=.08 + .12 * groove * cos(w * (b - .14)) + .17 * frets - .08 * crowd - .10 * loose,
+                look=-.62 * drums + .26 * crowd + .30 * frets + .05 * sin(w * b / 8 + 2), tilt=.06 * shift(b - 4.8, 32 / 3, .4) + .17 * loose * sin(w * (b - 11.5) / 5),
+                neck=math.radians(-6 + 1.4 * breath + 17 * crowd + 8 * frets + 2 * sin(w * b / 8)), heelR=.24 * bump(b) * smooth(side * 2) * groove, heelL=.24 * bump(b) * smooth(-side * 2) * groove)
 
 
 def slow_body(b):
@@ -240,11 +246,14 @@ TURN = [(3, 0, .5), (3, 2, .5), (2, 0, .5), (2, 3, .5)]
 SOLO = (lick(0, 12, [(3, 2, 2.0), *TURN]) + lick(4, 12, [(1, 0, 1.0), (2, 3, .5), (2, 0, .5), (3, 2, 2.0)]) + lick(8, 12, [(2, 3, .5), (1, 0, .5), (1, 3, 1.0), (1, 0, .5), (2, 3, .5), (2, 0, .5), (3, 2, .5)])
         + lick(12, 12, [(3, 0, .5), (3, 2, .5), (4, 2, .5), (4, 0, .5), (3, 2, 2.0)]) + lick(16, 9, [(1, 3, 2.0), (1, 0, .5), (2, 3, .5), (2, 0, .5), (3, 2, .5)]) + lick(20, 9, [(3, 0, .5), (3, 2, .5), (2, 0, 1.0), (2, 3, 2.0)])
         + lick(24, 12, [*TURN, (1, 0, .5), (1, 3, .5), (1, 0, .5), (2, 3, .5)]) + lick(28, 12, [(2, 0, .5), (3, 2, .5), (3, 0, .5), (4, 2, .5), (3, 2, 2.0)]))
-STILL = [(0, 'power', 0, 5, 7, 'd'), (8, 'power', 0, 5, 7, 'd')]
+# A few quiet strokes while waiting.
+STILL = [(0, 'power', 0, 5, .9, 'd'), (1, 'power', 0, 5, .9, 'd'), (2, 'power', 0, 5, 3, 'd'), (10.5, 'power', 0, 3, 6, 'd'), (18, 'power', 0, 7, 1.8, 'd'), (20, 'power', 0, 7, .9, 'd'), (21, 'power', 0, 7, 3, 'u'),
+         (26, '0', 2, 5, .9, 'd'), (27, '2', 2, 5, .9, 'u'), (28, '0', 3, 5, .9, 'd'), (29, '2', 2, 5, 1.6, 'u')]
 STANCE = {'L': [(0, .245, -.075, .22)], 'R': [(0, -.225, -.055, -.20)]}
 
 actions = [
-    clip('idle', 60, 16, 12, played(STILL, 60, 16), idle_body, {'L': [(0, .195, -.09, .18)], 'R': [(0, -.185, -.06, -.14)]}),
+    clip('idle', 60, 32, 12, played(STILL, 60, 32), idle_body,
+         {'L': [(0, .195, -.09, .18), (17.6, .265, -.19, .16), (25, .195, -.09, .18)], 'R': [(0, -.185, -.06, -.14), (6.4, -.265, .01, -.34), (12.2, -.185, -.06, -.14)]}),
     clip('slow', 92, 32, 16, played(riff([(A, RING), (A, OPEN), (G, RING), (G, OPEN), (C, RING), (D_, RING), (A, OPEN), (B, RING)]), 92, 32), slow_body,
          {'L': [(0, .225, -.08, .20), (13, .205, -.13, .15), (29, .225, -.08, .20)], 'R': [(0, -.21, -.06, -.17), (9, -.235, -.02, -.23), (25, -.21, -.06, -.17)]}),
     clip('fast', 150, 32, 12, played(riff([(A, DRIVE), (A, GALLOP), (G, DRIVE), (G, STAB), (C, DRIVE), (D_, DRIVE), (A, GALLOP), (B, STAB)]), 150, 32), fast_body,

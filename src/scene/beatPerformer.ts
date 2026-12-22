@@ -6,7 +6,7 @@ type Beats = Record<Exclude<Groove, 'solo'>, number> & { solo?: number };
 /** Clip lengths in beats, the same as GROOVES in tools/drummer.py. */
 export const GROOVE_BEATS: Beats = { idle: 12, slow: 16, fast: 16, headbang: 16 };
 /** The bassist, CLIPS in tools/bassist.py. */
-export const BASS_BEATS: Beats = { idle: 16, slow: 32, fast: 32, headbang: 16 };
+export const BASS_BEATS: Beats = { idle: 32, slow: 32, fast: 32, headbang: 16 };
 /** The guitarist, the only one with a clip for solos (tools/guitarist.py). */
 export const GUITAR_BEATS: Beats = { ...BASS_BEATS, solo: 32 };
 const BAR = 4;

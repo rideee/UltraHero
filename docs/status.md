@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.45
+
+Żywsze czekanie basistki i gitarzysty (uwaga autora). Obejrzane w 12 kadrach na osobę i w wolnej kamerze, ciało nie wchodzi w instrument, testy, typy i oba buildy. Do oceny autora.
+
 ## Gra 0.5.44
 
 Poprawione palce po uwagach autora: prawa ręka basistki (na boki 0°, wcześniej do 74°) i lewa gitarzysty (do 17°, wcześniej ponad 60°). Opuszek najdalej 0,5 mm od struny u gitarzysty i 5,3 mm u basistki (najwyższa struna). Sprawdzone na zbliżeniach w 24 kadrach, testy, typy i oba buildy. Do oceny autora.

@@ -135,12 +135,19 @@ def played(notes, bpm, beats):
 
 # ---------------------------------------------------------------- body
 def idle_body(b):
+    """32 seconds of waiting: weight from leg to leg, a tapping foot, looks at the crowd and the band, a neck roll, a check of the frets."""
+    b %= 32
     breath = sin(w * b / 4)
-    side = shift(b - 1, 16, .55)
-    look = shift(b + 3, 16, .7)
-    return dict(x=.048 * side, y=.008 * sin(w * b / 8), z=-.006 - .002 * breath, hip_y=-.055 * side, hip_z=.05 * side + .03 * sin(w * b / 8), side=.075 * side,
-                twist=-.06 * side, lean=.03 + .014 * breath, nod=.10 + .05 * sin(w * b / 8 + 1) + .02 * breath, look=.24 * look, tilt=.06 * sin(w * b / 8),
-                neck=math.radians(-9 + 1.5 * breath), heelR=.03 * max(0, side), push=.02)
+    side = shift(b - 1, 32 / 3, .45)
+    groove = .35 + .65 * max(during(b, 7, 14), during(b, 26, 31))     # small bounce with the song in her head
+    beat_ = cos(w * b)
+    band, crowd, frets = during(b, 3, 7), during(b, 9, 13.5), during(b, 25.5, 30)
+    roll = during(b, 17, 22.5)
+    turn_ = w * (b - 17) / 5.5
+    return dict(x=.100 * side, y=.014 * sin(w * b / 8), z=-.030 - .004 * breath - .013 * groove * beat_, hip_y=-.135 * side, hip_z=.13 * sin(w * b / 8 - .5) + .06 * band, side=.175 * shift(b - 1.4, 32 / 3, .45) + .03 * sin(w * b / 4),
+                twist=-.12 * side + .22 * band - .14 * crowd, lean=.03 + .018 * breath + .08 * frets - .07 * roll + .03 * groove * cos(w * (b - .08)), nod=.08 + .10 * groove * cos(w * (b - .14)) + .18 * frets - .07 * crowd + roll * (.10 - .24 * cos(turn_)),
+                look=.62 * band - .42 * crowd + .30 * frets + .05 * sin(w * b / 8), tilt=.07 * shift(b - 1.8, 32 / 3, .4) + .26 * roll * sin(turn_),
+                neck=math.radians(-9 + 1.5 * breath + 14 * frets + 9 * crowd + 2 * sin(w * b / 8)), push=.02, heelR=.24 * bump(b) * smooth(side * 2) * groove, heelL=.20 * bump(b) * smooth(-side * 2) * groove)
 
 
 def slow_body(b):
@@ -191,10 +198,13 @@ DRIVE = [(i / 2, 0, 0, .42) for i in range(6)] + [(3, 1, 2, .42), (3.5, 1, 0, .4
 JUMP = [(0, 0, 0, .42), (.5, 0, 0, .42), (1, 2, 3, .42), (1.5, 0, 0, .42), (2, 0, 0, .42), (2.5, 2, 3, .42), (3, 1, 2, .42), (3.5, 1, 0, .42)]
 FILL = [(0, 0, 0, .42), (.5, 0, 3, .42), (1, 1, 0, .42), (1.5, 1, 2, .42), (2, 2, 0, .42), (2.5, 2, 2, .42), (3, 1, 2, .42), (3.5, 1, 0, .42)]
 E, G, A, C, D_ = (0, 7), (0, 3), (0, 5), (1, 3), (1, 5)
+# A few quiet notes while waiting: string, index fret, finger, length.
+NOODLE = [(0, 0, 5, 0, 2.5), (3, 1, 5, 2, 2), (8, 0, 3, 0, .9), (9, 0, 3, 0, .9), (10, 1, 3, 2, .9), (11, 1, 3, 0, 2.5), (15, 0, 5, 0, 6), (26, 1, 7, 0, .9), (27, 1, 7, 2, .9), (28, 2, 7, 0, .9), (29, 1, 7, 2, 1.5)]
 WIDE = {'L': [(0, .205, -.075, .20)], 'R': [(0, -.185, -.105, -.16)]}
 
 actions = [
-    clip('idle', 60, 16, 12, played([(0, 0, 5, 0, 5), (8, 1, 5, 2, 5)], 60, 16), idle_body, {'L': [(0, .165, -.10, .16)], 'R': [(0, -.16, -.085, -.10)]}),
+    clip('idle', 60, 32, 12, played(NOODLE, 60, 32), idle_body,
+         {'L': [(0, .165, -.10, .16), (13.2, .255, -.035, .30), (29, .165, -.10, .16)], 'R': [(0, -.16, -.085, -.10), (7.6, -.235, -.145, -.24), (23.6, -.16, -.085, -.10)]}),
     clip('slow', 92, 32, 16, played(riff([(A, ROOTS), (A, WALK), (G, ROOTS), (G, OCTAVE), (C, ROOTS), (C, WALK), (D_, ROOTS), (E, WALK)], 32), 92, 32), slow_body,
          {'L': [(0, .205, -.075, .20), (15, .185, -.13, .16), (31, .205, -.075, .20)], 'R': [(0, -.185, -.105, -.16), (11, -.21, -.06, -.22), (27, -.185, -.105, -.16)]}),
     clip('fast', 150, 32, 12, played(riff([(A, DRIVE), (A, JUMP), (G, DRIVE), (G, FILL), (C, DRIVE), (C, DRIVE), (D_, DRIVE), (E, FILL)], 32), 150, 32), fast_body,
