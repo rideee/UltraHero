@@ -52,8 +52,8 @@ for i, f in enumerate(FINGERS):
     for s in range(4):
         z = HOME + STEP[i] / SC
         p = string(s, z) * SC
-        press = solve(('L', f, s, 1), 'L', f, wrist_of('L', s, HOME), p + basis(0, 0, PAD), last=basis(0, .35, -1).normalized())
-        solve(('L', f, s, 0), 'L', f, wrist_of('L', s, HOME), p + basis(.001, -.002, PAD + .015 + .003 * i), like=press * (1, .85, .9, .9))
+        press = solve(('L', f, s, 1), 'L', f, wrist_of('L', s, HOME), p + basis(0, 0, PAD), last=basis(0, .35, -1).normalized(), along=.004)
+        solve(('L', f, s, 0), 'L', f, wrist_of('L', s, HOME), p + basis(.001, -.002, PAD + .015 + .003 * i), like=press * (1, .85, .9, .9), along=.01)
 for s in range(4):
     NECK['at'] = wrist_of('L', s, HOME)
     p = string(2.2, HOME + .012 / SC) * SC
@@ -64,12 +64,12 @@ for i, f in enumerate(FINGERS):
         z = PLUCK + (.011, -.011, -.03, -.045)[i] / SC
         p = string(s, z) * SC
         if i < 2:
-            solve(('R', f, s, 'touch'), 'R', f, wrist_of('R', s, PLUCK), p + basis(0, -.004, .0045))
-            like = poses['R', f, s, 'touch']
-            solve(('R', f, s, 'pull'), 'R', f, wrist_of('R', s, PLUCK), p + basis(0, .0065, .0050), like=like * (1, 1.03, 1.1, 1.1))
-            solve(('R', f, s, 'away'), 'R', f, wrist_of('R', s, PLUCK), p + basis(0, -.0065, .0085), like=like * (1, .93, .9, .9))
+            touch = solve(('R', f, s, 'touch'), 'R', f, wrist_of('R', s, PLUCK), p + basis(0, -.002, .0045), along=.02)
+            # A pluck is a small bend of the finger. Nothing moves sideways.
+            poses['R', f, s, 'pull'] = touch + np.array((0, .05, .05, .03))
+            poses['R', f, s, 'away'] = touch - np.array((0, .10, .02, .02))
         else:
-            solve(('R', f, s, 'away'), 'R', f, wrist_of('R', s, PLUCK), p + basis(0, -.022 + .006 * (i - 2), .020 + .003 * i))
+            solve(('R', f, s, 'away'), 'R', f, wrist_of('R', s, PLUCK), p + basis(0, -.022 + .006 * (i - 2), .020 + .003 * i), along=.03)
 for s in range(4):
     solve(('R', 'Thumb', s, 'away'), 'R', 'Thumb', wrist_of('R', s, PLUCK), V((-.066 * SC + .004 * s, -.066 * SC, -.50 * SC)), like=(0, 0, 0, .15), rest=(.22, .22, .22, .12))
 bad = sorted(((round(e * 1000, 1), k) for k, e in worst.items()), key=lambda x: -x[0])[:8]

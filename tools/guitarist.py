@@ -46,7 +46,7 @@ def palm(home):
 
 def wrist_left(s, z):
     p = string(s, z)
-    return V((cfg.EDGE + .019 + .012 * (s - 2.5) / 2.5, p.y * SC - .004, z * SC)) - LEAN['L'] @ hand['L']['mid']
+    return V((cfg.EDGE + .033 + .012 * (s - 2.5) / 2.5, p.y * SC - .010, z * SC)) - LEAN['L'] @ hand['L']['mid']
 
 
 def over(shape, s):
@@ -60,13 +60,14 @@ def shape_poses(shape, s, home):
         wrist = wrist_left(over(shape, s), palm(home))
         used, down, up = {f: (s + a, home + b) for f, a, b in SHAPES[shape]}, {}, {}
         for i, f in enumerate(FINGERS):
-            t, n = used.get(i, (min(5, over(shape, s) + .5), home + i))
+            t, n = used.get(i, (over(shape, s), home + i))
             p = string(t, behind(n)) * SC
             if i in used:
-                down[f] = solve(('L', f, shape, s, home), 'L', f, wrist, p + basis(0, 0, cfg.PAD), last=basis(0, .35, -1).normalized())
-                up[f] = solve(('L', f, shape, s, home, 'up'), 'L', f, wrist, p + basis(.001, -.002, cfg.PAD + .011), like=down[f] * (1, .88, .92, .9))
+                down[f] = solve(('L', f, shape, s, home), 'L', f, wrist, p + basis(0, 0, cfg.PAD), last=basis(0, .35, -1).normalized(), along=.004)
+                up[f] = solve(('L', f, shape, s, home, 'up'), 'L', f, wrist, p + basis(.001, -.002, cfg.PAD + .011), like=down[f] * (1, .88, .92, .9), along=.01)
             else:
-                down[f] = up[f] = solve(('L', f, shape, s, home), 'L', f, wrist, p + basis(0, -.002, cfg.PAD + .014 + .003 * i))
+                # A finger that does not play keeps the arch of a playing one and only opens a little at the knuckle.
+                down[f] = up[f] = solve(('L', f, shape, s, home), 'L', f, wrist, p + basis(0, 0, cfg.PAD + .002), along=.03) - np.array((0, .17 + .02 * i, .10, .08))
         poses[shape, s, home] = down, up
     return poses[shape, s, home]
 

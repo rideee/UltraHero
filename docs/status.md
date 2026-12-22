@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.44
+
+Poprawione palce po uwagach autora: prawa ręka basistki (na boki 0°, wcześniej do 74°) i lewa gitarzysty (do 17°, wcześniej ponad 60°). Opuszek najdalej 0,5 mm od struny u gitarzysty i 5,3 mm u basistki (najwyższa struna). Sprawdzone na zbliżeniach w 24 kadrach, testy, typy i oba buildy. Do oceny autora.
+
 ## Gra 0.5.43
 
 Gitarzysta z własnymi animacjami (`tools/guitarist.py`), pięć klipów, opuszek najdalej 0,8 mm od struny, ciało nie wchodzi w gitarę (10 kadrów na klip). Basistka: poprawiony kciuk i spokojniejsze palce prawej ręki (uwagi autora). Sprawdzone w wolnej kamerze i na początku utworu na osobnych danych, testy, typy i oba buildy. Ruch na solówki sprawdzony w wolnej kamerze i testem, nie w prawdziwej solówce. Do oceny autora. Zostali wokaliści (rig wokalisty z Meshy jest już u autora).

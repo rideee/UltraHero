@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.44
+
+- Bassist: the fingers of the right hand no longer spread sideways, and a pluck is a small movement.
+- Guitarist: the fingers of the left hand keep a natural arch, also the ones that are not playing.
+
 ## 0.5.43
 
 - The guitarist has his own animations instead of Mixamo: standing, slow and fast playing, head banging and a separate movement for solos. His left hand frets the chords and the right one plays with a pick.
@@ -1100,6 +1105,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.44
+
+- Basistka: palce prawej ręki nie rozchodzą się już na boki, a szarpnięcie struny to drobny ruch.
+- Gitarzysta: palce lewej ręki układają się w naturalny łuk, także te, które akurat nie grają.
 
 ## 0.5.43
 

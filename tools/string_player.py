@@ -338,17 +338,22 @@ def finger(n, f, a):
     return dirs, p
 
 
-def reach(n, f, goal, like, last=None, rest=None):
+# How far a knuckle turns sideways without looking broken (radians). The knuckle hardly bends backwards.
+SPREAD = {'Index': .20, 'Middle': .14, 'Ring': .17, 'Pinky': .30}
+
+
+def reach(n, f, goal, like, last=None, rest=None, along=.0007):
     """Bends that bring the fingertip to a point of the hand frame, close to a natural hand (damped least squares)."""
     x = np.array(like, float)
     soft = np.array((.25, .5, .45, .4) if f != 'Thumb' else (.35, .35, .35, .4))
 
     def residual(x):
         dirs, p = finger(n, f, x)
-        r = [*((p - goal) / .0007), *((x - like) / soft)]
+        # along: how exact the place along the string is. The string itself always has to be met.
+        off = LEAN[n] @ (p - goal)
+        r = [off.x / .0007, off.y / .0007, off.z / along, *((x - like) / soft)]
         if rest is not None:
             # A resting thumb keeps its shape. Only its height over the bass matters, the place along the body is free.
-            off = LEAN[n] @ (p - goal)
             r = [off.x / .012, off.y / .0007, off.z / .012, *((x - like) / rest)]
         if f == 'Thumb':
             r.append(min(0, x[3]) / .03)
@@ -361,7 +366,7 @@ def reach(n, f, goal, like, last=None, rest=None):
                         r.append(max(0, min(cfg.EDGE + .010 - a.x, cfg.NECK_BACK + .009 - a.y)) / .0012)
                     q += dirs[i] * hand[n]['size'][f][i]
         else:
-            r += [(x[3] - .62 * x[2]) / .12, min(0, x[2] - .12) / .02, min(0, x[3] - .03) / .02, max(0, x[2] - 1.75) / .05]
+            r += [max(0, abs(x[0]) - SPREAD[f]) / .012, min(0, x[1] + .12) / .02, (x[3] - .62 * x[2]) / .12, min(0, x[2] - .12) / .02, min(0, x[3] - .03) / .02, max(0, x[2] - 1.75) / .05, max(0, x[3] - 1.2) / .05]
             if last is not None:
                 r.append((1 - dirs[2].dot(last)) / .35)
         return np.array(r)
@@ -403,14 +408,18 @@ LEAN = {'L': hand_axes('L'), 'R': hand_axes('R')}
 
 
 poses, worst = {}, {}
+slid = {}  # how far a fingertip lies from its place along the string
 LIKE = {'L': (0, .75, .85, .5), 'R': (0, .55, .7, .4)}
 NECK = {'at': V()}  # wrist against the instrument while a thumb is solved
 
 
-def solve(key, n, f, wrist, tip, like=None, last=None, rest=None):
+def solve(key, n, f, wrist, tip, like=None, last=None, rest=None, along=.0007):
     """wrist, tip: points in the metres of the scaled instrument."""
     goal = LEAN[n].transposed() @ (tip - wrist)
-    a, err = reach(n, f, goal, like if like is not None else LIKE[n], LEAN[n].transposed() @ last if last else None, rest)
+    a, err = reach(n, f, goal, like if like is not None else LIKE[n], LEAN[n].transposed() @ last if last else None, rest, along)
+    off = LEAN[n] @ (finger(n, f, a)[1] - goal)
+    slid[key] = off.z
+    err = math.hypot(off.x, off.y) if along > .001 else err
     poses[key] = a
     worst[key] = err
     return a
