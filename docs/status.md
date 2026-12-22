@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.54
+
+Wokalistka: wagi tułowia według wysokości, zgięcie w talii ograniczone, pętle nagrań bez skoku pozycji, żywsze `idle2` i `idle3`, bez `idle1` i `danceBass` (14 klipów). Zmierzone rozciąganie skóry brzucha i klatki, zbliżenia obejrzane. Nie sprawdzone: cały utwór. W `danceArms` i `danceNight` dłoń na chwilę dotyka klatki za głęboko (do ok. 4 cm).
+
 ## Gra 0.5.53
 
 Wokalistka: nowe wagi barków i pach, oczyszczona tekstura pod pachami, bez tańca `dancePop`. Najgorsze miejsca skóry wyszukane pomiarem i obejrzane z bliska we wszystkich nagranych tańcach. Nie sprawdzone: cały utwór.

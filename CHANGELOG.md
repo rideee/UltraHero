@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.54
+
+- Female vocalist: the belly and chest keep their shape while dancing.
+- The turning dance no longer slides suddenly to the side.
+- Livelier waiting: swaying, steps, looking around. Removed one waiting clip and one dance.
+
 ## 0.5.53
 
 - Female vocalist: raised arms no longer pull the side of her chest and her hair, and the shoulders keep their shape.
@@ -1152,6 +1158,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.54
+
+- Wokalistka: brzuch i klatka piersiowa trzymają kształt w tańcu.
+- Taniec z obrotem nie przesuwa jej już gwałtownie w bok.
+- Żywsze czekanie: kołysanie, kroki, rozglądanie się. Usunięte jedno czekanie i jeden taniec.
 
 ## 0.5.53
 

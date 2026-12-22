@@ -3,7 +3,7 @@ import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D } from 'th
 import { VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
-const names = ['idle1', 'idle2', 'idle3', 'idle4', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'danceStage', 'danceNight', 'danceBass', 'wave', 'waveBow'];
+const names = ['idle2', 'idle3', 'idle4', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'danceStage', 'danceNight', 'wave', 'waveBow'];
 function singer() {
   const mixer = new AnimationMixer(new Object3D());
   const actions = names.map((n) => mixer.clipAction(new AnimationClip(n, 16, [new NumberKeyframeTrack('.position[x]', [0, 16], [0, 16])])));
@@ -23,7 +23,7 @@ function singer() {
 }
 
 it('goes through every idle clip', () => {
-  expect(new Set(singer().run(66, 'wait')).size).toBe(4);
+  expect(new Set(singer().run(66, 'wait')).size).toBe(3);
 });
 
 it('sings and dances on the beat of the song, starting each clip from its first bar', () => {

@@ -310,6 +310,28 @@ for left in (.5, .25, 0):
     W /= W.sum(1, keepdims=True)
 
 
+if getattr(cfg, 'TRUNK', None):
+    # The trunk bends by height only: shorts stay on the hips, the bodice on the ribs, the belly between them. The
+    # Meshy rig hangs the chest partly on the collar bones and leaves single points of the belly behind.
+    hips_, ribs_, neck_ = cfg.TRUNK
+    x_, z = np.abs(co[:, 0]), co[:, 2]
+    legs = [col[b + s] for b in ('Thigh', 'Shin') for s in 'LR']
+    girdle_ = [col['Clavicle' + s] for s in 'LR']
+    spine_ = [col[b] for b in ('Hips', 'Spine', 'Spine1', 'Spine2')]
+    zone = z > hips_[0] - .10
+    before_ = W.copy()
+    W[np.ix_(zone, legs)] *= 1 - ramp((z[zone] - hips_[0] + .07) / .06)[:, None]
+    W[np.ix_(zone, girdle_)] *= (ramp((z[zone] - ribs_[1]) / .07) * ramp((x_[zone] - .04) / .06))[:, None]
+    other = np.ones(len(names), bool)
+    other[spine_] = False
+    rest_ = np.clip(1 - W[:, other].sum(1), 0, 1)
+    up1, up2, up3 = (ramp((z - a_) / (b_ - a_)) for a_, b_ in (hips_, ribs_, neck_))
+    by_height = np.stack([1 - up1, up1 * (1 - up2), up1 * up2 * (1 - up3), up1 * up2 * up3], 1) * rest_[:, None]
+    W[np.ix_(zone, spine_)] = by_height[zone]
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
+    start = ramp((z - hips_[0] + .10) / .06)[:, None]
+    W = W * start + before_ * (1 - start)
+
 if getattr(cfg, 'JAW', None):
     # The whole face belongs to the head: the rig hung the chin and the lips partly on the neck, so they were pulled.
     chin_y, chin_z, slope, soft_ = cfg.JAW

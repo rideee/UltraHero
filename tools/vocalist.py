@@ -23,6 +23,7 @@ sys.modules['player'] = types.SimpleNamespace(
     # Middle of the left arm from the shoulder to the elbow, and how far out the notch of the armpit lies.
     ARM_LINE=((.178, .049, .556), (.2006, .0475, .48), (.2125, .0475, .44), (.230, .041, .40), (.250, .040, .37), (.281, .035, .335)),
     NOTCH=.155,
+    TRUNK=((.200, .390), (.330, .470), (.490, .570)),  # heights where hips, ribs and shoulders take over
     ARMPIT_SKIN=(.415, .54, -.006, .100),  # bottom, top, front and back of the bare skin under the arm
     JAW=(-.070, .683, .35, .060),  # chin (y, z), rise of the jaw towards the ears, width of the transition on the neck
     # Back view of the right hand, joints in its pixels.
@@ -377,31 +378,29 @@ def clip(name, bpm, beats, per_beat, body, left, right, feet, quick=.62):
 
 
 # ---------------------------------------------------------------- waiting (60 bpm, a beat is a second)
-def idle1_body(b):
-    """Stretching: arms over the head, a long side bend each way, a roll of the neck."""
-    breath, side = sin(w * b / 4), shift(b - 3, 16, .45)
-    tall, bend, neck = during(b, 5, 13.5, 1.6), during(b, 7, 9.8, 1.2) - during(b, 9.8, 12.8, 1.2), during(b, 19, 25)
-    roll = w * (b - 19) / 5
-    calm = 1 - tall
-    return dict(x=.055 * side * calm - .05 * bend, z=-.012 + .008 * tall - .003 * breath, hip_y=-.075 * side * calm + .07 * bend, hip_z=.10 * sin(w * b / 16), side=.09 * shift(b - 3.4, 16, .4) * calm - .30 * bend,
-                twist=.06 * sin(w * b / 16 + 1), lean=.015 * breath - .10 * tall, nod=.03 - .16 * tall + .20 * neck * cos(roll), tilt=-.10 * bend + .24 * neck * sin(roll) + .04 * side,
-                look=.24 * sin(w * b / 16 + 2) * calm, heelL=.5 * during(b, 6, 12.5) * .3, heelR=.5 * during(b, 6, 12.5) * .3)
+def idle_sway(b, most=1):
+    """What the body never stops doing while waiting: weight from leg to leg, soft knees, a small nod."""
+    side, late, down = shift(b, 4, .45), shift(b - .35, 4, .45), cos(w * b)
+    return dict(x=.075 * side * most, y=.018 * sin(w * b / 8), z=-.030 - .012 * down, hip_y=-.125 * side * most, hip_z=.12 * side * most, side=.14 * late * most, twist=-.13 * late * most,
+                lean=.02 + .025 * cos(w * (b - .1)), nod=.02 + .05 * cos(w * (b - .15)), look=.12 * sin(w * b / 16), tilt=.09 * shift(b - .6, 4, .45), heelL=.26 * bump(b, .2) * smooth(-side * 2), heelR=.26 * bump(b, .2) * smooth(side * 2))
+
+
+def added(base, **more):
+    return {k: base.get(k, 0) + more.get(k, 0) for k in {*base, *more}}
 
 
 def idle2_body(b):
-    """Hand on the hip: looking over the hall, at the band and tapping a foot."""
-    breath, side = sin(w * b / 4), shift(b - 2, 32 / 3, .4)
-    far, band, tap = during(b, 3, 9), during(b, 12, 17.5), during(b, 20, 29)
-    return dict(x=.075 * side, y=.01 * sin(w * b / 8), z=-.016 - .003 * breath, hip_y=-.115 * side, hip_z=.10 * side + .30 * band, side=.13 * shift(b - 2.4, 32 / 3, .4), twist=.24 * band - .10 * side,
-                lean=.02 * breath - .03, nod=.02 - .05 * far + .07 * tap * cos(w * b), look=.55 * band + .45 * far * sin(w * (b - 3) / 6), tilt=.07 * shift(b - 3, 32 / 3, .4), heelR=.22 * tap * bump(b, .2))
+    """Hand on the hip: swaying, looking over the hall and at the band, a roll of the neck."""
+    far, band, neck = during(b, 2, 8), during(b, 12, 17.5), during(b, 22, 28)
+    roll = w * (b - 22) / 4
+    return added(idle_sway(b), hip_z=.26 * band, twist=.26 * band, look=.55 * band + .45 * far * sin(w * (b - 2) / 6), nod=-.05 * far + .15 * neck * cos(roll), tilt=.20 * neck * sin(roll))
 
 
 def idle3_body(b):
     """Waving to the people in front, a point at someone and a laugh."""
-    breath, side = sin(w * b / 4), shift(b - 4, 16, .4)
     left, someone = during(b, 2, 9.5), during(b, 14, 20)
-    return dict(x=.065 * side, y=-.03 * left - .02 * someone, z=-.016 - .003 * breath - .012 * someone, hip_y=-.09 * side, hip_z=-.16 * left + .20 * someone, side=.10 * shift(b - 4.4, 16, .4), twist=-.12 * left + .15 * someone,
-                lean=.04 * left + .07 * someone + .01 * breath, nod=.03 + .06 * someone * cos(w * b), look=-.20 * left + .22 * someone + .28 * sin(w * b / 16 + 1) * during(b, 21, 31), tilt=.09 * left * sin(w * b / 3) - .10 * someone)
+    return added(idle_sway(b, 1 - .3 * someone), y=-.04 * left - .04 * someone, z=-.012 * someone, hip_z=-.16 * left + .20 * someone, twist=-.14 * left + .16 * someone, lean=.06 * left + .13 * someone,
+                 nod=.07 * someone * cos(w * b), look=-.20 * left + .22 * someone + .34 * sin(w * b / 8) * during(b, 21, 31), tilt=.10 * left * sin(w * b / 3) - .10 * someone)
 
 
 def waving(a, c, pace=.8):
@@ -496,6 +495,13 @@ def limit(angle, most):
     return most * math.tanh(angle / most) if abs(angle) > most * .5 else angle * math.tanh(.5) / .5
 
 
+def held(q, most):
+    """The same turn, but never over `most` degrees."""
+    q = q if q.w >= 0 else -q
+    angle = math.degrees(q.angle)
+    return Q().slerp(q, limit(angle, most) / angle) if angle > .01 else q
+
+
 def held_twist(a, b, axis):
     """How far b is turned from a around the bone (rest direction `axis`), in degrees."""
     q = a.inverted() @ b
@@ -521,6 +527,12 @@ def replay(rec, turned, hips, k, free='soft'):
         P[n] = P[p] + D[p] @ (bones[n][0] - bones[p][0]) if p else bones['Hips'][0] + V((h.x, h.y, h.z - j['Hips'].z / rec['leg'])) * leg
         return d
     turns = {n: src(s) for n, s in SRC.items()}
+    # A short waist folds when all of the bend is in it: the pelvis and the chest share what is too much.
+    bend = turns['Hips'].inverted() @ turns['Spine2']
+    less = held(bend, 14)
+    over = bend @ less.inverted()
+    turns['Hips'] = turns['Hips'] @ Q().slerp(over if over.w >= 0 else -over, .5)
+    turns['Spine2'] = turns['Hips'] @ less
     for n, a, b, u in (('Spine', 'Hips', 'Spine2', .33), ('Spine1', 'Hips', 'Spine2', .67), ('Neck', 'Spine2', 'Head', .5)):
         # The recording bends some joints one way and the next ones back: an even curve instead.
         turns[n] = turns[n].slerp(turns[a].slerp(turns[b], u), .8)
@@ -530,7 +542,7 @@ def replay(rec, turned, hips, k, free='soft'):
         side = 'Right' if s < 0 else 'Left'
         # Our bind pose holds the arms a little further out than the recorded one.
         fit = lambda mine, a, b: (bones[mine][1] - bones[mine][0]).rotation_difference(j[side + b] - j[side + a])
-        put('Clavicle' + n, src(side + 'Shoulder'))
+        put('Clavicle' + n, D['Spine2'] @ held(D['Spine2'].inverted() @ src(side + 'Shoulder'), 14))
         ra = (bones['UpperArm' + n][1] - bones['UpperArm' + n][0]).normalized()
         rf = (bones['Forearm' + n][1] - bones['Forearm' + n][0]).normalized()
         upper = src(side + 'Arm') @ fit('UpperArm' + n, 'Arm', 'ForeArm')
@@ -588,7 +600,7 @@ def unit(q):
     return q / np.linalg.norm(q, axis=-1, keepdims=True)
 
 
-def cut(rec, name, sigma, least, mix, yaw):
+def cut(rec, name, sigma, least, mix, yaw, calm=0):
     """One recorded clip as a loop: smoothed, turned to the crowd, cut where its two ends are alike and joined."""
     q, h = rec['z'][name + '.turned'].astype(float) / 32767, rec['z'][name + '.hips'].astype(float)
     for i in range(1, len(q)):
@@ -606,14 +618,20 @@ def cut(rec, name, sigma, least, mix, yaw):
         b = int(cost.argmin())
         best = min(best, (cost[b], a, a + least + b))
     _, a, b = best
-    q, h, joint = q[a:b + 1], h[a:b + 1], best[0]
+    q, h, joint = q[a:b + 1], h[a:b + 1].copy(), best[0]
     k = min(mix, len(q) // 4)
     n = len(q) - k
+    # The dancer ends in another place than they began: walked back along the whole clip, not at the joint.
+    away = (h[n:] - h[:k]).mean(0) * [1, 1, 0]
+    h -= away * (np.arange(len(h)) / n)[:, None]
     u = np.array([smooth((i + .5) / k) for i in range(k)])[:, None]
     tail, head_ = q[n:], q[:k].copy()
     head_ *= np.where((head_ * tail).sum(-1, keepdims=True) < 0, -1, 1)
     q[:k], h[:k] = unit(tail * (1 - u[:, None]) + head_ * u[:, None]), h[n:] * (1 - u) + h[:k] * u
-    return q[:n], h[:n], (a, b, joint)
+    q, h = q[:n], h[:n]
+    if calm:       # a quick slide of the whole body gets more time
+        h[:, :2] = blur(np.concatenate([h] * 3), calm)[n:2 * n, :2]
+    return q, h, (a, b, joint)
 
 
 def on_beat(P, choices):
@@ -820,16 +838,16 @@ def clear_hands(D, P):
     return most
 
 
-def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=.42, apart=0, tall=0, free='soft'):
+def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=.42, apart=0, tall=0, free='soft', calm=0):
     """A clip from the recordings. beats: possible lengths (a loop on the beat) or None (runs on the clock)."""
     if ONLY and name not in ONLY:
         return None
     D, P, note = [], [], []
     for part in parts:
-        q, h, cut_ = cut(REC, part, sigma, least or max(30, len(REC['z'][part + '.hips']) - 8), mix, yaw)
+        q, h, cut_ = cut(REC, part, sigma, least or max(30, len(REC['z'][part + '.hips']) - 8), mix, yaw, calm)
         pairs = [replay(REC, q, h, k, free) for k in range(len(h))]
         d, p = [x[0] for x in pairs], [x[1] for x in pairs]
-        note += [(part, *cut_[:2], round(float(cut_[2]), 2)), *(round(float(x), 3) for x in hold_feet(d, p, reach_x, apart, tall)), round(clear_hands(d, p), 3)]
+        note += [(part, *cut_[:2], round(float(cut_[2]), 2)), *(round(float(x), 3) for x in hold_feet(d, p, reach_x, apart, tall)), round(max(clear_hands(d, p), clear_hands(d, p)), 3)]
         D += d
         P += p
     if beats:
@@ -855,18 +873,14 @@ REC = recorded(BAND / 'live/singer2-motion.npz')
 
 M_ = lambda *t: [(x, 'mic') for x in t]
 actions = [
-    clip('idle1', 60, 32, 12, idle1_body,
-         [(0, 'hang'), (4, 'hang'), (6.6, 'cross', 'soft'), (12, 'cross', 'open'), (14.6, 'ease', 'soft'), (18, 'hip', 'soft'), (26, 'hip', 'soft'), (28.5, 'hang'), (31, 'hang')],
-         [(0, 'hang'), (4.3, 'hang'), (6.8, 'up'), (12, 'up'), (14.8, 'ease'), (20, 'ease'), (24, 'hang'), (31, 'hang')],
-         {'L': [(0, .145, -.075, .14), (4.4, .17, -.08, .16), (16, .145, -.075, .14)], 'R': [(0, -.140, -.055, -.14), (4.9, -.165, -.07, -.16), (17, -.140, -.055, -.14)]}),
-    clip('idle2', 60, 32, 12, idle2_body,
+    clip('idle2', 84, 32, 12, idle2_body,
          [(0, 'hip', 'soft'), (8.8, 'hip', 'soft'), (10.3, 'pump', 'soft'), (11.8, 'hair', 'soft'), (13.4, 'hair', 'loose'), (14.7, 'pump', 'soft'), (16.6, 'hang'), (18, 'hang'), (20.5, 'hip', 'soft'), (30, 'hip', 'soft')],
          [(0, 'hang'), (8, 'hang'), (11, 'ease'), (18, 'low'), (27, 'low'), (30, 'hang')],
-         {'L': [(0, .155, -.085, .20), (11, .135, -.03, .34), (18.4, .155, -.085, .20)], 'R': [(0, -.135, -.055, -.14), (12, -.145, -.10, .02), (19, -.135, -.055, -.14)]}),
-    clip('idle3', 60, 32, 12, idle3_body,
+         {'L': [(0, .155, -.085, .20), (7, .185, -.10, .24), (11, .135, -.03, .34), (18.4, .155, -.085, .20), (25, .175, -.05, .18)], 'R': [(0, -.135, -.055, -.14), (5, -.165, -.03, -.20), (12, -.145, -.10, .02), (19, -.135, -.055, -.14), (27, -.155, -.09, -.12)]}),
+    clip('idle3', 84, 32, 12, idle3_body,
          [(0, 'hang'), (1.4, 'hang'), *waving(2.8, 8.4), (10.2, 'ease'), (13, 'ease'), (14.8, 'aim', 'point'), (17, 'aim', 'point'), (18.6, 'offer', 'open'), (21, 'hip', 'soft'), (29, 'hip', 'soft'), (31, 'hang')],
          [(0, 'hang'), (10, 'ease'), (20, 'hang'), (22.5, 'low'), (28, 'low'), (31, 'hang')],
-         {'L': [(0, .150, -.080, .16), (1.8, .16, -.14, .08), (11, .150, -.080, .16)], 'R': [(0, -.140, -.055, -.14), (13.4, -.15, -.12, -.02), (22, -.140, -.055, -.14)]}),
+         {'L': [(0, .150, -.080, .16), (1.8, .16, -.14, .08), (11, .150, -.080, .16), (17, .175, -.06, .20), (25, .16, -.10, .14)], 'R': [(0, -.140, -.055, -.14), (7, -.165, -.03, -.18), (13.4, -.15, -.13, -.02), (22, -.140, -.055, -.14), (29, -.155, -.08, -.14)]}),
     clip('sing1', 96, 32, 12, verse_body,
          [(0, 'ease', 'soft'), (3, 'low', 'soft'), (6, 'offer', 'open'), (9, 'offer', 'open'), (11.5, 'heart', 'soft'), (15, 'heart', 'soft'), (18, 'ease', 'soft'), (21, 'side', 'open'), (24, 'side', 'open'), (27, 'hip', 'soft'), (30.5, 'hip', 'soft')],
          M_(0), {'L': [(0, .150, -.080, .16), (16, .165, -.12, .12), (30, .150, -.080, .16)], 'R': [(0, -.140, -.055, -.14), (13, -.155, -.03, -.20), (28, -.140, -.055, -.14)]}),
@@ -889,9 +903,8 @@ actions = [
     # The author's own Meshy animations (danceStage comes from the author's film).
     recorded_clip('danceStage', ['Sensual_Stage_Dance_Motion'], (36, 40, 44, 48), sigma=1.7, least=780, mix=20, apart=.04, tall=.5),
     recorded_clip('danceNight', ['All_Night_Dance'], (12, 16), reach_x=.40),
-    recorded_clip('danceTurn', ['Not_Your_Mom'], (12, 16)),
+    recorded_clip('danceTurn', ['Not_Your_Mom'], (12, 16), reach_x=.24, calm=7),
     recorded_clip('danceArms', ['Pop_Dance_LSA2'], (16, 20, 24)),
-    recorded_clip('danceBass', ['Bass_Beats'], (8, 12)),
     recorded_clip('danceDisco', ['Fast_Lightning'], (16, 20, 24), yaw=75),
     recorded_clip('idle4', ['Talk_Passionately'], None),
     recorded_clip('waveBow', ['Gentlemans_Bow', 'Big_Wave_Hello'], None, mix=8),
