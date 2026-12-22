@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.52
+
+- Female vocalist: recorded dances no longer twist her feet, wrists and hips, and her face keeps its shape when the head turns.
+- The dance from the author's film: straighter legs.
+- Softer light on the female vocalist: no more black patches under her nose, lips and chin.
+
 ## 0.5.51
 
 - Female vocalist: seven new dances from real motion recordings, made by the author in Meshy. The main one comes from the author's own film.
@@ -1140,6 +1146,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.52
+
+- Wokalistka: nagrane tańce nie wykręcają już stóp, nadgarstków i bioder, a twarz nie odkształca się przy ruchach głowy.
+- Taniec z filmu autora: prostsze nogi.
+- Łagodniejsze światło na wokalistce: bez czarnych plam pod nosem, ustami i brodą.
 
 ## 0.5.51
 

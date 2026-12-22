@@ -20,6 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.modules['player'] = types.SimpleNamespace(
     NAME='Vocalist', BODY='singer2', RIG='singer2-rig.npz', EXTRA=(('Mic', 'HandR'),),
+    JAW=(-.070, .683, .35, .060),  # chin (y, z), rise of the jaw towards the ears, width of the transition on the neck
     # Back view of the right hand, joints in its pixels.
     VIEW=(-.97716, -.20243, .06475), MID={'R': (-.4672, -.0579, .0047), 'L': (.4665, -.0578, .0041)},
     JOINTS={'Index': ((587, 274), (600, 644)), 'Middle': ((504, 268), (513, 670)), 'Ring': ((427, 274), (421, 650)), 'Pinky': ((364, 300), (344, 587))},
@@ -486,6 +487,22 @@ def recorded(path):
     return dict(z=z, col={n: i for i, n in enumerate(names_)}, joints=joints, leg=float(z['leg']))
 
 
+def limit(angle, most):
+    """Degrees: nearly untouched when small, never over `most`."""
+    return most * math.tanh(angle / most) if abs(angle) > most * .5 else angle * math.tanh(.5) / .5
+
+
+def held_twist(a, b, axis):
+    """How far b is turned from a around the bone (rest direction `axis`), in degrees."""
+    q = a.inverted() @ b
+    t = math.degrees(2 * math.atan2(V((q.x, q.y, q.z)).dot(axis), q.w))
+    return (t + 180) % 360 - 180
+
+
+def spin(q, axis, degrees):
+    return q @ Q(axis, math.radians(degrees))
+
+
 def replay(rec, turned, hips, k, free='soft'):
     """Directions and places of all bones in frame k of a recorded clip."""
     j = rec['joints']
@@ -499,24 +516,33 @@ def replay(rec, turned, hips, k, free='soft'):
         D[n] = d
         P[n] = P[p] + D[p] @ (bones[n][0] - bones[p][0]) if p else bones['Hips'][0] + V((h.x, h.y, h.z - j['Hips'].z / rec['leg'])) * leg
         return d
-    for n, s in SRC.items():
-        put(n, src(s))
+    turns = {n: src(s) for n, s in SRC.items()}
+    for n, a, b, u in (('Spine', 'Hips', 'Spine2', .33), ('Spine1', 'Hips', 'Spine2', .67), ('Neck', 'Spine2', 'Head', .5)):
+        # The recording bends some joints one way and the next ones back: an even curve instead.
+        turns[n] = turns[n].slerp(turns[a].slerp(turns[b], u), .8)
+    for n in SRC:
+        put(n, turns[n])
     for s, n in SIDES:
         side = 'Right' if s < 0 else 'Left'
         # Our bind pose holds the arms a little further out than the recorded one.
         fit = lambda mine, a, b: (bones[mine][1] - bones[mine][0]).rotation_difference(j[side + b] - j[side + a])
         put('Clavicle' + n, src(side + 'Shoulder'))
+        ra = (bones['UpperArm' + n][1] - bones['UpperArm' + n][0]).normalized()
+        rf = (bones['Forearm' + n][1] - bones['Forearm' + n][0]).normalized()
         upper = src(side + 'Arm') @ fit('UpperArm' + n, 'Arm', 'ForeArm')
-        r = (bones['UpperArm' + n][1] - bones['UpperArm' + n][0]).normalized()
-        swing = (D['Clavicle' + n] @ r).rotation_difference(upper @ r) @ D['Clavicle' + n]
-        put('UpperArm' + n, swing.slerp(upper, .35))
-        put('UpperTwist' + n, upper)
         near = fit('Forearm' + n, 'ForeArm', 'Hand')
         fore, hd = src(side + 'ForeArm') @ near, src(side + 'Hand') @ near
-        r = (bones['Forearm' + n][1] - bones['Forearm' + n][0]).normalized()
-        put('Forearm' + n, fore)
-        level = (hd @ r).rotation_difference(fore @ r) @ hd
-        put('ForeTwist' + n, fore.slerp(level, .7))
+        put('UpperArm' + n, spin(upper, ra, -.6 * held_twist(D['Clavicle' + n], upper, ra)))
+        put('UpperTwist' + n, upper)
+        # The wrist bends and turns only as far as a wrist can.
+        bent_ = (fore @ rf).rotation_difference(hd @ rf)
+        level = bent_.inverted() @ hd
+        roll = limit(held_twist(fore, level, rf), 60)
+        angle = min(bent_.angle, 2 * math.pi - bent_.angle)
+        less = Q().slerp(bent_, math.radians(abs(limit(math.degrees(angle), 66))) / angle) if angle > 1e-4 else Q()
+        put('Forearm' + n, spin(fore, rf, roll * .2))
+        put('ForeTwist' + n, spin(fore, rf, roll * .8))
+        hd = less @ spin(fore, rf, roll)
         put('Hand' + n, hd)
         for f_ in (*FINGERS, 'Thumb'):
             dirs, _ = finger(n, f_, SHAPES[n]['mic' if n == 'R' else free][f_])
@@ -598,7 +624,7 @@ def on_beat(P, choices):
     return b, round(((-np.angle(wave_[b]) + math.pi) / (2 * math.pi) % 1) * n / b), {k: round(abs(v_), 3) for k, v_ in wave_.items()}
 
 
-def hold_feet(D, P, reach_x, apart=0):
+def hold_feet(D, P, reach_x, apart=0, tall=0):
     """Feet stand where they are put down: every stay gets one place on the floor, the legs follow."""
     n = len(P)
     ring = lambda i: i % n
@@ -655,6 +681,14 @@ def hold_feet(D, P, reach_x, apart=0):
         stay[s] = blur(np.concatenate([weight[:, None]] * 3), 1.5)[n:2 * n, 0]
         v = np.linalg.norm(np.diff(goal[s][:, :2], axis=0), axis=1) * FPS
         slide = max(slide, float(np.percentile(v[weight[1:] > 0], 90)) if known else 9)
+    if tall:
+        # Film also shows the knees more bent than they were.
+        full = length('ThighL') + length('ShinL')
+        up_ = []
+        for i in range(n):
+            far = max((V(goal[s][i]) + D[i]['Foot' + s] @ (bones['Foot' + s][0] - FEET[s]) - V(moved[i]) - P[i]['Hips'] - D[i]['Hips'] @ (bones['Thigh' + s][0] - bones['Hips'][0])).length for s in 'LR')
+            up_.append(max(0, .985 * full - far) * tall)
+        moved[:, 2] += blur(np.concatenate([np.array(up_)[:, None]] * 3), 4)[n:2 * n, 0]
     # The hips come down where a leg would not reach.
     drop = np.zeros(n)
     for _ in range(4):
@@ -679,10 +713,10 @@ def hold_feet(D, P, reach_x, apart=0):
         for s in 'LR':
             w_, foot = float(stay[s][i]), d['Foot' + s]
             rest = (FEET[s] - bones['Foot' + s][0])
-            now = foot @ rest
-            yaw_ = math.atan2(now.x, -now.y) - math.atan2(rest.x, -rest.y)
-            flat = euler(0, 0, yaw_)
-            heel = max(0, math.asin(min(1, max(-1, -now.z / now.length))) - math.asin(min(1, -rest.z / rest.length)))
+            # Where the sole points, not the bone: that one is steep and turns over when the heel goes up.
+            now = foot @ V((0, -1, 0))
+            flat = euler(0, 0, math.atan2(now.x, -now.y))
+            heel = max(0, math.asin(min(1, max(-1, -now.z))))
             foot = foot.slerp(flat @ euler(-heel, 0, 0).inverted(), max(w_, smooth(1 - (goal[s][i][2] - FEET[s].z) / .06)))
             ankle = V(goal[s][i]) - foot @ rest
             hp = p['Thigh' + s]
@@ -696,6 +730,12 @@ def hold_feet(D, P, reach_x, apart=0):
             for name, a_, b_, was in (('Thigh', hp, knee, old[s]['Shin'] - old[s]['Thigh']), ('Shin', knee, ankle, old[s]['Foot'] - old[s]['Shin'])):
                 d[name + s] = was.rotation_difference(b_ - a_) @ d[name + s]
                 p[name + s] = a_
+            # The hip turns only as far as a hip can, the knee and the ankle share the rest.
+            rt, rs = ((bones[k + s][1] - bones[k + s][0]).normalized() for k in ('Thigh', 'Shin'))
+            t_ = held_twist(d['Hips'], d['Thigh' + s], rt)
+            d['Thigh' + s] = spin(d['Thigh' + s], rt, limit(t_, 38) - t_)
+            t_ = held_twist(d['Thigh' + s], d['Shin' + s], rs)
+            d['Shin' + s] = spin(d['Shin' + s], rs, limit(t_, 14) - t_)
             d['Foot' + s], p['Foot' + s] = foot, ankle
             p['Toe' + s] = V(goal[s][i])
             d['Toe' + s] = foot.slerp(flat, .8 * max(w_, .4))
@@ -711,7 +751,7 @@ def girth(name, others, u0, u1):
 
 
 BLOCKS = [('Thigh' + s, 'Shin' + s, girth('Thigh' + s, ('Hips',), .05, .35), girth('Thigh' + s, (), .7, .95)) for s in 'LR']
-BLOCKS += [('Hips', 'Spine1', girth('Hips', ('Spine',), 0, 1), girth('Spine', ('Hips', 'Spine1'), 0, 1)), ('Spine1', 'Neck', .105, .095)]
+BLOCKS += [('Hips', 'Spine1', girth('Hips', ('Spine',), 0, 1), girth('Spine', ('Hips', 'Spine1'), 0, 1)), ('Spine1', 'Neck', .105, .095), ('Head', 'Head', .105, .105)]
 print('BLOCKS', [(b[0], round(b[2], 3), round(b[3], 3)) for b in BLOCKS])
 
 
@@ -721,21 +761,25 @@ def clear_hands(D, P):
     for s in 'LR':
         push = np.zeros((n, 3))
         middle = (bones['Middle1' + s][0] - bones['Hand' + s][0]) * .9
-        spots = [(middle, .030)]
+        spots = [(middle, .030), (middle * 1.75, .018)]
         if s == 'R':
             F_ = hand['R']['F']
             spots += [(F_ @ AXIS_AT + F_ @ AXIS * (k * MIC), .017) for k in (-.5, -.2, .3, .65)]
         for i in range(n):
             d, p = D[i], P[i]
-            for _ in range(8):
+            for _ in range(20):
                 worst, way = 0, None
                 for spot, r in spots:
                     at = p['Hand' + s] + V(push[i]) + d['Hand' + s] @ spot
                     for a, b, ra, rb in BLOCKS:
-                        line_ = p[b] - p[a]
-                        u = max(0, min(1, (at - p[a]).dot(line_) / line_.length_squared))
+                        line_ = d['Head'] @ V((0, 0, .10)) if a == b else p[b] - p[a]
+                        # The side of the hip goes on above the joint.
+                        u = max(-.32 if a[:5] == 'Thigh' else 0, min(1, (at - p[a]).dot(line_) / line_.length_squared))
+                        if u < 0:
+                            line_ = d['Hips'] @ V((0, 0, -line_.length))
+                            u = max(-.32, min(0, (at - p[a]).dot(line_) / line_.length_squared))
                         off = at - p[a] - line_ * u
-                        deep = ra + (rb - ra) * u + r - off.length
+                        deep = ra + (rb - ra) * max(0, u) + r - off.length
                         if deep > worst:
                             worst, way = deep, off.normalized()
                 if worst < .002:
@@ -772,7 +816,7 @@ def clear_hands(D, P):
     return most
 
 
-def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=.42, apart=0, free='soft'):
+def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=.42, apart=0, tall=0, free='soft'):
     """A clip from the recordings. beats: possible lengths (a loop on the beat) or None (runs on the clock)."""
     if ONLY and name not in ONLY:
         return None
@@ -781,7 +825,7 @@ def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=
         q, h, cut_ = cut(REC, part, sigma, least or max(30, len(REC['z'][part + '.hips']) - 8), mix, yaw)
         pairs = [replay(REC, q, h, k, free) for k in range(len(h))]
         d, p = [x[0] for x in pairs], [x[1] for x in pairs]
-        note += [(part, *cut_[:2], round(float(cut_[2]), 2)), *(round(float(x), 3) for x in hold_feet(d, p, reach_x, apart)), round(clear_hands(d, p), 3)]
+        note += [(part, *cut_[:2], round(float(cut_[2]), 2)), *(round(float(x), 3) for x in hold_feet(d, p, reach_x, apart, tall)), round(clear_hands(d, p), 3)]
         D += d
         P += p
     if beats:
@@ -839,7 +883,7 @@ actions = [
          [(0, 'ease', 'open'), *waving(1.0, 4.9, .55), (6.2, 'kiss', 'open'), (6.9, 'kiss', 'open'), (7.9, 'reach', 'open'), (8.6, 'wide', 'open'), (10, 'heart', 'soft'), (11.6, 'heart', 'soft'), *waving(13, 15.3, .55)],
          [(0, 'hang'), (3, 'hang'), (8.6, 'side'), (10.4, 'hang'), (12, 'hang'), (13.4, 'high'), (15.2, 'high')], stand()),
     # The author's own Meshy animations (danceStage comes from the author's film).
-    recorded_clip('danceStage', ['Sensual_Stage_Dance_Motion'], (36, 40, 44, 48), sigma=1.7, least=780, mix=20, apart=.04),
+    recorded_clip('danceStage', ['Sensual_Stage_Dance_Motion'], (36, 40, 44, 48), sigma=1.7, least=780, mix=20, apart=.04, tall=.5),
     recorded_clip('danceNight', ['All_Night_Dance'], (12, 16), reach_x=.40),
     recorded_clip('dancePop', ['Denim_Pop_Dance'], (24, 28, 32)),
     recorded_clip('danceTurn', ['Not_Your_Mom'], (12, 16)),

@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.52
+
+Poprawione odkształcenia w nagranych tańcach wokalistki (uwaga autora): kierunek stóp, granice stawów, wagi twarzy, doświetlenie skóry w grze. Zmierzone kąty stawów i skoki między klatkami we wszystkich nagranych klipach, zbliżenia obejrzane w Blenderze i w wolnej kamerze. Nie sprawdzone: cały utwór.
+
 ## Gra 0.5.51
 
 Tańce z eksportu Meshy autora przeniesione na szkielet wokalistki (7 tańców, `idle4`, `waveBow`). Kadry wszystkich klipów obejrzane, poślizg stóp i dłonie w ciele zmierzone. Nie sprawdzone: cały utwór i pożegnanie po nim. Czeka: ocena autora, potem wokalista.

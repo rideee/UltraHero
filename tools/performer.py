@@ -246,6 +246,16 @@ for left in (.5, .25, 0):
     W /= W.sum(1, keepdims=True)
 
 
+if getattr(cfg, 'JAW', None):
+    # The whole face belongs to the head: the rig hung the chin and the lips partly on the neck, so they were pulled.
+    chin_y, chin_z, slope, soft_ = cfg.JAW
+    # Long hair beside the neck passes from the head to the shoulders over a longer way than the skin.
+    away = np.hypot(co[:, 0], co[:, 1] - bones['Neck'][0].y)
+    soft_ = soft_ + .20 * ramp((away - .060) / .045)
+    face = ramp((co[:, 2] - chin_z - slope * (co[:, 1] - chin_y)) / soft_ + 1)[:, None]
+    W[:] = W * (1 - face) + np.eye(len(names))[col['Head']] * face
+
+
 def bind(o, weights):
     for b in names:
         o.vertex_groups.new(name=b)

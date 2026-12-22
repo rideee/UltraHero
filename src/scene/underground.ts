@@ -597,6 +597,13 @@ export class Underground {
           if(!(node instanceof T.SkinnedMesh)) return;
           for(const mat of Array.isArray(node.material)?node.material:[node.material]){
             if(!(mat instanceof T.MeshStandardMaterial)) continue;
+            if(actor===singer2 && mat.name==='VocalistBustier' && mat.map){
+              // The lamps hang above: without light from below the nose, lips
+              // and chin had pure black patches that changed with every nod.
+              mat.emissive.set(0xffffff);
+              mat.emissiveMap=mat.map;
+              mat.emissiveIntensity=.11;
+            }
             // Keep the new singer's packed occlusion, roughness and metalness
             // and skip the forehead patch specific to the old face UVs.
             if((actor===singer2 && mat.name==='VocalistBustier') || (actor===player && mat.name==='GothicBassist')) continue;
