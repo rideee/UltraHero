@@ -126,7 +126,6 @@ ARMS = {
     'heart': ((-.085, .222, -.085), (1, .1, -.7), (-.30, -.12, .06), (.1, -1, -.05)),
     # Fingers at the side of the hair, the elbow in front of the body: never behind the head.
     'hair': ((.050, .135, .185), (.9, .35, -.75), (-.22, -.10, .55), (-.95, -.25, .05)),
-    'back': ((-.06, -.03, .20), (1, .35, .45), (-.4, -.35, -.35), (-.35, .6, -.1)),
     'up': ((.09, .07, .455), (1, .1, -.1), (0, 0, .1), (-.15, 1, 0)),
     'high': ((.21, .09, .40), (.8, -.2, -.5), (.05, .05, .1), (-.2, 1, 0)),
     'pump': ((.13, .16, .24), (1, 0, -.6), (0, 0, .1), (-.5, .6, 0)),
@@ -134,20 +133,12 @@ ARMS = {
     'cross': ((-.10, .02, .46), (1, .25, 0), (-.1, 0, .2), (-.1, .8, .3)),
     'waveO': ((.24, .13, .30), (.8, -.3, -.8), (.32, 0, .1), (0, 1, 0)),
     'waveI': ((.10, .13, .34), (.9, -.2, -.7), (-.30, 0, .1), (0, 1, 0)),
-    'sweep': ((.27, .32, -.02), (.3, -.2, -1), (.15, .1, .05), (-.05, -.1, -1)),
-    'over': ((-.16, .30, .02), (.9, .1, -.6), (-.35, .1, .05), (-.1, -.35, -1)),
-    'crown': ((.09, .14, .34), (1, .15, -.35), (-.35, 0, .35), (-.5, .7, .1)),
-    'front': ((-.03, .24, -.10), (1, -.15, -.40), (-.32, .05, .05), (-.1, -.6, -.9)),
-    'guard': ((.03, .25, -.15), (.6, -.8, -.5), (-.1, .2, .28), (-.9, -.2, 0)),
-    'waist': ((.10, .24, -.20), (.9, -.7, -.5), (-.30, .2, .05), (-.4, -.5, -.6)),
     'chest': ((.02, .22, -.20), (.8, -.6, -.5), (-.35, .2, .1), (-.3, -.9, 0)),
     'low': ((.10, .28, -.26), (.6, -.9, -.4), (0, .1, .05), (-.6, -.1, -.6)),
     # Dancing arms: the elbow hangs beside the ribs, only the forearm goes out.
     'tuck': ((.015, .215, -.200), (.22, -.55, -1), (-.32, .2, .15), (-.4, -.9, 0)),
     'loose': ((.070, .235, -.290), (.18, -1, -.6), (-.08, .1, 0), (-.8, -.3, -.4)),
     'swing': ((.125, .100, -.380), (.22, -1, -.2), (.05, .1, .1), (-.9, .1, -.3)),
-    'fists': ((-.005, .230, -.140), (.22, -.60, -1), (-.12, .2, .25), (-.9, -.2, 0)),
-    'lead': ((.190, .290, -.120), (.2, -.6, -1), (.12, .1, .05), (-.15, -.2, -1)),
     'kiss': ((-.030, .205, .035), (1, .1, -.9), (-.30, -.05, .30), (.1, -1, -.05)),
 }
 FIELDS = ('wrist', 'elbow', 'bend', 'palm')
@@ -451,38 +442,12 @@ def groove_body(b):
                 nod=.03 + .07 * cos(w * (b - .12)), look=.14 * side, tilt=.10 * shift(b - .5, 4, .4))
 
 
-def flow_body(b):
-    """One arm at a time leads, the rest of the body follows: knees soft, hips from side to side."""
-    a = w * b / 4
-    to = during(b, .4, 3.4, 1) - during(b, 4.4, 7.4, 1)
-    up = during(b, 8, 12, .8)
-    return dict(x=.095 * sin(a) + .02 * to, z=-.058 + .010 * cos(2 * a - .6) - .005 * cos(w * b), hip_x=.03, hip_y=-.15 * sin(a - .4), hip_z=.20 * sin(a + .3) + .12 * to, side=.14 * sin(a - .7) * (1 + .3 * up), twist=.26 * to - .12 * sin(a), lean=.05,
-                nod=.04 * cos(w * (b - .15)), look=.40 * to, tilt=.10 * sin(a - 1.1))
-
-
-def loose_body(b):
-    """Easy groove with the fists at the chest: the weight drops into one hip, the shoulder answers."""
-    a = w * b / 4
-    drop = .5 + .5 * cos(w * b)
-    return dict(x=.080 * sin(a), z=-.056 + .011 * cos(2 * a - .5) - .006 * drop, hip_y=-.15 * sin(a - .3), hip_z=.22 * sin(a + .4), side=.20 * sin(a - .6), twist=-.26 * sin(a + .1) + .05 * sin(w * b / 2), lean=.06 + .015 * drop,
-                nod=.02 + .07 * cos(w * (b - .15)), look=.18 * sin(w * b / 8), tilt=.17 * sin(a - .9))
-
-
 def jump_body(b):
     """Bouncing with the crowd: up on every beat, arms in the air in the second half."""
     air = max(0, sin(w * (b - .12) / 1)) ** .8
     land = bump(b, .2)
     return dict(hop=.050 * air, x=.03 * sin(w * b / 8), z=-.035 - .060 * land + .050 * air, hip_z=.18 * sin(w * b / 8), hip_x=.05 * land, lean=.08 + .08 * land, nod=.02 + .13 * bump(b - .1, .2), twist=-.12 * sin(w * b / 4), side=.04 * sin(w * b / 4),
                 look=.12 * sin(w * b / 8), tilt=.05 * sin(w * b / 4), heelL=.30 * air, heelR=.30 * air)
-
-
-def strut_body(b):
-    """Two steps to the crowd and two back with a swing of the hips, shoulders loose, hair over the shoulder."""
-    go = (during(b, .6, 8.4, 2.2))
-    swing_ = sin(w * (b + .5) / 2)
-    down = cos(w * b)
-    return dict(x=.045 * swing_, y=.02 - .22 * go, z=-.038 - .014 * down, hip_y=-.12 * swing_, hip_z=.15 * sin(w * b / 2) + .10 * sin(w * b / 16), side=.11 * sin(w * (b + .3) / 2), twist=-.17 * sin(w * (b - .05) / 2), lean=-.02 + .02 * down,
-                nod=.02 + .05 * cos(w * (b - .12)), look=.22 * sin(w * b / 16 + 1), tilt=.08 * sin(w * (b + .1) / 2))
 
 
 # ---------------------------------------------------------------- goodbye
@@ -507,24 +472,6 @@ def touches(beats, wide=.215, near=.085, y=-.07):
     for t in range(0, beats, 4):
         out['L'] += [(t + .1, wide, y, .22), (t + 3.0, wide - .16, y + .01, .10)]
         out['R'] += [(t + 1.0, -near + .02, y + .01, -.10), (t + 2.1, -wide, y, -.22)]
-    return out
-
-
-def strides():
-    out = {'L': [], 'R': []}
-    for t, y in ((1, -.13), (3, -.27), (5, -.27), (7, -.20), (9, -.08), (11, -.05), (13, -.05), (15, -.05)):
-        out['L'].append((t, .085, y, .10))
-    for t, y in ((2, -.21), (4, -.27), (6, -.25), (8, -.13), (10, -.04), (12, -.04), (14, -.04), (16, -.04)):
-        out['R'].append((t % 16, -.085, y, -.10))
-    return out
-
-
-def taps(beats, x=.185):
-    """The free foot steps out and comes back under the hip."""
-    out = {'L': [], 'R': []}
-    for t in range(0, beats, 4):
-        out['L'] += [(t + .7, x + .05, -.10, .26), (t + 2.6, x - .05, -.06, .16)]
-        out['R'] += [(t + 2.7, -x - .05, -.09, -.26), ((t + 4.6) % beats, -x + .05, -.05, -.16)]
     return out
 
 
@@ -558,15 +505,6 @@ actions = [
          [(0, 'tuck', 'fist'), (1, 'loose', 'fist'), (2, 'swing', 'soft'), (3, 'loose', 'fist'), (4, 'tuck', 'fist'), (5, 'loose', 'fist'), (6, 'swing', 'soft'), (7.4, 'pump', 'soft'), (8.6, 'high', 'open'), (11, 'high', 'open'), (12.4, 'hair', 'soft'), (13.6, 'hair', 'loose'), (15, 'loose', 'fist')],
          [(0, 'swing'), (1, 'loose'), (2, 'tuck'), (3, 'loose'), (4, 'swing'), (5, 'loose'), (6, 'tuck'), (7, 'loose'), (8, 'swing'), (10, 'tuck'), (12, 'swing'), (14, 'tuck'), (15, 'loose')], touches(16), .55),
     clip('dance4', 138, 16, 14, jump_body, [(0, 'pump', 'fist'), *pumps(1, 8), (8.6, 'high', 'open'), (15, 'high', 'open')], [(0, 'loose'), (7, 'loose'), (8.6, 'high'), (15, 'high')], stand(.165, -.075, .16, -.160, -.055, -.16)),
-    clip('dance5', 112, 16, 14, strut_body,
-         [(0, 'hip', 'soft'), (6.2, 'hip', 'soft'), (7.3, 'pump', 'soft'), (8.4, 'hair', 'soft'), (9.6, 'hair', 'loose'), (11, 'swing', 'soft'), (12, 'loose', 'soft'), (13, 'swing', 'soft'), (14.4, 'hip', 'soft')],
-         [(0, 'loose'), (1, 'swing'), (2, 'loose'), (3, 'swing'), (4, 'loose'), (5, 'swing'), (6, 'loose'), (7, 'swing'), (8, 'loose'), (10, 'swing'), (11, 'loose'), (12, 'swing'), (13, 'loose'), (14, 'swing'), (15, 'loose')], strides(), .7),
-    clip('dance6', 104, 16, 14, flow_body,
-         [(0, 'hang'), (1.3, 'lead', 'open'), (2.6, 'front', 'soft'), (4, 'hang'), (7.2, 'hang'), (8.8, 'crown', 'soft'), (11.4, 'crown', 'soft'), (12.8, 'front', 'soft'), (14.6, 'hang')],
-         [(0, 'hang'), (4, 'hang'), (5.3, 'lead'), (6.6, 'front'), (8, 'loose'), (9.4, 'crown'), (11.4, 'crown'), (12.8, 'loose'), (14.6, 'hang')], taps(16, .15), .7),
-    clip('dance9', 108, 16, 14, loose_body,
-         [(0, 'hang', 'fist'), (1.4, 'fists', 'fist'), (3, 'hang', 'fist'), (5, 'fists', 'fist'), (7, 'fists', 'fist'), (8.4, 'hang', 'fist'), (10, 'fists', 'fist'), (11.4, 'swing', 'soft'), (13, 'loose', 'soft'), (14.6, 'hang', 'loose')],
-         [(0, 'fists'), (1.8, 'loose'), (3, 'fists'), (4.6, 'loose'), (6, 'fists'), (8, 'loose'), (9, 'fists'), (11, 'hang'), (13, 'hang'), (14.6, 'fists')], taps(16), .7),
     clip('wave', 60, 16, 14, wave_body,
          [(0, 'ease', 'open'), *waving(1.0, 4.9, .55), (6.2, 'kiss', 'open'), (6.9, 'kiss', 'open'), (7.9, 'reach', 'open'), (8.6, 'wide', 'open'), (10, 'heart', 'soft'), (11.6, 'heart', 'soft'), *waving(13, 15.3, .55)],
          [(0, 'hang'), (3, 'hang'), (8.6, 'side'), (10.4, 'hang'), (12, 'hang'), (13.4, 'high'), (15.2, 'high')], stand()),

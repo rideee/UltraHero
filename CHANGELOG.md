@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.50
+
+- Female vocalist: two dances remain (side steps and jumping with the crowd), three others are gone. New ones will come from real motion recordings.
+
 ## 0.5.49
 
 - Female vocalist: four weaker dances (former 2, 3, 7 and 8) are gone, five remain.
@@ -1130,6 +1134,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.50
+
+- Wokalistka: zostały dwa tańce (kroki na boki i skakanie z publicznością), trzy pozostałe usunięte. Nowe powstaną z prawdziwych nagrań ruchu.
 
 ## 0.5.49
 

@@ -3,7 +3,7 @@ import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D } from 'th
 import { VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
-const names = ['idle1', 'idle2', 'idle3', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'dance5', 'dance6', 'dance9', 'wave'];
+const names = ['idle1', 'idle2', 'idle3', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'wave'];
 function singer() {
   const mixer = new AnimationMixer(new Object3D());
   const actions = names.map((n) => mixer.clipAction(new AnimationClip(n, 16, [new NumberKeyframeTrack('.position[x]', [0, 16], [0, 16])])));
