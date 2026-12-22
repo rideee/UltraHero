@@ -115,11 +115,11 @@ for n in 'LR':
 # ---------------------------------------------------------------- arms
 # wrist from the shoulder, where the elbow points, how the hand bends away from the forearm, where the palm looks
 ARMS = {
-    'hang': ((.12, .04, -.44), (.35, -1, .1), (0, .12, 0), (-1, .15, 0)),
-    'ease': ((.17, .13, -.40), (.5, -1, .1), (-.05, .1, 0), (-.9, -.2, -.2)),
+    'hang': ((.115, .06, -.435), (.2, -1, .1), (0, .12, 0), (-1, .15, 0)),
+    'ease': ((.11, .15, -.39), (.3, -1, .1), (-.05, .1, 0), (-.9, -.2, -.2)),
     'hip': ((.096, .060, -.350), (1, -.55, .15), (-.42, .50, -.40), (-1, -.25, -.10)),
-    'side': ((.32, .10, -.27), (.3, -1, -.1), (.2, .1, .15), (-.2, .2, -1)),
-    'wide': ((.42, .13, .06), (.1, -.5, -1), (.1, .05, .12), (-.1, .75, .55)),
+    'side': ((.22, .16, -.28), (.3, -1, -.1), (.2, .1, .15), (-.2, .2, -1)),
+    'wide': ((.35, .20, .06), (.1, -.5, -1), (.1, .05, .12), (-.1, .75, .55)),
     'offer': ((.16, .36, -.05), (.7, -.2, -1), (.05, .1, .15), (-.25, -.15, 1)),
     'reach': ((.10, .43, .10), (.8, 0, -1), (0, .1, .05), (-.2, .1, -1)),
     'aim': ((.07, .43, .09), (.9, 0, -.8), (0, .05, .0), (-.45, 0, -1)),
@@ -134,9 +134,14 @@ ARMS = {
     'cross': ((-.10, .02, .46), (1, .25, 0), (-.1, 0, .2), (-.1, .8, .3)),
     'waveO': ((.24, .13, .30), (.8, -.3, -.8), (.32, 0, .1), (0, 1, 0)),
     'waveI': ((.10, .13, .34), (.9, -.2, -.7), (-.30, 0, .1), (0, 1, 0)),
-    'sweep': ((.36, .24, -.02), (.3, -.2, -1), (.15, .1, .05), (-.05, -.1, -1)),
+    'sweep': ((.27, .32, -.02), (.3, -.2, -1), (.15, .1, .05), (-.05, -.1, -1)),
     'over': ((-.16, .30, .02), (.9, .1, -.6), (-.35, .1, .05), (-.1, -.35, -1)),
-    'crown': ((.13, .13, .33), (1, .15, -.35), (-.35, 0, .35), (-.5, .7, .1)),
+    'crown': ((.09, .14, .34), (1, .15, -.35), (-.35, 0, .35), (-.5, .7, .1)),
+    'front': ((-.03, .24, -.10), (1, -.15, -.40), (-.32, .05, .05), (-.1, -.6, -.9)),
+    'out': ((.19, .20, -.15), (1, -.5, -.3), (.08, .1, -.12), (-.1, -.1, -1)),
+    'guard': ((.03, .25, -.15), (.6, -.8, -.5), (-.1, .2, .28), (-.9, -.2, 0)),
+    'toss': ((.10, .06, .445), (1, .1, -.1), (-.05, .05, .1), (-.3, .7, .2)),
+    'drop': ((.13, .28, -.36), (.6, -.7, .1), (0, .1, 0), (-.7, -.5, 0)),
     'waist': ((.10, .24, -.20), (.9, -.7, -.5), (-.30, .2, .05), (-.4, -.5, -.6)),
     'chest': ((.02, .22, -.20), (.8, -.6, -.5), (-.35, .2, .1), (-.3, -.9, 0)),
     'low': ((.10, .28, -.26), (.6, -.9, -.4), (0, .1, .05), (-.6, -.1, -.6)),
@@ -154,7 +159,7 @@ def line(n, keys, beats):
             for k, v in zip(FIELDS, ARMS[name]):
                 fields[k].append((t, np.array(v, float)))
         sung.append((t, np.array((float(name == 'mic'),))))
-        rests.append((t, np.array((float(name == 'hip'),))))
+        rests.append((t, np.array((RESTS.get(name, 0.),))))
         for f in curls:
             curls[f].append((t, SHAPES[n][shape[0] if shape else ('mic' if n == 'R' else 'loose')][f]))
 
@@ -166,6 +171,10 @@ def line(n, keys, beats):
             st[f] = keys_at(curls[f], b, beats)
         return st
     return at
+
+
+# How much a hand follows the hips instead of the chest: lowered hands must clear the moving thighs.
+RESTS = {'hip': 1., 'hang': .7}
 
 
 # ---------------------------------------------------------------- body
@@ -417,34 +426,52 @@ def groove_body(b):
 
 
 def rumba_body(b):
-    """Slow steps to the front and back, the weight rolls from hip to hip, shoulders stay calm."""
-    side, late = shift(b - .1, 4, .5), shift(b - .45, 4, .5)
-    half = sin(w * b / 2)
-    return dict(x=.070 * side, y=-.035 * sin(w * b / 8), z=-.034 - .012 * cos(w * b), hip_y=-.15 * side, hip_z=.17 * late + .04 * half, side=.13 * late, twist=-.19 * late, lean=.015 + .015 * half,
-                nod=-.02 + .03 * cos(w * (b - .2)), look=.16 * sin(w * b / 16) + .06 * late, tilt=.10 * shift(b - .7, 4, .5))
+    """Side steps of the rumba: out, back and close, the hips roll over the standing leg without a stop."""
+    a = w * b / 4
+    roll, late = sin(a), sin(a - .55)
+    return dict(x=.145 * roll, z=-.058 - .016 * cos(2 * a), hip_y=-.17 * late, hip_z=.20 * sin(a + .5), side=.17 * sin(a - .8), twist=-.24 * sin(a + .2), lean=.02 + .02 * cos(2 * a),
+                nod=.02 * cos(w * b), look=.10 * roll, tilt=.09 * sin(a - 1.2))
 
 
 def flow_body(b):
-    """Knees soft, the body follows the arms: to one side, to the other, up and round."""
-    to = during(b, .4, 3.2, .8) - during(b, 4.4, 7.2, .8)
+    """One arm at a time leads, the rest of the body follows: knees soft, hips from side to side."""
+    a = w * b / 4
+    to = during(b, .4, 3.4, 1) - during(b, 4.4, 7.4, 1)
     up = during(b, 8, 12, .8)
-    side = shift(b - .2, 4, .45)
-    return dict(x=.05 * to + .06 * up * side, z=-.048 - .016 * cos(w * b), hip_y=-.08 * to - .13 * up * side, hip_z=.12 * to + .12 * up * side, side=-.06 * to + .12 * up * side, twist=.24 * to - .10 * up * side, lean=.03,
-                nod=.03 * cos(w * (b - .15)) - .04 * up, look=.38 * to - .10 * up * side, tilt=.08 * side)
+    return dict(x=.095 * sin(a) + .02 * to, z=-.060 - .020 * cos(w * b), hip_x=.03, hip_y=-.15 * sin(a - .4), hip_z=.20 * sin(a + .3) + .12 * to, side=.14 * sin(a - .7) * (1 + .3 * up), twist=.26 * to - .12 * sin(a), lean=.05,
+                nod=.04 * cos(w * (b - .15)), look=.40 * to, tilt=.10 * sin(a - 1.1))
 
 
 def turned(b):
-    return -.95 * during(b, 2.6, 7.2, .9) + .95 * during(b, 10.6, 15.2, .9)
+    """Once round in four parts: side, back, other side, front."""
+    return -math.pi / 2 * sum(smooth((b - t) / 1.5) for t in (2.4, 6.4, 9.4, 13.4))
 
 
 def profile_body(b):
-    """A quarter turn to one side and to the other, bouncing in soft knees, the arms lead."""
+    """Round in quarters, low in the knees when she stands sideways, the arms lead."""
     a = turned(b)
-    on = min(1, abs(a) / .95)
+    low = abs(sin(a))
     bounce = .5 + .5 * cos(w * (b - .05))
-    side = shift(b - .1, 4, .45) * (1 - on)
-    return dict(x=.06 * side, z=-.040 - .045 * on - .022 * bounce, hip_x=.05 * on, hip_y=-.12 * side, hip_z=a + .10 * side, side=.10 * side, twist=-.22 * a + .10 * on * sin(w * b / 2) - .12 * side, lean=.03 + .07 * on * bounce,
-                nod=.02 + .05 * cos(w * (b - .15)), look=-.42 * a, tilt=.07 * side + .05 * on * sin(w * b / 2))
+    sway = sin(w * b / 4)
+    return dict(x=.06 * sway * (1 - low), y=.05 * low, z=-.045 - .085 * low - .022 * bounce, hip_x=.10 * low, hip_y=-.12 * sin(w * b / 4 - .4) * (1 - low), hip_z=a + .10 * sway, side=.10 * sin(w * b / 4 - .7), twist=-.14 * sin(w * b / 4), lean=.05 + .13 * low + .05 * low * bounce,
+                nod=.02 + .06 * cos(w * (b - .15)) - .08 * low, look=-.35 * sin(a), tilt=.06 * sway)
+
+
+def crowd_body(b):
+    """Wide stance, bent forward to the front row, arms thrown one after the other, once up to the crowd."""
+    rise = during(b, 11.6, 14.4, .9)
+    beat, sway = cos(w * b / 1), sin(w * b / 2)
+    hunch = 1 - rise
+    return dict(x=.05 * sin(w * b / 4), y=.13 * hunch, z=-.105 - .028 * beat * hunch + .010 * rise, hip_x=.32 * hunch, hip_y=-.06 * sway, hip_z=.10 * sway, lean=.52 * hunch + .07 * beat * hunch, side=.10 * sway, twist=.28 * sway,
+                nod=-.42 * hunch + .05 * beat, look=-.14 * sway, tilt=.07 * sin(w * b / 4))
+
+
+def loose_body(b):
+    """Easy groove with the fists at the chest: the weight drops into one hip, the shoulder answers."""
+    a = w * b / 4
+    drop = .5 + .5 * cos(w * b)
+    return dict(x=.080 * sin(a), z=-.050 - .026 * drop, hip_y=-.15 * sin(a - .3), hip_z=.22 * sin(a + .4), side=.20 * sin(a - .6), twist=-.26 * sin(a + .1) + .05 * sin(w * b / 2), lean=.05 + .05 * drop,
+                nod=.02 + .07 * cos(w * (b - .15)), look=.18 * sin(w * b / 8), tilt=.17 * sin(a - .9))
 
 
 def spin_body(b):
@@ -520,21 +547,31 @@ def strides():
     return out
 
 
-def box():
-    """Rumba steps: forward with the left, back with the right, feet close in between."""
+def rumba_steps():
+    """Left out and close, right out and close, wide, on the ball of the foot."""
     out = {'L': [], 'R': []}
-    for t in (0, 8):
-        out['L'] += [(t + .1, .110, -.170, .12), (t + 2.1, .085, -.060, .10), (t + 5.1, .165, -.065, .20), (t + 6.9, .095, -.065, .12)]
-        out['R'] += [(t + 1.1, -.150, -.060, -.18), (t + 3.0, -.085, -.060, -.10), (t + 4.1, -.110, .045, -.14), (t + 6.1, -.090, -.055, -.12)]
+    for t in range(0, 16, 4):
+        out['L'] += [(t + .8, .390, -.080, .28), (t + 2.0, .060, -.075, .08)]
+        out['R'] += [(t + 2.8, -.390, -.070, -.28), ((t + 4.0) % 16, -.060, -.045, -.08)]
     return out
 
 
 def quarters():
-    """Feet of the quarter turns: one after the other to the side the hips turn to."""
+    """Feet of the turn in quarters: the one on the inside goes first."""
     out = {'L': [], 'R': []}
-    for n, x, times in (('L', .115, (2.9, 7.4, 10.8, 15.2)), ('R', -.115, (3.5, 7.9, 11.4, 15.8))):
-        for t, a in zip(times, (-.95, 0, .95, 0)):
-            out[n].append((t, x * cos(a) + .06 * sin(a), x * sin(a) - .06 * cos(a), a + (.14 if n == 'L' else -.14)))
+    for k, t in enumerate((3.0, 7.0, 10.0, 14.0)):
+        a = -math.pi / 2 * (k + 1)
+        for n, x, late in (('R', -.115, 0), ('L', .115, .7)):
+            out[n].append((t + late, x * cos(a) + .06 * sin(a), x * sin(a) - .06 * cos(a), a + (.14 if n == 'L' else -.14)))
+    return out
+
+
+def taps(beats, x=.185):
+    """The free foot steps out and comes back under the hip."""
+    out = {'L': [], 'R': []}
+    for t in range(0, beats, 4):
+        out['L'] += [(t + .7, x + .05, -.10, .26), (t + 2.6, x - .05, -.06, .16)]
+        out['R'] += [(t + 2.7, -x - .05, -.09, -.26), ((t + 4.6) % beats, -x + .05, -.05, -.16)]
     return out
 
 
@@ -567,9 +604,9 @@ actions = [
     clip('dance1', 120, 16, 14, groove_body,
          [(0, 'chest', 'fist'), (1, 'low', 'fist'), (2, 'side', 'soft'), (3, 'low', 'fist'), (4, 'chest', 'fist'), (5, 'low', 'fist'), (6, 'side', 'soft'), (7.4, 'pump', 'soft'), (8.6, 'high', 'open'), (11, 'high', 'open'), (12.4, 'hair', 'soft'), (13.6, 'hair', 'loose'), (15, 'low', 'fist')],
          [(0, 'side'), (1, 'low'), (2, 'chest'), (3, 'low'), (4, 'side'), (5, 'low'), (6, 'chest'), (7, 'low'), (8, 'side'), (10, 'chest'), (12, 'side'), (14, 'chest'), (15, 'low')], touches(16), .55),
-    clip('dance2', 104, 16, 14, rumba_body,
-         [(0, 'waist', 'soft'), (2, 'sweep', 'soft'), (4, 'waist', 'soft'), (6, 'sweep', 'open'), (8, 'waist', 'soft'), (9.8, 'pump', 'soft'), (11, 'hair', 'soft'), (12.4, 'hair', 'loose'), (14, 'sweep', 'soft')],
-         [(0, 'side'), (2, 'waist'), (4, 'side'), (6, 'waist'), (8, 'side'), (10, 'low'), (12, 'low'), (14, 'waist')], box(), .8),
+    clip('dance2', 100, 16, 14, rumba_body,
+         [(t + d, p, 'soft') for t in range(0, 16, 4) for d, p in ((.2, 'front'), (2.2, 'out'))],
+         [(t + d, p) for t in range(0, 16, 4) for d, p in ((.2, 'out'), (2.2, 'front'))], rumba_steps(), .75),
     clip('dance3', 118, 16, 14, spin_body,
          [(0, 'chest', 'soft'), (2, 'side', 'soft'), (4, 'chest', 'soft'), (6, 'side', 'open'), (8, 'wide', 'open'), (9.6, 'chest', 'soft'), (11.2, 'chest', 'soft'), (12.6, 'hip', 'soft'), (15, 'hip', 'soft')],
          [(0, 'side'), (2, 'chest'), (4, 'side'), (6, 'chest'), (8, 'side'), (9.6, 'chest'), (11.4, 'low'), (12.8, 'up'), (14.6, 'up'), (15.5, 'pump')], around(), .55),
@@ -577,12 +614,18 @@ actions = [
     clip('dance5', 112, 16, 14, strut_body,
          [(0, 'hip', 'soft'), (6.2, 'hip', 'soft'), (7.3, 'pump', 'soft'), (8.4, 'hair', 'soft'), (9.6, 'hair', 'loose'), (11, 'side', 'soft'), (12, 'low', 'soft'), (13, 'side', 'soft'), (14.4, 'hip', 'soft')],
          [(0, 'low'), (1, 'side'), (2, 'low'), (3, 'side'), (4, 'low'), (5, 'side'), (6, 'low'), (7, 'side'), (8, 'low'), (10, 'side'), (11, 'low'), (12, 'side'), (13, 'low'), (14, 'side'), (15, 'low')], strides(), .7),
-    clip('dance6', 112, 16, 14, flow_body,
-         [(0, 'waist', 'soft'), (1.4, 'sweep', 'open'), (3, 'sweep', 'open'), (4.4, 'waist', 'soft'), (5.6, 'over', 'soft'), (7, 'over', 'soft'), (8.6, 'crown', 'soft'), (11.6, 'crown', 'soft'), (13, 'sweep', 'soft'), (14.6, 'waist', 'soft')],
-         [(0, 'waist'), (1.6, 'over'), (3, 'over'), (4.4, 'waist'), (5.4, 'sweep'), (7, 'sweep'), (8.6, 'crown'), (11.6, 'crown'), (13.2, 'side'), (14.8, 'waist')], stand(.135, -.075, .18, -.130, -.060, -.18)),
-    clip('dance7', 116, 16, 14, profile_body,
-         [(0, 'side', 'soft'), (2, 'waist', 'soft'), (3.6, 'reach', 'soft'), (5, 'offer', 'soft'), (6.2, 'reach', 'soft'), (8, 'side', 'soft'), (10, 'waist', 'soft'), (11.6, 'sweep', 'open'), (14, 'crown', 'soft'), (15.2, 'sweep', 'soft')],
-         [(0, 'waist'), (2, 'side'), (3.6, 'sweep'), (6, 'crown'), (7.4, 'sweep'), (8.6, 'waist'), (10, 'side'), (11.6, 'reach'), (13, 'low'), (14.2, 'reach'), (15.4, 'waist')], quarters(), .55),
+    clip('dance6', 104, 16, 14, flow_body,
+         [(0, 'hang'), (1.3, 'sweep', 'open'), (2.6, 'front', 'soft'), (4, 'hang'), (7.2, 'hang'), (8.8, 'crown', 'soft'), (11.4, 'crown', 'soft'), (12.8, 'front', 'soft'), (14.6, 'hang')],
+         [(0, 'hang'), (4, 'hang'), (5.3, 'sweep'), (6.6, 'front'), (8, 'low'), (9.4, 'crown'), (11.4, 'crown'), (12.8, 'low'), (14.6, 'hang')], taps(16, .15), .7),
+    clip('dance7', 112, 16, 14, profile_body,
+         [(0, 'hang'), (2, 'front', 'soft'), (3.8, 'reach', 'soft'), (6, 'reach', 'soft'), (7.8, 'crown', 'open'), (9.4, 'crown', 'open'), (11, 'reach', 'soft'), (13, 'reach', 'soft'), (14.6, 'front', 'soft')],
+         [(0, 'guard'), (2, 'hang'), (3.8, 'low'), (6, 'low'), (7.8, 'crown'), (9.4, 'crown'), (11, 'low'), (13, 'low'), (14.6, 'hang')], quarters(), .6),
+    clip('dance8', 92, 16, 14, crowd_body,
+         [(t + d, p, 'loose') for t in range(0, 12, 2) for d, p in ((0, 'toss'), (1, 'drop'))] + [(12.2, 'sweep', 'open'), (13.8, 'sweep', 'open'), (15, 'drop', 'loose')],
+         [(t + d, p) for t in range(0, 12, 2) for d, p in ((0, 'drop'), (1, 'toss'))] + [(12.6, 'toss'), (13.8, 'toss'), (15.1, 'low')], stand(.375, -.07, .42, -.365, -.05, -.42)),
+    clip('dance9', 108, 16, 14, loose_body,
+         [(0, 'hang', 'fist'), (1.4, 'guard', 'fist'), (3, 'hang', 'fist'), (5, 'guard', 'fist'), (7, 'guard', 'fist'), (8.4, 'hang', 'fist'), (10, 'guard', 'fist'), (11.4, 'hip', 'soft'), (14, 'hip', 'soft'), (15.2, 'hang', 'loose')],
+         [(0, 'guard'), (1.8, 'low'), (3, 'guard'), (4.6, 'low'), (6, 'guard'), (8, 'low'), (9, 'guard'), (11, 'hang'), (13, 'hang'), (14.6, 'guard')], taps(16), .7),
     clip('wave', 60, 16, 14, wave_body,
          [(0, 'ease', 'open'), *waving(1.0, 4.9, .55), (6.2, 'kiss', 'open'), (6.9, 'kiss', 'open'), (7.9, 'reach', 'open'), (8.6, 'wide', 'open'), (10, 'heart', 'soft'), (11.6, 'heart', 'soft'), *waving(13, 15.3, .55)],
          [(0, 'hang'), (3, 'hang'), (8.6, 'side'), (10.4, 'hang'), (12, 'hang'), (13.4, 'high'), (15.2, 'high')], stand()),

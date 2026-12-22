@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.48
+
+- Female vocalist: the rumba, the flowing arms and the turning dance are redone with wider steps and stronger hips. Two new dances: leaning to the front row with arms in the air, and a loose groove with fists at the chest. Nine in total.
+- She keeps her arms closer to the body in every movement.
+
 ## 0.5.47
 
 - Female vocalist: three new, smoother dances (rumba, flowing arms, side-on groove) instead of the headbanging one, seven in total.
@@ -1119,6 +1124,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.48
+
+- Wokalistka: rumba, taniec z falą rąk i taniec z obrotem ułożone od nowa, z szerszymi krokami i mocniejszą pracą bioder. Dwa nowe tańce: pochylona do pierwszego rzędu z rękami w górze i luźne kołysanie z pięściami przy klatce. Razem dziewięć.
+- Ręce trzyma bliżej ciała we wszystkich ruchach.
 
 ## 0.5.47
 

@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.48
+
+Tańce wokalistki bliżej dawnych: trzy od nowa, dwa nowe, ręce bliżej ciała. Obejrzane kadry i wolna kamera, bez całego utworu. Do oceny autora.
+
 ## Gra 0.5.47
 
 Trzy nowe tańce wokalistki i poprawiona dłoń przy włosach. Obejrzane kadry i wolna kamera, bez całego utworu. Do oceny autora.
