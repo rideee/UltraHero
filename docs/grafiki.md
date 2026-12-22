@@ -50,7 +50,7 @@ W grze źródłem czasu jest osobna ścieżka vocals, następnie PART VOCALS (nu
 
 ## Od 0.5.46: wokalistka bez Mixamo
 
-`tools/vocalist.py` bierze modele singer2 i mic oraz `singer2-rig.npz`, wynik po kompresji (jak u basistki) to `assets/band/live/singer2.glb`. Szkielet, wagi i kroki: `tools/performer.py`. Podgląd kadrów: `tools/bassist_preview.py`. Opisy wokalistki z Mixamo i `meshy_vocals.py` niżej są historyczne, wokalista jeszcze z nich korzysta.
+`tools/vocalist.py` bierze modele singer2 i mic, `singer2-rig.npz` oraz nagrany ruch `singer2-motion.npz` (z FBX z Meshy robi go `tools/meshy_motion.py`), wynik po kompresji (jak u basistki) to `assets/band/live/singer2.glb`. Szkielet, wagi i kroki: `tools/performer.py`. Podgląd kadrów: `tools/bassist_preview.py`. Opisy wokalistki z Mixamo i `meshy_vocals.py` niżej są historyczne, wokalista jeszcze z nich korzysta.
 
 ## Od 0.5.43: gitarzysta bez Mixamo
 

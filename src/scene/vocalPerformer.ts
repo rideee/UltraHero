@@ -2,8 +2,10 @@ import type { AnimationAction, AnimationMixer } from 'three';
 import { BAR, BeatPhase, type Mood } from './beatPerformer';
 import type { Act, Deck } from './performer';
 
-/** Clip lengths in beats, the same as in tools/vocalist.py. idle* and wave run on the clock, not on the beat. */
-export const VOCAL_BEATS: Record<string, number> = { sing: 32, dance: 16 };
+/** Clip lengths in beats, the same as in tools/vocalist.py. idle* and wave* run on the clock, not on the beat. */
+export const VOCAL_BEATS: Record<string, number> = { sing: 32, dance: 16,
+  danceStage: 40, danceNight: 16, dancePop: 32, danceTurn: 16, danceArms: 24, danceBass: 8, danceDisco: 16 };
+const beatsOf = (part: Part, name: string) => VOCAL_BEATS[name] ?? VOCAL_BEATS[part];
 type Part = 'sing' | 'dance';
 
 /** Clips that fit the moment, the best first. */
@@ -12,11 +14,17 @@ export function vocalClips(part: Part, bpm: number, mood: Mood): string[] {
     if (mood.ultra) return ['sing2', 'sing3'];
     return bpm >= 118 ? ['sing2', 'sing4', 'sing3'] : ['sing1', 'sing4', 'sing3'];
   }
-  return mood.ultra || mood.solo || bpm >= 124 && mood.energy >= .2 ? ['dance4', 'dance1'] : ['dance1', 'dance4'];
+  return mood.ultra || mood.solo || bpm >= 124 && mood.energy >= .2
+    ? ['danceNight', 'dancePop', 'danceStage', 'danceTurn', 'danceArms', 'dance4', 'danceDisco', 'danceBass', 'dance1']
+    : ['danceStage', 'danceNight', 'danceBass', 'dancePop', 'dance1', 'danceArms', 'danceTurn', 'danceDisco', 'dance4'];
 }
 
-/** Half time in fast songs, double in very slow ones, so that the movement keeps a human speed. */
-export function vocalTime(part: Part, bpm: number): number {
+/**
+ * Half time in fast songs, double in slow ones, so that the movement keeps a human speed.
+ * `own` is the tempo a recorded dance was made in: it takes the time nearest to it.
+ */
+export function vocalTime(part: Part, bpm: number, own?: number): number {
+  if (own) return [1, .5, 2].reduce((a, b) => Math.abs(Math.log(bpm * b / own)) < Math.abs(Math.log(bpm * a / own)) ? b : a);
   return bpm > (part === 'sing' ? 184 : 160) ? .5 : bpm < 62 ? 2 : 1;
 }
 
@@ -98,10 +106,11 @@ export class VocalPerformer implements Deck {
     const { pos, bpm } = this.phase;
     if (act === 'sing' || act === 'dance') {
       this.current = this.choose(act, vocalClips(act, bpm, mood));
-      this.rate = vocalTime(act, bpm);
+      const { name, duration } = this.actions[this.current].getClip();
+      this.rate = vocalTime(act, bpm, name in VOCAL_BEATS ? VOCAL_BEATS[name] * 60 / duration : undefined);
       this.from = Math.floor(pos / BAR) * BAR;
     } else {
-      this.current = this.choose(act);
+      this.current = this.choose(act, act === 'wave' ? ['waveBow', 'wave'] : undefined);
       this.times[this.current] = 0;
     }
   }
@@ -109,7 +118,7 @@ export class VocalPerformer implements Deck {
   /** Whether the clip on screen has reached its end. */
   private done() {
     const { act, current } = this;
-    if (act === 'sing' || act === 'dance') return (this.phase.pos - this.from) * this.rate >= VOCAL_BEATS[act] - .01;
+    if (act === 'sing' || act === 'dance') return (this.phase.pos - this.from) * this.rate >= beatsOf(act, this.actions[current].getClip().name) - .01;
     return this.times[current] >= this.actions[current].getClip().duration - (act === 'wave' ? .3 : 0);
   }
 
@@ -139,7 +148,7 @@ export class VocalPerformer implements Deck {
       const { duration } = a.getClip();
       const part = this.kind(i);
       // A clip that fades out keeps its place and stops there: its turn may already have started again.
-      if (i === this.current && (part === 'sing' || part === 'dance')) this.times[i] = (pos - this.from) * this.rate / VOCAL_BEATS[part] * duration;
+      if (i === this.current && (part === 'sing' || part === 'dance')) this.times[i] = (pos - this.from) * this.rate / beatsOf(part, a.getClip().name) * duration;
       const at = (i === this.manual ? this.manualTime : this.times[i]) / duration;
       a.enabled = true;
       a.setEffectiveWeight(this.weights[i] / sum);

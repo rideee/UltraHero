@@ -3,7 +3,7 @@ import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D } from 'th
 import { VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
-const names = ['idle1', 'idle2', 'idle3', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'wave'];
+const names = ['idle1', 'idle2', 'idle3', 'idle4', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'danceStage', 'danceNight', 'danceBass', 'wave', 'waveBow'];
 function singer() {
   const mixer = new AnimationMixer(new Object3D());
   const actions = names.map((n) => mixer.clipAction(new AnimationClip(n, 16, [new NumberKeyframeTrack('.position[x]', [0, 16], [0, 16])])));
@@ -23,7 +23,7 @@ function singer() {
 }
 
 it('goes through every idle clip', () => {
-  expect(new Set(singer().run(50, 'wait')).size).toBe(3);
+  expect(new Set(singer().run(66, 'wait')).size).toBe(4);
 });
 
 it('sings and dances on the beat of the song, starting each clip from its first bar', () => {
@@ -31,10 +31,10 @@ it('sings and dances on the beat of the song, starting each clip from its first 
   run(3, 'wait');
   run(5, 'dance');
   expect(deck.status.kind).toBe('dance');
-  // The clip has 16 beats in 16 seconds here.
-  const off = deck.status.time - beat.now;
+  // danceStage: 40 beats in 16 seconds here, so its own tempo is 150.
+  const off = deck.status.time * 40 / 16 - beat.now;
   expect(off - Math.round(off / 4) * 4).toBeCloseTo(0, 3);
-  expect(run(30, 'dance').length).toBeGreaterThanOrEqual(4);
+  expect(run(60, 'dance').length).toBeGreaterThanOrEqual(4);
   expect(run(1, 'sing')).toEqual(['sing2']);
 });
 
@@ -56,6 +56,15 @@ it('keeps weights and times valid through quick changes', () => {
 it('picks calm or lively clips by the song', () => {
   expect(vocalClips('sing', 90, calm)[0]).toBe('sing1');
   expect(vocalClips('sing', 150, calm)[0]).toBe('sing2');
-  expect(vocalClips('dance', 100, { ...calm, ultra: true })[0]).toBe('dance4');
+  expect(vocalClips('dance', 100, { ...calm, ultra: true })[0]).toBe('danceNight');
+  expect(vocalClips('dance', 90, calm)[0]).toBe('danceStage');
   expect(vocalTime('dance', 180)).toBe(.5);
+});
+
+it('keeps recorded dances near their own speed', () => {
+  for (let bpm = 65; bpm <= 230; bpm += 5) for (const own of [84, 92, 125]) {
+    const speed = bpm * vocalTime('dance', bpm, own) / own;
+    expect(speed).toBeGreaterThan(.7);
+    expect(speed).toBeLessThan(1.45);
+  }
 });

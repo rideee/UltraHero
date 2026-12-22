@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.51
+
+- Female vocalist: seven new dances from real motion recordings, made by the author in Meshy. The main one comes from the author's own film.
+- After the show she bows and waves with her whole body; while waiting she sometimes talks to the people with her hands.
+- Recorded movement is cleaned: feet stay where they are put down, hands and the microphone keep out of the body, and the dance follows the beat of the song near its own speed.
+
 ## 0.5.50
 
 - Female vocalist: two dances remain (side steps and jumping with the crowd), three others are gone. New ones will come from real motion recordings.
@@ -1134,6 +1140,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.51
+
+- Wokalistka: siedem nowych tańców z prawdziwych nagrań ruchu, przygotowanych przez autora w Meshy. Główny pochodzi z filmu nagranego przez autora.
+- Po koncercie kłania się i macha całym ciałem, a w czekaniu czasem mówi do ludzi, gestykulując.
+- Nagrany ruch jest oczyszczony: stopy stoją tam, gdzie je postawi, dłonie i mikrofon nie wchodzą w ciało, a taniec trzyma się bitu utworu blisko swojej naturalnej prędkości.
 
 ## 0.5.50
 

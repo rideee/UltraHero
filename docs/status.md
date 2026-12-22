@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.51
+
+Tańce z eksportu Meshy autora przeniesione na szkielet wokalistki (7 tańców, `idle4`, `waveBow`). Kadry wszystkich klipów obejrzane, poślizg stóp i dłonie w ciele zmierzone. Nie sprawdzone: cały utwór i pożegnanie po nim. Czeka: ocena autora, potem wokalista.
+
 ## Gra 0.5.50
 
 Z tańców wokalistki zostały dwa (decyzja autora). Autor eksportuje tańce z Meshy, do przeniesienia na jej szkielet.
