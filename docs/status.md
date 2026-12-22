@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.42
+
+Basistka z własnymi animacjami (`tools/bassist.py`, `assets/band/live/rockstar.glb`, rig Meshy autora z dorobionymi palcami). Cztery klipy, 135 nut. Opuszek najdalej 5 mm od struny, ciało wchodzi w bas najwyżej 0,3 cm (10 kadrów na klip). Sprawdzone w wolnej kamerze i przez 16 s utworu na osobnych danych, testy, typy i oba buildy. Do oceny autora w ruchu, bez pełnego utworu, Ultra i solówki.
+
 ## Gra 0.5.41
 
 Nowe wagi i kości skrętne perkusisty. Szerokość talii w klipach 99,6–100% pozy bazowej (wcześniej 85–99%), najmniejsza objętość ciała 94% (wcześniej 87%). Sprawdzone w kadrach z 4 stron i wolną kamerą w grze, 295 testów, typy i oba buildy. Do oceny w ruchu, bez pełnego utworu.

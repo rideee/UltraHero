@@ -17,4 +17,6 @@ Keep each .gltf file beside its matching .bin and numbered images. Open the .glt
 
 `live/drummer.glb` is the drummer with a rig, animation clips and sticks, all made by [tools/drummer.py](../../tools/drummer.py) without any Mixamo data. It has the same licence and attribution.
 
+`live/rockstar.glb` is the bassist with her bass, strap and clips, made by [tools/bassist.py](../../tools/bassist.py). `live/bassist-rig.npz` holds the joints and skin weights of the author's Meshy rig. No Mixamo data, same licence and attribution.
+
 The other exports include game-specific mesh, pose and material adjustments. They contain no rigs or Mixamo animation clips. They are reference assets for reuse, separate from the optional animated stage build. The licence here covers only the models and textures in this directory. It grants no trademark rights.

@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.42
+
+- The bassist has her own animations instead of Mixamo: standing, slow playing, fast expressive playing, and swaying with head banging. Her fingers meet the strings and the movement follows the tempo of the song.
+- The bass hangs on a strap over her shoulder and back.
+
 ## 0.5.41
 
 - Drummer: the body no longer deforms while he plays. Waist, belly and back keep their shape, the shoulders follow the arms and the arms are not wrung.
@@ -1090,6 +1095,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.42
+
+- Basistka ma własne animacje zamiast Mixamo: spokojne stanie, wolne granie, szybkie i ekspresyjne granie oraz kołysanie z machaniem głową. Palce trafiają w struny, a ruch trzyma się tempa utworu.
+- Bas wisi na pasku, który idzie przez ramię i plecy.
 
 ## 0.5.41
 

@@ -48,6 +48,17 @@ Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --p
 
 W grze źródłem czasu jest osobna ścieżka vocals, następnie PART VOCALS (nuty MIDI 36–84), następnie linie karaoke. Przy braku danych oboje tańczą. Opcjonalne vocal_gender w song.ini lub metadanych SNG przyjmuje male, female, duet albo both. Bez tego ustawienia działa przybliżony wybór według wysokości wokalu lub nut, przy samym tekście naprzemiennie według fragmentów. To nie jest identyfikacja osoby ani synchronizacja ust z fonemami.
 
+## Od 0.5.42: basistka bez Mixamo
+
+`tools/bassist.py` bierze modele rockstar i instrument z assets/band oraz stawy i wagi z `assets/band/live/bassist-rig.npz` (rig Meshy autora, bez animacji). Kompresja jak u perkusisty, ale z teksturami 4096:
+
+```
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/bassist.py -- bassist-raw.glb preview.blend
+npx @gltf-transform/cli@4.5.1 optimize bassist-raw.glb assets/band/live/rockstar.glb --compress meshopt --texture-compress webp --texture-size 4096 --simplify false --join false --flatten false --palette false --instance false
+```
+
+Skrypt wypisuje odległość opuszków od strun, zgięcie nadgarstków i zapas długości rąk i nóg. Kadry: `tools/bassist_preview.py`. Po zmianie liczby bitów poprawić `BASS_BEATS` w `src/scene/beatPerformer.ts`.
+
 ## Od 0.5.40: perkusista bez Mixamo
 
 `tools/drummer.py` liczy szkielet, wagi, chwyt i klipy z modeli w assets/band. Wynik trzeba skompresować:

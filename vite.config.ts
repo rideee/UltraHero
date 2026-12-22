@@ -24,7 +24,7 @@ const localFile = (role: string) => {
   const own = new URL(`./assets/band/live/${role}.glb`, import.meta.url);
   return existsSync(own) ? own : new URL(`./local/${pack}/${role}.glb`, import.meta.url);
 };
-const roles = ['rockstar','instrument'];
+const roles = ['rockstar'];
 for (const group of groups) if (group.some(role => existsSync(localFile(role)))) roles.push(...group);
 const available = roles.filter(role => existsSync(localFile(role)));
 // The server caches /assets/ immutably. Change only the URL of a replaced model.

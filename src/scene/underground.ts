@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Performer, type Deck, type Act, type Artist } from './performer';
-import { BeatPerformer, type Mood } from './beatPerformer';
+import { BASS_BEATS, BeatPerformer, type Mood } from './beatPerformer';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -373,6 +373,24 @@ function addDrummer(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCli
   };
 }
 
+// The bass, its strap and both hands are part of the clips, so nothing is solved here.
+function addBassist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip[]){
+  const root=new T.Group();
+  root.position.set(bandMarks.rhythm.x,.86,bandMarks.rhythm.z);
+  root.rotation.y=.4;
+  model.scale.setScalar(1.14);
+  root.add(model);
+  model.traverse(node=>{node.frustumCulled=false;});
+  scene.add(root);
+  const mixer=new T.AnimationMixer(model);
+  const deck=decks.rhythm=new BeatPerformer(mixer,clips.map(clip=>mixer.clipAction(clip)),BASS_BEATS,2);
+  let last=0;
+  return (time:number,beat:number,waiting:boolean,mood:Mood)=>{
+    deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,beat,waiting,mood);
+    last=time;
+  };
+}
+
 // Sample the support hull of each boot in bind space once. At runtime
 // skin just those points, including the toe joint, in the singer's frame.
 function bootFloor(model:T.Group,root:T.Group){
@@ -547,7 +565,7 @@ export class Underground {
   private vocalists: ReturnType<typeof addVocalist>[]=[];
   get hasVocals(){return this.vocalists.length===2;}
   private animateLead?: ReturnType<typeof addStringPlayer>;
-  private animateBass?: ReturnType<typeof addStringPlayer>;
+  private animateBass?: ReturnType<typeof addBassist>;
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private swing=new T.Object3D();
   private fills=[new T.PointLight(),new T.PointLight()];
@@ -729,7 +747,7 @@ export class Underground {
     });
     Promise.all([signReady,...files] as const).then(([, ...assets])=>{
       const asset=(name:string)=>assets[roles.indexOf(name)];
-      const player=asset('rockstar'),bass=asset('instrument');
+      const player=asset('rockstar');
       const drummer=asset('drummer'),kit=asset('kit');
       const guitarist=asset('guitarist'),guitar=asset('explorer');
       const singer=asset('singer'),singer2=asset('singer2'),mic=asset('mic');
@@ -778,8 +796,8 @@ export class Underground {
         this.animateLead=addStringPlayer(this.performers,scene,guitarist.scene,guitarist.animations,guitar.scene,'lead');
         this.ready.add('lead');
       }
-      if(player && bass){
-        this.animateBass=addStringPlayer(this.performers,scene,player.scene,player.animations,bass.scene,'rhythm');
+      if(player){
+        this.animateBass=addBassist(this.performers,scene,player.scene,player.animations);
         this.ready.add('bass');
         this.ready.add('rhythm');
       }
@@ -817,9 +835,11 @@ export class Underground {
     });
     this.fixtures.forEach((set,i)=>set(sweep(i),color(i),.48+hit*.18+(ultra?.23:0)));
     const waiting=cue?.waiting ?? false;
-    this.animateBass?.(time,waiting);
+    const mood={energy,ultra,solo:Boolean(cue?.solo)};
+    const resting=waiting || Boolean(cue?.farewell && !cue.playing);
+    this.animateBass?.(time,beat,resting,mood);
     this.animateLead?.(time,waiting);
-    this.animateDrums?.(time,beat,waiting || Boolean(cue?.farewell && !cue.playing),{energy,ultra,solo:Boolean(cue?.solo)});
+    this.animateDrums?.(time,beat,resting,mood);
     if(this.hasVocals){
       // In free camera mode demonstrate the roles without loading a song.
       const vocal=cue ? cue.vocal : (['singer','dance','singer2','both'] as const)[Math.floor(beat/16)%4];

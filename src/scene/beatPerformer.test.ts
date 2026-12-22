@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D } from 'three';
-import { BeatPerformer, GROOVE_BEATS, grooveTime, pickGroove, type Groove } from './beatPerformer';
+import { BASS_BEATS, BeatPerformer, GROOVE_BEATS, grooveTime, pickGroove, type Groove } from './beatPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
 function drummer() {
@@ -19,6 +19,17 @@ it('keeps the clip on the beat of the song', () => {
   const beat = (t - 1 / 60) * bpm / 60;
   const { index } = deck.status;
   expect(actions[index].time / 8 * GROOVE_BEATS.slow).toBeCloseTo(beat % 16, 3);
+});
+
+it('lets a second player use longer clips and another phrase', () => {
+  const { deck: drums, actions } = drummer();
+  const bass = new BeatPerformer(new AnimationMixer(new Object3D()), actions, BASS_BEATS, 2);
+  for (let t = 0; t < 4; t += 1 / 60) {
+    drums.update(1 / 60, t * 1.6, false, calm);
+    bass.update(1 / 60, t * 1.6, false, calm);
+  }
+  expect(drums.status.index).toBe(1);
+  expect(bass.status.index).toBe(2);
 });
 
 it('catches up after a jump without skipping, on the same beat of the bar', () => {
