@@ -1,8 +1,12 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.57 (wydanie)
+
+Edge: całe utwory „Wishmaster” (16:9), „Immigrant Song” (4:3) i wbudowany (32:9) bez błędów, oba pożegnania na zmianę. Firefox 162: wczytanie i start utworu z zespołem. Obraz Dockera ze zwykłego repo ma ten sam zespół co lokalny build. Aplikacja .exe na świeżym profilu: menu, utwór z zespołem, nowa ikona. Nie sprawdzone: prawdziwa gitara, kampania od początku do końca, ruch oceniony w całości na żywo przez autora.
+
 ## Gra 0.5.56
 
-Cały zespół w repo i w każdym buildzie, nowy wokalista, sala klubu, ujęcia zza pleców, głośniki z Meshy, ekran z godziną i utworem, wykrywanie wokalu z nagrania i z MusicBrainz. Obejrzane kadry wszystkich klipów obojga wokalistów w grze, ujęcia w utworze, „Immigrant Song”, „Wishmaster” i „Megalovania”. Wynik testów wydania niżej w tej sekcji.
+Cały zespół w repo i w każdym buildzie, nowy wokalista, sala klubu, ujęcia zza pleców, głośniki z Meshy, ekran z godziną i utworem, wykrywanie wokalu z nagrania i z MusicBrainz. Obejrzane kadry wszystkich klipów obojga wokalistów w grze, ujęcia w utworze, „Immigrant Song”, „Wishmaster” i „Megalovania”.
 
 ## Gra 0.5.55
 

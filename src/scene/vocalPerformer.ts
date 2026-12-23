@@ -45,12 +45,12 @@ export function vocalTime(part: Part, bpm: number, own?: number): number {
 /** A dance follows the beat of the song, but no slower and no faster than this against the speed it was made in. */
 export const SLOWEST = .8, FASTEST = 1.22;
 
-/** Leaves out dances that this tempo would make sluggish or hurried, as long as two others remain. */
+/** Leaves out dances that this tempo would make sluggish or hurried, as long as three others remain. */
 export function dancesInTempo(names: string[], speed: (name: string) => number): string[] {
   const good = names.filter((n) => speed(n) >= SLOWEST && speed(n) <= FASTEST);
-  if (good.length >= 2) return good;
+  if (good.length >= 3) return good;
   const off = (n: string) => Math.abs(Math.log(speed(n)));
-  const near = [...names].sort((a, b) => off(a) - off(b)).slice(0, 2);
+  const near = [...names].sort((a, b) => off(a) - off(b)).slice(0, 3);
   return names.filter((n) => near.includes(n));
 }
 

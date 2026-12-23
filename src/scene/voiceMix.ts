@@ -152,5 +152,5 @@ export function sungParts(level: Float32Array): { parts: Sung[]; sure: boolean }
     const last = joined.at(-1);
     if (last && p.start - last.end < 1.2) last.end = p.end; else joined.push({ ...p });
   }
-  return { parts: joined.filter((p) => p.end - p.start >= 1), sure: at(.9) >= .92 };
+  return { parts: joined.filter((p) => p.end - p.start >= 1), sure: at(.9) >= .94 };
 }

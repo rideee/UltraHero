@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.56 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.57 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -63,6 +63,7 @@ Zrzuty z Ultra Hero 0.5.8 z przykładowymi profilami, utworami i wynikami.
 
 | | |
 |:-:|:-:|
+| ![Zespół z bliska](docs/screenshots/pl-closeup.webp) Zespół z bliska | ![Widok zza pleców zespołu](docs/screenshots/pl-backstage.webp) Klub zza pleców zespołu |
 | ![Menu główne](docs/screenshots/pl-menu.webp) Menu główne | ![Wybór utworu](docs/screenshots/pl-songselect.webp) Wybór utworu |
 | ![Kampania](docs/screenshots/pl-campaign.webp) Trasa koncertowa | ![Sklep](docs/screenshots/pl-shop.webp) Podgląd toru w sklepie |
 | ![Wyniki](docs/screenshots/pl-results.webp) Wyniki | ![Najlepsze wyniki](docs/screenshots/pl-highscores.webp) Najlepsze wyniki z szukaniem |

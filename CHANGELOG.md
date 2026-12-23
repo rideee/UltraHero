@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.57
+
+- A synth or guitar lead is less often taken for singing. In the built-in instrumental song both singers dance.
+- Singers no longer switch to waiting for a split second between two lines.
+- New screenshots of the band and the club in the README.
+
 ## 0.5.56
 
 - The whole band is now part of the game: every download, server and build shows the same five musicians with their own animations.
@@ -1177,6 +1183,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.57
+
+- Gra rzadziej bierze solówkę gitary albo syntezatora za śpiew. We wbudowanym utworze instrumentalnym oboje wokaliści tańczą.
+- Wokaliści nie przechodzą już na ułamek sekundy do czekania między wersami.
+- Nowe zrzuty zespołu i klubu w README.
 
 ## 0.5.56
 

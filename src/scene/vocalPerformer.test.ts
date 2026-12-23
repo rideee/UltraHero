@@ -102,10 +102,10 @@ it('keeps recorded dances near their own speed', () => {
 });
 
 it('leaves out dances that the song would hurry or slow down too much', () => {
-  const speed = (n: string) => ({ a: 1, b: .7, c: 1.1, d: 1.5 })[n]!;
-  expect(dancesInTempo(['a', 'b', 'c', 'd'], speed)).toEqual(['a', 'c']);
-  // Never fewer than two, so that one dance does not repeat all the time.
-  expect(dancesInTempo(['b', 'd', 'a'], speed)).toEqual(['b', 'a']);
+  const speed = (n: string) => ({ a: 1, b: .7, c: 1.1, d: 1.5, e: .9, f: 2 })[n]!;
+  expect(dancesInTempo(['a', 'b', 'c', 'd', 'e'], speed)).toEqual(['a', 'c', 'e']);
+  // Never fewer than three, so that one dance does not repeat all the time.
+  expect(dancesInTempo(['f', 'b', 'd', 'a'], speed)).toEqual(['b', 'd', 'a']);
   expect(FASTEST).toBeLessThan(1.3);
 });
 

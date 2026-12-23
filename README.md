@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.56 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.57 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -63,6 +63,7 @@ Captured in Ultra Hero 0.5.8 with demo profiles, songs and scores.
 
 | | |
 |:-:|:-:|
+| ![Close-up of the band](docs/screenshots/en-closeup.webp) The band up close | ![View from behind the band](docs/screenshots/en-backstage.webp) The club seen from behind the band |
 | ![Main menu](docs/screenshots/en-menu.webp) Main menu | ![Song select](docs/screenshots/en-songselect.webp) Song select |
 | ![Campaign](docs/screenshots/en-campaign.webp) Campaign tour | ![Shop](docs/screenshots/en-shop.webp) Highway preview in the shop |
 | ![Results](docs/screenshots/en-results.webp) Results | ![High scores](docs/screenshots/en-highscores.webp) High scores with search |

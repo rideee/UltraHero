@@ -76,6 +76,7 @@ function mixPhrases(player:Source,sings:boolean):Phrase[]{
   return heard.parts.map((p,i)=>({start:p.start*player.rate+player.offset,end:p.end*player.rate+player.offset,role:i%2?'singer2':'singer'}));
 }
 
+const BREATH=2.6;
 export function vocalPlan(player:Source,chart:Chart,tag='',singer?:Singer){
   let cue=phrases(chart);
   const named=tag.trim().toLowerCase();
@@ -88,6 +89,11 @@ export function vocalPlan(player:Source,chart:Chart,tag='',singer?:Singer){
       buffer,index:i,rate:buffer.sampleRate
     })));
   if(!channels.length && !cue.length) cue=mixPhrases(player,!!named||singer?.sings===true);
+  // A breath between two lines is not a rest: going to the waiting clip and back within a second looks like a twitch.
+  cue=cue.map((p,i)=>{
+    const next=cue[i+1];
+    return next && next.start-p.end<BREATH && (fixed || next.role===p.role) ? {...p,end:Math.max(p.end,next.start)} : p;
+  });
   // Reuse a short window. Playback can detach arrays returned by getChannelData.
   const window=new Float32Array(4096);
   let last=-Infinity, heard=-Infinity, role:VocalRole='dance';
