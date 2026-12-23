@@ -2,7 +2,7 @@
 
 ## Gra 0.5.64
 
-Kroki 1–3 z [planu aplikacji](plan-aplikacja.md): liczby zgodności, pośrednik, wybór w ustawieniach. Sprawdzone w Electronie na serwerze próbnym: przełączanie w obie strony z zachowaną sesją, gra utworu, celowo inne `rules`, wyłączony serwer. Z komputera gra pyta serwer tylko o `/api/…`. Serwer bez liczb zgodności (ZimaOS przed wdrożeniem tej wersji) zawsze podaje grę sam.
+Kroki 1–3 z [planu aplikacji](plan-aplikacja.md): liczby zgodności, pośrednik, wybór w ustawieniach. Sprawdzone w Electronie na serwerze próbnym: przełączanie w obie strony z zachowaną sesją, gra utworu, celowo inne `rules`, wyłączony serwer. Z komputera gra pyta serwer tylko o `/api/…`. Serwer bez liczb zgodności (starszy niż 0.5.64) zawsze podaje grę sam. Sprawdzone też z .exe na prawdziwym serwerze domowym z biblioteką 364 utworów: oba tryby się wczytują, utwór z trybu „Z tego komputera” rusza, bez błędów (bez logowania, pierwsze sekundy utworu).
 
 Zostaje krok 4 (cały utwór, kampania, drugi gracz na stronie, prawdziwa gitara) i 5 (wydanie .exe). Zgodność sprawdza się przy starcie i po F5, nie w trakcie gry.
 
