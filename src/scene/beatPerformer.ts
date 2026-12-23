@@ -11,7 +11,8 @@ export const BASS_BEATS: Beats = { idle: 32, slow: 32, fast: 32, headbang: 16 };
 export const GUITAR_BEATS: Beats = { ...BASS_BEATS, solo: 32 };
 export const BAR = 4;
 
-export interface Mood { energy: number; ultra: boolean; solo: boolean }
+/** `calm`: nobody has sung yet, so the singers begin with slow dances. */
+export interface Mood { energy: number; ultra: boolean; solo: boolean; calm?: boolean }
 
 /** What to play in this phrase (16 beats): head banging in Ultra and solos, otherwise by tempo and crowd. */
 export function pickGroove(bpm: number, mood: Mood, phrase: number): Groove {

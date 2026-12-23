@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.55 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.56 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -36,7 +36,7 @@
 
 ## Co potrafi
 
-- **The Underground.** Każdy profil zaczyna od tej sceny i zapamiętuje Twój wybór. W grze wieloosobowej tło wybiera pierwszy gracz. Na klubowej scenie 3D reflektory reagują na utwór. Standardowa wersja jest obecnie bez zespołu i publiczności. W **Ustawienia → Tło** możesz też wybrać stałą panoramę, czerń lub klub Legacy z teledyskami.
+- **The Underground.** Każdy profil zaczyna od tej sceny i zapamiętuje Twój wybór. W grze wieloosobowej tło wybiera pierwszy gracz. W klubie 3D gra pięcioosobowy zespół: muzycy trzymają tempo utworu, wokaliści śpiewają, gdy jest wokal, a bez niego tańczą. Ekran za nimi pokazuje godzinę, tytuł i wykonawcę, a kamery zaglądają na salę także zza pleców zespołu. W **Ustawienia → Tło** możesz też wybrać stałą panoramę, czerń lub klub Legacy z teledyskami.
 - **Tor 3D.** Progi pozostają wysunięte i podświetlone podczas trzymania nuty. Białe światło wyróżnia HOPO, faktura na czubku oznacza tap, a brzegi toru świecą w wybranym kolorze Ultra.
 - **Kampania i sklep.** Wyrusz w trasę z utworami ze swojej biblioteki. Zdobywaj gwiazdki, żeby odblokować kolejne etapy. Za Ultcoiny kupisz motywy toru, kolory Ultra, efekty trafień, style nicku i tytuły. Wygląd nie wpływa na punktację.
 - **Setlisty i rywale.** Ułóż kolejkę utworów na grę solo lub ze znajomymi. Zmierz się z zapisanym występem i śledź różnicę punktów podczas gry.
@@ -129,6 +129,7 @@ Uzupełnij `.env`:
 |---|---|
 | `ULTRAHERO_HOST` | Adres serwera w sieci (IP albo nazwa), który gracze wpisują w przeglądarce |
 | `SONGS_PATH` | Ścieżka do folderu z utworami na serwerze (montowany tylko do odczytu) |
+| `SINGER_LOOKUP` | Serwer pyta darmową bazę MusicBrainz, czy u wykonawcy z Twojej biblioteki śpiewa kobieta, czy mężczyzna, żeby na scenie śpiewała właściwa osoba. Wysyła tylko nazwy wykonawców i zapamiętuje odpowiedzi. `0` wyłącza; administrator może to też wyłączyć na `/admin` |
 | `ADMIN_PASSWORD` | Hasło administratora (zakładanie i usuwanie profili, nowe hasła graczy). Puste wyłącza panel |
 | `HTTP_PORT` / `HTTPS_PORT` | Porty na serwerze (domyślnie 8080 i 8443) |
 
@@ -294,8 +295,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 ## Licencje i autorzy
 
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
-- **Wersja z animacjami dla zespołu.** W świeżej kopii repo po instalacji zależności użyj autoryzowanej prywatnej paczki przez `git clone /ścieżka/do/paczki.bundle local/meshy`, następnie `npm run build:band`. Polecenie sprawdza wszystkie dziesięć plików według manifestu. Nie publikuj paczki. Standardowa wersja zawiera klub bez postaci.
-- [Statyczne modele zespołu i wyposażenia](assets/band/README.md) — Michał Kątnik (rideee), wykonane w Meshy, CC BY 4.0. Bez animacji Mixamo.
+- [Modele zespołu, szkielety, animacje i sprzęt](assets/band/README.md) — Michał Kątnik (rideee), wykonane w Meshy i skryptami z `tools/`, CC BY 4.0. Cały zespół jest w tym repozytorium, więc każda wersja gry pokazuje ten sam koncert.
 - **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
 - **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
 - **Modele postaci 3D** na podstawie [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).

@@ -4,6 +4,18 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.56
+
+- The whole band is now part of the game: every download, server and build shows the same five musicians with their own animations.
+- New male vocalist: singing, lively waiting, dances and two farewells.
+- The Underground is a whole club: hall, mixing desk, bar, doors, pillars and lamps behind the audience area. New camera shots from behind the band.
+- New amplifier stacks. The screen on stage shows the time, song title and artist.
+- Vocals are now found in songs without a separate vocal track, notes or lyrics (e.g. "Immigrant Song", "Wishmaster").
+- The server finds out who sings from the free MusicBrainz database (can be turned off with `SINGER_LOOKUP=0` or at /admin).
+- When vocals start late the singers begin a slow dance, and in instrumental songs they dance all the way through.
+- Dances follow the tempo of the song without moving too slowly or too fast.
+- The female vocalist has a new dance and also bows at the end.
+
 ## 0.5.55
 
 - Vocalists: after singing they hold for a moment, then wait, and only then start to dance.
@@ -1165,6 +1177,18 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.56
+
+- Cały zespół jest częścią gry: każda wersja (aplikacja, serwer, własny build) pokazuje tych samych pięcioro muzyków z własnymi animacjami.
+- Nowy wokalista: śpiew, żywe czekanie, tańce i dwa pożegnania.
+- The Underground to cały klub: sala, stół dźwiękowca, bar, drzwi, filary i lampy za miejscem dla publiczności. Nowe ujęcia kamery zza pleców zespołu.
+- Nowe głośniki. Ekran na scenie pokazuje godzinę, tytuł i wykonawcę.
+- Gra znajduje śpiew także w utworach bez osobnej ścieżki wokalu, nut i tekstu (np. „Immigrant Song”, „Wishmaster”).
+- Serwer sprawdza w darmowej bazie MusicBrainz, kto śpiewa (można wyłączyć przez `SINGER_LOOKUP=0` albo na /admin).
+- Gdy wokal zaczyna się późno, wokaliści zaczynają powoli tańczyć, a w utworach instrumentalnych tańczą cały czas.
+- Tańce idą w tempie utworu, ale nie za wolno i nie za szybko.
+- Wokalistka ma nowy taniec i na koniec także się kłania.
 
 ## 0.5.55
 

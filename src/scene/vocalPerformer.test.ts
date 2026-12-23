@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D, QuaternionKeyframeTrack } from 'three';
-import { AfterSinging, passTime, SING_HOLD, SING_REST, VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
+import { AfterSinging, BeforeSinging, dancesInTempo, FASTEST, HER_STYLE, HIS_STYLE, INTRO_CALM, INTRO_WAIT, passTime, SING_HOLD, SING_REST, VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
 const names = ['idle2', 'idle3', 'idle4', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'danceStage', 'danceNight', 'wave', 'waveBow'];
@@ -31,8 +31,8 @@ it('sings and dances on the beat of the song, starting each clip from its first 
   run(3, 'wait');
   run(5, 'dance');
   expect(deck.status.kind).toBe('dance');
-  // danceStage: 40 beats in 16 seconds here, so its own tempo is 150.
-  const off = deck.status.time * 40 / 16 - beat.now;
+  // The clips here have 16 beats in 16 seconds, so at 120 bpm they go in half time.
+  const off = deck.status.time * 2 - beat.now;
   expect(off - Math.round(off / 4) * 4).toBeCloseTo(0, 3);
   expect(run(60, 'dance').length).toBeGreaterThanOrEqual(4);
   expect(run(1, 'sing')).toEqual(['sing2']);
@@ -98,5 +98,34 @@ it('keeps recorded dances near their own speed', () => {
     const speed = bpm * vocalTime('dance', bpm, own) / own;
     expect(speed).toBeGreaterThan(.7);
     expect(speed).toBeLessThan(1.45);
+  }
+});
+
+it('leaves out dances that the song would hurry or slow down too much', () => {
+  const speed = (n: string) => ({ a: 1, b: .7, c: 1.1, d: 1.5 })[n]!;
+  expect(dancesInTempo(['a', 'b', 'c', 'd'], speed)).toEqual(['a', 'c']);
+  // Never fewer than two, so that one dance does not repeat all the time.
+  expect(dancesInTempo(['b', 'd', 'a'], speed)).toEqual(['b', 'a']);
+  expect(FASTEST).toBeLessThan(1.3);
+});
+
+it('waits a moment for the vocals, then dances slowly, and dances through songs without vocals', () => {
+  const intro = new BeforeSinging();
+  expect(intro.next(false, -2, true)).toBe('wait');
+  expect(intro.next(false, .5, false)).toBe('wait');
+  expect(intro.next(false, .5 + INTRO_WAIT, false)).toBe('calm');
+  expect(intro.next(false, 2 + INTRO_CALM, false)).toBe('free');
+  // Restart: the first word ends the waiting at once, pauses later on do not bring it back.
+  expect(intro.next(false, .5, false)).toBe('wait');
+  expect(intro.next(true, 2, false)).toBe('free');
+  expect(intro.next(false, 5, false)).toBe('free');
+});
+
+it('knows every dance of both singers', () => {
+  for (const style of [HER_STYLE, HIS_STYLE]) {
+    const own = [...Object.keys(style.beats), 'dance1', 'dance4'].sort();
+    expect([...style.calm].sort()).toEqual(own);
+    expect([...style.lively].sort()).toEqual(own);
+    for (const n of style.slow) expect(own).toContain(n);
   }
 });

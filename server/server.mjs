@@ -2,6 +2,7 @@
 // Podaje zbudowaną grę (dist/) i utwory z folderu na dysku. Tylko moduły wbudowane Node, bez zależności.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { SHOP_KINDS, shopItem } from './shop.mjs';
+import { Singers, singerRole } from './singers.mjs';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
 import { readdir, stat, readFile } from 'node:fs/promises';
@@ -586,8 +587,10 @@ async function sendFile(req, res, file, cache) {
  *   w trybie local administrator ustawia hasło sam przy pierwszym wejściu do panelu
  */
 export function startServer(opts) {
-  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword } = opts;
+  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword, singerLookup = false } = opts;
   const store = dataDir ? new Store(dataDir) : null;
+  const singers = store ? new Singers(store, { version, enabled: singerLookup }) : null;
+  const artists = () => store.songIndex().map((s) => s.meta?.artist).filter((a) => typeof a === 'string' && a);
   const log = store ? new ActivityLog(store.db) : null;
   const guard = new LoginGuard();
   const live = new LiveHub();
@@ -736,7 +739,20 @@ export function startServer(opts) {
       store.putSongIndex(ok);
       // Przy okazji wpisy plików, których już nie ma.
       store.dropSongIndex(store.songIndex().map((s) => s.key).filter((k) => { const f = safeJoin(dir, k.split('::')[0]); return !f || !existsSync(f); }));
+      singers.fill(artists());
       return sendJson(res, 200, { saved: ok.length });
+    }
+    // Kto śpiewa u wykonawcy (autor 2026-12-23). Do sieci pyta tylko o wykonawców z biblioteki albo dla zalogowanego gracza.
+    if (path === '/api/singer' && method === 'GET') {
+      const q = new URL(req.url, 'http://x').searchParams;
+      const artist = (q.get('artist') ?? '').slice(0, 200), year = Number(/\d{4}/.exec(q.get('year') ?? '')?.[0]) || undefined;
+      let rec = singers.cached(artist);
+      if (!rec && (mode === 'local' || store.session(bearer(req)) || artists().includes(artist))) {
+        let timer;
+        rec = await Promise.race([singers.ask(artist), new Promise((ok) => { timer = setTimeout(ok, 12000, null); })]);
+        clearTimeout(timer);
+      }
+      return sendJson(res, 200, { known: !!rec, ...singerRole(rec, year) });
     }
     if (path === '/api/me' && method === 'GET') {
       const p = store.session(bearer(req));
@@ -1193,7 +1209,15 @@ export function startServer(opts) {
         return sendJson(res, 200, { ok: true });
       }
       if (path === '/api/admin/library' && method === 'GET') {
-        return sendJson(res, 200, { issues: store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all() });
+        return sendJson(res, 200, {
+          issues: store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all(),
+          singers: { on: singers.enabled, allowed: singers.allowed, known: singers.count },
+        });
+      }
+      if (path === '/api/admin/singers' && method === 'PUT') {
+        singers.enabled = (await readJson(req)).on === true;
+        singers.fill(artists());
+        return sendJson(res, 200, { on: singers.enabled });
       }
       if (path === '/api/admin/library' && method === 'DELETE') {
         // Wyczyszczone problemy gra zgłosi ponownie przy następnym skanie, jeśli pliki dalej są złe.
@@ -1332,12 +1356,14 @@ export function startServer(opts) {
     server.once('error', fail);
     server.listen(port, host, () => {
       server.off('error', fail);
+      if (singers?.enabled) singers.fill(artists());
       ok({
         server,
         port: server.address().port,
         close: async () => {
           server.closeAllConnections?.();
           await new Promise((r) => server.close(() => r()));
+          singers?.close();
           store?.close();
         },
       });

@@ -1,4 +1,5 @@
 import { recordingCredits } from './recordingCredits';
+import { singingIn, sungParts } from './voiceMix';
 import type { SongPlayer } from '../audio/songPlayer';
 import type { Chart } from '../game/chart';
 
@@ -18,6 +19,9 @@ export function stageCast(artist:string,title:string,tag=''){
   if(['male','female','both','duet','instrumental'].includes(hint)) return hint;
   return credits.get(normalize(artist.trim()+'|'+title.trim())) ?? '';
 }
+
+/** What the server knows about the artist (MusicBrainz): `sings` true = the band has a vocalist. */
+export interface Singer { role: '' | 'male' | 'female' | 'both'; sings: boolean | null }
 
 // Estimate register only on isolated vocals. A full mix would detect guitars too.
 function pitchHz(samples: Float32Array, rate:number):number {
@@ -60,9 +64,22 @@ function phrases(chart:Chart):Phrase[] {
   return result;
 }
 
-export function vocalPlan(player:Source,chart:Chart,tag=''){
-  const cue=phrases(chart);
-  const hint=tag.trim().toLowerCase();
+// Without a vocal track, vocal notes and lyrics only the whole mix is left (Immigrant Song, Wishmaster).
+// The mix tells when; whether anybody sings comes from the table, the tag or the server, and only a very clear
+// voice is believed without them, because a lead guitar sounds much like singing.
+const heardIn=new WeakMap<Source,ReturnType<typeof sungParts>>();
+function mixPhrases(player:Source,sings:boolean):Phrase[]{
+  if(!player.stems.length) return [];
+  let heard=heardIn.get(player);
+  if(!heard){heard=sungParts(singingIn(player.stems));heardIn.set(player,heard);}
+  if(!sings && !heard.sure) return [];
+  return heard.parts.map((p,i)=>({start:p.start*player.rate+player.offset,end:p.end*player.rate+player.offset,role:i%2?'singer2':'singer'}));
+}
+
+export function vocalPlan(player:Source,chart:Chart,tag='',singer?:Singer){
+  let cue=phrases(chart);
+  const named=tag.trim().toLowerCase();
+  const hint=named||singer?.role||'';
   if(hint==='instrumental') return ():VocalRole=>'dance';
   const fixed=hint==='female'?'singer2':hint==='male'?'singer':
     hint==='both'||hint==='duet'?'both':undefined;
@@ -70,6 +87,7 @@ export function vocalPlan(player:Source,chart:Chart,tag=''){
     .flatMap(({buffer})=>Array.from({length:buffer.numberOfChannels},(_,i)=>({
       buffer,index:i,rate:buffer.sampleRate
     })));
+  if(!channels.length && !cue.length) cue=mixPhrases(player,!!named||singer?.sings===true);
   // Reuse a short window. Playback can detach arrays returned by getChannelData.
   const window=new Float32Array(4096);
   let last=-Infinity, heard=-Infinity, role:VocalRole='dance';
@@ -128,11 +146,13 @@ export function vocalPlan(player:Source,chart:Chart,tag=''){
   };
 }
 
-const plans=new WeakMap<Source,ReturnType<typeof vocalPlan>>();
-export function vocalAt(player:Source,chart:Chart,time:number,tag?:string,artist='',title=''){
-  let plan=plans.get(player);
-  if(!plan){plan=vocalPlan(player,chart,stageCast(artist,title,tag));plans.set(player,plan);}
-  return plan(time);
+const plans=new WeakMap<Source,{key:string; plan:ReturnType<typeof vocalPlan>}>();
+export function vocalAt(player:Source,chart:Chart,time:number,tag?:string,artist='',title='',singer?:Singer){
+  const cast=stageCast(artist,title,tag), key=cast+'|'+(singer?.role??'')+'|'+singer?.sings;
+  let known=plans.get(player);
+  // The answer of the server may come after the song has started.
+  if(known?.key!==key){known={key,plan:vocalPlan(player,chart,cast,singer)};plans.set(player,known);}
+  return known.plan(time);
 }
 
 const starts=new WeakMap<Source,number>();

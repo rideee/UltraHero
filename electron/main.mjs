@@ -30,7 +30,7 @@ async function start() {
   const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
   for (const port of PORTS) {
     try {
-      return await startServer({ mode: 'local', songsDir: () => config.songsDir, distDir: join(root, 'dist'), port, host: '127.0.0.1', version, dataDir: join(app.getPath('userData'), 'data') });
+      return await startServer({ mode: 'local', songsDir: () => config.songsDir, distDir: join(root, 'dist'), port, host: '127.0.0.1', version, dataDir: join(app.getPath('userData'), 'data'), singerLookup: true });
     } catch (e) {
       if (e.code !== 'EADDRINUSE') throw e;
     }

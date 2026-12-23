@@ -2,30 +2,78 @@ import { Quaternion, Vector3, type AnimationAction, type AnimationMixer } from '
 import { BAR, BeatPhase, type Mood } from './beatPerformer';
 import type { Act, Deck } from './performer';
 
-/** Clip lengths in beats, the same as in tools/vocalist.py. idle* and wave* run on the clock, not on the beat. */
-export const VOCAL_BEATS: Record<string, number> = { sing: 32, dance: 16,
-  danceStage: 40, danceNight: 16, danceTurn: 12, danceArms: 24, danceDisco: 16 };
-const beatsOf = (part: Part, name: string) => VOCAL_BEATS[name] ?? VOCAL_BEATS[part];
 type Part = 'sing' | 'dance';
 
+/** Clips of one singer: lengths in beats (idle* and wave* run on the clock, not on the beat) and dances for calm and lively songs. */
+export interface VocalStyle { beats: Record<string, number>; calm: string[]; lively: string[]; slow: string[] }
+
+/** The same lengths as in tools/vocalist.py. */
+export const HER_STYLE: VocalStyle = {
+  beats: { danceStage: 40, danceNight: 16, danceTurn: 12, danceArms: 24, danceDisco: 16, danceCherish: 32 },
+  calm: ['danceStage', 'danceCherish', 'danceNight', 'dance1', 'danceArms', 'danceTurn', 'danceDisco', 'dance4'],
+  lively: ['danceNight', 'danceCherish', 'danceStage', 'danceTurn', 'danceArms', 'dance4', 'danceDisco', 'dance1'],
+  slow: ['danceStage', 'dance1', 'danceCherish', 'danceNight'],
+};
+/** The same lengths as in tools/frontman.py. */
+export const HIS_STYLE: VocalStyle = {
+  beats: { danceNight: 16, danceShuffle: 20, danceDisco: 16, danceHip: 8, danceGroove: 24 },
+  calm: ['danceGroove', 'dance1', 'danceNight', 'danceShuffle', 'danceDisco', 'danceHip', 'dance4'],
+  lively: ['danceShuffle', 'dance4', 'danceNight', 'danceGroove', 'dance1', 'danceDisco', 'danceHip'],
+  slow: ['dance1', 'danceGroove', 'danceNight', 'danceDisco'],
+};
+const LENGTH = { sing: 32, dance: 16 };
+
 /** Clips that fit the moment, the best first. */
-export function vocalClips(part: Part, bpm: number, mood: Mood): string[] {
+export function vocalClips(part: Part, bpm: number, mood: Mood, style = HER_STYLE): string[] {
   if (part === 'sing') {
     if (mood.ultra) return ['sing2', 'sing3'];
     return bpm >= 118 ? ['sing2', 'sing4', 'sing3'] : ['sing1', 'sing4', 'sing3'];
   }
-  return mood.ultra || mood.solo || bpm >= 124 && mood.energy >= .2
-    ? ['danceNight', 'danceStage', 'danceTurn', 'danceArms', 'dance4', 'danceDisco', 'dance1']
-    : ['danceStage', 'danceNight', 'dance1', 'danceArms', 'danceTurn', 'danceDisco', 'dance4'];
+  if (mood.ultra || mood.solo) return style.lively;
+  return mood.calm ? style.slow : bpm >= 124 && mood.energy >= .2 ? style.lively : style.calm;
 }
 
 /**
  * Half time in fast songs, double in slow ones, so that the movement keeps a human speed.
- * `own` is the tempo a recorded dance was made in: it takes the time nearest to it.
+ * `own` is the tempo a dance was made in: it takes the time nearest to it.
  */
 export function vocalTime(part: Part, bpm: number, own?: number): number {
   if (own) return [1, .5, 2].reduce((a, b) => Math.abs(Math.log(bpm * b / own)) < Math.abs(Math.log(bpm * a / own)) ? b : a);
   return bpm > (part === 'sing' ? 184 : 160) ? .5 : bpm < 62 ? 2 : 1;
+}
+
+/** A dance follows the beat of the song, but no slower and no faster than this against the speed it was made in. */
+export const SLOWEST = .8, FASTEST = 1.22;
+
+/** Leaves out dances that this tempo would make sluggish or hurried, as long as two others remain. */
+export function dancesInTempo(names: string[], speed: (name: string) => number): string[] {
+  const good = names.filter((n) => speed(n) >= SLOWEST && speed(n) <= FASTEST);
+  if (good.length >= 2) return good;
+  const off = (n: string) => Math.abs(Math.log(speed(n)));
+  const near = [...names].sort((a, b) => off(a) - off(b)).slice(0, 2);
+  return names.filter((n) => near.includes(n));
+}
+
+/** Without vocals they wait this long, then dance slowly; if nobody sings for longer, they dance as in every break. In seconds. */
+export const INTRO_WAIT = 4, INTRO_CALM = 32;
+
+/** What the singers do from the first sound to the first word. Songs without vocals are danced through. */
+export class BeforeSinging {
+  private sung = false;
+  private started?: number;
+  private last = Infinity;
+
+  /** `seconds` of the song; `waiting` = the music does not play yet. */
+  next(singing: boolean, seconds: number, waiting: boolean): 'wait' | 'calm' | 'free' {
+    // Restart, another song or a jump back.
+    if (seconds < this.last - 1) { this.sung = false; this.started = undefined; }
+    this.last = seconds;
+    if (waiting) return 'wait';
+    this.started ??= seconds;
+    if (singing) this.sung = true;
+    const wait = seconds - this.started;
+    return this.sung ? 'free' : wait < INTRO_WAIT ? 'wait' : wait < INTRO_CALM ? 'calm' : 'free';
+  }
 }
 
 /** After the last word: the pose is held for a breath, then waiting, and only then dancing. In seconds. */
@@ -83,7 +131,7 @@ export class VocalPerformer implements Deck {
   private step = false;
   paused = false;
 
-  constructor(private mixer: AnimationMixer, private actions: AnimationAction[]) {
+  constructor(private mixer: AnimationMixer, private actions: AnimationAction[], private style = HER_STYLE) {
     this.current = Math.max(0, actions.findIndex((a) => a.getClip().name.startsWith('idle')));
     this.weights = actions.map((_, i) => Number(i === this.current));
     this.times = actions.map(() => 0);
@@ -91,6 +139,14 @@ export class VocalPerformer implements Deck {
     this.before = [...this.weights];
     this.shown = this.current;
     for (const a of actions) a.play();
+  }
+
+  private beatsOf(part: Part, name: string) { return this.style.beats[name] ?? LENGTH[part]; }
+
+  /** Tempo a dance was made in, so that it moves at a natural speed. */
+  private tempoOf(name: string) {
+    const clip = this.actions.find((a) => a.getClip().name === name)?.getClip();
+    return clip ? this.beatsOf('dance', name) * 60 / clip.duration : 120;
   }
 
   private kind(i: number): Act {
@@ -146,9 +202,10 @@ export class VocalPerformer implements Deck {
     this.act = act;
     const { pos, bpm } = this.phase;
     if (act === 'sing' || act === 'dance') {
-      this.current = this.choose(act, vocalClips(act, bpm, mood));
-      const { name, duration } = this.actions[this.current].getClip();
-      this.rate = vocalTime(act, bpm, name in VOCAL_BEATS ? VOCAL_BEATS[name] * 60 / duration : undefined);
+      const names = vocalClips(act, bpm, mood, this.style).filter((n) => this.actions.some((a) => a.getClip().name === n));
+      const rate = (name: string) => vocalTime(act, bpm, act === 'dance' ? this.tempoOf(name) : undefined);
+      this.current = this.choose(act, act === 'dance' ? dancesInTempo(names, (n) => bpm * rate(n) / this.tempoOf(n)) : names);
+      this.rate = rate(this.actions[this.current].getClip().name);
       this.from = Math.floor(pos / BAR) * BAR;
     } else {
       this.current = this.choose(act, act === 'wave' ? ['waveBow', 'wave'] : undefined);
@@ -159,7 +216,7 @@ export class VocalPerformer implements Deck {
   /** Whether the clip on screen has reached its end. */
   private done() {
     const { act, current } = this;
-    if (act === 'sing' || act === 'dance') return (this.phase.pos - this.from) * this.rate >= beatsOf(act, this.actions[current].getClip().name) - .01;
+    if (act === 'sing' || act === 'dance') return (this.phase.pos - this.from) * this.rate >= this.beatsOf(act, this.actions[current].getClip().name) - .01;
     return this.times[current] >= this.actions[current].getClip().duration - (act === 'wave' ? .3 : 0);
   }
 
@@ -185,8 +242,8 @@ export class VocalPerformer implements Deck {
         // A clip that fades out moves on, so that she does not stop for a moment in the middle of a step.
         if (this.weights[i] > 0) this.times[i] += dt * this.speeds[i];
       } else if (part === 'sing' || part === 'dance') {
-        this.times[i] = (pos - this.from) * this.rate / beatsOf(part, name) * duration;
-        this.speeds[i] = bpm / 60 * this.rate / beatsOf(part, name) * duration;
+        this.times[i] = (pos - this.from) * this.rate / this.beatsOf(part, name) * duration;
+        this.speeds[i] = bpm / 60 * this.rate / this.beatsOf(part, name) * duration;
       }
     });
     if (shown !== this.shown) {

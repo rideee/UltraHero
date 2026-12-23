@@ -13,6 +13,8 @@ services:
       DATA_DIR: /data
       # Hasło panelu administratora (zarządzanie profilami); bez niego panel jest wyłączony.
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Kto śpiewa (postać na scenie): serwer pyta MusicBrainz o nazwy wykonawców. 0 = bez pytania.
+      SINGER_LOOKUP: ${SINGER_LOOKUP:-1}
     volumes:
       # Bez :ro panel /admin może wgrywać i usuwać utwory (tylko do odczytu jest bezpieczniejsze).
       - ${SONGS_PATH:-./songs}:/songs:ro

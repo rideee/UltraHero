@@ -21,6 +21,8 @@ Keep each .gltf file beside its matching .bin and numbered images. Open the .glt
 
 `live/guitarist.glb` and `live/guitarist-rig.npz` are the same for the guitarist with his Explorer, strap and pick, made by [tools/guitarist.py](../../tools/guitarist.py).
 
-`live/singer2.glb` and `live/singer2-rig.npz` are the same for the female vocalist with her microphone, made by [tools/vocalist.py](../../tools/vocalist.py). `live/singer2-motion.npz` holds the movement of the author's own Meshy animations (one of them made from the author's film), taken out by [tools/meshy_motion.py](../../tools/meshy_motion.py).
+`live/singer2.glb` (female) and `live/singer.glb` (male) are the vocalists with their microphones, made by [tools/vocalist.py](../../tools/vocalist.py) and [tools/frontman.py](../../tools/frontman.py) on top of [tools/singer.py](../../tools/singer.py). The `-rig.npz` files hold the joints and skin weights of the author's Meshy rigs. The `-motion.npz` files hold the movement of the author's own Meshy animations (one of them made from the author's film), taken out by [tools/meshy_motion.py](../../tools/meshy_motion.py).
 
-The other exports include game-specific mesh, pose and material adjustments. They contain no rigs or Mixamo animation clips. They are reference assets for reuse, separate from the optional animated stage build. The licence here covers only the models and textures in this directory. It grants no trademark rights.
+`live/kit.glb` is the compressed drum kit. `live/amp.glb` is the author's Meshy amplifier stack, reduced by [tools/amp.py](../../tools/amp.py).
+
+The game loads only the files in `live/`. The other exports are the sources of these scripts and reference assets for reuse, with game-specific mesh, pose and material adjustments. Nothing in this directory contains Mixamo data. The licence here covers the models, textures, rigs and clips in this directory. It grants no trademark rights.

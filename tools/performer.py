@@ -236,9 +236,9 @@ if getattr(cfg, 'ARM_LINE', None):
         way = np.where(below, np.where(mine, 1, -1) * (np.abs(off) + armpit - z), off)
         far = np.array([along(q, line)[0] if .3 < q.z < .66 and q.x * s > .1 else 9 for q in points])
         share = ramp(way / (.055 + .35 * np.clip(z - armpit, 0, .1)) + .5)
-        share *= np.where(mine, 1, 1 - ramp((far - .062 - .6 * np.maximum(z - .51, 0)) / (.014 + .4 * np.maximum(z - .51, 0))))       # hair in front of and behind the arm
+        share *= np.where(mine, 1, 1 - ramp((far - getattr(cfg, 'ARM_WIDE', .062) - .6 * np.maximum(z - .51, 0)) / (.014 + .4 * np.maximum(z - .51, 0))))       # hair in front of and behind the arm
         old = W[:, arm].sum(1)
-        zone = (x > .05) & (z > .25)
+        zone = (x > .05) & (z > getattr(cfg, 'ARM_LOW', .25))
         share = np.where(zone, share, old)
         # What the body gets back is shared like its neighbours.
         body = W.copy()

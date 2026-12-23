@@ -1,48 +1,59 @@
 # Grafiki do podmiany
 
-## Od 0.5.37
+## Od 0.5.56: cały zespół w repo
+
+Każdy build bierze zespół z `assets/band/live/*.glb` (rockstar, guitarist, drummer, kit, singer, singer2, amp). Nie ma już osobnej wersji z prywatną paczką ani skryptów do Mixamo. Opisy oznaczone „historyczne” poniżej dotyczą usuniętych skryptów, są w historii git.
+
+- Wokalista: `tools/frontman.py`, wokalistka: `tools/vocalist.py`, wspólny kod `tools/singer.py` i `tools/performer.py`. Ruch z eksportu Meshy: `tools/meshy_motion.py`. Style obojga (bity klipów, tańce spokojne, żywe i wolne) w `src/scene/vocalPerformer.ts`.
+- Głośniki: `tools/amp.py <plik z Meshy>`; ustawienie w `stacks` w `underground.ts`.
+- Zestaw perkusyjny: `kit.glb` to skompresowany `assets/band/kit.gltf`.
+- Kompresja wszystkich: polecenie `@gltf-transform/cli` z opisu 0.5.42, przy modelach bez animacji tak samo.
+- Sala klubu: `src/scene/clubHall.ts` (sama geometria z kodu, światła malowane). Publiczność stanie między barierką (z = 3,1) a stołem dźwiękowca (z = 13), ma tam być ciemno.
+- Ekran z godziną, tytułem i wykonawcą: `src/scene/stageScreen.ts`.
+
+## Od 0.5.37 (historyczne)
 
 Przy unoszeniu rąk wokalistki sprawdzaj obie pachy z boku na kontrastowym tle. Zachowaj wszystkie 160 000 ścian. Wygładzaj wagi po sąsiedztwie siatki zamiast wycinać rozciągnięte trójkąty.
 
-## Od 0.5.36
+## Od 0.5.36 (historyczne)
 
 Bustier w układzie modelu o wysokości 1,902 ma osie kolan w (±0,128, −0,344, −0,007). Przy zmianie aktualizuj macierze pozycji spoczynkowej, wagi i ścieżki translacji, następnie przelicz obroty obu nóg z zachowaniem pozycji i orientacji stóp. Kontrola w dance7 przy 8,72 s i dance17 przy 5,76 s.
 
-## Od 0.5.35
+## Od 0.5.35 (historyczne)
 
 Modele lokalne korzystają z Meshopt i WebP. Dla obu nowych postaci zachowaj materiały VocalistBustier i GothicBassist. Kolor 4K, normalne i ORM 2K. Przy podmianie siatki oddziel włosy i ubranie od wag ramion. Sprawdzaj dance11 przy 1,68 s i dance9 przy 1,76 s. Publiczne modele eksportuj tylko z atrybutami pozycji, normalnych, UV i indeksami. Usuń również niepodpięte dane animacji z buforów.
 
-## Od 0.5.34
+## Od 0.5.34 (historyczne)
 
 Lokalna Bustier ma kolor 8K, normalne 4K i wspólną mapę 2K z AO wypalonym w Blenderze oraz chropowatością i metalicznością z Meshy. Nazwa materiału VocalistBustier pozwala zachować oryginalne ustawienia.
 
-## Od 0.5.33
+## Od 0.5.33 (historyczne)
 
 The Underground używa pięciu reflektorów i słabszego światła otoczenia. Postaci mają wspólną niemetaliczną bazę materiału. Zachowujemy mapy detali. W underground.ts sprawdzaj kontakt butów z podłogą, obrót wokalisty, odstęp basu od ud i chwyt pałeczek także w przejściach między klipami.
 
-## Od 0.5.32
+## Od 0.5.32 (historyczne)
 
 soften_shoulders wygładza wpływy ramion na klatkę piersiową w konwerterze Meshy. Wokalistka ma jeden łańcuch Index na dłoń bez kości kciuka. Przed aktualizacją miksera przywrócić obroty sprzed korekty. Pozycję bioder stosować dopiero po korekcie chwytu. Idle 3 wokalisty odsuwa dłonie od spodni.
 
-## Od 0.5.31
+## Od 0.5.31 (historyczne)
 
 Idle wokalisty używają T-pose, model A-pose. Dopasowanie w match_rest_pose. Perkusita/Standing Greeting.fbx daje obu postaciom gest wave (5,08 s z wstępem). W automacie pomijamy wstęp i przesuwamy fazę o 0,16 s.
 
-## Od 0.5.30
+## Od 0.5.30 (historyczne)
 
 Konwerter dodaje *Idle*.fbx z katalogów wokalistów (6 i 4 klipy). Tryb podglądu pozwala wybrać je ręcznie. Podest pomiędzy słupami ma 3 stopnie.
 
-## Od 0.5.29
+## Od 0.5.29 (historyczne)
 
 Konwerter wokalistów dodaje samodzielne tańce i pomija wstępy Start oraz duplikaty. Obecny zestaw ma 9 tańców wokalisty i 12 wokalistki. W automacie losowa kolejność bez powtórek i zmiana po maksymalnie 8 s, ręcznie pełne klipy. Brak neutralnych animacji czekania.
 
-## Od 0.5.28
+## Od 0.5.28 (historyczne)
 
 Przy ponownej konwersji wokalistki umieścić w jej folderze także oryginalny ZIP Vocalist z FBX i mapami koloru, metaliczności, chropowatości i normalnych. Eksport samego Mixamo gubi mapy powierzchni. Uchwyt mikrofonu zakotwiczony w dłoni, usta wyznaczają kierunek.
 
 W wolnej kamerze panel steruje każdą postacią osobno. Po wyjściu obowiązuje automatyczny dobór animacji. Instrumenty czekają na dźwięk, wokaliści do pierwszej wykrytej frazy, potem oboje tańczą podczas przerw. Bez żadnych wskazówek wokalu pozostają w pozycji oczekiwania. Na ścieżce vocals decyzja o obsadzie zapada raz na podstawie próbek z całego nagrania. vocal_gender ma pierwszeństwo. To nadal przybliżenie i nie wykrywa zmian osoby w duetach.
 
-## Od 0.5.27
+## Od 0.5.27 (historyczne)
 
 Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_vocals.py -- "<folder Meshy>"`. Wymagane podfoldery Wokalista i Wokalistka z animowanymi FBX oraz archiwum Wireless_Mic w pierwszym z nich. Skrypt tworzy singer.glb, singer2.glb i mic.glb w local/meshy do npm run build:stage. Wokalista ma pięć ujęć śpiewu, wokalistka sześć. Każde ma cztery tańce. Wolna kamera pokazuje na zmianę solowe role, taniec i duet. Nie nagrywać filmów bez prośby autora.
 
@@ -50,7 +61,7 @@ W grze źródłem czasu jest osobna ścieżka vocals, następnie PART VOCALS (nu
 
 ## Od 0.5.46: wokalistka bez Mixamo
 
-`tools/vocalist.py` bierze modele singer2 i mic, `singer2-rig.npz` oraz nagrany ruch `singer2-motion.npz` (z FBX z Meshy robi go `tools/meshy_motion.py`), wynik po kompresji (jak u basistki) to `assets/band/live/singer2.glb`. Szkielet, wagi i kroki: `tools/performer.py`. Podgląd kadrów: `tools/bassist_preview.py`. Opisy wokalistki z Mixamo i `meshy_vocals.py` niżej są historyczne, wokalista jeszcze z nich korzysta.
+`tools/vocalist.py` bierze modele singer2 i mic, `singer2-rig.npz` oraz nagrany ruch `singer2-motion.npz` (z FBX z Meshy robi go `tools/meshy_motion.py`), wynik po kompresji (jak u basistki) to `assets/band/live/singer2.glb`. Szkielet, wagi i kroki: `tools/performer.py`. Podgląd kadrów: `tools/bassist_preview.py`. Wokalista tak samo, z `tools/frontman.py`.
 
 ## Od 0.5.43: gitarzysta bez Mixamo
 
@@ -78,37 +89,37 @@ npx @gltf-transform/cli@4.5.1 optimize drummer-raw.glb assets/band/live/drummer.
 
 Skrypt wypisuje błąd każdego uderzenia, zgięcie nadgarstka i odległość pałeczek od rąk. Kadry kontrolne: `tools/drummer_preview.py`. Rytmy zmienia się w `GROOVES` (uderzenia w bitach). Po zmianie liczby bitów poprawić `GROOVE_BEATS` w `src/scene/beatPerformer.ts`. Stary `tools/meshy_drums.py` opisuje dawną wersję.
 
-## Od 0.5.26
+## Od 0.5.26 (historyczne)
 
 Gitarzysta wymaga ośmiu Guitar Playing*.fbx oraz archiwów Male_Rocker i Red_Explorer (OBJ). Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder gitarzysty>" --lead`, potem npm run build:stage. W local/meshy powstaną guitarist.glb i explorer.glb. Para jest opcjonalna. Pozycja gitary wynika z położenia bioder, kierunku barków i ruchu rąk. Szkielet ma osobne kości palców. Wspólne funkcje dla obu gitar to teraz addStringPlayer i stringArm.
 
-## Od 0.5.24
+## Od 0.5.24 (historyczne)
 
 Po przygotowaniu basistki można dodać perkusistę. Uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_drums.py -- "<folder perkusisty>"`. Wejście to sześć Playing Drums*.fbx z osadzoną postacią oraz ZIP Rock_Drum_Kit i Wooden_Drumstick z FBX i teksturami. Skrypt tworzy drummer.glb, kit.glb i stick.glb w local/meshy. Po konwersji uruchom npm run build:stage. Wariant z samą basistką wymaga braku wszystkich trzech plików perkusji.
 
 W addDrummer pałeczka ma czubek w kierunku +X. Punkty uderzeń dotyczą tego konkretnego werbla i hi-hatu. Po zmianie skali sprawdzić chwyt z góry i wysokość końcówek z boku.
 
-## Od 0.5.21
+## Od 0.5.21 (historyczne)
 
 Bas Meshy ma oś Y wzdłuż gryfu i Z ku strunom. Pozycja barku steruje pochyleniem korpusu. Przy zmianie instrumentu ponownie dostroić położenie dłoni i kierunki zginania palców w bassArm. Szkielet ma wspólny łańcuch dla czterech palców i oddzielny kciuk. Sprawdzić również pionowy chwyt i przejścia.
 
-## Od 0.5.20
+## Od 0.5.20 (historyczne)
 
 Z katalogu repo uruchom Blender z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/meshy_bass.py -- "<folder basistki>"`. Folder ma zawierać dziewięć animowanych FBX Guitar Playing oraz archiwa Meshy Rockstar FBX i Bass ZIP. Kolejność nazw plików ustala numery klipów. Skrypt tworzy local/meshy/rockstar.glb i instrument.glb. Następnie npm run build:stage. W zwykłym buildzie klub pozostaje pusty. Poprzednie składy poniżej są archiwalne.
 
-## Od 0.5.17
+## Od 0.5.17 (historyczne)
 
 Lokalna wokalistka ma asymetrię wpisaną w siatkę. Od 0.5.19 przy ładowaniu obliczane są trzy pozy w środkowej połowie zakresu. Brzuch obraca się wraz z pasem. singerLeg wylicza ugięcie z długości uda i podudzia dla każdej pozy. Sprawdzać z przodu i z boku. Porównywać przy pełnej energii z jednej kamery na bitach 3, 4 i 5 w tempie 120 BPM. Nie wymaga ponownego eksportu GLB.
 
-## Od 0.5.15
+## Od 0.5.15 (historyczne)
 
 Claire używa szkieletu CC, map krycia włosów i kości palców. W 38 Singing WSE Girl mikrofon ma wagi dłoni bone_palm_r. Po zmianie źródła sprawdzić w zbliżeniu oba końce mikrofonu. Nie stosować dawnej deformacji ust.
 
-## Od 0.5.14
+## Od 0.5.14 (historyczne)
 
 Wspólne pozycje kwartetu `bandMarks` w venueCamera.ts. Rola instrumentu pozostaje stała mimo zamiany stron. Zmiana wag ramienia basistki wymaga ponownego wygenerowania rhythm.glb skryptem tools/quartet.py. Przy zmianie modelu należy ponownie wyznaczyć granice ramion i współrzędne ust w pozycji spoczynkowej. Wokalistka ma przybliżony ruch ust sterowany energią i rytmem. Próba MPFB była oddzielna od gry. Podstawowe zasoby MPFB są CC0, dodatki oceniać oddzielnie.
 
-## Od 0.5.13
+## Od 0.5.13 (historyczne)
 
 Lokalny kwartet ma pierwszeństwo przed dawnym pakietem. Źródła z ASSETS.md rozpakuj wraz z wewnętrznymi ZIP do podfolderów `local/quartet-source/` — `lead` Standing Man FBX, `drums` Human FBX, `claire` Claire FBX, `wse38` 38 Singing WSE Girl OBJ, `prs` PRS FBX, `bass` Tolu FBX. W każdym pozostaw jeden model i jego tekstury. Z katalogu repo uruchom Blender 5.3 w tle z opcjami `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/quartet.py`, następnie `npm run build:stage`. Wyniki w `local/quartet` oraz źródła są ignorowane przez Git. Koszulki i tatuaże nakłada gra. Mikrofon i ręce wokalistki stanowią część jednej siatki.
 
@@ -116,7 +127,7 @@ Lokalny kwartet ma pierwszeństwo przed dawnym pakietem. Źródła z ASSETS.md r
 
 W The Underground cel zbliżenia leży w bocznej ćwiartce kadru. Położenie tancerek i kamera korzystają ze wspólnego punktu `dancerMark`. Pałeczki są dziećmi kości dłoni, wzdłuż lokalnej osi Z. Sprawdzaj chwyt w fazie podniesienia i opuszczenia, kadry z torem oraz start na zimnym cache.
 
-## Od 0.5.11
+## Od 0.5.11 (historyczne)
 
 `npm run build:stage` tworzy w `dist` wariant do testów z prywatną paczką w ignorowanym `local/stage/`. Wymagane są `lead.glb` i `rhythm.glb` ze szkieletem `bone_pelvis` oraz stawami wymienionymi w `stageBones`. Dodatkowe role to `drums`, `singer`, `dance`, `dance2`, `photo`, `fan`, `fan2`, `fan3`, `marauder` i `flying` z rozszerzeniem GLB. Fotografka to statyczna siatka po konwersji z OBJ, z animowanym obrotem i błyskiem aparatu. Obok modeli trzymamy `credits.md`. Zwykłe `npm run build` przywraca wersję bez paczki. Same pliki modeli nie przechodzą z repozytorium na inny komputer.
 

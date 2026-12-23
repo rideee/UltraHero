@@ -4,9 +4,9 @@ Spis cudzych plików w repozytorium: skąd są i na jakiej licencji. Licencje sp
 
 ## The Underground
 
-[Modele zespołu i wyposażenia](assets/band/README.md) — Michał Kątnik (rideee), Ultra Hero, wykonane w Meshy. Statyczne modele i tekstury na CC BY 4.0. Perkusista z własnym szkieletem i animacjami (`assets/band/live/drummer.glb`, `tools/drummer.py`) i basistka (`assets/band/live/rockstar.glb`, `bassist-rig.npz`, `tools/bassist.py`; szkielet z Meshy) oraz gitarzysta (`assets/band/live/guitarist.glb`, `guitarist-rig.npz`, `tools/guitarist.py`; szkielet z Meshy) też na CC BY 4.0. Animacje Mixamo w lokalnej wersji gry pozostają poza repozytorium i poza tą licencją. [Zasady Mixamo](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400).
+[Modele zespołu i wyposażenia](assets/band/README.md) — Michał Kątnik (rideee), Ultra Hero, wykonane w Meshy (płatny plan autora). Statyczne modele, tekstury oraz gotowy zespół w `assets/band/live/` (szkielety, animacje, nagrania ruchu z Meshy, perkusja i głośniki) na CC BY 4.0. Repo nie zawiera animacji Mixamo.
 
-Archived local quartet. Adaptations include mesh simplification, material and costume changes, rescaling, new rigs, posing and animation. All six models are listed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Dawny lokalny kwartet (poza repozytorium, gra go już nie używa). Adaptations include mesh simplification, material and costume changes, rescaling, new rigs, posing and animation. All six models are listed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 - [Human](https://sketchfab.com/3d-models/human-5913acb8485d4ef09d0770d8d7d831ba) — doctortex
 - [Standing Man](https://sketchfab.com/3d-models/standing-man-8401da7cb2564fc08681836cbeff39bc) — zhuoyi0904

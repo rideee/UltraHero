@@ -1,4 +1,5 @@
 import * as T from 'three';
+import type { StageSong } from './stageScreen';
 import type { VocalRole } from './vocalCue';
 import { verticalFovFor } from '../render/viewport';
 
@@ -7,9 +8,8 @@ export const bandMarks = {
   lead: {x:5.27,z:.42}, rhythm: {x:-5.32,z:.53},
   drums: {x:4.04,y:1.65,z:-3.32}, singer: {x:-3.18,z:.08}, singer2: {x:3.03,z:.52}
 };
-export const dancerMark = { x: 5.96, z: -1.32 };
 
-export type Shot = 'wide' | 'crane' | 'lead' | 'rhythm' | 'singer' | 'singer2' | 'drums' | 'dance' | 'dance2';
+export type Shot = 'wide' | 'crane' | 'lead' | 'rhythm' | 'singer' | 'singer2' | 'drums' | 'back' | 'backSide';
 export interface ConcertCue {
   playing: boolean;
   solo?: {time:number; end:number};
@@ -17,6 +17,8 @@ export interface ConcertCue {
   vocal?: VocalRole;
   waiting?: boolean;
   farewell?: boolean;
+  /** Shown on the screen behind the band. */
+  song?: StageSong;
 }
 
 // The same section keeps its guitarist through all frames and camera cuts.
@@ -26,7 +28,7 @@ export class ConcertDirector {
   private sequence: Shot[];
 
   constructor(private guests: ReadonlySet<string>, private random = Math.random) {
-    this.sequence = ['wide','singer','crane','drums','wide','dance','rhythm','wide','dance2','singer','lead','crane'];
+    this.sequence = ['wide','singer','crane','drums','wide','back','rhythm','wide','backSide','singer','lead','crane'];
   }
 
   shot(cue:ConcertCue, beat:number):Shot {
@@ -49,6 +51,8 @@ export class ConcertDirector {
       if(cue.vocal==='singer2' || cue.vocal==='singer') return cue.vocal;
       return slot%2 ? 'singer2' : 'singer';
     }
+    // From behind the artists into the hall, once the whole band is on stage.
+    if ((shot==='back'||shot==='backSide') && this.guests.has('singer2') && this.guests.has('drums')) return shot;
     if (shot==='wide'||shot==='crane'||this.guests.has(shot)) return shot;
     return 'wide';
   }
@@ -58,7 +62,7 @@ export class ConcertDirector {
     const solo=cue.playing && !!cue.solo;
     const band=this.guests.has('prs') || this.guests.has('bass');
     const mark=band && (shot==='lead'||shot==='rhythm'||shot==='singer'||shot==='singer2'||shot==='drums')?bandMarks[shot]:null;
-    const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' || shot==='dance' ? -1 : 1;
+    const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' ? -1 : 1;
     const drift=Math.sin(time*.51);
     camera.aspect=w/h;
     camera.clearViewOffset();
@@ -70,16 +74,27 @@ export class ConcertDirector {
     }else if(shot==='crane'){
       camera.position.set((band?.46:1.7)*drift,4.78+.21*drift,band?9.56:8.48);
       camera.lookAt(0,2.26,0);
+    }else if(shot==='back'){
+      // Between the singers, low under the rear truss, moving slowly sideways.
+      camera.fov=verticalFovFor(50,w,h);
+      camera.position.set(.75*drift,3.02+.1*Math.cos(time*.33),-3.95);
+      camera.lookAt(.2*drift,1.92,6);
+    }else if(shot==='backSide'){
+      // Over the shoulder of the guitarist or the bassist, another side every time.
+      const turn=Math.floor(beat/12/this.sequence.length)%2 ? 1 : -1;
+      camera.fov=verticalFovFor(46,w,h);
+      camera.position.set(turn*(7+.3*drift),2.95,-2.15);
+      camera.lookAt(turn*(1.9+.3*drift),1.78,6);
     }else{
       // Optical shift leaves the middle free for the highway without distorting the model.
       const alternate=solo && cue.solo && Math.floor((cue.seconds-cue.solo.time)/3)%2===1;
       const x=mark?.x ?? (shot==='lead'?(this.guests.has('marauder')?-3.78:-3.48)
-        :shot==='rhythm'?3.48:shot==='drums'?-2.58:shot==='singer'?2.16:side*dancerMark.x);
-      const y=shot==='drums' && band?bandMarks.drums.y+1.17:shot==='drums'?2.83:shot.startsWith('singer')?2.44:shot.startsWith('dance')?2.16:2.31;
-      const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:shot.startsWith('dance')?dancerMark.z:.74);
-      const distance=shot==='drums' && band?3.12:shot==='drums'?2.36:shot.startsWith('dance')?2.95:
+        :shot==='rhythm'?3.48:shot==='drums'?-2.58:2.16);
+      const y=shot==='drums' && band?bandMarks.drums.y+1.17:shot==='drums'?2.83:shot.startsWith('singer')?2.44:2.31;
+      const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:.74);
+      const distance=shot==='drums' && band?3.12:shot==='drums'?2.36:
         shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;
-      const angle=(band && shot==='drums'?-.26:shot.startsWith('dance')?-.46:alternate?-.51:.38)+drift*.12;
+      const angle=(band && shot==='drums'?-.26:alternate?-.51:.38)+drift*.12;
       camera.position.set(x-side*angle*distance,y+(band && shot==='drums'?1.04:alternate?-.32:.41)+.13*drift,z+distance+.15*drift);
       camera.lookAt(x,y,z);
       // Keep the torso above the flared bottom half of the highway.

@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.55 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.56 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -36,7 +36,7 @@
 
 ## Features
 
-- **The Underground.** Each profile starts here and remembers your stage choice. In multiplayer, the first player picks the shared stage. Play on a 3D club stage with lights that follow the beat. The standard build currently has no performers or crowd. Switch to a still panorama, black or a Legacy club with music videos under **Options → Background**.
+- **The Underground.** Each profile starts here and remembers your stage choice. In multiplayer, the first player picks the shared stage. A five-piece band plays in a 3D club: the musicians keep the tempo of the song, the singers sing when there are vocals and dance when there are none. The screen behind them shows the time, title and artist, and the cameras also look into the hall from behind the band. Switch to a still panorama, black or a Legacy club with music videos under **Options → Background**.
 - **3D highway.** Raised frets stay lit through sustains. White highlights mark HOPOs, textured caps mark taps and the side rails light up in your Ultra colour.
 - **Campaign and shop.** Go on tour with songs from your library. Earn stars to unlock stages and spend Ultcoins on highway themes, Ultra colours, hit effects, nick styles and titles. Cosmetics leave scoring unchanged.
 - **Setlists and rivals.** Queue songs for a solo or multiplayer session. Race a recorded performance and watch the score gap change as you play.
@@ -129,6 +129,7 @@ Edit `.env`:
 |---|---|
 | `ULTRAHERO_HOST` | The server's address on your network (IP or host name) that players type into the browser |
 | `SONGS_PATH` | Path to the songs folder on the server (mounted read-only) |
+| `SINGER_LOOKUP` | The server asks the free MusicBrainz database whether the singer of an artist in your library is male or female, so the right vocalist sings on stage. Only artist names are sent, and each answer is stored. `0` turns it off; the administrator can also switch it off at `/admin` |
 | `ADMIN_PASSWORD` | Administrator password (creating and deleting profiles, resetting passwords). Leave it empty to turn the panel off |
 | `HTTP_PORT` / `HTTPS_PORT` | Ports on the server (default 8080 and 8443) |
 
@@ -294,8 +295,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 ## Licences and credits
 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
-- **Animated team build.** With an authorized private stage pack in an empty checkout, run `git clone /path/to/pack.bundle local/meshy` and `npm run build:band` after installing dependencies. This verifies all ten files against the versioned manifest. Keep the bundle private. Standard builds use the club without performers.
-- [Static band models and equipment](assets/band/README.md) by Michał Kątnik (rideee), created with Meshy, CC BY 4.0. Mixamo clips are excluded.
+- [Band models, rigs, animation clips and equipment](assets/band/README.md) by Michał Kątnik (rideee), created with Meshy and the scripts in `tools/`, CC BY 4.0. The whole band is in this repository, so every build shows the same concert.
 - **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
 - **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
 - **3D characters** adapted from [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).

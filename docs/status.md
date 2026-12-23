@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.56
+
+Cały zespół w repo i w każdym buildzie, nowy wokalista, sala klubu, ujęcia zza pleców, głośniki z Meshy, ekran z godziną i utworem, wykrywanie wokalu z nagrania i z MusicBrainz. Obejrzane kadry wszystkich klipów obojga wokalistów w grze, ujęcia w utworze, „Immigrant Song”, „Wishmaster” i „Megalovania”. Wynik testów wydania niżej w tej sekcji.
+
 ## Gra 0.5.55
 
 Wokalistka: staw biodrowy wyżej, pas szortów sztywny, kroki zamiast ślizgu w `danceStage`, dłuższe przejścia. Oboje wokaliści: śpiew, czekanie, taniec (sprawdzone w wolnej kamerze). Ruch stóp zmierzony, zbliżenia szortów obejrzane w sześciu klipach. Nie sprawdzone: cały utwór. W `danceTurn` stopy przy obrocie jeszcze lekko się przesuwają, a dłoń w `danceArms` na chwilę dotyka klatki.

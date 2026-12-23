@@ -91,6 +91,7 @@ let logData: Page<LogEntry> | null = null;
 const scoreF = { q: '', page: 0 };
 let scoreData: Page<ScoreRow> | null = null;
 let issues: { path: string; message: string; first: number }[] = [];
+let singers = { on: false, allowed: false, known: 0 };
 interface Song {
   path: string;
   kind: 'sng' | 'zip' | 'folder' | 'builtin';
@@ -722,7 +723,14 @@ function libraryTab(): string {
             .map((i) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b><div class="muted small">${esc(i.message)} · ${dateTime(i.first)}</div></td></tr>`)
             .join('')}</tbody></table></div>`
         : `<p class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</p>`
-    }</section></div>`;
+    }</section>
+  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Kto śpiewa', 'Who sings')}</h2>
+    <button class="btn" data-act="singers" style="margin-left:auto" ${singers.allowed ? '' : 'disabled'}>${singers.on ? tr('Wyłącz', 'Turn off') : tr('Włącz', 'Turn on')}</button></div>
+    <p class="hint">${tr(
+      'Serwer sprawdza w otwartej bazie MusicBrainz, czy u wykonawcy śpiewa kobieta, czy mężczyzna, i według tego wybiera postać na scenie. Wysyła tylko nazwę wykonawcy, a odpowiedź zapisuje u siebie.',
+      'The server checks in the open MusicBrainz database whether a woman or a man sings for an artist and picks the character on stage. It sends only the name of the artist and keeps the answer.',
+    )}</p>
+    <p>${singers.allowed ? (singers.on ? tr('Włączone', 'On') : tr('Wyłączone', 'Off')) : tr('Wyłączone w ustawieniach serwera (SINGER_LOOKUP=0)', 'Turned off in the server settings (SINGER_LOOKUP=0)')} · ${tr('sprawdzeni wykonawcy', 'artists checked')}: ${num(singers.known)}</p></section></div>`;
 }
 
 function backupTab(): string {
@@ -774,7 +782,7 @@ async function loadSongs(): Promise<void> {
   songs = await call<SongList>('/api/admin/songs');
 }
 async function loadIssues(): Promise<void> {
-  issues = (await call<{ issues: typeof issues }>('/api/admin/library')).issues;
+  ({ issues, singers } = await call<{ issues: typeof issues; singers: typeof singers }>('/api/admin/library'));
 }
 
 async function show(t: Tab): Promise<void> {
@@ -1154,6 +1162,10 @@ root.addEventListener('click', async (e) => {
     if (!c) return;
     await call('/api/admin/songs/trash', 'DELETE').catch(() => undefined);
     await loadSongs().catch(() => undefined);
+    render();
+  } else if (act === 'singers') {
+    await call('/api/admin/singers', 'PUT', { on: !singers.on }).catch(() => undefined);
+    await loadIssues().catch(() => undefined);
     render();
   } else if (act === 'clear-issues') {
     const c = await dialog(`<h3>${tr('Wyczyścić listę problemów?', 'Clear the problem list?')}</h3><p>${tr('Pliki, które dalej są złe, gra zgłosi przy następnym skanie.', 'Files that are still broken will be reported on the next scan.')}</p>`, [

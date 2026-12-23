@@ -1,3 +1,4 @@
+import type { Singer } from '../scene/vocalCue';
 import type { ScanFile, SongSummary } from './scan';
 
 /**
@@ -45,6 +46,18 @@ export async function fetchServerInfo(): Promise<ServerInfo | null> {
     if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
     const info = (await res.json()) as ServerInfo;
     return info?.app === 'ultrahero' ? info : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kto śpiewa u wykonawcy według serwera (MusicBrainz, autor 2026-12-23); null = serwer nie wie albo go nie ma. */
+export async function fetchSinger(artist: string, year: string, token?: string): Promise<Singer | null> {
+  try {
+    const res = await fetch(`/api/singer?${new URLSearchParams({ artist, year })}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    if (!res.ok || !(res.headers.get('content-type') ?? '').includes('json')) return null;
+    const { known, role, sings } = (await res.json()) as Singer & { known: boolean };
+    return known ? { role, sings } : null;
   } catch {
     return null;
   }

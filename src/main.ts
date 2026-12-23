@@ -1,6 +1,6 @@
 // Czcionki (styl mieszany): Exo 2 do menu i HUD, VT323 do drobnych napisów.
 import type { TKey } from './i18n';
-import { desktopBridge } from './library/server';
+import { desktopBridge, fetchSinger } from './library/server';
 import { allGamepads, desktopPads, desktopRaw, startDesktopPads } from './input/desktopPads';
 import { deviceIcon, strumIcon } from './ui/playIcons';
 import failIconUrl from '../assets/ui/fail.webp';
@@ -21,7 +21,7 @@ import './neon.css';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
 import { Underground } from './scene/underground';
-import { musicStarted, vocalAt } from './scene/vocalCue';
+import { musicStarted, vocalAt, type Singer } from './scene/vocalCue';
 import { cast } from './scene/performer';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
@@ -780,6 +780,24 @@ function loadFailed(entry: LibraryEntry, e: unknown): void {
   menuNote(text);
 }
 
+/** Kto śpiewa w utworze według serwera: pytanie raz na wykonawcę i rok, w trakcie wczytywania. */
+const singers = new Map<string, Singer | null | undefined>();
+const singerKey = (e: LibraryEntry) => `${e.artist}|${e.pkg?.meta.year ?? ''}`;
+function askSinger(e: LibraryEntry): void {
+  const key = singerKey(e);
+  if (!library.server || !isPlayerSong(e, library.entries) || !e.artist || singers.has(key)) return;
+  singers.set(key, undefined);
+  void fetchSinger(e.artist, e.pkg?.meta.year ?? '', profiles.sessions[0]?.token).then((s) => {
+    if (s) singers.set(key, s);
+    else singers.delete(key);
+  });
+}
+/** Kto śpiewa w tej chwili (scena The Underground). */
+function vocalNow(time: number) {
+  const e = currentEntry;
+  return vocalAt(player, chart, time, e.pkg?.meta.raw.vocal_gender, e.artist, e.title, singers.get(singerKey(e)) ?? undefined);
+}
+
 /** Ładuje utwór z biblioteki (i partię); zachowuje tryb gry. */
 function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
   // Błąd w środku nie może zablokować następnych utworów (`loading` zostawało odrzucone aż do odświeżenia strony).
@@ -814,6 +832,11 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     player = new SongPlayer(audio, stems, { rate });
     chart = chartFor(entry, part);
     if (mp) setLaneCharts(entry);
+    if (gameBackground() === 'underground') {
+      askSinger(entry);
+      // Szukanie śpiewu w całym nagraniu trwa ułamek sekundy, więc teraz, a nie w trakcie grania.
+      vocalNow(-60);
+    }
     restartSong();
     if (wasPlaying && mode === 'play') playWhenReady();
     if (mode === 'play') hud.toast(mp ? `${entry.title} · ${entry.artist}` : `${entry.title} · ${entry.artist} · ${partLabel(part)}`);
@@ -4406,12 +4429,13 @@ function frame(now: number): void {
       const waiting=mode==='play' && (!playing || !musicStarted(player,songTime));
       const concert=mode==='play' && playing && !mp && !waiting;
       const vocal=playing && !waiting && underground.hasVocals
-        ? vocalAt(player,chart,songTime,currentEntry.pkg?.meta.raw.vocal_gender,currentEntry.artist,currentEntry.title) : 'dance';
+        ? vocalNow(songTime) : 'dance';
       underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
         playing:concert,seconds:songTime,waiting,
         farewell:!practice && failedAt===null && (mode==='results' ||
           (mode==='play' && playing && vocal==='dance' && resultAt!==null && songTime>=resultAt-3.5)),
         vocal,
+        song:{title:currentEntry.title,artist:currentEntry.artist},
         solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
       });
     } else if (isClub(backdrop)) {
@@ -4498,6 +4522,9 @@ requestAnimationFrame(frame);
 
 // Dostęp do stanu z konsoli przy testach.
 (window as unknown as { ultraHero: unknown }).ultraHero = {
+  /** Scena The Underground i wolna kamera (do testów). */
+  get underground() { return underground; },
+  get inspection() { return inspection; },
   pixels,
   stage,
   club,
