@@ -1,4 +1,5 @@
 import type { FpsPlace } from '../settings';
+import { Tally } from '../render/pace';
 import { t } from '../i18n';
 
 /** Mały licznik klatek dla gracza (0.5.70, F3): nakładki sterownika karty nie widzą gry w przeglądarce ani w aplikacji. */
@@ -10,6 +11,7 @@ export class FpsCounter {
   private longest = 0;
   private since = 0;
   private placed = '';
+  private tally = new Tally();
 
   constructor(parent: HTMLElement) {
     this.el.className = 'fps-counter';
@@ -18,8 +20,12 @@ export class FpsCounter {
     parent.append(this.el);
   }
 
-  /** `gap`: czas od poprzedniej klatki (ms); `gpu`: średni czas karty albo null; `scale`: ostrość sceny. */
-  tick(on: boolean, gap: number, gpu: number | null, scale: number): void {
+  /**
+   * `gap`: czas od poprzedniej klatki (ms); `gpu`: średni czas karty albo null; `scale`: ostrość sceny.
+   * `run`: numer startu utworu albo null poza grą; średnia i minimum są z tego utworu i zostają na wynikach (0.5.73).
+   */
+  tick(on: boolean, gap: number, gpu: number | null, scale: number, run: number | null): void {
+    if (run !== null) this.tally.frame(gap, run);
     if (this.el.hidden === on) this.el.hidden = !on;
     this.frames++;
     this.since += gap;
@@ -27,7 +33,9 @@ export class FpsCounter {
     if (this.since < 500) return;
     if (on) {
       this.big.textContent = `${Math.round((this.frames * 1000) / this.since)} FPS`;
+      const { average, lowest } = this.tally;
       this.small.textContent = [
+        ...(average === null || lowest === null ? [] : [t('fps.average', { n: Math.round(average) }), t('fps.lowest', { n: Math.round(lowest) })]),
         t('fps.longest', { ms: this.longest.toFixed(1) }),
         ...(gpu === null ? [] : [t('fps.card', { ms: gpu.toFixed(1) })]),
         t('fps.stage', { p: Math.round(scale * 100) }),

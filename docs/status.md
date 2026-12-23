@@ -1,5 +1,22 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.73 (niewydana)
+
+Test wydajności z wynikiem, zakładki ustawień, średnia i minimum w liczniku oraz mniej zgubionych klatek. Launcher bez zmian.
+
+Zgubione klatki przy limicie 120 (aplikacja, 5120×1440, 240 Hz, RTX 4070, „Holiday”): karta była zajęta w 31–49%, więc to nie jej brakowało mocy. Ślad przeglądarki pokazał sprzątanie pamięci po wczytywaniu (do 29 ms), odbieranie dekodowanej muzyki z menu (ok. 20 ms), pierwsze rysowanie napisów (13–16 ms) i oddawanie pamięci przez okno w tle (10 ms).
+
+| | 0.5.72 | 0.5.73 |
+|---|---|---|
+| Zgubione klatki | 6 w 60 s | 2–3 w ok. 40 s |
+| Najdłuższa klatka | 48,7 ms | zwykle 12–14 ms, raz 18,5 ms |
+
+Pierwsze 6 sekund po świeżym starcie, po ostatniej poprawce: 0 i 1 zgubiona klatka (wcześniej do 37 ms). Zostały pojedyncze spóźnienia o jedno odświeżenie przy pierwszym wypełnieniu i błysku paska Ultra. Pomiary różnią się między uruchomieniami.
+
+Test wydajności w aplikacji, 5120×1440: wysoka 177–179 średnio i 130–143 najmniej, średnia 231 i 185–189; wybrana „wysoka”.
+
+Nie sprawdzone: laptop autora, zmiana ujęć w całym utworze, prawdziwa gitara. W przeglądarce nie ma sprzątania pamięci na żądanie.
+
 ## Gra 0.5.72 i launcher 1.2.3 — wydane
 
 Jakość obrazu z trzema poziomami, doborem do komputera i osobnymi opcjami sceny, w grze i w launcherze (punkty 1 i 2 z `docs/plan-wydajnosc.md`). Czas klatki w Ultra, RTX 4070, 1920×1080:

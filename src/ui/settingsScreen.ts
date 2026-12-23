@@ -38,6 +38,8 @@ export interface SettingsActions {
   /** Czeka na jeden klawisz (code null = przycisk pada); done null przerywa czekanie. */
   captureKey(done: ((code: string | null) => void) | null): void;
   back(): void;
+  /** Uruchamia test wydajności; null, gdy teraz się nie da (pauza w utworze). */
+  test(): (() => void) | null;
   /** Zmierzone odświeżanie monitora (Hz). */
   refreshRate(): number;
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
@@ -93,8 +95,17 @@ function keyList(codes: string[]): string {
   return codes.length ? codes.map((c) => `<span class="set-key">${esc(keyLabel(c))}</span>`).join(' ') : '—';
 }
 
+/** Zakładki (autor 2026-12-23, 0.5.73): lista była za długa. Co nie jest obrazem, należy do gry. */
+const TABS = ['game', 'picture'] as const;
+const PICTURE = new Set<TKey>([
+  'set.fullscreen', 'set.background', 'set.quality', 'set.test', 'set.scene', 'set.crowd', 'set.dancers', 'set.backShots', 'set.stageLights',
+  'set.smoothing', 'set.models3D', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.videoBg',
+]);
+
 export class SettingsScreen extends Screen {
-  private selected = 0;
+  private tab: (typeof TABS)[number] = 'game';
+  /** Pierwszy wiersz to zakładki, więc zaczynamy od drugiego. */
+  private selected = 1;
   /** Otwarta lista wartości (indeks podświetlonej pozycji) albo null. */
   private pick: number | null = null;
   /** Wpisywanie nazwy zestawu sprzętu: nowy albo zmiana nazwy aktywnego. */
@@ -148,6 +159,13 @@ export class SettingsScreen extends Screen {
     };
     const concert = () => backgroundHere(g().background, sceneHere()) === 'underground';
     this.allRows = [
+      {
+        label: 'set.tabs',
+        desc: 'set.desc.tabs',
+        value: () => '',
+        adjust: (st) => (this.tab = cycle([...TABS], this.tab, st)),
+        reset: () => undefined,
+      },
       {
         label: 'set.owner',
         desc: 'set.desc.owner',
@@ -462,8 +480,20 @@ export class SettingsScreen extends Screen {
         desc: 'set.desc.quality',
         value: () => esc(qualityText(s.quality)),
         adjust: (st) => setQuality(s.quality === 'own' ? (st > 0 ? 'auto' : 'low') : cycle(QUALITIES, s.quality, st)),
-        list: () => ({ labels: QUALITIES.map((q) => t(`set.quality.${q}` as TKey)), cur: QUALITIES.indexOf(s.quality), apply: (i) => setQuality(QUALITIES[i]!) }),
+        list: () => ({ labels: QUALITIES.map((q) => t(`set.quality.${q}` as TKey)), cur: QUALITIES.indexOf(s.quality), apply: (i) => {
+          setQuality(QUALITIES[i]!);
+          // Wybór „automatycznej” z listy od razu ją sprawdza (autor 2026-12-23): wcześniej nic nie było widać.
+          if (s.quality === 'auto') queueMicrotask(() => actions.test()?.());
+        } }),
         reset: () => setQuality('auto'),
+      },
+      {
+        label: 'set.test',
+        desc: 'set.desc.test',
+        visible: () => !!actions.test(),
+        value: () => btn(t('set.test.run')),
+        open: () => actions.test()?.(),
+        reset: () => undefined,
       },
       {
         label: 'set.scene',
@@ -625,6 +655,8 @@ export class SettingsScreen extends Screen {
         else this.closePick();
         return;
       }
+      const tab = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab as typeof this.tab | undefined;
+      if (tab) return this.openTab(tab);
       const row = (e.target as HTMLElement).closest<HTMLElement>('[data-i]');
       if (row) {
         const i = Number(row.dataset.i);
@@ -647,15 +679,25 @@ export class SettingsScreen extends Screen {
   /** Wiersze widoczne teraz (GRACZ tylko przy zalogowanych). Kolejność (autor 2026-12-17): GRACZ, potem ustawienia
    * gracza (z kropką), niżej ustawienia przy komputerze; w każdej grupie kolejność z `allRows`. */
   private get rows(): Row[] {
-    const shown = this.allRows.filter((r) => !r.visible || r.visible());
-    const owner = shown.filter((r) => r.label === 'set.owner');
+    const top = (r: Row) => r.label === 'set.tabs' || r.label === 'set.owner';
+    const shown = this.allRows.filter((r) => (top(r) || PICTURE.has(r.label) === (this.tab === 'picture')) && (!r.visible || r.visible()));
+    const owner = shown.filter(top);
     // WSPÓLNA KALIBRACJA (przy komputerze) stoi pod ZESTAWEM SPRZĘTU, nad kalibracjami (autor 2026-12-17, 0.4.26).
     const shared = shown.filter((r) => r.label === 'set.sharedCalib');
-    const player = shown.filter((r) => r.player && r.label !== 'set.owner');
+    const player = shown.filter((r) => r.player && !top(r));
     const at = player.findIndex((r) => r.label === 'set.calibSet');
     if (at >= 0) player.splice(at + 1, 0, ...shared);
     else player.unshift(...shared);
-    return [...owner, ...player, ...shown.filter((r) => !r.player && r.label !== 'set.owner' && r.label !== 'set.sharedCalib')];
+    return [...owner, ...player, ...shown.filter((r) => !r.player && !top(r) && r.label !== 'set.sharedCalib')];
+  }
+
+  private openTab(tab: (typeof TABS)[number]): void {
+    if (tab === this.tab) return;
+    this.tab = tab;
+    this.selected = 1;
+    this.actions.sfx('move');
+    this.render();
+    this.el.querySelector('.set-list')!.scrollTop = 0;
   }
 
   private ownerName(): string {
@@ -816,10 +858,12 @@ export class SettingsScreen extends Screen {
     const scroll = this.el.querySelector('.set-list')?.scrollTop ?? 0;
     this.el.innerHTML =
       `<div class="hx-frame set-frame"><div class="hx-title">${esc(t('set.title'))}</div>` +
+      `<div class="cmp-tabs set-tabs${this.selected === 0 ? ' sel' : ''}">${TABS.map((k) => `<span data-tab="${k}" class="${k === this.tab ? 'on' : ''}">${esc(t(`set.tab.${k}`))}</span>`).join('')}</div>` +
       '<div class="set-body"><div class="set-list">' +
       this.rows
         .map(
           (r, i) =>
+            r.label === 'set.tabs' ? '' :
             `<div class="set-row${i === this.selected ? ' sel' : ''}${r.player && this.prefs.perPlayer ? ' pl' : ''}" data-i="${i}"><span class="set-label">${esc(t(r.label))}</span>` +
             `<span class="set-value">${i === this.waiting ? `<span class="set-wait">${esc(t('set.pressKey'))}</span>` : r.value()}</span></div>`,
         )
@@ -981,6 +1025,9 @@ export class SettingsScreen extends Screen {
         this.selected = (this.selected + (n === 'up' ? -1 : 1) + this.rows.length) % this.rows.length;
         this.actions.sfx('move');
         return this.render();
+      case 'pageUp':
+      case 'pageDown':
+        return this.openTab(n === 'pageUp' ? 'game' : 'picture');
       case 'left':
       case 'right':
         if (r.adjust) this.change(r, n === 'left' ? -1 : 1);

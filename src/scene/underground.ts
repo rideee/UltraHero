@@ -5,7 +5,7 @@ import { AfterSinging, BeforeSinging, HER_STYLE, HIS_STYLE, VocalPerformer } fro
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ConcertDirector, bandMarks, type ConcertCue } from './venueCamera';
+import { ConcertDirector, bandMarks, type ConcertCue, type Shot } from './venueCamera';
 import { warmUp } from './warmUp';
 import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
@@ -533,6 +533,9 @@ export class Underground {
       }
     })());
   }
+
+  /** Holds one shot (the performance test); nothing gives the cuts back. */
+  hold(shot?:Shot):void { this.director.only=shot; }
 
   update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue,view:T.Camera=this.camera) {
     const {camera,accent}=this;

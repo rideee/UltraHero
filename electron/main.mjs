@@ -115,6 +115,10 @@ const isGuitarLike = (d) => (d.kinds & GI_BUTTONS) !== 0 && (d.kinds & GI_GAMEPA
 
 // Laptop z dwiema kartami: gra ma iść na mocniejszej, bo Windows sam wybiera oszczędną (0.5.70).
 app.commandLine.appendSwitch('force_high_performance_gpu');
+// Gra sprząta pamięć sama, pod kurtyną przed utworem (0.5.73): inaczej silnik robi to w pierwszych sekundach grania.
+app.commandLine.appendSwitch('js-flags', '--expose-gc');
+// Okno bez fokusa oddawało pamięć w trakcie utworu (10 ms przerwy).
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 

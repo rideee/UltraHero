@@ -7328,3 +7328,50 @@ body.calib-video .banner-title {
 .fps-counter:is([data-at='tl'], [data-at='bl']) { left: 8px; }
 .fps-counter:is([data-at='tr'], [data-at='br']) { right: 8px; }
 .fps-counter:is([data-at='top'], [data-at='bottom']) { left: 50%; transform: translateX(-50%); }
+
+/* Zakładki ustawień i test wydajności (0.5.73). */
+.set-tabs { margin: 5px 0 0; }
+.set-tabs span { padding: 1px 10px; cursor: pointer; }
+.set-tabs.sel span.on { border-color: #8fe3ff; box-shadow: 0 0 6px rgba(143, 227, 255, 0.6); }
+.rehearsal { position: fixed; inset: 0; z-index: 10000; overflow: hidden; opacity: 0.004; pointer-events: none; }
+.bm-run {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  width: 250px;
+  padding: 6px 12px 7px;
+  text-align: center;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  color: #b9d6ea;
+  background: rgba(6, 8, 22, 0.86);
+  border: 1px solid rgba(120, 200, 255, 0.35);
+  border-radius: 6px;
+}
+.bm-run b { font-size: 11px; color: #fff; }
+.bm-bar { height: 4px; margin: 5px 0; overflow: hidden; border-radius: 2px; background: #23384e; }
+.bm-bar i {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: linear-gradient(90deg, #827afd, #69efff);
+}
+.benchmark .bm-frame { position: absolute; left: 50%; top: 50%; width: 340px; box-sizing: border-box; padding: 6px 16px 12px; transform: translate(-50%, -54%); text-align: center; }
+.bm-table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: separate;
+  border-spacing: 0 3px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.bm-table tr:first-child { font-size: 7.5px; letter-spacing: 0.5px; color: #a99de0; }
+.bm-table tr:not(:first-child) > * { padding: 3px 8px; background: rgba(52, 46, 104, 0.45); }
+.bm-table th { width: 34%; text-align: left; font-weight: 600; color: #cfc9f2; }
+.bm-table tr.on > * { color: #ffe9a8; background: rgba(255, 192, 74, 0.18); }
+.bm-best { margin-top: 8px; font-size: 11px; }
+.bm-best b { color: #ffd76a; }
+.bm-note { margin: 3px 0 9px; font-size: 8.5px; line-height: 1.4; color: #b9b3e0; }
+.bm-ok { padding: 3px 14px; border: 0; font-family: inherit; font-weight: 700; cursor: pointer; }

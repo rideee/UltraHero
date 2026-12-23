@@ -74,7 +74,7 @@ import { DIFFICULTIES } from './formats/model';
 import { PlayTimer, type PlayStart } from './game/playTime';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
-import { audioUnsupported, chartFor, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
+import { audioUnsupported, chartFor, decoding, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
@@ -96,6 +96,7 @@ import { LaneHud, LaneLayer } from './ui/laneHud';
 import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
 import { MpResultsScreen, type MpResultRow } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
+import { BenchmarkScreen } from './ui/benchmarkScreen';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
 import { currentDevice, fullscreenKey, language, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device, type Key } from './i18n';
 import { stripIcons } from './ui/buttonIcons';
@@ -1474,8 +1475,24 @@ const settingsScreen = new SettingsScreen(ui.root, settings, {
   captureKey: (done) => input.captureNext(done && ((device, code) => done(device === 'keyboard' ? (code as string) : null))),
   back: () => popScreen(),
   refreshRate: () => refresh.hz,
+  // W pauzie scena należy do utworu, więc test jest tylko z menu.
+  test: () => (mode === 'menu' ? () => pushScreen(benchmarkScreen) : null),
   sfx,
 }, prefs);
+const benchmarkScreen = new BenchmarkScreen(ui.root, {
+  close: () => {
+    underground?.hold();
+    // Scena stoi w ostatnim sprawdzanym poziomie: następny koncert ustawi ją i wgra od nowa.
+    primed = false;
+    popScreen();
+  },
+  apply: (r) => {
+    settings.quality = 'auto';
+    setLevel(r.best);
+  },
+  refreshRate: () => refresh.hz,
+  sfx,
+});
 const controlsScreen = new ControlsScreen(
   ui.root,
   input,
@@ -4388,9 +4405,10 @@ let stageDrawn = false;
 let gemsReady = false;
 void loadGems().catch(error=>console.warn('Using sprite fallback',error)).then(()=>{gemsReady=true;});
 
+// `settings.scene`, nie pytanie do aplikacji: to funkcja klatki, a tamto czekało na jej główny proces (0.5.73).
 function gameBackground() {
   const owner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
-  return backgroundHere(prefs.prefs(owner)?.background ?? settings.background, desktopBridge()?.getScene?.() ?? settings.scene);
+  return backgroundHere(prefs.prefs(owner)?.background ?? settings.background, settings.scene);
 }
 
 /** Jakość `auto` bez wyniku próby: przed tym koncertem trzeba sprawdzić, co udźwignie ten komputer. */
@@ -4435,12 +4453,59 @@ function tryQuality(): void {
   setLevel(level);
   // Nuty mogły zmienić się na 2D.
   coldTracks = true;
-  if (level !== 'high') hud.toast(t('quality.chosen', { level: t(`set.quality.${level}`) }), 6000);
+  hud.toast(t('quality.chosen', { level: t(`set.quality.${level}`) }), 6000);
+}
+
+/** Prawie przezroczysta warstwa z próbą napisów HUD-u nad kurtyną; znika tuż przed startem utworu. */
+const rehearsal = document.createElement('div');
+rehearsal.className = 'rehearsal';
+let rehearsed = 0;
+let readyAt = 0;
+/** Numer startu utworu: średnia i minimum licznika klatek są z jednego utworu. */
+let songRun = 0;
+/** Sprzątanie pamięci na żądanie; jest tylko w aplikacji (`--expose-gc`). */
+const collect = (window as unknown as { gc?: () => void }).gc;
+
+let benchLevel = '';
+let benchSeen = 0;
+/** Test wydajności: prawdziwy koncert, rysowany tak szybko, jak się da (monitor pokazuje część klatek). */
+function runBenchmark(now: number): void {
+  const stage = underground ??= new Underground(), b = benchmarkScreen.test!, gl = pixels.gl, { renderW, renderH } = pixels.viewport;
+  screenDim.classList.remove('on');
+  if (!stage.assetsReady || !gemsReady) {
+    benchLevel = '';
+    return void pixels.render(undefined, undefined, renderHouse);
+  }
+  // Zasłonięte okno przeglądarka odświeża raz na sekundę.
+  if (benchLevel && now - benchSeen > 400) b.again();
+  const { level, shot } = b.step!;
+  pixels.sceneScale = 1;
+  pixels.smoothing = PRESETS[level].smoothing;
+  stage.hold(shot);
+  const fresh = stage.configure(PRESETS[level]);
+  if (fresh || !benchLevel) stage.warm(gl, renderW, renderH);
+  benchLevel = level;
+  const ctx = gl.getContext(), pixel = new Uint8Array(4), from = performance.now();
+  const look = { energy: 0.7, ultra: true, ultraLook: ultraStageLook() };
+  // Zajęta karta trzyma pełne taktowanie, więc wynik mówi, co potrafi, a nie, ile teraz musi.
+  for (let at = from; at - from < 12 && b.step?.shot === shot && b.step.level === level;) {
+    const seconds = (now - start + at - from) / 1000;
+    stage.update(seconds, { ...look, beat: seconds * 2 }, renderW, renderH, { playing: false, seconds: 0, vocal: 'dance' });
+    pixels.render(undefined, drawHighways, () => gl.render(stage.scene, stage.camera));
+    ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, pixel);
+    const end = performance.now();
+    b.frame(end - at);
+    at = end;
+  }
+  // Czas przerwy liczy się od końca pracy, bo na wolnym komputerze sama klatka trwa długo.
+  benchSeen = performance.now();
+  benchmarkScreen.progress(now);
 }
 
 function playWhenReady() {
   waitingForStage = player;
   coldTracks = true;
+  rehearsed = 0;
 }
 
 /** Prawy brzeg (ostatniego) toru przy dole ekranu, w pikselach strony; null, gdy toru nie widać. */
@@ -4461,7 +4526,7 @@ function frame(now: number): void {
   }
   refresh.tick(now - lastRefresh);
   lastRefresh = now;
-  if (limiter.skip(now, now - last, refresh.interval, settings.frameLimit)) {
+  if (limiter.skip(now, now - last, refresh.interval, benchmarkScreen.running ? 0 : settings.frameLimit)) {
     requestAnimationFrame(frame);
     return;
   }
@@ -4469,17 +4534,32 @@ function frame(now: number): void {
   sceneScale.frame(now - last, Limiter.budget(refresh.interval, settings.frameLimit), pixels.gpuTime(), mode === 'play' && player.playing);
   pixels.sceneScale = sceneScale.value;
   if (mode === 'play' && player.playing && settings.quality === 'auto' && gameBackground() === 'underground') flow.frame(now - last, settings.frameLimit);
-  fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value);
+  fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value, mode === 'play' && player.playing ? songRun : null);
   fpsCounter.place(settings.fpsPlace, trackEdge);
   if (waitingForStage) {
-    if (mode !== 'play' || waitingForStage !== player) waitingForStage = undefined;
+    if (mode !== 'play' || waitingForStage !== player) (waitingForStage = undefined), rehearsal.remove();
     else if (gemsReady && !coldTracks && (primed || gameBackground() !== 'underground')) {
       if (gameBackground() === 'underground' && untested()) {
         // Najpierw klatka z napisem na kurtynie, bo próba zatrzymuje obraz.
         if (trialShown) tryQuality();
         trialShown = !trialShown;
-      } else {
+      } else if (rehearsed < 8) {
+        // Kilka klatek z napisami, żeby ich programy powstały teraz, a nie przy pierwszym refrenie.
+        if (!rehearsed++) {
+          const root = ui.root.cloneNode(false) as HTMLElement;
+          hud.rehearse(root);
+          rehearsal.replaceChildren(root);
+          document.body.append(rehearsal);
+        }
+        readyAt = now;
+      } else if (!decoding.now || now - readyAt > 2500) {
+        // Muzyka z menu mogła się jeszcze dekodować: krótko na nią czekamy, zamiast zgubić klatkę w utworze.
+        rehearsal.replaceChildren();
+        rehearsal.remove();
+        // Resztki po wczytywaniu: bez tego silnik sprząta je w pierwszych sekundach utworu (do 30 ms).
+        collect?.();
         waitingForStage = undefined;
+        songRun++;
         player.play();
       }
     }
@@ -4503,6 +4583,12 @@ function frame(now: number): void {
     stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH, undefined, view.camera);
     showStageTools(stage);
     pixels.render(undefined, undefined, gl => gl.render(stage.scene, view.camera));
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (benchmarkScreen.running) {
+    for (const e of input.drain()) onAction(e);
+    if (benchmarkScreen.running) runBenchmark(now);
     requestAnimationFrame(frame);
     return;
   }

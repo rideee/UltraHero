@@ -139,6 +139,9 @@ export function prepareEntry(ctx: AudioContext, entry: LibraryEntry): Promise<St
   return job;
 }
 
+/** Ile plików dźwięku właśnie się dekoduje, także dla muzyki w menu. Odebranie gotowego zatrzymuje obraz na ok. 20 ms. */
+export const decoding = { now: 0 };
+
 async function decodeEntry(ctx: AudioContext, entry: LibraryEntry): Promise<Stem[]> {
   if (entry.origin === 'metronome') {
     entry.stems = [{ name: 'song', buffer: createMetronomeBuffer(ctx) }];
@@ -150,11 +153,14 @@ async function decodeEntry(ctx: AudioContext, entry: LibraryEntry): Promise<Stem
   const stems: Stem[] = [];
   const failed: string[] = [];
   for (const a of pkg.audio) {
+    decoding.now++;
     try {
       // decodeAudioData przejmuje bufor, więc dajemy kopię (paczka zostaje nietknięta).
       stems.push({ name: a.stem, buffer: await ctx.decodeAudioData(a.data.slice().buffer) });
     } catch {
       failed.push(a.fileName);
+    } finally {
+      decoding.now--;
     }
   }
   if (stems.length === 0) throw new Error(`Przeglądarka nie odtwarza plików: ${failed.join(', ')}.`);

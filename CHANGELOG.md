@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.73
+
+- New PERFORMANCE TEST in the settings: several seconds of the concert in Ultra, in high and medium quality and in two shots. At the end it shows the average and the lowest frame rate, the best quality for this computer and the frame limit it should hold. Choosing AUTOMATIC quality from the list starts it too.
+- The short check before the first concert now always says what it chose, also when it is high.
+- Fewer lost frames: the memory left after loading is cleaned before the song starts (in the desktop app), texts of the game are prepared under the curtain, the song waits for menu music still being decoded, and the app is no longer asked about a setting in every frame.
+- The frame counter also shows the average and the lowest frame rate of the song.
+- Settings have two tabs: GAME AND SOUND, and GRAPHICS. Page Up and Page Down switch them, as does ← → on the tabs.
+
 ## 0.5.72
 
 - New setting PICTURE QUALITY: automatic, high, medium or low. Automatic checks in about a second before the first concert what the computer can handle and picks a level. If the game was slow for a large part of a song, it moves one level down afterwards and says so.
@@ -1302,6 +1310,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.73
+
+- Nowy TEST WYDAJNOŚCI w ustawieniach: kilkanaście sekund koncertu w Ultra, w wysokiej i średniej jakości i w dwóch ujęciach. Na końcu pokazuje średnią i najniższą liczbę klatek, najlepszą jakość dla tego komputera i limit klatek, który powinien utrzymać. Włącza go też wybranie z listy jakości AUTOMATYCZNEJ.
+- Krótkie sprawdzenie przed pierwszym koncertem zawsze mówi, co wybrało, także gdy to jakość wysoka.
+- Mniej zgubionych klatek: pamięć po wczytywaniu sprząta się przed startem utworu (w aplikacji), napisy gry przygotowują się pod kurtyną, utwór czeka na muzykę z menu, która się jeszcze dekoduje, a gra nie pyta już aplikacji o ustawienie w każdej klatce.
+- Licznik klatek pokazuje też średnią i najniższą liczbę klatek w utworze.
+- Ustawienia mają dwie zakładki: GRA I DŹWIĘK oraz GRAFIKA. Przełączają je Page Up i Page Down albo ← → na zakładkach.
 
 ## 0.5.72
 

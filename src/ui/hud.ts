@@ -75,6 +75,45 @@ export class Hud {
     this.volumeInput.addEventListener('pointerup', () => this.volumeInput.blur());
   }
 
+  /**
+   * Próba generalna pod kurtyną (0.5.73): kopia HUD-u ze wszystkimi napisami naraz, prawie przezroczysta.
+   * Pierwszy napis danego rodzaju zatrzymywał kartę na 13–16 ms w środku utworu, bo dopiero wtedy powstawał jego program.
+   */
+  rehearse(host: HTMLElement): void {
+    const copy = this.element.cloneNode(true) as HTMLElement;
+    copy.classList.add('hud-rehearsal');
+    copy.style.display = '';
+    const fill = (at: string, html: string, cls = '') => {
+      const el = copy.querySelector<HTMLElement>(at);
+      if (!el) return;
+      el.innerHTML = html;
+      el.style.display = '';
+      if (cls) el.classList.add(...cls.split(' '));
+    };
+    fill('.hud-judgement', 'PERFECT', 'pop');
+    copy.querySelector<HTMLElement>('.hud-judgement')!.dataset.grade = 'perfect';
+    fill('.hud-section', 'Refren 12', 'show');
+    fill('.hud-ultra-ready', t('ultra.ready'));
+    fill('.hud-solo', '<span>SOLO</span>87%<small>12 / 48</small>');
+    fill('.hud-countdown', '3');
+    fill('.hud-combo', '128 COMBO');
+    fill('.hud-hint', 'Ultra');
+    fill('.hud-ghost', '<span class="hud-ghost-t">👻 Ultra <b>+1234</b></span><i class="hud-ghost-bar"><em style="width:40%;left:50%"></em></i>');
+    fill('.hud-stars', starsHtml(3, 5));
+    fill('.karaoke', '<div class="kar-line"><span class="sung">Ultra</span> <span>Hero</span></div><div class="kar-next"><span>Ultra Hero</span></div>', 'show');
+    // Pasek Ultra w każdym stanie: pierwsze wypełnienie i pierwszy błysk to osobne programy karty.
+    const bar = copy.querySelector<HTMLElement>('.hud-ultra')!;
+    bar.classList.remove('ready', 'active', 'flash');
+    copy.querySelector<HTMLElement>('.hud-ultra-fill')!.style.width = '37.5%';
+    ['ready', 'active', 'flash', 'ready flash'].forEach((state, i) => {
+      const other = bar.cloneNode(true) as HTMLElement;
+      other.classList.add(...state.split(' '));
+      other.style.marginTop = `${(i + 1) * -24}px`;
+      bar.after(other);
+    });
+    host.append(copy);
+  }
+
   private ghost: HTMLDivElement;
   private ghostShown = '';
 

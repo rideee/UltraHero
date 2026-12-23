@@ -34,7 +34,11 @@ export class ConcertDirector {
     this.sequence = ['wide','singer','drums','wide','back','rhythm','wide','backSide','singer','lead'];
   }
 
+  /** One shot kept for the performance test. */
+  only?: Shot;
+
   shot(cue:ConcertCue, beat:number):Shot {
+    if (this.only) return this.only;
     if (!cue.playing || cue.farewell) return 'wide';
     if (this.guests.has('bass') && !this.guests.has('lead')) {
       if (cue.solo) return 'rhythm';

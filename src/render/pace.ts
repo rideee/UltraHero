@@ -45,6 +45,41 @@ export class Refresh {
   }
 }
 
+/** Średnia i najniższa liczba klatek na sekundę w jednym utworze (0.5.73). */
+export class Tally {
+  private run: unknown;
+  private total = 0;
+  private frames = 0;
+  private settle = 0;
+  private part = { ms: 0, frames: 0 };
+  /** Najgorsze pół sekundy utworu; null, dopóki żadne nie minęło. */
+  lowest: number | null = null;
+
+  /** `run`: czego dotyczy liczenie (np. numer startu utworu); po zmianie liczy od nowa. */
+  frame(gap: number, run: unknown): void {
+    if (run !== this.run) {
+      this.run = run;
+      this.total = this.frames = this.part.ms = this.part.frames = 0;
+      this.lowest = null;
+      // Pierwsza klatka trwa tyle co wczytywanie.
+      this.settle = 1;
+    }
+    if (gap <= 0 || this.settle-- > 0) return;
+    this.settle = 0;
+    this.total += gap;
+    this.frames++;
+    this.part.ms += gap;
+    this.part.frames++;
+    if (this.part.ms < 500) return;
+    this.lowest = Math.min(this.lowest ?? Infinity, (this.part.frames * 1000) / this.part.ms);
+    this.part.ms = this.part.frames = 0;
+  }
+
+  get average(): number | null {
+    return this.total ? (this.frames * 1000) / this.total : null;
+  }
+}
+
 /** Najniższy limit klatek, który można wpisać (rzadziej nie da się grać). */
 export const MIN_LIMIT = 30;
 
