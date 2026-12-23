@@ -321,6 +321,7 @@ body .results .rs-row {grid-template-columns:12px minmax(0,1fr) auto 38px 36px}
 body .screen :is(.hx-dbody,.an,.mr-table,.slb-list) {font-variant-numeric:tabular-nums}
 
 body .mpresults .mr-row {grid-template-columns:37px minmax(0,1.4fr) minmax(0,1.6fr) 1fr 64px 22px 46px 40px}
+body .mpresults .with-pay .mr-row {grid-template-columns:37px minmax(0,1.3fr) minmax(0,1.5fr) .9fr 64px 22px 42px 40px 62px}
 body .mpresults .mr-row :is(.mr-name,.mr-part) {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 body .mpresults .mr-head {color:var(--mist)}
 body .mpresults .screen-title {border:.7px solid var(--rim);background:var(--glass);box-shadow:none}

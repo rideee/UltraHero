@@ -432,11 +432,13 @@ export class ProfileClient {
   }
 
   /** Wysyła wynik profilu (tabela lokalna jest już zaktualizowana przez grę). */
-  async submit(profileId: string, key: string, info: Omit<SongScores, 'scores'>, rec: ScoreRecord): Promise<void> {
+  async submit(profileId: string, key: string, info: Omit<SongScores, 'scores'>, rec: ScoreRecord): Promise<number> {
     const s = this.session(profileId);
-    if (!s) return;
-    const r = await this.call<{ progress?: Progress }>('POST', '/api/scores', { key, info, rec }, s.token);
+    if (!s) return 0;
+    const r = await this.call<{ progress?: Progress; paid?: number; ultcoins?: number }>('POST', '/api/scores', { key, info, rec }, s.token);
+    if (r.paid) s.ultcoins = r.ultcoins;
     this.takeProgress(s, r.progress);
+    return r.paid ?? 0;
   }
 
   /** Czas gry (0.4.55): podejście z sekundami grania; `closing` = zamykanie karty (`sendBeacon`, bez odpowiedzi). */

@@ -136,5 +136,29 @@ export function gigPay(gig, r, stage, lengthMs = 0) {
   }
 }
 
+/**
+ * Zarobek poza kampanią (autor 2026-12-23): za ukończony utwór, a za niebieskie gwiazdki drugie tyle.
+ * Pierwsze granie utworu danego dnia płaci całość, powtórki połowę.
+ */
+export const QUICK_PAY = { easy: 50, medium: 100, hard: 150, expert: 200 };
+/** Celność niebieskich gwiazdek (ranga S); razem z nimi musi być 5★. */
+export const BLUE_ACCURACY = 0.98;
+
+export function quickPay({ stars, accuracy }, difficulty, repeat = false) {
+  if (!(stars >= 1)) return 0;
+  const base = QUICK_PAY[difficulty] ?? 0;
+  const all = stars >= 5 && accuracy >= BLUE_ACCURACY ? base * 2 : base;
+  return repeat ? round5(all / 2) : all;
+}
+
+/**
+ * Wypłata gracza zaproszonego do utworu kampanii: jego gwiazdki i jego poziom, etap z trasy właściciela.
+ * Zakład z rywalem dotyczy tylko właściciela, więc gość dostaje zwykłą wypłatę; koncert charytatywny nie płaci nikomu.
+ */
+export function guestPay(r, difficulty, stage, lengthMs = 0, gig = null) {
+  const kind = gig?.kind === 'bet' ? undefined : gig?.kind;
+  return kind ? gigPay({ kind, difficulty, mult: gig.mult }, r, stage, lengthMs) : songPay(r.stars, difficulty, stage, lengthMs);
+}
+
 /** Premia za pokonanie rywala-ducha w utworze. */
 export const rivalPay = (stars, difficulty, stage, lengthMs = 0) => round5(songPay(stars, difficulty, stage, lengthMs) * RIVAL_BONUS);

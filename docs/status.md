@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.76 — w repo, nie wydana
+
+Zarobek w szybkiej grze i kampania dla 1–4 graczy. Sprawdzone w przeglądarce na serwerze próbnym: nowa kampania, trzech graczy (właściciel, profil, gość), wyniki z zarobkiem, powrót do trasy, szybka gra. 385 testów przechodzi. Nie sprawdzone: występ specjalny ze znajomymi, prawdziwe pady i pełne utwory.
+
 ## Gra 0.5.75 — w repo, nie wydana
 
 Gwiazdki w kolorze Ultra są gotowym obrazkiem sprzed startu utworu. Autor widział na MacBooku M1 (przeglądarka, niska jakość) spadek z 60 do 43 klatek przy ich zmianie. W 0.5.74 jasna gwiazdka pobierała się wtedy pierwszy raz, dwa razy, a CSS barwił ją i maskował na bieżąco.

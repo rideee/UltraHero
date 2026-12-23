@@ -28,6 +28,8 @@ export interface ScoreRecord {
   feats?: ScoreFeats;
   /** Id podejścia ze zmierzonym czasem (0.4.55), tylko na serwer. */
   play?: string;
+  /** Zaproszony do kampanii innego gracza (0.5.76): trasa i numer występu, tylko do wypłaty. */
+  tour?: { id: string; gig?: number };
 }
 
 export interface SongScores {

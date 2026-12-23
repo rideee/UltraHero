@@ -62,7 +62,7 @@ import { ShopScreen } from './ui/shopScreen';
 import { cssHex, rollWorn, type UltraLook, type Worn } from './game/shopLook';
 import { RANDOM, RANDOM_KINDS } from '../server/shop.mjs';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
-import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, type TourCandidate } from './game/campaign';
+import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, quickPay, BLUE_ACCURACY, type TourCandidate } from './game/campaign';
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
 import { CAMPAIGN_NAMES } from './game/campaignContent';
 import { tourVenue } from './game/campaignStory';
@@ -94,7 +94,7 @@ import { type ControlProfile } from './input/controlProfiles';
 import { choiceKey, PrefsManager, type ControlChoice } from './playerPrefs';
 import { laneLayout, type LaneLayout } from './render/laneLayout';
 import { LaneHud, LaneLayer } from './ui/laneHud';
-import { LobbyScreen, type LobbyMemory, type MpMode } from './ui/lobby';
+import { LobbyScreen, type LobbyCampaign, type LobbyMemory, type LobbyPlayer, type MpMode } from './ui/lobby';
 import { MpResultsScreen, type MpResultRow } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { BenchmarkScreen } from './ui/benchmarkScreen';
@@ -465,6 +465,8 @@ interface Lane {
   analysis: AnalysisRecorder;
   /** Bezbłędna solówka w tym podejściu (osiągnięcie, 0.4.43). */
   soloClean?: boolean;
+  /** Suma paska publiczności w czasie (utwór kampanii ze znajomymi). */
+  crowdSum?: number;
 }
 /** Bezbłędna solówka gracza solo w tym podejściu (osiągnięcie, 0.4.43). */
 let soloClean = false;
@@ -926,6 +928,7 @@ function showResults(): void {
       void playTimer
         .end('finished')
         .then(() => profiles.submit(pid, key, info, rec))
+        .then((uc) => showQuickPay(uc, { stars, accuracy: acc }, part))
         .catch(() => hud.toast(t('pf.err.network'), 5000))
         .finally(() => loadBoard(key));
     } else {
@@ -970,16 +973,29 @@ function showResults(): void {
   // Kampania (0.4.53): wypłata i postęp etapu z serwera, napis pod oknami wyników.
   const campDone = campRun && campRun.song.id === currentEntry.id && !autoplayUsed ? campRun : null;
   if (campDone) results.data.setlist = t('camp.noteSaving');
+  // Drobny zarobek poza kampanią (0.5.76): kwotę podaje serwer po zapisie wyniku.
+  if (player && !campDone && !setRun && !results.data.notSaved && !autoplayUsed) results.data.setlist = t('pay.saving');
   mode = 'results';
   setStack([results]);
   if (setRun) startSetCountdown();
-  if (campDone) void submitCampaignResult(campDone, { stars, score: Math.floor(st.score), accuracy: acc, crowd: crowdTime > 0 ? Math.min(1, crowdSum / crowdTime) : 0, rivalScore: !campDone.gig && ghost ? ghost.score : undefined });
+  if (campDone) void submitCampaignResult(campDone, { stars, score: Math.floor(st.score), accuracy: acc, crowd: crowdOf(), rivalScore: !campDone.gig && ghost ? ghost.score : undefined });
   energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
   if (rank === 'S' || rank === 'A') {
     stage.celebrate(rank === 'S' ? 6 : 3);
     club.celebrate(rank === 'S' ? 6 : 3);
   }
   sfx('confirm');
+}
+
+/** Zarobek z ostatniego utworu poza kampanią (dopisek do napisu setlisty). */
+let quickPaid = 0;
+const payOf = (uc: number): string => t('pay.got', { uc: formatScore(uc) });
+function showQuickPay(uc: number, r: { stars: number; accuracy: number }, p: Part): void {
+  if (campRun || top() !== results) return;
+  quickPaid = uc;
+  if (setRun) return setResultsNote(setNoteText());
+  const full = quickPay(r, p.difficulty as Difficulty);
+  results.setNote(!uc ? t(r.stars ? 'pay.short' : 'pay.none') : payOf(uc) + (r.stars >= 5 && r.accuracy >= BLUE_ACCURACY ? ` · ${t('pay.blue')}` : '') + (uc < full ? ` · ${t('pay.repeat')}` : ''));
 }
 
 /** Czym i jak grał gracz w slocie (autor 2026-12-10): urządzenie z jego zdarzeń w tym podejściu, tryb z profilu sterowania. */
@@ -1051,6 +1067,7 @@ function restartSong(): void {
   timeline.reset();
   crowdSum = 0;
   crowdTime = 0;
+  quickPaid = 0;
   soloClean = false;
   // Stan postępu bez serwera przed zapisem wyniku (dymki osiągnięć po wyniku).
   if (!profiles.available && !localProg) localProg = localProgress();
@@ -1086,6 +1103,7 @@ function restartSong(): void {
       L.meter.reset();
       L.analysis.reset();
       L.soloClean = false;
+      L.crowdSum = 0;
       L.hud.setStats(L.judge.stats);
       L.hud.setScore(0);
     }
@@ -1097,15 +1115,18 @@ function restartSong(): void {
 /** Najkrótsza solówka, która liczy się do osiągnięcia „Bezbłędna solówka”. */
 const SOLO_CLEAN_MIN = 10;
 
+/** Średnie zadowolenie publiczności w podejściu do utworu kampanii. */
+const crowdOf = (lane?: Lane): number => (crowdTime > 0 ? Math.min(1, (lane ? (lane.crowdSum ?? 0) : crowdSum) / crowdTime) : 0);
+
 /** Wyczyny wyniku do osiągnięć (0.4.43): pełne combo, wszystkie frazy Ultra, solówka, duch, długość gry. */
-function featsOf(j: Judge, solo: boolean, ghostWin: boolean): ScoreFeats {
+function featsOf(j: Judge, solo: boolean, ghostWin: boolean, lane?: Lane): ScoreFeats {
   const st = j.stats;
   const f: ScoreFeats = { sec: Math.max(1, Math.round(player.duration / (player.rate || 1))) };
   if (st.miss === 0 && st.overstrum === 0 && st.maxCombo > 0) f.fc = true;
   if (j.phraseCount > 0 && st.phrasesHit >= j.phraseCount) f.ultra = true;
   if (solo) f.solo = true;
   if (ghostWin) f.ghost = true;
-  if (!mp && campRun && crowdTime > 0) f.crowd = Math.min(1, crowdSum / crowdTime);
+  if (campRun && crowdTime > 0) f.crowd = crowdOf(lane);
   return f;
 }
 
@@ -2299,11 +2320,12 @@ function playSetItem(i: number): void {
 
 function setNoteText(): string | null {
   if (!setRun) return null;
+  const paid = quickPaid && !setRun.mp ? `${payOf(quickPaid)} · ` : '';
   const pos = setRun.index + 1;
   const total = setRun.items.length;
-  if (setRun.index >= total - 1) return t('sl.last', { pos, total });
+  if (setRun.index >= total - 1) return paid + t('sl.last', { pos, total });
   const title = setRun.items[setRun.index + 1]!.entry.title;
-  return setBreak() && setLeft > 0 ? t('sl.next', { pos, total, title, sec: setLeft }) : t('sl.nextWait', { pos, total, title });
+  return paid + (setBreak() && setLeft > 0 ? t('sl.next', { pos, total, title, sec: setLeft }) : t('sl.nextWait', { pos, total, title }));
 }
 
 /** Ekran wyników bieżącego utworu setlisty (solo albo gra wieloosobowa). */
@@ -2642,6 +2664,7 @@ function openCampaignAfterSong(): void {
   const gigDone = campGigDone;
   campGigDone = null;
   campRun = null;
+  disposeMp();
   mode = 'menu';
   if (c) campaignScreen.showCampaign(c, played, gig && Math.min(gig.stage, c.stages - 1));
   else campaignScreen.openList();
@@ -2670,6 +2693,14 @@ async function rivalGhost(key: string, score?: number): Promise<Ghost | null> {
 
 const playGig = (c: CampaignState, g: CampaignGig): Promise<void> => playCampaignSong(c, { ...g.song, stage: Math.min(g.stage, c.stages - 1) }, { gig: g, rival: g.kind === 'bet' });
 
+/** Urządzenie, którym właściciel kampanii gra w tym profilu sterowania. */
+function deviceFor(choice: ControlChoice): Pick<LobbyPlayer, 'device' | 'padIndex'> {
+  const pads = input.pads();
+  const { keyboard, gamepad } = choice.cp.bindings;
+  const pad = gamepad.fret0.length > 0 && pads.length > 0 && (!keyboard.fret0.length || currentDevice() === 'gamepad');
+  return pad ? { device: 'gamepad', padIndex: pads[0].index } : { device: 'keyboard', padIndex: null };
+}
+
 async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: number }, opts: { gig?: CampaignGig; rival?: boolean } = {}): Promise<void> {
   const who = campProfile();
   const entry = library.entries.find((e) => e.id === s.id);
@@ -2682,14 +2713,24 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
   let index = Math.max(0, list.findIndex(cp => choiceKey(cp) === choiceKey(selected)));
   let pad = selected.cp.gamepadMode;
   let fail = campaignFail.get(id) ?? true;
-  const start = () => {
+  const choose = (): ControlChoice => {
     const source = list[index];
     const choice = { ...source, cp: { ...source.cp, gamepadMode: pad } };
     campaignChoices.set(id, choice);
     prefs.remember(id, source);
     campaignFail.set(id, fail);
     popScreen();
-    void begin(choice);
+    return choice;
+  };
+  const start = () => void begin(choose());
+  // Znajomi w utworze kampanii (autor 2026-12-23): trasa jest właściciela, każdy zarabia za swoją grę.
+  const friends = () => {
+    const choice = choose();
+    openLobby(entry, p, null, {
+      owner: { ...deviceFor(choice), controls: choiceKey(choice), playerId: id, instrument: p.instrument, difficulty: p.difficulty, mods: {} },
+      choice,
+      fail,
+    }, (memory) => void begin(choice, memory));
   };
   campControls.items = [
     {
@@ -2709,6 +2750,8 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
       list: () => ({ labels: [t('fail.on'), t('fail.off')], cur: fail ? 0 : 1, pick: i => { fail = i === 0; } }),
       run: start,
     },
+    // Pojedynek z rywalem jest jeden na jednego.
+    ...(opts.rival ? [] : [{ label: () => t('camp.friends'), run: friends }]),
     { label: () => t('ps.play'), run: start },
   ];
   campControls.onAdjust = step => {
@@ -2721,9 +2764,9 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
     sfx('move');
     campControls.render();
   };
-  campControls.selected = 3;
+  campControls.selected = campControls.items.length - 1;
   pushScreen(campControls);
-  async function begin(choice: ControlChoice) {
+  async function begin(choice: ControlChoice, memory?: LobbyMemory) {
     if (!who || !entry || !p || campLoading || who !== campProfile()) return;
     sfx('confirm');
     const gKey = scoreKey(entry.id, p.instrument, p.difficulty);
@@ -2740,18 +2783,26 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
     multiMode = false;
     playerId = who.profile.id;
     activeGhost = ghost && { key: gKey, ghost };
-    campRun = { choice, fail, profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
+    campRun = { choice, fail: memory ? memory.fail !== false : fail, profileId: who.profile.id, camp: c, song: s, gig: opts.gig };
     applySettings();
     campCleared = false;
     campGigDone = null;
     void profiles.campaignPlay(who.profile.id, c.id, s.id);
     campStarting = true;
     try {
-      playSong(entry, p);
+      const mods = gigMods(opts.gig?.kind);
+      if (memory) startMp(entry, { ...memory, mode: 'versus', tempo: tempoOf(mods), players: memory.players.map((x) => ({ ...x, mods })) });
+      else playSong(entry, p);
     } finally {
       campStarting = false;
     }
   }
+}
+
+/** Napis kampanii na wynikach, solo albo ze znajomymi. */
+function campNote(text: string): void {
+  if (top() === results) results.setNote(text);
+  else if (top() === mpResults) mpResults.setNote(text);
 }
 
 /** Wynik utworu do kampanii: serwer liczy wypłatę i etap; napis na wynikach i nowy stan ekranu etapu. */
@@ -2764,6 +2815,8 @@ async function submitCampaignResult(run: CampRun, body: { failed?: boolean; star
     campaignScreen.update(r.campaign);
     showPendingStory(r.campaign);
     if (body.failed) return;
+    const mine = mp && mpResults.data?.rows.find((_, i) => mp!.lanes[i]?.playerId === run.profileId);
+    if (mine) mpResults.setPaid(mine, r.paid + r.rival);
     if (r.gig) {
       const uc = formatScore(r.paid);
       const note = r.settled
@@ -2773,8 +2826,7 @@ async function submitCampaignResult(run: CampRun, body: { failed?: boolean; star
           : r.gig.kind === 'bet'
             ? t(r.gig.state === 'done' ? 'camp.noteBetWon' : 'camp.noteBetLost', { uc })
             : t('camp.noteGig', { kind: t(`gig.k.${r.gig.kind}` as TKey), uc });
-      if (top() === results) results.setNote(note);
-      return;
+      return campNote(note);
     }
     const stage = run.song.stage + 1;
     const songs = r.campaign.songs.filter((x) => x.stage === run.song.stage);
@@ -2784,9 +2836,9 @@ async function submitCampaignResult(run: CampRun, body: { failed?: boolean; star
     else if (r.cleared) note = t('camp.noteCleared', { stage: r.cleared, uc: formatScore(r.sponsor) });
     if (r.rival) note += ` · ${t('camp.noteRival', { uc: formatScore(r.rival) })}`;
     else if (body.rivalScore && (body.score ?? 0) <= body.rivalScore) note += ` · ${t('camp.noteRivalLost')}`;
-    if (top() === results) results.setNote(note);
+    campNote(note);
   } catch {
-    if (!body.failed && top() === results) results.setNote(t('camp.noteErr'));
+    if (!body.failed) campNote(t('camp.noteErr'));
   }
 }
 
@@ -3211,23 +3263,26 @@ function laneColor(i: number, playerId: string | null): string {
 }
 
 let lobbyEntry: LibraryEntry | null = null;
+/** Start z lobby utworu kampanii zamiast zwykłej gry. */
+let lobbyStart: ((m: LobbyMemory) => void) | null = null;
 const lobby = new LobbyScreen(ui.root, {
   settings,
   input,
   prefs,
   sessions: () => profiles.sessions.map((x) => ({ id: x.profile.id, nick: x.profile.nick })),
   color: laneColor,
-  start: (m) => (lobbySetlist ? beginSetRun(lobbySetlist, m) : lobbyEntry && startMp(lobbyEntry, m)),
+  start: (m) => (lobbyStart ? lobbyStart(m) : lobbySetlist ? beginSetRun(lobbySetlist, m) : lobbyEntry && startMp(lobbyEntry, m)),
   back: () => popScreen(),
   changed: () => saveSettings(settings),
   sfx,
 });
 
-function openLobby(entry: LibraryEntry, p: Part, items: SetItem[] | null = null): void {
+function openLobby(entry: LibraryEntry, p: Part, items: SetItem[] | null = null, camp: LobbyCampaign | null = null, start: ((m: LobbyMemory) => void) | null = null): void {
   sfx('confirm');
   lobbyEntry = entry;
   lobbySetlist = items;
-  lobby.open(entry, p);
+  lobbyStart = start;
+  lobby.open(entry, p, camp);
   pushScreen(lobby);
 }
 
@@ -3263,13 +3318,15 @@ function laneKeysHtml(choice: ControlChoice, device: 'keyboard' | 'gamepad', pla
 function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void {
   // Utwór spoza setlisty kończy setlistę (jak w `playSong`).
   if (!setlistStarting) cancelSetRun();
+  if (!campStarting) campRun = null;
   disposeMp();
   sfx('confirm');
   const lanes: Lane[] = memory.players.map((p, i) => {
-    const choice = prefs.resolve(p.controls) ?? prefs.lastChoice(p.playerId);
+    const host = !!campRun && p.playerId === campRun.profileId;
+    const choice = host ? campRun!.choice : (prefs.resolve(p.controls) ?? prefs.lastChoice(p.playerId));
     const c = choice.cp;
-    prefs.remember(p.playerId, choice);
-    if (p.playerId) prefs.setLastPart(p.playerId, p);
+    if (!host) prefs.remember(p.playerId, choice);
+    if (p.playerId && !host) prefs.setLastPart(p.playerId, p);
     const owner = prefs.owner(p.playerId);
     let hw = highway;
     if (i > 0) hw = extraHighways[i - 1] ??= new Highway();
@@ -3328,6 +3385,7 @@ const mpResults = new MpResultsScreen(
   ui.root,
   () => {
     sfx('confirm');
+    if (campRun) return openCampaignAfterSong();
     // Setlista (0.4.41): DALEJ = następny utwór albo podsumowanie po ostatnim.
     if (setRun?.mp) return setRun.index >= setRun.items.length - 1 ? openSetlistSummary() : nextSetSong();
     openSongSelectFromMenu();
@@ -3354,7 +3412,8 @@ lobby.calibNote = () => {
 function showMpResults(): void {
   const m = mp!;
   resultShown = true;
-  const rows = m.lanes.map((L) => {
+  const camp = campRun && campRun.song.id === currentEntry.id && !autoplayUsed ? campRun : null;
+  const rows: MpResultRow[] = m.lanes.map((L) => {
     const st = L.judge.stats;
     const acc = L.judge.accuracy();
     return { name: L.name, color: L.color, ultra: cssHex(L.highway.ultraColors.light), part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
@@ -3368,14 +3427,15 @@ function showMpResults(): void {
       if (r.score <= 0 || r.failed) return;
       const key = scoreKey(currentEntry.id, L.part.instrument, L.part.difficulty);
       const meta = { title: currentEntry.title, artist: currentEntry.artist, instrument: L.part.instrument, difficulty: L.part.difficulty };
-      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls), mods: modsOf(L), feats: featsOf(L.judge, !!L.soloClean, false) };
+      const rec = { score: Math.floor(r.score), stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.maxCombo, date: Date.now(), ...playStyleOf(L.slot, L.controls), mods: modsOf(L), feats: featsOf(L.judge, !!L.soloClean, false, L) };
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
         const setKey = setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry ? setRun.mpKeys?.[i] : undefined;
         if (place >= 0) {
-          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, play: playIds[i], analysis: L.analysis.result() ?? undefined };
-          void timed.then(() => profiles.submit(session.profile.id, key, meta, sent)).catch(() => hud.toast(t('pf.err.network'), 5000));
+          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, play: playIds[i], analysis: L.analysis.result() ?? undefined, ...(!camp ? {} : L.playerId === camp.profileId ? { campaign: camp.camp.id } : { tour: { id: camp.camp.id, gig: camp.gig?.stage } }) };
+          const mine = L.playerId === camp?.profileId;
+          void timed.then(() => profiles.submit(session.profile.id, key, meta, sent)).then((uc) => mine || mpResults.setPaid(r, uc)).catch(() => hud.toast(t('pf.err.network'), 5000));
         }
       } else if (!profiles.available) {
         addScore(scores, key, meta, rec);
@@ -3394,7 +3454,10 @@ function showMpResults(): void {
     rows,
     team: m.mode === 'coop' ? { score: teamScore, stars: starsFor(teamScore, teamBase) } : null,
     autoplay: autoplayUsed,
+    pay: !autoplayUsed && currentEntry.origin !== 'metronome' && m.lanes.some((L) => L.playerId && profiles.session(L.playerId)),
   };
+  const ownLane = camp ? m.lanes.findIndex((L) => L.playerId === camp.profileId) : -1;
+  if (camp && ownLane >= 0) mpResults.data.setlist = t(rows[ownLane].failed ? 'camp.friendsLost' : 'camp.noteSaving');
   const inSet = !!setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry;
   if (inSet) {
     if (autoplayUsed) setRun!.auto = true;
@@ -3404,6 +3467,10 @@ function showMpResults(): void {
   }
   mode = 'results';
   setStack([mpResults]);
+  if (camp && ownLane >= 0) {
+    const r = rows[ownLane];
+    void submitCampaignResult(camp, r.failed ? { failed: true } : { stars: r.stars, score: Math.floor(r.score), accuracy: r.accuracy, crowd: crowdOf(m.lanes[ownLane]) });
+  }
   if (inSet) startSetCountdown();
   const best = rows.some((r) => r.rank === 'S') ? 'S' : rows.some((r) => r.rank === 'A') ? 'A' : 'B';
   energy = best === 'S' ? 1 : best === 'A' ? 0.85 : 0.6;
@@ -3471,7 +3538,7 @@ function failSong(): void {
   setStack([failMenu]);
   menuAudio.playMiss();
   // Kampania: nieudane podejście się liczy (statystyki), nic nie płaci.
-  if (campRun && !mp && !practice && !autoplayUsed && campRun.song.id === currentEntry.id) void submitCampaignResult(campRun, { failed: true });
+  if (campRun && !practice && !autoplayUsed && campRun.song.id === currentEntry.id) void submitCampaignResult(campRun, { failed: true });
 }
 
 /**
@@ -4378,7 +4445,7 @@ function playStart(): PlayStart {
   };
   if (mp) {
     const players = mp.lanes.flatMap((L) => person(L.playerId, L.part));
-    return { kind: mp.mode, title, artist, players: players.filter((x, i) => players.findIndex((y) => y.profileId === x.profileId) === i) };
+    return { kind: mp.mode, title, artist, campaign: campRun?.camp.id, players: players.filter((x, i) => players.findIndex((y) => y.profileId === x.profileId) === i) };
   }
   const kind = practice || currentEntry.origin === 'metronome' ? 'practice' : campRun ? 'campaign' : setRun ? 'setlist' : 'solo';
   return { kind, title, artist, campaign: kind === 'campaign' ? campRun?.camp.id : undefined, players: person(playerId ?? profiles.sessions[0]?.profile.id ?? null, part) };
@@ -4648,7 +4715,8 @@ function frame(now: number): void {
   hud.setScore(judge.stats.score);
   if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
   if (campRun && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
-    crowdSum += meter.value * dt;
+    if (mp) for (const L of mp.lanes) L.crowdSum = (L.crowdSum ?? 0) + L.meter.value * dt;
+    else crowdSum += meter.value * dt;
     crowdTime += dt;
   }
   const ghost = mode === 'play' || mode === 'paused' ? ghostNow() : null;

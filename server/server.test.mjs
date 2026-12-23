@@ -960,6 +960,46 @@ describe('Kampania (0.4.52)', () => {
     }
   });
 
+  it('zarobek poza kampanią i znajomi w kampanii (0.5.76)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-pay-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const send = async (m, p, b, tok) => {
+      const r = await fetch(`http://127.0.0.1:${srv.port}${p}`, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    try {
+      const own = (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).token;
+      const mate = (await send('POST', '/api/profiles', { nick: 'Jan', password: 'haslo1' })).token;
+      const play = (tok, song, difficulty, rec) =>
+        send('POST', '/api/scores', { key: `${song}|guitar|${difficulty}`, info: { title: song, artist: 'X', instrument: 'guitar', difficulty }, rec: { score: 1000, stars: 4, rank: 'A', accuracy: 0.9, maxCombo: 5, device: 'guitar', strum: false, ...rec } }, tok);
+      // Szybka gra: stawka poziomu, premia za niebieskie gwiazdki, powtórka tego samego dnia za połowę.
+      expect(await play(mate, 'q|1', 'expert', {})).toMatchObject({ paid: 200, ultcoins: 200 });
+      expect((await play(mate, 'q|1', 'medium', { stars: 5, rank: 'S', accuracy: 0.99 })).paid).toBe(100);
+      expect((await play(mate, 'q|2', 'medium', { stars: 5, rank: 'S', accuracy: 0.99 })).paid).toBe(200);
+      expect((await play(mate, 'q|3', 'easy', { stars: 0, rank: 'D', accuracy: 0.2 })).paid).toBe(0);
+      const stages = [[{ id: 'a|b', title: 'A', artist: 'X' }, { id: 'c', title: 'C', artist: 'X' }], [{ id: 'd', title: 'D', artist: 'X' }]];
+      const { id } = await send('POST', '/api/campaigns', { name: 'T', instrument: 'guitar', difficulty: 'expert', seed: 1, stages }, own);
+      // Wynik właściciela płaci tylko przez kampanię.
+      expect((await play(own, 'a|b', 'expert', { campaign: id })).paid).toBe(0);
+      // Gość zarabia według swoich gwiazdek i poziomu, a poprawka płaci tylko różnicę.
+      const tour = { id };
+      expect((await play(mate, 'a|b', 'medium', { stars: 3, tour })).paid).toBe(songPay(3, 'medium', 1));
+      expect((await play(mate, 'a|b', 'medium', { stars: 5, tour })).paid).toBe(songPay(5, 'medium', 1) - songPay(3, 'medium', 1));
+      expect((await play(mate, 'a|b', 'medium', { stars: 5, tour })).paid).toBe(0);
+      // Zamknięty etap i obcy utwór: tylko zwykła stawka.
+      expect((await play(mate, 'd', 'hard', { tour })).paid).toBe(150);
+      expect((await play(mate, 'x', 'hard', { tour })).paid).toBe(150);
+      // Trasa właściciela nie rusza się od gry gościa.
+      const c = (await send('GET', `/api/campaigns/${id}`, undefined, own)).campaign;
+      expect(c.ultcoins).toBe(0);
+      expect(c.songs.every((s) => !s.passed)).toBe(true);
+      expect((await send('DELETE', `/api/campaigns/${id}`, undefined, own)).status).toBe(200);
+    } finally {
+      await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('występy, rywal i brak limitu kampanii (0.4.63)', async () => {
     const root = mkdtempSync(join(tmpdir(), 'uh-gig-'));
     const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
@@ -1069,7 +1109,8 @@ describe('Kampania (0.4.52)', () => {
       for (let i = 0; i < 22; i++) expect(await start(i)).toBeTruthy();
       const list = await send('GET', '/api/campaigns', undefined, tok);
       expect(list.campaigns).toHaveLength(27);
-      expect(list.ultcoins).toBe(list.campaigns.reduce((a, c) => a + c.ultcoins, 0));
+      // 200 UC to wynik „ducha” zapisany poza kampanią (zarobek szybkiej gry).
+      expect(list.ultcoins).toBe(list.campaigns.reduce((a, c) => a + c.ultcoins, 0) + 200);
       const { token } = await send('POST', '/api/admin/login', { password: 'admin123' });
       const types = (await send('GET', '/api/admin/log?types=campaignEvent,campaignRival', undefined, token)).entries.map((e) => e.state ?? e.type);
       expect(types).toEqual(expect.arrayContaining(['accepted', 'declined', 'done', 'lost', 'campaignRival']));

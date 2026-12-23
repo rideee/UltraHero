@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.76
+
+- Campaign with friends: before a campaign song choose ADD PLAYERS and up to three more players join in the lobby, each with their own part and level. The tour and its stars belong to the owner; every player with a profile earns Ultcoins for their own result and level, guests play without pay. A better replay of the same song pays the difference.
+- Songs outside the campaign pay a little too: 50 / 100 / 150 / 200 UC for finishing on easy / medium / hard / expert, and the same again for blue stars (five stars with 98% accuracy). The same song played again on the same day pays half. Songs under a minute do not pay.
+- Results show what was earned, also separately for each player in multiplayer.
+
 ## 0.5.75
 
 - Turning the stars into the Ultra colour (five stars with rank S) should no longer slow the game down. The picture was downloaded only at that moment, in the middle of the song, and coloured by the graphics card in every frame. Now it is ready before the song starts.
@@ -1319,6 +1325,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.76
+
+- Kampania ze znajomymi: przed utworem kampanii wybierz DODAJ GRACZY, a w lobby dołączy do trzech osób, każda ze swoją partią i poziomem. Trasa i gwiazdki należą do właściciela, a każdy gracz z profilem zarabia Ultcoiny za swój wynik i poziom; goście grają bez zarobku. Lepsza powtórka tego samego utworu płaci różnicę.
+- Utwory poza kampanią też trochę płacą: 50 / 100 / 150 / 200 UC za ukończenie na łatwym / średnim / trudnym / ekspercie i drugie tyle za niebieskie gwiazdki (pięć gwiazdek i celność od 98%). Ten sam utwór tego samego dnia płaci połowę. Utwory krótsze niż minuta nie płacą.
+- Wyniki pokazują zarobek, w grze wieloosobowej osobno dla każdego gracza.
 
 ## 0.5.75
 

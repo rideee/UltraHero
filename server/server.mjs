@@ -324,6 +324,12 @@ export function cleanSavedSetlist(body) {
   return { id: b.id, key: b.key, name: b.name.trim(), items, public: b.public === true };
 }
 
+/** Zaproszony do kampanii innego gracza (0.5.76): id trasy i numer występu; tylko do wypłaty, nie do zapisu wyniku. */
+function cleanTourGuest(t) {
+  if (!t || typeof t.id !== 'string' || !CAMPAIGN_ID.test(t.id)) return undefined;
+  return { id: t.id, gig: Number.isInteger(t.gig) && t.gig >= 1 && t.gig <= 8 ? t.gig : undefined };
+}
+
 function cleanScore(body) {
   const { key, info, rec } = body ?? {};
   if (!str(key, 600) || !key || !info || !rec) return null;
@@ -332,7 +338,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, tour: cleanTourGuest(rec.tour), crowd: num(rec.feats?.crowd, 0, 1) ? rec.feats.crowd : 0, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
   };
 }
 
@@ -859,7 +865,9 @@ export function startServer(opts) {
       const s = cleanScore(await readJson(req));
       if (!s) return sendJson(res, 400, { error: 'score' });
       const place = await store.addScore(p.id, s.key, s.info, s.rec);
-      return sendJson(res, 200, { place, progress: store.progress(p.id) });
+      const paid = store.payScore(p.id, s.key, s.rec);
+      if (paid) store.awardCampaigns(p.id);
+      return sendJson(res, 200, { place, paid, ultcoins: store.ultcoins(p.id), progress: store.progress(p.id) });
     }
     if (path === '/api/scores/board' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';

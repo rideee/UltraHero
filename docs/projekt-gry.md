@@ -75,6 +75,12 @@ Pierwsza scena 3D The Underground od 0.5.1 jest osobną opcją tła. Ma reagowa�
 
 Od 0.5.0 nowoczesny interfejs na podstawie makiet autora. Panoramiczne stałe tło menu, neonowe ramki i logo, ciemna ikona, spójne statystyki i administracja. W grze wybór czerni, statycznej panoramy i starych scen Legacy. Dotychczasowy wybór tła pozostaje zapisany.
 
+## Zarobek i kampania ze znajomymi (autor 2026-12-23, 0.5.76)
+
+- Kampania należy do jednego gracza, a do każdego utworu można dołączyć do trzech osób. Do trasy liczy się wynik właściciela, wypłatę dostaje każdy profil za to, co sam zagrał i na jakim poziomie.
+- Szybka gra płaci drobne: 50 / 100 / 150 / 200 UC za ukończony utwór i drugie tyle za niebieskie gwiazdki, powtórki tego samego dnia za połowę.
+- Skreślone przez autora: dźwięki i wygląd paska publiczności w sklepie, granie bez serwera z późniejszym dosłaniem wyników, perkusja, tryb bitwa, wyzwanie dnia, dodatkowe sceny, bar, klient w Godocie, kolejne modele na scenie.
+
 ## Kampania i efekty gryfu (0.4.78)
 
 Przed każdym utworem i występem kampanii gracz wybiera schemat. Wybór zapamiętany w sesji oddzielnie od solo. Wciśnięcie podświetla próg, trafienie wysuwa przycisk. Whammy narasta i gaśnie płynnie. Wszystkie tory się przesuwają. Ultra rozświetla pełne krawędzie i większą część graweru.

@@ -47,6 +47,13 @@ export interface LobbyMemory {
   players: LobbyPlayer[];
 }
 
+/** Utwór kampanii ze znajomymi (autor 2026-12-23): właściciel trasy jest pierwszy i gra partią kampanii, reszta wybiera swoją. */
+export interface LobbyCampaign {
+  owner: LobbyPlayer & { playerId: string };
+  choice: ControlChoice;
+  fail: boolean;
+}
+
 export interface LobbyDeps {
   settings: Settings;
   input: InputManager;
@@ -81,6 +88,7 @@ export class LobbyScreen extends Screen {
   /** Setlista zamiast utworu w nagłówku (0.4.41); null = zwykły utwór. */
   setlistLabel: () => string | null = () => null;
   players: LobbyPlayer[] = [];
+  private camp: LobbyCampaign | null = null;
   private selected = 0;
   private info = '';
   /** Otwarta lista wyboru wartości wiersza (Enter na wierszu, autor 2026-12-17): zaznaczona pozycja. */
@@ -103,6 +111,8 @@ export class LobbyScreen extends Screen {
       }
       const arrow = el.closest<HTMLElement>('[data-step]');
       const row = el.closest<HTMLElement>('[data-r]');
+      // Wiersze właściciela kampanii są tylko do odczytu (`data-r` = -1).
+      if (row && Number(row.dataset.r) < 0) return;
       if (row) this.selected = Number(row.dataset.r);
       if (arrow) return this.adjust(Number(arrow.dataset.step));
       if (el.closest('[data-act="play"]')) return this.nav('confirm');
@@ -111,8 +121,9 @@ export class LobbyScreen extends Screen {
   }
 
   /** Otwiera lobby dla utworu; gracze z poprzedniej sesji wracają (pady tylko podłączone). */
-  open(entry: LibraryEntry, part: Part): void {
+  open(entry: LibraryEntry, part: Part, camp: LobbyCampaign | null = null): void {
     this.entry = entry;
+    this.camp = camp;
     this.firstPart = part;
     const mem = this.d.settings.lobby;
     const pads = new Set(this.d.input.pads().map((p) => p.index));
@@ -123,9 +134,19 @@ export class LobbyScreen extends Screen {
       .filter((p) => p.device === 'keyboard' || (p.padIndex !== null && pads.has(p.padIndex)))
       .slice(0, MAX_PLAYERS)
       .map((p) => ({ ...p, playerId: p.playerId && this.d.sessions().some((s) => s.id === p.playerId) ? p.playerId : null }));
+    if (camp) {
+      const o = camp.owner;
+      const sameDevice = (p: LobbyPlayer): boolean => p.device === o.device && (o.device === 'gamepad' ? p.padIndex === o.padIndex : p.controls === o.controls);
+      this.fail = camp.fail;
+      this.players = [o, ...this.players.filter((p) => p.playerId !== o.playerId && !sameDevice(p)).slice(0, MAX_PLAYERS - 1)];
+    }
     // Ten sam profil gracza tylko raz.
     const used = new Set<string>();
     for (const p of this.players) {
+      if (this.isOwner(p)) {
+        used.add(p.playerId!);
+        continue;
+      }
       if (p.playerId && used.has(p.playerId)) p.playerId = null;
       if (p.playerId) used.add(p.playerId);
       this.recall(p);
@@ -164,8 +185,13 @@ export class LobbyScreen extends Screen {
     return false;
   }
 
+  private isOwner(p: LobbyPlayer): boolean {
+    return !!this.camp && p.playerId === this.camp.owner.playerId;
+  }
+
   /** Wybór sterowania gracza (z jego profili; gość z profili zalogowanych albo przeglądarki). */
   private choice(p: LobbyPlayer): ControlChoice {
+    if (this.isOwner(p)) return this.camp!.choice;
     return this.d.prefs.resolve(p.controls) ?? this.d.prefs.lastChoice(p.playerId);
   }
 
@@ -198,11 +224,15 @@ export class LobbyScreen extends Screen {
   }
 
   private get rows(): Row[] {
-    const rows: Row[] = [{ kind: 'mode', p: -1 }, { kind: 'fail', p: -1 }, { kind: 'tempo', p: -1 }];
+    // W kampanii każdy gra na siebie, a tempo i modyfikatory wyznacza trasa.
+    const rows: Row[] = this.camp ? [{ kind: 'fail', p: -1 }] : [{ kind: 'mode', p: -1 }, { kind: 'fail', p: -1 }, { kind: 'tempo', p: -1 }];
     const withPlayer = this.d.sessions().length > 0;
-    this.players.forEach((_, p) => {
+    this.players.forEach((q, p) => {
+      if (this.isOwner(q)) return;
       if (withPlayer) rows.push({ kind: 'player', p });
-      rows.push({ kind: 'controls', p }, { kind: 'gmode', p }, { kind: 'mods', p }, { kind: 'instrument', p }, { kind: 'difficulty', p });
+      rows.push({ kind: 'controls', p }, { kind: 'gmode', p });
+      if (!this.camp) rows.push({ kind: 'mods', p });
+      rows.push({ kind: 'instrument', p }, { kind: 'difficulty', p });
     });
     rows.push({ kind: 'play', p: -1 });
     return rows;
@@ -335,8 +365,9 @@ export class LobbyScreen extends Screen {
       }
       const ch = this.choice(p);
       const c = ch.cp;
-      const body = rows
-        .map((r, ri) => ({ r, ri }))
+      const own = this.isOwner(p);
+      const kinds = ['player', 'controls', 'gmode', 'instrument', 'difficulty'] as const;
+      const body = (own ? kinds.map((kind) => ({ r: { kind, p: i } as Row, ri: -1 })) : rows.map((r, ri) => ({ r, ri })))
         .filter(({ r }) => r.p === i)
         .map(({ r, ri }) => {
           switch (r.kind) {
@@ -361,22 +392,22 @@ export class LobbyScreen extends Screen {
         })
         .join('');
       cards.push(
-        `<div class="lb-card${sel.p === i ? ' cur' : ''}"><div class="lb-head" style="color:${this.d.color(i, p.playerId)}">` +
+        `<div class="lb-card${sel.p === i ? ' cur' : ''}${own ? ' own' : ''}"><div class="lb-head" style="color:${this.d.color(i, p.playerId)}">` +
           `<span>${i + 1}. ${nickHtml(this.nameOf(p, i))}</span><small>${esc(this.deviceLabel(p))}</small></div>${body}</div>`,
       );
     }
     const playIdx = rows.findIndex((r) => r.kind === 'play');
     const failIcon = this.fail ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>';
-    const onTop = sel.kind === 'mode' || sel.kind === 'fail' || sel.kind === 'tempo';
+    const onTop = !this.camp && (sel.kind === 'mode' || sel.kind === 'fail' || sel.kind === 'tempo');
     const hint = t('mp.hint', { altDo: t(onTop ? 'mp.altTop' : 'mp.altPlayer'), okDo: t(sel.kind === 'play' ? 'mp.okPlay' : 'mp.okList') });
     this.el.innerHTML =
       `<div class="lb-frame">` +
-      `<div class="lb-title">${esc(t('mp.title'))}</div>` +
+      `<div class="lb-title">${esc(t(this.camp ? 'camp.friendsTitle' : 'mp.title'))}</div>` +
       (this.setlistLabel()
         ? `<div class="lb-song"><span class="lb-stitle">${esc(this.setlistLabel()!)}</span></div>`
         : `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>`) +
-      `<div class="lb-mode">${cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}${cell(tempoIdx, t('mp.tempo'), `${Math.round(this.tempo * 100)}%`)}</div>` +
-      `<div class="lb-desc">${esc(t(this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
+      `<div class="lb-mode">${this.camp ? '' : cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}${this.camp ? '' : cell(tempoIdx, t('mp.tempo'), `${Math.round(this.tempo * 100)}%`)}</div>` +
+      `<div class="lb-desc">${esc(t(this.camp ? 'camp.friendsDesc' : this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       (this.calibNote() ? `<div class="lb-calib">${esc(this.calibNote())}</div>` : '') +
       `<div class="lb-cards">${cards.join('')}</div>` +
       `<div class="lb-play${this.selected === playIdx ? ' sel' : ''}${this.players.length >= MIN_PLAYERS ? '' : ' off'}" data-r="${playIdx}" data-act="play">${esc(t('mp.play'))}</div>` +
@@ -428,7 +459,7 @@ export class LobbyScreen extends Screen {
         return this.tab(1);
       case 'pageUp':
       case 'pageDown': {
-        const to = rows.findIndex((r) => r.kind === (n === 'pageUp' ? 'mode' : 'play'));
+        const to = rows.findIndex((r) => r.kind === (n === 'pageUp' ? (this.camp ? 'fail' : 'mode') : 'play'));
         if (to !== this.selected) this.d.sfx('move');
         this.selected = to;
         return this.render();
@@ -441,7 +472,8 @@ export class LobbyScreen extends Screen {
           this.d.sfx('error');
           return this.render();
         }
-        this.d.settings.lobby = { mode: this.mode, fail: this.fail, tempo: this.tempo, players: this.players.map((p) => ({ ...p })) };
+        // Utwór kampanii zostawia tryb, przegraną i tempo zwykłej gry wieloosobowej bez zmian.
+        this.d.settings.lobby = { mode: this.mode, fail: this.camp ? this.d.settings.lobby?.fail : this.fail, tempo: this.tempo, players: this.players.map((p) => ({ ...p })) };
         this.d.changed();
         return this.d.start({ mode: this.mode, fail: this.fail, tempo: this.tempo, players: this.players.map((p) => ({ ...p })) });
       case 'del': {
@@ -463,8 +495,12 @@ export class LobbyScreen extends Screen {
     const n = this.players.length;
     if (!n) return this.d.sfx('error');
     const cur = this.rows[this.selected]?.p ?? -1;
-    const next = cur < 0 ? (dir > 0 ? 0 : n - 1) : (cur + dir + n) % n;
-    this.selected = this.rows.findIndex((r) => r.p === next);
+    let next = cur < 0 ? (dir > 0 ? 0 : n - 1) : (cur + dir + n) % n;
+    // Karta właściciela kampanii nie ma wierszy do zmiany.
+    if (this.isOwner(this.players[next])) next = (next + dir + n) % n;
+    const to = this.rows.findIndex((r) => r.p === next);
+    if (to < 0) return this.d.sfx('error');
+    this.selected = to;
     this.d.sfx('move');
     this.render();
   }
@@ -472,7 +508,7 @@ export class LobbyScreen extends Screen {
   /** Tab: w wierszu GRA / PRZEGRANA przełącza między nimi, inaczej fokus na następnego gracza. */
   private tab(dir: number): void {
     const kind = this.rows[this.selected]?.kind;
-    if (kind === 'mode' || kind === 'fail' || kind === 'tempo') {
+    if (!this.camp && (kind === 'mode' || kind === 'fail' || kind === 'tempo')) {
       const next = kind === 'mode' ? 'fail' : kind === 'fail' ? 'tempo' : 'mode';
       this.selected = this.rows.findIndex((r) => r.kind === next);
       this.d.sfx('move');
@@ -484,6 +520,7 @@ export class LobbyScreen extends Screen {
   /** Możliwe wartości wiersza: kolejność, bieżąca, nazwy i zapis. `null` = wiersz bez wartości (GRAJ). */
   /** Modyfikatory gracza bez tempa (tempo jest wspólne): z profilu gracza, gość zostaje przy swoich. */
   private modsFor(p: LobbyPlayer): Mods {
+    if (this.camp) return {};
     const m = p.playerId ? this.d.prefs.mods(p.playerId) : cleanMods(p.mods);
     delete m.tempo;
     return m;

@@ -3,7 +3,8 @@
  * i wkład każdego gracza.
  */
 import { t } from '../i18n';
-import { esc, nickHtml, Screen, starsHtml, type Nav } from './screens';
+import { esc, formatScore, nickHtml, Screen, starsHtml, type Nav } from './screens';
+import { ucIcon } from './icons';
 import { ultraStyle } from './ultraStar';
 import type { MpMode } from './lobby';
 
@@ -20,6 +21,8 @@ export interface MpResultRow {
   maxCombo: number;
   /** Gracz odpadł (pasek publiczności): w rywalizacji na końcu tabeli, bez miejsca. */
   failed?: boolean;
+  /** Zarobek gracza za ten utwór (0.5.76); brak = gość albo jeszcze zapisuje. */
+  paid?: number;
 }
 
 export interface MpResultData {
@@ -28,9 +31,13 @@ export interface MpResultData {
   rows: MpResultRow[];
   team: { score: number; stars: number } | null;
   autoplay: boolean;
+  /** Kolumna z zarobkiem: choć jeden gracz gra z profilem. */
+  pay?: boolean;
   /** Setlista (0.4.41): napis o następnym utworze i odliczaniu (zmienia go `setNote`). */
   setlist?: string | null;
 }
+
+const payHtml = (uc: number | undefined): string => (uc === undefined ? '' : `<span class="uc">${ucIcon}<b>${uc ? '+' : ''}${formatScore(uc)}</b></span>`);
 
 export class MpResultsScreen extends Screen {
   data: MpResultData | null = null;
@@ -63,7 +70,7 @@ export class MpResultsScreen extends Screen {
           `<div class="mr-row"${r.ultra ? ` style="${ultraStyle(r.ultra)}"` : ''}><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${nickHtml(r.name)}</span>` +
           `<span class="mr-part">${esc(r.part)}</span><span class="mr-score">${Math.floor(r.score).toLocaleString()}</span>` +
           `<span class="mr-stars">${starsHtml(r.stars, 5, r.rank === 'S')}</span><span class="mr-rank${r.failed ? ' mr-out' : ''}">${esc(r.failed ? t('fail.out') : r.rank)}</span>` +
-          `<span class="mr-acc">${Math.round(r.accuracy * 100)}%</span><span class="mr-combo">${r.maxCombo}</span></div>` +
+          `<span class="mr-acc">${Math.round(r.accuracy * 100)}%</span><span class="mr-combo">${r.maxCombo}</span>${d.pay ? `<span class="mr-pay">${payHtml(r.paid)}</span>` : ''}</div>` +
           (i === 0 && d.mode === 'versus' && rows.length > 1 ? '' : '')
         );
       })
@@ -71,12 +78,18 @@ export class MpResultsScreen extends Screen {
     this.el.innerHTML =
       `<div class="screen-title">${esc(d.title)}</div>` +
       headline +
-      `<div class="screen-panel mr-table"><div class="mr-row mr-head"><span>${d.mode === 'versus' ? esc(t('mpres.place')) : ''}</span>` +
+      `<div class="screen-panel mr-table${d.pay ? ' with-pay' : ''}"><div class="mr-row mr-head"><span>${d.mode === 'versus' ? esc(t('mpres.place')) : ''}</span>` +
       `<span>${esc(t('mpres.player'))}</span><span>${esc(t('mpres.part'))}</span><span>${esc(t('mpres.score'))}</span><span></span><span></span>` +
-      `<span>${esc(t('mpres.acc'))}</span><span>${esc(t('mpres.combo'))}</span></div>${body}</div>` +
+      `<span>${esc(t('mpres.acc'))}</span><span>${esc(t('mpres.combo'))}</span>${d.pay ? `<span>${esc(t('mpres.pay'))}</span>` : ''}</div>${body}</div>` +
       (d.autoplay ? `<div class="mr-note">AUTOPLAY</div>` : '') +
       `<div class="mr-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div>` +
       `<div class="screen-hint"><span>${esc(t('mpres.hint'))}</span></div>`;
+  }
+
+  /** Zarobek gracza po odpowiedzi serwera. */
+  setPaid(row: MpResultRow, uc: number): void {
+    row.paid = uc;
+    if (this.isOpen && this.data?.rows.includes(row)) this.render();
   }
 
   setNote(text: string | null): void {

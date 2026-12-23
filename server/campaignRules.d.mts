@@ -45,6 +45,16 @@ export function gigPay(
   stage: number,
   lengthMs?: number,
 ): number;
+export const QUICK_PAY: Record<Difficulty, number>;
+export const BLUE_ACCURACY: number;
+export function quickPay(r: { stars: number; accuracy: number }, difficulty: Difficulty, repeat?: boolean): number;
+export function guestPay(
+  r: { stars: number; accuracy?: number; crowd?: number },
+  difficulty: Difficulty,
+  stage: number,
+  lengthMs?: number,
+  gig?: { kind: GigKind; mult?: number } | null,
+): number;
 export const LONG_SONG_MS: number;
 export const USUAL_SONG_MS: number;
 export const LENGTH_MULT_MAX: number;

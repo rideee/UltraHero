@@ -7372,3 +7372,13 @@ body.calib-video .banner-title {
 .bm-best b { color: #ffd76a; }
 .bm-note { margin: 3px 0 9px; font-size: 8.5px; line-height: 1.4; color: #b9b3e0; }
 .bm-ok { padding: 3px 14px; border: 0; font-family: inherit; font-weight: 700; cursor: pointer; }
+
+/* Zarobek na wynikach wielu graczy i karta właściciela kampanii w lobby (0.5.76). */
+.mpresults .mr-pay .uc {
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+.lobby .lb-card.own .lb-row {
+  opacity: 0.72;
+  cursor: inherit;
+}

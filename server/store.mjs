@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
 import { CAMPAIGNS_DONE, progressOf, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
-import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, harderLevel, payImprovement, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
+import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -88,6 +88,9 @@ CREATE TABLE IF NOT EXISTS ultcoin_log (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile_id TEXT NOT NULL, campaign_id TEXT, amount INTEGER NOT NULL,
   reason TEXT NOT NULL, song_id TEXT, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS ultcoin_owner ON ultcoin_log(profile_id);
+CREATE TABLE IF NOT EXISTS campaign_guests (
+  campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE, slot TEXT NOT NULL, profile_id TEXT NOT NULL,
+  paid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (campaign_id, slot, profile_id));
 CREATE TABLE IF NOT EXISTS campaign_awards (
   profile_id TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, id));
 CREATE TABLE IF NOT EXISTS shop_items (
@@ -827,7 +830,7 @@ export class Store {
 // zmiana nazwy, zamiana utworu, usuwanie, konto Ultcoinów.
 
 /** Wpisy konta, które są zarobkiem (stawka zakładu wraca w wygranej); reszta (`reroll`, później sklep) to wydatki. */
-const EARNINGS = ['song', 'sponsor', 'rival', 'event', 'finale', 'stake'];
+const EARNINGS = ['song', 'sponsor', 'rival', 'event', 'finale', 'stake', 'guest', 'quick'];
 
 function campaignRow(c) {
   return {
@@ -964,6 +967,57 @@ Object.assign(Store.prototype, {
       this.db.prepare('UPDATE campaigns SET ultcoins = ?, stage = ?, finished = ?, last_play = ?, events = ? WHERE id = ?').run(ultcoins, cur, finished ?? null, now, events ? JSON.stringify(events) : (c.events ?? '[]'), id);
       return out;
     });
+  },
+
+  /**
+   * Zarobek za zapisany wynik (0.5.76): gość kampanii według swoich gwiazdek i poziomu, a poza kampanią drobna
+   * wypłata za ukończony utwór. Wynik właściciela kampanii rozlicza `campaignResult`, więc tu nic nie płaci.
+   */
+  payScore(pid, key, rec) {
+    if (rec.campaign) return 0;
+    const cut = key.lastIndexOf('|', key.lastIndexOf('|') - 1);
+    const songId = key.slice(0, cut);
+    const difficulty = key.slice(key.lastIndexOf('|') + 1);
+    const now = Date.now();
+    return this.tx(() => {
+      if (rec.tour) {
+        const paid = this.guestResult(pid, rec.tour, songId, difficulty, rec, now);
+        if (paid !== null) return paid;
+      }
+      const today = new Date(now).setHours(0, 0, 0, 0);
+      const repeat = !!this.db.prepare("SELECT 1 FROM ultcoin_log WHERE profile_id = ? AND reason = 'quick' AND song_id = ? AND t >= ?").get(pid, songId, today);
+      // Kilkunastosekundowe utwory nie są sposobem na zarobek.
+      const length = this.songLengthMs(songId);
+      const paid = length !== null && length < 60e3 ? 0 : quickPay(rec, difficulty, repeat);
+      this.ultcoinLog(pid, null, paid, 'quick', songId, now);
+      return paid;
+    });
+  },
+
+  /** Gość kampanii: płaci tylko to, co ponad jego dotychczasową wypłatę za ten utwór. null = tego utworu nie ma w trasie. */
+  guestResult(pid, tour, songId, difficulty, rec, now) {
+    const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ?').get(tour.id);
+    if (!c || c.profile_id === pid) return null;
+    let stage;
+    let gig = null;
+    if (tour.gig) {
+      gig = JSON.parse(c.events || '[]').find((e) => e.type === 'gig' && e.stage === tour.gig && e.song.id === songId && e.state !== 'offer' && e.state !== 'declined');
+      if (!gig) return null;
+      stage = gigStage(gig.stage, Number(c.stages));
+    } else {
+      const s = this.db.prepare('SELECT stage FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(tour.id, songId);
+      if (!s || (Number(s.stage) > Number(c.stage) && c.finished == null)) return null;
+      stage = Number(s.stage) + 1;
+    }
+    const slot = gig ? `gig:${gig.stage}` : songId;
+    const had = Number(this.db.prepare('SELECT paid FROM campaign_guests WHERE campaign_id = ? AND slot = ? AND profile_id = ?').get(tour.id, slot, pid)?.paid ?? 0);
+    const paid = Math.max(0, guestPay(rec, difficulty, stage, this.songLengthMs(songId) ?? 0, gig) - had);
+    if (!paid) return 0;
+    this.db
+      .prepare('INSERT INTO campaign_guests (campaign_id, slot, profile_id, paid, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT (campaign_id, slot, profile_id) DO UPDATE SET paid = paid + excluded.paid, t = excluded.t')
+      .run(tour.id, slot, pid, paid, now);
+    this.ultcoinLog(pid, null, paid, 'guest', songId, now);
+    return paid;
   },
 
   ultcoinLog(pid, id, amount, reason, songId, t) {
