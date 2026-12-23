@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""People in the hall from the author's Meshy models without a skeleton: the audience and the dancers on the podiums.
+"""Skeleton and movements for the people in the hall: the audience and the dancers on the podiums.
 
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/audience.py \
-        -- <man|woman|dancer> <model.obj> <texture.png> <out.glb> <preview.blend>
+        -- <name> <body.blend from tools/people.py> <out.glb> <preview.blend>
 
 A skeleton of 19 bones gets its joints from the table below, the weights are Blender's own (the arms stand well away from
 the body). The movements of the audience are made here, in beats of 120 a minute; dances and talking come from the clips
 of the singers (assets/band/live/hall-motion.npz, tools/clip_motion.py). Feet at zero, face to -Y, height 1.9.
-Compression with fewer triangles: docs/grafiki.md. The game draws them all at once (src/scene/crowd.ts).
+Compression: docs/grafiki.md. The game draws them all at once (src/scene/crowd.ts).
 """
 import math
 import pathlib
@@ -15,49 +15,36 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Quaternion as Q, Vector as V
+from mathutils import Quaternion as Q, Vector as V, kdtree
 
-WHO, SOURCE, TEXTURE, OUT, PREVIEW = sys.argv[sys.argv.index('--') + 1:]
+WHO, SOURCE, OUT, PREVIEW = sys.argv[sys.argv.index('--') + 1:]
 MOTION = pathlib.Path(__file__).parent.parent / 'assets/band/live/hall-motion.npz'
 FPS, BEAT = 30, 15      # frames of one beat
 up, front = V((0, 0, 1)), V((0, -1, 0))
 
-# Half of the body, read off a front and a side view: x, y, z. The model is 1.9 high with its middle at zero.
-JOINTS = dict(
-    man=dict(hip=(.085, .02, -.06), knee=(.13, .02, -.456), ankle=(.155, .07, -.863), shoulder=(.195, .035, .546), elbow=(.387, .035, .324), wrist=(.55, -.03, .12), tip=(.61, -.05, -.025), neck=.60, head=.70),
-    woman=dict(hip=(.09, .02, -.06), knee=(.11, .02, -.456), ankle=(.145, .055, -.84), shoulder=(.185, .02, .546), elbow=(.342, .03, .336), wrist=(.48, -.03, .126), tip=(.563, -.05, -.06), neck=.60, head=.69),
-    dancer=dict(hip=(.09, .01, .02), knee=(.165, .01, -.374), ankle=(.22, .035, -.84), shoulder=(.168, .019, .57), elbow=(.361, .02, .336), wrist=(.524, -.04, .16), tip=(.63, -.05, .026), neck=.61, head=.70),
-)[WHO]
-LOW = .952
+# Half of the body, read off a front and a side view: x, y, z. Every body is 1.9 high.
+BODIES = dict(
+    man=dict(hip=(.085, .02, .892), knee=(.13, .02, .496), ankle=(.155, .07, .089), shoulder=(.195, .035, 1.498), elbow=(.387, .035, 1.276), wrist=(.55, -.03, 1.072), tip=(.61, -.05, .927), neck=1.552, head=1.652),
+    woman=dict(hip=(.09, .02, .892), knee=(.11, .02, .496), ankle=(.145, .055, .112), shoulder=(.185, .02, 1.498), elbow=(.342, .03, 1.288), wrist=(.48, -.03, 1.078), tip=(.563, -.05, .892), neck=1.552, head=1.642),
+    dancer=dict(hip=(.09, .01, .972), knee=(.165, .01, .578), ankle=(.22, .035, .112), shoulder=(.168, .019, 1.522), elbow=(.361, .02, 1.288), wrist=(.524, -.04, 1.112), tip=(.63, -.05, .978), neck=1.562, head=1.652),
+    goth=dict(hip=(.085, .02, .98), knee=(.15, .03, .55), ankle=(.178, .05, .11), shoulder=(.165, .03, 1.51), elbow=(.29, .03, 1.31), wrist=(.40, 0, 1.09), tip=(.46, -.02, .95), neck=1.56, head=1.65),
+    crop=dict(hip=(.085, .01, .97), knee=(.145, .03, .53), ankle=(.175, .06, .11), shoulder=(.165, .02, 1.50), elbow=(.285, .02, 1.27), wrist=(.375, -.01, 1.05), tip=(.435, -.02, .91), neck=1.56, head=1.65),
+    dancer2=dict(hip=(.09, .02, .99), knee=(.165, .03, .56), ankle=(.24, .06, .10), shoulder=(.165, .02, 1.52), elbow=(.31, .02, 1.30), wrist=(.41, 0, 1.10), tip=(.50, -.02, .94), neck=1.57, head=1.65),
+    shirt=dict(hip=(.109, -.032, .998), knee=(.181, -.008, .53), ankle=(.22, -.011, .116), shoulder=(.198, -.019, 1.51), elbow=(.353, -.034, 1.349), wrist=(.49, -.168, 1.21), tip=(.60, -.24, 1.06), neck=1.592, head=1.67),
+    big=dict(hip=(.10, .04, .93), knee=(.185, .06, .50), ankle=(.235, .09, .10), shoulder=(.215, .04, 1.545), elbow=(.37, .03, 1.29), wrist=(.49, -.04, 1.07), tip=(.57, -.06, .92), neck=1.60, head=1.69),
+    jacket=dict(hip=(.09, .02, .96), knee=(.155, .02, .53), ankle=(.185, .05, .11), shoulder=(.19, .03, 1.53), elbow=(.31, .02, 1.31), wrist=(.44, -.02, 1.10), tip=(.54, -.04, .93), neck=1.56, head=1.66),
+)
+JOINTS = BODIES.get(WHO) or BODIES[dict(long='man', short='man', curly='woman', bob='woman', tail='woman')[WHO]]
+DANCES = WHO.startswith('dancer')
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.wm.obj_import(filepath=SOURCE)
-body = next(o for o in bpy.data.objects if o.type == 'MESH')
-bpy.context.view_layer.objects.active = body
-body.select_set(True)
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-for v in body.data.vertices:
-    v.co.z += LOW
-body.name = body.data.name = WHO.capitalize()
-bpy.ops.object.shade_smooth()
-image = bpy.data.images.load(TEXTURE)
-image.scale(1024, 1024)
-image.pack()
-mat = bpy.data.materials.new(WHO.capitalize())
-mat.use_nodes = True
-tex = mat.node_tree.nodes.new('ShaderNodeTexImage')
-tex.image = image
-shade = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-shade.inputs['Roughness'].default_value = .8
-mat.node_tree.links.new(tex.outputs['Color'], shade.inputs['Base Color'])
-body.data.materials.clear()
-body.data.materials.append(mat)
+bpy.ops.wm.open_mainfile(filepath=SOURCE)
+bodies = [bpy.data.objects[n] for n in ('Near', 'Far')]
 
 # ---------------------------------------------------------------- skeleton
-J = {k: V((v[0], v[1], v[2] + LOW)) for k, v in JOINTS.items() if isinstance(v, tuple)}
+J = {k: V(v) for k, v in JOINTS.items() if isinstance(v, tuple)}
 side = lambda p, s: V((p.x * s, p.y, p.z))
 back = J['hip'].y + .01
-hips, neck, head = V((0, back, J['hip'].z + .05)), V((0, J['shoulder'].y + .01, JOINTS['neck'] + LOW)), V((0, J['shoulder'].y - .005, JOINTS['head'] + LOW))
+hips, neck, head = V((0, back, J['hip'].z + .05)), V((0, J['shoulder'].y + .01, JOINTS['neck'])), V((0, J['shoulder'].y - .005, JOINTS['head']))
 spine, chest = hips.lerp(neck, .28), hips.lerp(neck, .58)
 bones = {'Hips': (hips, spine, None), 'Spine': (spine, chest, 'Hips'), 'Chest': (chest, neck, 'Spine'), 'Neck': (neck, head, 'Chest'), 'Head': (head, head + V((0, 0, .22)), 'Neck')}
 for s, n in ((-1, 'R'), (1, 'L')):
@@ -76,15 +63,76 @@ for n, (a, b, p) in bones.items():
     e.head, e.tail = a, b
     e.parent = rig.data.edit_bones[p] if p else None
 bpy.ops.object.mode_set(mode='OBJECT')
-body.select_set(True)
-rig.select_set(True)
-bpy.ops.object.parent_set(type='ARMATURE_AUTO')
-free = [v.index for v in body.data.vertices if not v.groups]
-print(WHO, 'triangles', len(body.data.polygons), 'vertices without a bone', len(free))
-assert not free
-bpy.context.view_layer.objects.active = body
-bpy.ops.object.vertex_group_limit_total(limit=4)
-bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+
+
+def heat(size):
+    """Blender's own weights, on a closed shape around the whole body: the light mesh has too many loose parts for them."""
+    o = bpy.data.objects['Shape'].copy()
+    o.data = o.data.copy()
+    bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    m = o.modifiers.new('closed', 'REMESH')
+    m.mode, m.voxel_size = 'VOXEL', size
+    bpy.ops.object.modifier_apply(modifier='closed')
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    names = [g.name for g in o.vertex_groups]
+    W = np.zeros((len(o.data.vertices), len(names)))
+    for v in o.data.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    P = np.array([v.co for v in o.data.vertices])
+    have = np.flatnonzero(W.sum(1) > .01)
+    print(WHO, 'weights on', len(have), 'of', len(P))
+    if len(have) < .9 * len(P):
+        bpy.data.objects.remove(o)
+        return None
+    assert set(names) == set(bones)
+    tree = kdtree.KDTree(len(have))
+    for i in have:
+        tree.insert(P[i], i)
+    tree.balance()
+    bpy.data.objects.remove(o)
+    return names, W, tree
+
+
+# The solver gives up on some shapes; a little finer or coarser one works.
+names, warm, tree = next(h for h in map(heat, (.013, .0115, .015, .01, .018)) if h)
+bpy.data.objects.remove(bpy.data.objects['Shape'])
+col = {n: i for i, n in enumerate(names)}
+
+
+def bind(body):
+    P = np.array([v.co for v in body.data.vertices])
+    C = np.array([c.color[:3] for c in body.data.color_attributes['Color'].data])
+    W = np.array([warm[[q[1] for q in tree.find_n(p, 4)]].mean(0) for p in P])
+    body.parent = rig
+    body.modifiers.new('rig', 'ARMATURE').object = rig
+    # Hair hangs from the head and lies on the chest, it never follows an arm. Hats and faces belong to the head.
+    down = np.clip((P[:, 2] - neck.z + .16) / .2, 0, 1)[:, None]
+    hang = np.zeros_like(W)
+    hang[:, col['Head']], hang[:, col['Chest']] = down[:, 0], 1 - down[:, 0]
+    hair = np.clip(C[:, :1] * 1.6 - .3, 0, 1)
+    W = W * (1 - hair) + hang * hair
+    top = np.clip((P[:, 2:] - head.z + .02) / .05, 0, 1) * (abs(P[:, :1]) < .22)
+    only = np.zeros_like(W)
+    only[:, col['Head']] = 1
+    W = W * (1 - top) + only * top
+    # Four bones each.
+    W[W < np.sort(W, 1)[:, -4:-3]] = 0
+    W /= W.sum(1, keepdims=True)
+    for n in names:
+        g = body.vertex_groups.new(name=n)
+        w = W[:, col[n]]
+        for i in np.flatnonzero(w > .002):
+            g.add([int(i)], float(w[i]), 'REPLACE')
+
+
+for body in bodies:
+    bind(body)
 
 rest = {n: rig.data.bones[n].matrix_local.to_quaternion() for n in bones}
 along = {n: (b - a).normalized() for n, (a, b, p) in bones.items()}
@@ -294,7 +342,7 @@ def dance(name, clip, count):
     bake(name, count, pose_at)
 
 
-if WHO == 'dancer':
+if DANCES:
     dance('danceNight', 'v_danceNight', 16 * BEAT)
     dance('danceArms', 'v_danceArms', 24 * BEAT)
     dance('danceTurn', 'v_danceTurn', 12 * BEAT)
@@ -315,5 +363,5 @@ for name, action in clips.items():
     track.strips.new(name, 0, action)
 bpy.ops.wm.save_as_mainfile(filepath=PREVIEW)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_yup=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True,
-                          export_optimize_animation_size=False, export_materials='EXPORT', export_image_format='AUTO')
+                          export_optimize_animation_size=False, export_materials='EXPORT', export_image_format='AUTO', export_vertex_color='ACTIVE', export_all_vertex_colors=False)
 print('clips', {n: round(a.frame_range[1] / FPS, 2) for n, a in clips.items()})

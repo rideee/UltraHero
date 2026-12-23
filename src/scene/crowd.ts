@@ -1,24 +1,31 @@
 import * as T from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BeatPhase, type Mood } from './beatPerformer';
-import { AUDIENCE, BARMAN, DANCERS, loopBeats, moment, movesFor, type Moment, type Person } from './crowdPlan';
+import { AUDIENCE, DANCERS, loopBeats, MODELS, moment, movesFor, TONES, type Moment, type Person } from './crowdPlan';
 
 /**
  * People in the hall. Every movement is baked once into a small texture of bone matrices, the graphics card then
  * draws all people of one model in one call and mixes the movements itself. The processor only decides, every few
  * bars, who does what next.
  */
+/** Closer than this (metres) people have their full shape, farther away a third of the triangles. */
+const CLOSE = 5;
 const PER_BEAT = 7.5;       // baked frames of one beat, the clips are written at 120 beats a minute
 
 interface Clip { row: number; frames: number; beats: number }
-interface Baked { bones: T.DataTexture; clips: Map<string, Clip>; geometry: T.BufferGeometry; map: T.Texture; rest: T.Matrix4 }
+interface Baked { bones: T.DataTexture; clips: Map<string, Clip>; near: T.BufferGeometry; far: T.BufferGeometry; map: T.Texture; rest: T.Matrix4 }
 
 function bake(gltf: GLTF): Baked {
   const model = gltf.scene;
-  const mesh = model.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh;
+  const mesh = model.getObjectByName('Near') as T.SkinnedMesh, light = model.getObjectByName('Far') as T.SkinnedMesh;
   const { bones, boneInverses } = mesh.skeleton;
   model.updateMatrixWorld(true);
   const rest = bones[0].matrixWorld.clone().multiply(boneInverses[0]);
+  // Both shapes were packed on their own: the light one moves into the space of the other and shares its movements.
+  const far = light.geometry.clone(), from = far.getAttribute('position');
+  const at = new T.Float32BufferAttribute(from.count * 3, 3), fix = boneInverses[0].clone().invert().multiply(light.skeleton.boneInverses[0]), v = new T.Vector3();
+  for (let i = 0; i < from.count; i++) { v.fromBufferAttribute(from, i).applyMatrix4(fix); at.setXYZ(i, v.x, v.y, v.z); }
+  far.setAttribute('position', at);
   const clips = new Map<string, Clip>();
   let rows = 0;
   for (const a of gltf.animations) {
@@ -47,7 +54,7 @@ function bake(gltf: GLTF): Baked {
   mixer.uncacheRoot(model);
   const texture = new T.DataTexture(data, wide, rows, T.RGBAFormat, T.FloatType);
   texture.needsUpdate = true;
-  return { bones: texture, clips, geometry: mesh.geometry, map: (mesh.material as T.MeshStandardMaterial).map!, rest };
+  return { bones: texture, clips, near: mesh.geometry, far, map: (mesh.material as T.MeshStandardMaterial).map!, rest };
 }
 
 const vertex = `
@@ -58,13 +65,15 @@ uniform mat4 rest;
 uniform float beat, clock;
 attribute vec4 skinIndex, skinWeight;
 attribute vec4 now, before;      // row, frames, beats of a loop (negative: on the clock), start
-attribute float since;
-attribute vec4 shirt;             // its colour and how much print is on it
+attribute vec2 since;             // start of the change, tone of the skin (a card takes 16 attributes at most)
+uniform vec3 tones[TONES];
+attribute vec3 color;             // hair, top, trousers; the last two together: a hat
+attribute vec4 shirt, trousers;   // colour, how much print is left / how much of the old colour goes
 attribute vec3 hair;
 varying vec2 vUv;
-varying vec3 vRest, vNormal, vWorld;
-flat varying vec4 vShirt;
-flat varying vec3 vHair;
+varying vec3 vRest, vNormal, vWorld, vPart;
+flat varying vec4 vShirt, vTrousers;
+flat varying vec3 vHair, vTone;
 
 mat4 frameAt(float bone, float row) {
   int x = int(bone) * 3, y = int(row);
@@ -85,14 +94,14 @@ mat4 pose(vec4 clip) {
 void main() {
   vUv = uv;
   mat4 m = pose(now);
-  float u = clamp((clock - since) / .8, 0., 1.);
+  float u = clamp((clock - since.x) / .8, 0., 1.);
   if (u < 1.) { mat4 old = pose(before); m = old + (m - old) * (u * u * (3. - 2. * u)); }
   m = modelMatrix * instanceMatrix * m;
   vec4 world = m * vec4(position, 1.);
   vWorld = world.xyz;
   vNormal = mat3(m) * normal;
   vRest = (rest * vec4(position, 1.)).xyz;
-  vShirt = shirt; vHair = hair;
+  vPart = color; vShirt = shirt; vTrousers = trousers; vHair = hair; vTone = tones[int(since.y + .5)];
   vec4 mvPosition = viewMatrix * world;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -102,40 +111,41 @@ const fragment = `
 #include <common>
 #include <fog_pars_fragment>
 uniform sampler2D map;
-uniform vec3 stage;
-uniform float hit, podium, barman;
+uniform vec3 stage, shades;
+uniform float hit, podium, checked;
 varying vec2 vUv;
-varying vec3 vRest, vNormal, vWorld;
-flat varying vec4 vShirt;
-flat varying vec3 vHair;
+varying vec3 vRest, vNormal, vWorld, vPart;
+flat varying vec4 vShirt, vTrousers;
+flat varying vec3 vHair, vTone;
 void main() {
   vec3 c = texture2D(map, vUv).rgb;
   float lum = dot(c, vec3(.3, .55, .15));
   float skin = smoothstep(.05, .13, c.r - c.b) * smoothstep(.12, .22, c.r);
-  float black = 1. - smoothstep(.025, .09, lum);
-  float torso = smoothstep(.98, 1.02, vRest.y) * (1. - smoothstep(1.54, 1.58, vRest.y));
-  float plain = torso * (1. - smoothstep(.19, .22, abs(vRest.x))) * (1. - smoothstep(1.46, 1.5, vRest.y));
-  // Every person has another shirt and another hair, the same model or not.
-  c = mix(c, vShirt.rgb * .8, plain * (1. - vShirt.a) * (1. - black));
-  c = mix(c, vShirt.rgb * (.35 + 14. * min(lum, .09)), torso * black * (1. - skin));
-  c = mix(c, vHair * (.25 + 11. * lum), smoothstep(1.53, 1.62, vRest.y) * black * (1. - skin));
-  if (barman > 0.) {
-    c = mix(c, vec3(.02, .022, .03), plain);
-    float apron = (1. - smoothstep(.135, .145, abs(vRest.x) - .1 * smoothstep(1.32, 1.05, vRest.y))) * step(.02, vRest.z) * step(vRest.y, 1.36) * step(.55, vRest.y);
-    float strap = step(abs(abs(vRest.x) - .1), .013) * step(1.36, vRest.y) * step(vRest.y, 1.53);
-    c = mix(c, vec3(.16, .018, .03), max(apron, strap));
+  // Every person has another skin, hair, shirt and other trousers, the same model or not. The folds stay.
+  vec3 fold = (lum + .01) / (shades + .01);
+  vec3 old = c;
+  c *= mix(vec3(1.), vTone, skin * (1. - max(vPart.x, max(vPart.y, vPart.z))));
+  float hat = smoothstep(.3, .6, min(vPart.y, vPart.z));
+  float print = checked > 0. ? 0. : vShirt.a * smoothstep(.025, .09, lum);
+  vec3 cloth = vShirt.rgb * clamp(fold.y, .45, 1.25);
+  if (checked > 0.) {
+    vec2 line = step(.5, fract(vRest.xy * vec2(8.5, 8.5) + .1));
+    cloth *= mix(1., .28 + .5 * (line.x + line.y), vShirt.a);
   }
+  c = mix(c, cloth, smoothstep(.25, .6, vPart.y) * (1. - print) * (1. - .9 * skin * (1. - checked)));
+  c = mix(c, vTrousers.rgb * clamp(fold.z, .4, 1.8), smoothstep(.35, .65, vPart.z) * (1. - smoothstep(.4, .7, vPart.y)) * vTrousers.a * (1. - .9 * skin));
+  c = mix(c, vShirt.brg * clamp(old.r * 40., .25, .5), hat);
+  c = mix(c, vHair * clamp(fold.x, .25, 2.2), smoothstep(.1, .9, vPart.x));
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1. : -1.);
-  // Light of the stage from the front, warm light of the bar from behind, a little from the ceiling.
+  // Light of the stage from the front, of the neon sign from behind, a little from the ceiling.
   vec3 to = vec3(clamp(vWorld.x, -8., 8.) * .8, 3.6, -1.) - vWorld;
   float far = length(to);
   vec3 light = stage * (.6 + .5 * hit) * max(dot(n, to / far) * .8 + .2, 0.) * 7. / (5. + far);
-  vec3 bar = vec3(0., 2.4, 16.9) - vWorld;
-  far = length(bar);
-  light += vec3(1., .62, .32) * max(dot(n, bar / far) * .8 + .2, 0.) * 2.6 / (1.5 + far * far);
-  light += vec3(.05, .055, .085) * (.45 + .55 * n.y);
-  light += podium * (vec3(1., .86, .76) * .7 + stage * .28) * (.3 + .7 * max(dot(n, normalize(vec3(0., 1., -1.1))), 0.));
-  light += barman * vec3(1., .74, .5) * .42 * (.55 + .45 * n.y);
+  vec3 sign = vec3(0., 4., 18.4) - vWorld;
+  far = length(sign);
+  light += vec3(.8, .5, 1.) * max(dot(n, sign / far) * .8 + .2, 0.) * 3.4 / (3. + far * far);
+  light += vec3(.075, .078, .105) * (.45 + .55 * n.y);
+  light += podium * (vec3(1., .86, .76) * .8 + stage * .3) * (.3 + .7 * max(dot(n, normalize(vec3(0., 1., -1.1))), 0.));
   gl_FragColor = vec4(c * light, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -144,7 +154,8 @@ void main() {
 
 /** All people of one model in one part of the hall. */
 class Group {
-  private readonly mesh: T.InstancedMesh;
+  private readonly near: T.InstancedMesh;
+  private readonly far: T.InstancedMesh;
   private readonly box = new T.Box3();
   private readonly now: T.InstancedBufferAttribute;
   private readonly before: T.InstancedBufferAttribute;
@@ -155,26 +166,33 @@ class Group {
 
   constructor(scene: T.Scene, private baked: Baked, private people: Person[], material: T.ShaderMaterial) {
     const n = people.length;
-    const geometry = new T.BufferGeometry();
-    geometry.index = baked.geometry.index;
-    for (const name of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) geometry.setAttribute(name, baked.geometry.getAttribute(name));
     const per = (size: number) => new T.InstancedBufferAttribute(new Float32Array(n * size), size);
-    this.now = per(4); this.before = per(4); this.since = per(1);
-    const shirt = per(4), hair = per(3);
-    geometry.setAttribute('now', this.now);
-    geometry.setAttribute('before', this.before);
-    geometry.setAttribute('since', this.since);
-    geometry.setAttribute('shirt', shirt);
-    geometry.setAttribute('hair', hair);
-    this.mesh = new T.InstancedMesh(geometry, material, n);
-    // Bounds of the geometry know nothing about the people, the box of the group does.
-    this.mesh.frustumCulled = false;
+    this.now = per(4); this.before = per(4); this.since = per(2);
+    const shirt = per(4), trousers = per(4), hair = per(3);
+    const own = { now: this.now, before: this.before, since: this.since, shirt, trousers, hair };
+    const shape = (from: T.BufferGeometry) => {
+      const geometry = new T.BufferGeometry();
+      geometry.index = from.index;
+      for (const name of ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight']) geometry.setAttribute(name, from.getAttribute(name));
+      for (const [name, values] of Object.entries(own)) geometry.setAttribute(name, values);
+      const mesh = new T.InstancedMesh(geometry, material, n);
+      // Bounds of the geometry know nothing about the people, the box of the group does.
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+      return mesh;
+    };
+    this.near = shape(baked.near);
+    this.far = shape(baked.far);
+    this.far.instanceMatrix = this.near.instanceMatrix;
     const color = new T.Color(), turn = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
     people.forEach((p, i) => {
-      this.mesh.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3(p.x, p.y, p.z), turn.setFromAxisAngle(up, p.turn), new T.Vector3(p.size * p.wide, p.size, p.size * p.wide)));
+      this.near.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3(p.x, p.y, p.z), turn.setFromAxisAngle(up, p.turn), new T.Vector3(p.size * p.wide, p.size, p.size * p.wide)));
       color.set(p.shirt).toArray(shirt.array, i * 4);
       shirt.setW(i, p.print);
+      color.set(p.trousers).toArray(trousers.array, i * 4);
+      trousers.setW(i, p.dye);
       color.set(p.hair).toArray(hair.array, i * 3);
+      this.since.setY(i, p.tone);
       this.box.expandByPoint(new T.Vector3(p.x - 1, p.y, p.z - 1)).expandByPoint(new T.Vector3(p.x + 1, p.y + 2.7, p.z + 1));
       this.set(i, 'wait', 0, 0, 1);
       this.before.copyAt(i, this.now, i);
@@ -182,7 +200,6 @@ class Group {
     });
     this.next = people.map(() => 0);
     this.turnOf = people.map((p) => p.seed);
-    scene.add(this.mesh);
   }
 
   private set(i: number, name: string, clock: number, pos: number, rate: number) {
@@ -196,14 +213,17 @@ class Group {
     this.now.needsUpdate = this.before.needsUpdate = this.since.needsUpdate = true;
   }
 
-  update(view: T.Frustum, clock: number, phase: BeatPhase, state: Moment) {
+  update(view: T.Frustum, eye: T.Vector3, clock: number, phase: BeatPhase, state: Moment) {
     if (state !== this.last) {
       // Not all at once: the change goes through the hall within a second or two.
       const slow = state === 'still' ? 2.2 : 1.1;
       this.people.forEach((p, i) => { this.next[i] = Math.min(this.next[i], clock + p.seed % 1 * slow); });
       this.last = state;
     }
-    this.mesh.visible = view.intersectsBox(this.box);
+    const seen = view.intersectsBox(this.box);
+    const close = seen && this.people.some((p) => Math.hypot(p.x - eye.x, p.y + 1.4 - eye.y, p.z - eye.z) < CLOSE);
+    this.near.visible = close;
+    this.far.visible = seen && !close;
     this.people.forEach((p, i) => {
       if (clock < this.next[i]) return;
       const moves = movesFor(p.kind, state);
@@ -221,16 +241,19 @@ export class Crowd {
   private phase = new BeatPhase();
   private view = new T.Frustum();
   private matrix = new T.Matrix4();
+  private eye = new T.Vector3();
   private last = 0;
 
-  constructor(scene: T.Scene, models: { fans: GLTF[]; dancer?: GLTF }) {
-    const add = (gltf: GLTF, sets: Person[][], extra: { podium?: number; barman?: number } = {}, from?: Baked) => {
-      const baked = from ?? bake(gltf);
+  /** `models` in the order of MODELS, a missing one leaves its people out. */
+  constructor(scene: T.Scene, models: (GLTF | undefined)[]) {
+    models.forEach((gltf, model) => {
+      if (!gltf) return;
+      const baked = bake(gltf), { name, shades } = MODELS[model];
       const material = new T.ShaderMaterial({
-        fog: true, side: T.FrontSide, vertexShader: vertex, fragmentShader: fragment,
+        fog: true, side: T.FrontSide, defines: { TONES: TONES.length }, vertexShader: vertex, fragmentShader: fragment,
         uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
-          rest: { value: baked.rest }, beat: { value: 0 }, clock: { value: 0 }, hit: { value: 0 },
-          stage: { value: new T.Color() }, podium: { value: extra.podium ?? 0 }, barman: { value: extra.barman ?? 0 },
+          rest: { value: baked.rest }, beat: { value: 0 }, clock: { value: 0 }, hit: { value: 0 }, stage: { value: new T.Color() },
+          shades: { value: new T.Vector3(...shades) }, podium: { value: Number(name.startsWith('dancer')) }, checked: { value: Number(name === 'shirt') }, tones: { value: TONES.map((c) => new T.Vector3(...c)) },
           bones: { value: null }, map: { value: null },
         }]),
       });
@@ -238,18 +261,18 @@ export class Crowd {
       material.uniforms.bones.value = baked.bones;
       material.uniforms.map.value = baked.map;
       this.materials.push(material);
-      for (const people of sets) if (people.length) this.groups.push(new Group(scene, baked, people, material));
-      return baked;
-    };
-    models.fans.forEach((fan, model) => {
-      const mine = AUDIENCE.filter((p) => p.model === model);
-      // Near the stage, in the middle and at the back: what the camera does not see is not drawn.
-      const baked = add(fan, [mine.filter((p) => p.z < 8), mine.filter((p) => p.z >= 8 && p.z < 13), mine.filter((p) => p.z >= 13)]);
-      if (model === 0) add(fan, [[BARMAN]], { barman: 1 }, baked);
+      // Near the stage, in the middle and at the back, left and right: what the camera does not see is not drawn.
+      const parts = new Map<number, Person[]>();
+      for (const p of [...AUDIENCE, ...DANCERS]) {
+        if (p.model !== model) continue;
+        const part = (p.z < 8 ? 0 : p.z < 13 ? 1 : 2) + (p.x < 0 ? 0 : 3);
+        parts.set(part, [...parts.get(part) ?? [], p]);
+      }
+      for (const people of parts.values()) this.groups.push(new Group(scene, baked, people, material));
     });
-    if (models.dancer) add(models.dancer, DANCERS.map((d) => [d]), { podium: 1 });
   }
 
+  /** `camera`: the one the picture is taken with, in the free view it is not the camera of the concert. */
   update(time: number, beat: number, waiting: boolean, mood: Mood, color: T.Color, camera: T.Camera) {
     const dt = this.last ? T.MathUtils.clamp(time - this.last, 0, .1) : 0;
     this.last = time;
@@ -264,6 +287,6 @@ export class Crowd {
       u.hit.value = hit;
       u.stage.value.copy(color);
     }
-    for (const g of this.groups) g.update(this.view, time, this.phase, state);
+    for (const g of this.groups) g.update(this.view, this.eye.setFromMatrixPosition(camera.matrixWorld), time, this.phase, state);
   }
 }

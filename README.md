@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.58 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.59 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -36,7 +36,7 @@
 
 ## Features
 
-- **The Underground.** Each profile starts here and remembers your stage choice. In multiplayer, the first player picks the shared stage. A five-piece band plays in a 3D club: the musicians keep the tempo of the song, the singers sing when there are vocals and dance when there are none. The screen behind them shows the time left, title and artist, and the cameras also look from behind the band at the audience, the dancers and the bar. Switch to a still panorama, black or a Legacy club with music videos under **Options → Background**.
+- **The Underground.** Each profile starts here and remembers your stage choice. In multiplayer, the first player picks the shared stage. A five-piece band plays in a 3D club: the musicians keep the tempo of the song, the singers sing when there are vocals and dance when there are none. The screen behind them shows the time left, title and artist, and the cameras also look from behind the band at the audience and the dancers. Switch to a still panorama, black or a Legacy club with music videos under **Options → Background**.
 - **3D highway.** Raised frets stay lit through sustains. White highlights mark HOPOs, textured caps mark taps and the side rails light up in your Ultra colour.
 - **Campaign and shop.** Go on tour with songs from your library. Earn stars to unlock stages and spend Ultcoins on highway themes, Ultra colours, hit effects, nick styles and titles. Cosmetics leave scoring unchanged.
 - **Setlists and rivals.** Queue songs for a solo or multiplayer session. Race a recorded performance and watch the score gap change as you play.

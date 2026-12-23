@@ -12,7 +12,7 @@ import { addHall, HALL } from './clubHall';
 import { SCREEN_RATIO, StageScreen } from './stageScreen';
 import { WallClock } from './wallClock';
 import { Crowd } from './crowd';
-import { BAR_AT, PODIUM } from './crowdPlan';
+import { MODELS, PODIUM } from './crowdPlan';
 
 const white = new T.Color(0xffffff);
 const up = new T.Vector3(0,1,0);
@@ -236,7 +236,7 @@ function addSinger(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip
 
 // The whole band is part of every build (assets/band/README.md).
 const files=import.meta.glob<string>('../../assets/band/live/*.glb',{query:'?url',import:'default',eager:true});
-const roles=['rockstar','guitarist','drummer','kit','singer','singer2','amp','clock','bar','fan1','fan2','dancer'];
+const roles=['rockstar','guitarist','drummer','kit','singer','singer2','amp','clock',...MODELS.map(m=>`crowd-${m.name}`)];
 
 const SCREEN_WIDTH=4.36;
 /** The clock hangs on the back wall, above the lights left of the screen. */
@@ -421,15 +421,7 @@ export class Underground {
         this.clock.mesh.position.set(x,y,z+.124*CLOCK_SCALE);
         scene.add(wallClock,this.clock.mesh);
       }
-      const counter=own('bar',.62);
-      if(counter){
-        counter.scale.setScalar(BAR_AT.scale);
-        counter.position.set(0,0,BAR_AT.z);
-        counter.rotation.y=Math.PI;
-        scene.add(counter);
-      }
-      const fans=['fan1','fan2'].map(asset).filter(a=>a!==undefined);
-      if(fans.length) this.crowd=new Crowd(scene,{fans,dancer:asset('dancer')});
+      this.crowd=new Crowd(scene,MODELS.map(m=>asset(`crowd-${m.name}`)));
       // FBX defaults differ by exporter, including a metallic singer and
       // doubled specular tint. Preserve authored roughness and normal maps.
       for(const actor of [player,guitarist,drummer,singer,singer2]){
@@ -481,7 +473,7 @@ export class Underground {
     this.bars.frustumCulled=false;
   }
 
-  update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue) {
+  update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue,view:T.Camera=this.camera) {
     const {camera,accent,swing}=this;
     const {beat,energy,ultra}=state;
     const live=cue && !this.reduced.matches && this.ready.has('rhythm');
@@ -513,7 +505,7 @@ export class Underground {
     // The hall sees the lamps of the stage: the two colours in turns, in Ultra the bought one.
     this.hall.copy(cyan).lerp(violet,.5+.5*Math.sin(time*.45)).lerp(white,.25);
     if(ultra) this.hall.copy(accent).multiplyScalar(1.25);
-    this.crowd?.update(time,beat,waiting || Boolean(cue?.farewell && !cue.playing),mood,this.hall,camera);
+    this.crowd?.update(time,beat,waiting || Boolean(cue?.farewell && !cue.playing),mood,this.hall,view);
     const resting=waiting || Boolean(cue?.farewell && !cue.playing);
     this.animateBass?.(time,beat,resting,mood);
     this.animateLead?.(time,beat,resting,mood);

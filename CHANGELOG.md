@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.59
+
+- The audience is no longer an army of clones: ten different people with detailed faces instead of two, each with their own hair, skin tone, shirt, trousers and build. There are about 160 of them now.
+- The bar and the bartender are gone, the audience stands there too. The two podiums are now at the back wall, left and right of the Ultra Hero sign.
+- The two dancers are two different women.
+- Free camera: dancers and audience no longer disappear when you turn away from the stage.
+
 ## 0.5.58
 
 - The club has an audience: about 80 people in groups all over the hall, two dancers on lit podiums and a bartender. They move with the tempo and the mood of the song.
@@ -1194,6 +1201,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.59
+
+- Publiczność to już nie armia klonów: dziesięć różnych osób ze szczegółowymi twarzami zamiast dwóch, każda z własnymi włosami, odcieniem skóry, koszulką, spodniami i budową ciała. Jest ich teraz ok. 160.
+- Nie ma już baru i barmana, tam też stoi publiczność. Oba podesty są pod tylną ścianą, po lewej i prawej stronie logo Ultra Hero.
+- Tancerki to teraz dwie różne kobiety.
+- Wolna kamera: tancerki i publiczność nie znikają, gdy odwrócisz się od sceny.
 
 ## 0.5.58
 

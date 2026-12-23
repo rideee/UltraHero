@@ -10,7 +10,7 @@ interface Set {
   ball(color: number, x: number, y: number, z: number, w: number, h: number, d: number): void;
 }
 
-/** Hall in front of the stage. The audience (crowdPlan.ts) stands between the barrier and the bar. */
+/** Hall in front of the stage. The audience (crowdPlan.ts) stands between the barrier and the back wall. */
 export const HALL = { side: 21, back: 19, floor: 0, top: 6.36, barrier: 3.1 };
 const black = 0x0b0d14, metal = 0x353c4b, warm = 0xffb066;
 
@@ -104,20 +104,13 @@ export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Text
     bar(0x2a3042, [x, height - .04, z], [x, height, z], radius + .05);
     bar(-light, [x, height - .1, z], [x, height - .07, z], radius + .035);
     bar(-light, [x, .05, z], [x, .08, z], radius + .02);
-    box(0x20242f, x, .2, z + radius + .28, .9, .4, .62);
+    box(0x20242f, x + side_ * (radius + .28), .25, z, .62, .5, .9);
     for (let i = -3; i <= 3; i++) {
       const at = (a: number) => [x + Math.sin(a) * (radius - .06), z + Math.cos(a) * (radius - .06)];
       const [px, pz] = at(i * .36);
       bar(metal, [px, height, pz], [px, height + 1.02, pz], .02);
       if (i < 3) { const [qx, qz] = at((i + 1) * .36); bar(metal, [px, height + 1.02, pz], [qx, height + 1.02, qz], .026); }
     }
-  }
-
-  // Stools at the bar (the bar itself is a model, underground.ts).
-  for (const x of [-3.9, -.25, .55, 3.4]) {
-    bar(metal, [x, 0, 14.95], [x, .92, 14.95], .035);
-    bar(metal, [x, .02, 14.95], [x, .05, 14.95], .22);
-    bar(0x40202a, [x, .92, 14.95], [x, 1.02, 14.95], .2);
   }
 
   // Fire exit in the side wall, on the right when seen from the stage.
@@ -148,7 +141,8 @@ export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Text
   for (const x of [-16.4, -10.8, -5.4, 5.4, 10.8, 16.4]) lamp(x, back, Math.PI);
   for (const k of [-1, 1]) for (const z of [4.4, 8.2, 13.6, 17]) lamp(k * side, z, -k * Math.PI / 2);
   patch(green, -side + .04, 3.3, 10.6, Math.PI / 2, 4.4, 3.6);
-  patch(wash, 0, 2.1, back - .05, Math.PI, 11.5, 5);
+  // The wall behind the dancers is lit, so that they stand out against it.
+  for (const k of [-1, 1]) patch(glow(k < 0 ? 0x41b8ff : 0xb863ff, .62), k * PODIUM.x, 2.3, back - .05, Math.PI, 5.2, 6);
   // Four posters of the band, side by side in one picture.
   const print = new T.Texture();
   print.colorSpace = T.SRGBColorSpace;
@@ -164,7 +158,7 @@ export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Text
     box(0x0d0e14, k * (side - .04), 2.95, z, .08, h + .14, w + .14);
   });
 
-  // Light lines where the walls meet the ceiling, and the neon sign above the bar.
+  // Light lines where the walls meet the ceiling, and the neon sign between the podiums.
   box(-0x5a2f86, 0, top - .12, back - .06, side * 2, .05, .05);
   for (const k of [-1, 1]) box(k < 0 ? -0x1d5f7a : -0x5a2f86, k * (side - .06), top - .12, middle + 1.5, .05, .05, depth - 3);
   const logo = new T.Texture();

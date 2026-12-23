@@ -8,10 +8,10 @@ Każdy build bierze zespół z `assets/band/live/*.glb` (rockstar, guitarist, dr
 - Głośniki: `tools/amp.py <plik z Meshy>`; ustawienie w `stacks` w `underground.ts`.
 - Zestaw perkusyjny: `kit.glb` to skompresowany `assets/band/kit.gltf`.
 - Kompresja wszystkich: polecenie `@gltf-transform/cli` z opisu 0.5.42, przy modelach bez animacji tak samo.
-- Sala klubu: `src/scene/clubHall.ts` (sama geometria z kodu, światła malowane). Bar `bar.glb` i jego miejsce: `BAR_AT` w `crowdPlan.ts`.
+- Sala klubu: `src/scene/clubHall.ts` (sama geometria z kodu, światła malowane).
 - Ekran z czasem do końca, tytułem, wykonawcą i słupkami: `src/scene/stageScreen.ts`. Zegar na ścianie: `src/scene/wallClock.ts` (cyfry) i `clock.glb` (obudowa).
-- Publiczność, tancerki i barman: modele `fan1`, `fan2`, `dancer` z `tools/audience.py` (szkielet i ruchy), tańce z klipów wokalistów przez `tools/clip_motion.py` → `hall-motion.npz`. Miejsca w `src/scene/crowdPlan.ts`, rysowanie w `src/scene/crowd.ts`. Kompresja jak u zespołu, ale z `--simplify true --simplify-ratio .2 --simplify-error .02 --texture-size 1024` (tancerka `.11` / `.01`).
-- Zegar i bar: `tools/amp.py`, potem `--simplify-ratio .25` (zegar) i `.35` (bar), `--simplify-error .002`.
+- Publiczność i tancerki (`crowd-*.glb`): `tools/people.py <folder źródeł> <nazwa> <osoba.blend>` składa osobę i jej teksturę, `tools/audience.py <nazwa> <osoba.blend> <surowy.glb> <podgląd.blend>` dodaje szkielet i ruchy. Nowa osoba: przepis w `PEOPLE` i `MASKS`, stawy w `BODIES`, wpis w `MODELS` w `crowdPlan.ts` z jasnościami wypisanymi przez `people.py` (`SHADES`). Tańce z klipów wokalistów przez `tools/clip_motion.py` → `hall-motion.npz`. Miejsca w `src/scene/crowdPlan.ts`, rysowanie w `src/scene/crowd.ts`. Kompresja jak u zespołu, z `--simplify false --texture-size 1024`. Blender potrafi się wywrócić przy podglądach w EEVEE (sterownik karty), wtedy Cycles na procesorze.
+- Zegar: `tools/amp.py`, potem `--simplify-ratio .25 --simplify-error .002`.
 - Plakaty `assets/stage/posters.webp` (cztery obok siebie, każdy 2:3): `tools/posters.html` w `npm run dev`.
 
 ## Od 0.5.37 (historyczne)

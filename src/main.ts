@@ -4316,9 +4316,9 @@ function frame(now: number): void {
     const { renderW, renderH } = pixels.viewport;
     const view = inspection;
     freeBeat += dt * 2;
-    stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH);
-    showStageTools(stage);
     view.update(dt, renderW/renderH);
+    stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH, undefined, view.camera);
+    showStageTools(stage);
     pixels.render(() => {}, undefined, gl => gl.render(stage.scene, view.camera));
     requestAnimationFrame(frame);
     return;

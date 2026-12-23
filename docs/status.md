@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.59
+
+Publiczność z 10 różnych modeli (160 osób), dwie różne tancerki na podestach pod tylną ścianą, bez baru i barmana, tancerki widoczne w wolnej kamerze. Tylko lokalnie i w repo, bez wydania i bez wdrożenia.
+
+Obejrzane w Edge: zwykły kadr, ujęcie zza pleców, zbliżenia twarzy, obie tancerki, wolna kamera w grze. Koszt sali na RTX 4070 w 2560×1440: ok. 0,35 ms na klatkę w zwykłym kadrze i 0,45 ms w ujęciu na salę. Nowe modele ważą razem 6,4 MB (poprzednie z barem 2,7 MB). Nie sprawdzone: słabsza karta graficzna, prawdziwa gitara, ruch oceniony na żywo przez autora.
+
 ## Gra 0.5.58
 
 Publiczność (ok. 80 osób), dwie tancerki, barman, zegar na ścianie, nowy bar, plakaty, ekran z czasem do końca i słupkami, czekanie w pauzie, poprawione barki i pachy obojga wokalistów. Tylko lokalnie i w repo, bez wydania i bez wdrożenia.
