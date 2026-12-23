@@ -12,6 +12,8 @@ import { addHall, HALL } from './clubHall';
 import { HallLamps } from './hallLamps';
 import { SCREEN_RATIO, StageScreen } from './stageScreen';
 import { WallClock } from './wallClock';
+import { LedTubes } from './ledTubes';
+import { LENS, MovingHeads, inFront } from './movingHeads';
 import { Crowd } from './crowd';
 import { MODELS, PODIUM } from './crowdPlan';
 
@@ -115,14 +117,14 @@ function haloTexture() {
   return new T.CanvasTexture(c);
 }
 
-function fixture(scene:T.Scene,x:number,y:number,z:number,halo:T.Texture) {
-  const head=new T.Group();
+/** A moving head on the pipe at this point, with its beam. */
+function fixture(scene:T.Scene,heads:MovingHeads,x:number,pipe:number,z:number,halo:T.Texture) {
+  const head=new T.Group(),lamp=heads.add(x,pipe,z),way=new T.Vector3();
   scene.add(head);
-  head.position.set(x,y,z);
-  const lens=new T.Mesh(new T.CylinderGeometry(.13,.14,.25,18),new T.MeshStandardMaterial({color:dark}));
-  head.add(lens);
+  head.position.copy(heads.pivot(lamp));
   const glow=new T.Sprite(new T.SpriteMaterial({map:halo,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-  head.add(glow);glow.position.y=-.19;glow.scale.setScalar(1.65);
+  head.add(glow);glow.position.y=-LENS-.05;glow.scale.setScalar(1.45);
+  inFront(glow.material);
   const cone=new T.Mesh(new T.CylinderGeometry(.1,1.12,6,36,1,true),new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.FrontSide,
     uniforms:{tint:{value:new T.Color()},level:{value:1}},
@@ -140,10 +142,11 @@ function fixture(scene:T.Scene,x:number,y:number,z:number,halo:T.Texture) {
         #include <colorspace_fragment>
       }`
   }));
-  cone.position.y=-3.13;
+  cone.position.y=-LENS-3;
   head.add(cone);
   return (angle:number,color:T.Color,level:number)=>{
     head.rotation.set(-.31,0,angle);
+    heads.aim(lamp,way.set(0,-1,0).applyQuaternion(head.quaternion),color,level);
     glow.material.color.copy(color).lerp(white,.24);
     glow.material.opacity=.67+.3*level;
     cone.material.uniforms.tint.value.copy(color);
@@ -238,14 +241,20 @@ function addSinger(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip
 
 // The whole band is part of every build (assets/band/README.md).
 const files=import.meta.glob<string>('../../assets/band/live/*.glb',{query:'?url',import:'default',eager:true});
-const roles=['rockstar','guitarist','drummer','kit','singer','singer2','amp','clock',...MODELS.map(m=>`crowd-${m.name}`)];
+const roles=['rockstar','guitarist','drummer','kit','singer','singer2','amp','clock','monitor','movinghead','barrier','sconce',...MODELS.map(m=>`crowd-${m.name}`)];
+
+// Floor monitors at the edge of the stage, their speakers towards the musicians: x and turn.
+const MONITOR_SCALE=.44;
+const monitors=[[-4.05,Math.PI+.42],[-2.35,Math.PI-.3],[2.35,Math.PI+.3],[4.05,Math.PI-.42]];
 
 const SCREEN_WIDTH=4.36;
 /** The clock hangs on the back wall, above the lights left of the screen. */
 const CLOCK_SCALE=1.38, CLOCK_AT=[-4.13,4.4,-4.68];
 
 // Amplifier stacks: x, z and turn. The last pair stands in the back corners of the hall.
-const AMP_SCALE=1.5;
+const AMP_SCALE=1.5, SCONCE=.31;
+/** Height of the pipes on which the lamps of the stage hang. */
+const PIPE=5.36;
 const stacks=[-1,1].flatMap(side=>[...[6.6,7.96,10.36].map(x=>[side*x,.85,-4.32,0]),[side*18.6,HALL.floor,HALL.back-1.1,Math.PI+side*.55]]);
 
 export class Underground {
@@ -267,7 +276,6 @@ export class Underground {
   private animateLead?: ReturnType<typeof addStringPlayer>;
   private animateBass?: ReturnType<typeof addStringPlayer>;
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
-  private swing=new T.Object3D();
   private fills=[new T.PointLight(),new T.PointLight()];
   private spots:T.SpotLight[]=[];
   private screen=new StageScreen(SCREEN_WIDTH);
@@ -277,7 +285,8 @@ export class Underground {
   private hall=new T.Color();
   private hallLamps:HallLamps;
   private accent=new T.Color();
-  private bars=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),80);
+  private tubes:LedTubes;
+  private heads=new MovingHeads();
   constructor(){
     const scene=this.scene;
     scene.background=new T.Color(0x070b15);
@@ -300,8 +309,9 @@ export class Underground {
     wall.position.set(0,3.6,-4.9);scene.add(wall);
     const {box,bar,ball,finish}=buildSet(scene);
     const halo=haloTexture();
-    addHall(scene,{box,bar,ball},brick,halo);
-    this.hallLamps=new HallLamps(scene,halo);
+    const sconces=addHall(scene,{box,bar,ball},brick,halo);
+    this.hallLamps=new HallLamps(scene,halo,this.heads);
+    this.tubes=new LedTubes(scene,box,halo);
     box(dark,0,.4,-1.56,36,.84,6.6);
     box(0x282f41,0,.835,-1.56,52,.03,6.6);
     for(let i=-16;i<=16;i++) {
@@ -332,16 +342,9 @@ export class Underground {
         }
         box(side>0?-0xbc63ff:-0x41d8ff,x+.24*side,3.08,z,.022,4.35,.03);
       }
-      for(const row of [0,1]){
-        const x=side*(7.5+row*.55);
-        box(-0xff6a37,x,3,-4.74,.07,3.7,.06);
-      }
-      // Floor monitors on each wing.
-      for(const x of [side*4.05,side*2.35]){
-        box(dark,x,1.035,1.42,.84,.35,.42);
-        for (let i=0;i<6;i++) box(0x3c4353,x,.92+i*.045,1.64,.72,.01,.006);
-        ball(-0x4eeeea,x+.36,1.155,1.64,.012,.012,.01);
-      }
+      // Pipe of the outer lamps, hung from the ceiling.
+      bar(steel,[side*4.3,PIPE,-1.42],[side*10.7,PIPE,-1.42],.042);
+      for(const x of [4.5,7.4,10.4]) bar(steel,[side*x,PIPE,-1.42],[side*x,6.36,-1.42],.024);
       // Suspended light strips behind the last amplifier extend past the ultrawide frame.
       for(let j=4;j<20;j++){
         const x=side*(9.7+j*.55);
@@ -374,7 +377,6 @@ export class Underground {
       finally { this.completed++; }
     };
     this.screen.mesh.position.set(0,4.93-SCREEN_WIDTH/SCREEN_RATIO/2,-4.57);scene.add(this.screen.mesh);
-    scene.add(this.bars);
     for(const side of [-1,1]){
       const pool=new T.Mesh(new T.PlaneGeometry(5.2,3.1),new T.MeshBasicMaterial({
         map:halo,transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending
@@ -383,9 +385,9 @@ export class Underground {
       this.pools.push(pool); scene.add(pool);
     }
     for(const x of [-10,-8,-6,-4.8,-3.3,-1.5,1.5,3.3,4.8,6,8,10])
-      this.fixtures.push(fixture(scene,x,5.19,Math.abs(x)>4?-1.42:.18,halo));
+      this.fixtures.push(fixture(scene,this.heads,x,PIPE,Math.abs(x)>4?-1.42:.23,halo));
     // The lamps are tilted, so they hang a little in front of the podiums.
-    for(const x of [-PODIUM.x,PODIUM.x]) this.podiums.push(fixture(scene,x,6.1,PODIUM.z-1.62,halo));
+    for(const x of [-PODIUM.x,PODIUM.x]) this.podiums.push(fixture(scene,this.heads,x,HALL.top,PODIUM.z-1.62,halo));
 
     const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const models=roles.map(role=>{
@@ -398,14 +400,31 @@ export class Underground {
       const drummer=asset('drummer'),kit=asset('kit');
       const guitarist=asset('guitarist');
       const singer=asset('singer'),singer2=asset('singer2');
-      const amp=asset('amp')?.scene, box=amp?.getObjectByProperty('isMesh',true) as T.Mesh|undefined;
-      if(amp && box){
-        amp.updateMatrixWorld(true);
-        const row=new T.InstancedMesh(box.geometry,box.material,stacks.length);
-        stacks.forEach(([x,y,z,turn],i)=>row.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(x,y,z),
-          new T.Quaternion().setFromAxisAngle(up,turn),new T.Vector3().setScalar(AMP_SCALE)).multiply(box.matrixWorld)));
+      /** The same thing in many places (x, y, z, turn): one draw call. */
+      const many=(name:string,places:number[][],size:T.Vector3)=>{
+        const model=asset(name)?.scene, part=model?.getObjectByProperty('isMesh',true) as T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>|undefined;
+        if(!model || !part) return;
+        model.updateMatrixWorld(true);
+        const row=new T.InstancedMesh(part.geometry,part.material,places.length);
+        places.forEach(([x,y,z,turn],i)=>row.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(x,y,z),
+          new T.Quaternion().setFromAxisAngle(up,turn),size).multiply(part.matrixWorld)));
         scene.add(row);
+        return part.material;
+      };
+      const even=(size:number)=>new T.Vector3().setScalar(size);
+      many('amp',stacks,even(AMP_SCALE));
+      many('monitor',monitors.map(([x,turn])=>[x,.85,1.3,turn]),even(MONITOR_SCALE));
+      // Twenty sections side by side, 1.1 high; the plate lies on the side of the audience.
+      const rail=many('barrier',Array.from({length:20},(_,i)=>[-12.35+i*1.3,0,HALL.barrier,0]),new T.Vector3(1.3/1.905,1.1/1.606,.62));
+      if(rail){ rail.emissive.setRGB(.012,.013,.018); rail.emissiveMap=rail.map; }
+      const shade=many('sconce',sconces.map(([x,z,turn])=>[x+Math.sin(turn)*.18,3.02-.951*SCONCE,z+Math.cos(turn)*.18,turn]),even(SCONCE));
+      if(shade){
+        // The picture itself says what shines: only the frosted glass is bright.
+        shade.emissive.set(0xffa95c).multiplyScalar(1.5);
+        shade.emissiveMap=shade.map;
       }
+      const lamps=asset('movinghead');
+      if(lamps) this.heads.build(scene,lamps);
       // Their own colours glow a little: hardly any light reaches these places.
       const own=(name:string,glow:number)=>{
         const thing=asset(name)?.scene;
@@ -475,11 +494,10 @@ export class Underground {
       }
     }).catch(error=>console.error('Stage models',error))
       .finally(()=>{this.assetsReady=true;});
-    this.bars.frustumCulled=false;
   }
 
   update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue,view:T.Camera=this.camera) {
-    const {camera,accent,swing}=this;
+    const {camera,accent}=this;
     const {beat,energy,ultra}=state;
     const live=cue && !this.reduced.matches && this.ready.has('rhythm');
     this.director.frame(camera,time,beat,width,height,live?cue:{playing:false,seconds:0});
@@ -512,6 +530,7 @@ export class Underground {
     if(ultra) this.hall.copy(accent).multiplyScalar(1.25);
     const resting=waiting || Boolean(cue?.farewell && !cue.playing);
     this.hallLamps.update(time,resting?.3:.55+.3*energy+(ultra?.25:0),hit,color,view);
+    this.heads.update();
     this.crowd?.update(time,beat,resting,mood,this.hall,this.hallLamps.light,view);
     this.animateBass?.(time,beat,resting,mood);
     this.animateLead?.(time,beat,resting,mood);
@@ -526,17 +545,6 @@ export class Underground {
         this.vocalists[i](time,this.afterSinging[i].next(act,time),beat,feeling);
       });
     }
-    swing.rotation.set(0,0,0);
-    for(let i=0;i<80;i++){
-      const side=i<40?-1:1;
-      const k=i%40;
-      const level=(.62+.3*Math.sin(k*.7+beat*2)+.18*Math.cos(beat+k*.35))*(.8+energy+.24*hit);
-      swing.position.set(side*(2.67+k*.152),3.05,-4.56);
-      swing.scale.set(.075,Math.max(.06,level),.02);
-      swing.updateMatrix();
-      this.bars.setMatrixAt(i,swing.matrix);
-      this.bars.setColorAt(i,ultra?accent:k%6<3?cyan:violet);
-    }
-    this.bars.instanceMatrix.needsUpdate=this.bars.instanceColor!.needsUpdate=true;
+    this.tubes.update(beat,energy,hit,k=>ultra?accent:k%6<3?cyan:violet);
   }
 }

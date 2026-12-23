@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { HALL } from './clubHall';
+import { LENS, inFront, type MovingHeads } from './movingHeads';
 
 /** Lamps under the ceiling of the hall that shine at the stage: x and z. The lower row hangs on the middle bar, the other at the back. */
 const PLACES = [[-9.4, 11.1], [-5.6, 11.1], [-1.9, 11.1], [1.9, 11.1], [5.6, 11.1], [9.4, 11.1], [-7.4, 14.5], [7.4, 14.5]];
@@ -18,26 +19,25 @@ export function dazzle(toEye: number, facing: number): number {
 export class HallLamps {
   /** Their light on the crowd. */
   readonly light = new T.Color();
-  private lamps: { at: T.Vector3; way: T.Vector3; core: T.Sprite; halo: T.Sprite; haze: T.ShaderMaterial }[] = [];
+  private lamps: { head: number; at: T.Vector3; way: T.Vector3; core: T.Sprite; halo: T.Sprite; haze: T.ShaderMaterial }[] = [];
   private look = new T.Vector3();
   private eye = new T.Vector3();
   private to = new T.Vector3();
   private tint = new T.Color();
 
-  constructor(scene: T.Scene, glow: T.Texture) {
-    const shell = new T.CylinderGeometry(.15, .11, .34, 16), dark = new T.MeshStandardMaterial({ color: 0x0b0d14 });
+  constructor(scene: T.Scene, glow: T.Texture, private heads: MovingHeads) {
     const cone = new T.CylinderGeometry(.09, 1.5, LONG, 28, 1, true).translate(0, -LONG / 2, 0);
     const down = new T.Vector3(0, -1, 0);
     for (const [x, z] of PLACES) {
-      const at = new T.Vector3(x, HALL.top - .84, z - .12), way = new T.Vector3(x * .55, 1.7, -.8).sub(at).normalize();
+      const head = heads.add(x, HALL.top - .5, z), at = heads.pivot(head).clone(), way = new T.Vector3(x * .55, 1.7, -.8).sub(at).normalize();
+      // From here on the light starts at the glass.
+      at.addScaledVector(way, LENS);
       const turn = new T.Quaternion().setFromUnitVectors(down, way);
-      const body = new T.Mesh(shell, dark);
-      body.position.copy(at);
-      body.quaternion.copy(turn);
       const sprite = (size: number) => {
         const s = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }));
-        s.position.copy(at).addScaledVector(way, .22);
+        s.position.copy(at).addScaledVector(way, .05);
         s.scale.setScalar(size);
+        inFront(s.material);
         scene.add(s);
         return s;
       };
@@ -54,10 +54,10 @@ export class HallLamps {
           }`,
       });
       const beam = new T.Mesh(cone, haze);
-      beam.position.copy(at).addScaledVector(way, .18);
+      beam.position.copy(at).addScaledVector(way, .01);
       beam.quaternion.copy(turn);
-      scene.add(body, beam);
-      this.lamps.push({ at, way, core: sprite(.95), halo: sprite(4.6), haze });
+      scene.add(beam);
+      this.lamps.push({ head, at, way, core: sprite(.95), halo: sprite(4.6), haze });
     }
   }
 
@@ -72,6 +72,7 @@ export class HallLamps {
       this.tint.copy(colors(i)).lerp(WHITE, .35);
       this.light.add(this.tint.clone().multiplyScalar(on / this.lamps.length));
       const seen = dazzle(this.to.copy(this.eye).sub(l.at).normalize().dot(l.way), -this.look.dot(l.way));
+      this.heads.aim(l.head, l.way, this.tint, on);
       l.core.material.color.copy(this.tint).lerp(WHITE, .6);
       l.core.material.opacity = .25 + 1.1 * seen * on;
       l.halo.material.color.copy(this.tint);

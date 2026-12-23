@@ -5,6 +5,7 @@
 Każdy build bierze zespół z `assets/band/live/*.glb` (rockstar, guitarist, drummer, kit, singer, singer2, amp). Nie ma już osobnej wersji z prywatną paczką ani skryptów do Mixamo. Opisy oznaczone „historyczne” poniżej dotyczą usuniętych skryptów, są w historii git.
 
 - Wokalista: `tools/frontman.py`, wokalistka: `tools/vocalist.py`, wspólny kod `tools/singer.py` i `tools/performer.py`. Ruch z eksportu Meshy: `tools/meshy_motion.py`. Style obojga (bity klipów, tańce spokojne, żywe i wolne) w `src/scene/vocalPerformer.ts`.
+- Ruchome lampy: `tools/moving_head.py <plik z Meshy>`; ustawienie w `fixtures` w `underground.ts` i `PLACES` w `hallLamps.ts`. Odsłuch, barierka i kinkiet: `tools/amp.py`, ustawienie przez `many()` w `underground.ts`.
 - Głośniki: `tools/amp.py <plik z Meshy>`; ustawienie w `stacks` w `underground.ts`.
 - Zestaw perkusyjny: `kit.glb` to skompresowany `assets/band/kit.gltf`.
 - Kompresja wszystkich: polecenie `@gltf-transform/cli` z opisu 0.5.42, przy modelach bez animacji tak samo.

@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Things of the club from the author's Meshy models (amplifiers, clock, bar): smaller textures, feet at zero, front to the
+"""Things of the club from the author's Meshy models (amplifiers, clock, floor monitor, barrier, wall lamp): smaller textures, feet at zero, front to the
 audience.
 
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/amp.py \
         -- <model.fbx> <out.glb> [name] [texture size]
 Triangles are taken away by gltf-transform, which keeps the seams of the texture: --simplify true --simplify-ratio .35
---simplify-error .002 for the bar and .25 / .002 for the clock.
+--simplify-error .002 for the bar, .25 / .002 for the clock and .7 / .002 for the barrier. Wedge and wall lamp keep all of theirs;
+texture size 1024 here (512 for the wall lamp), 512 (256) in the finished file.
 Then compress it like the band (assets/band/README.md).
 """
 import sys

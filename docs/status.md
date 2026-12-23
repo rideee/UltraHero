@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.62
+
+Nowe modele autora z Meshy: ruchome lampy (22 sztuki), odsłuchy, barierka i kinkiety, razem ok. 380 kB. Tuby LED zamiast luźnych pasków przy ekranie, bez pomarańczowych słupów. Tylko lokalnie i w repo, bez wydania i bez wdrożenia. Z promptów w `local/prompty/meshy-scena.md` zostały: podest perkusji, podesty tancerek, nagłośnienie sali, drzwi, statyw i skrzynie.
+
+Obejrzane w Edge: zwykły kadr, Ultra, zbliżenia i gra w 2560×1080, bez błędów. Nowe rzeczy kosztują na RTX 4070 w 2560×1440 ok. 0,3–0,4 ms na klatkę. Nie sprawdzone: słabsza karta graficzna, cały utwór.
+
 ## Gra 0.5.61
 
 Licznik mnożnika i pasek publiczności przy lewej krawędzi toru, publiczność i tancerki z poprawionymi modelami i ruchami, bez ujęcia kamery podobnego do zwykłego kadru. Na serwerze domowym gracze domyślnie nie widzą dodawania utworów i odświeżania biblioteki, robi to administrator w /admin. Tylko lokalnie i w repo, bez wydania i bez wdrożenia. Plan aplikacji nadal czeka na decyzję autora.

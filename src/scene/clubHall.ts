@@ -53,10 +53,10 @@ function door({ box, bar }: Set, place: (x: number, y: number, z: number) => [nu
   part(black, 0, .02, .1, 2.6, .05, .3);
 }
 
-/** Walls, door, podiums, posters and lamps. Everything but the glow is part of the static set. */
-export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Texture) {
+/** Walls, door, podiums, posters and the light of the wall lamps. Returns their places: x, z and turn. */
+export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Texture): number[][] {
   const { box, bar, ball } = set;
-  const { side, back, floor, top, barrier } = HALL;
+  const { side, back, floor, top } = HALL;
   const depth = back + 5, middle = back - depth / 2;
 
   const wallMap = brick.clone();
@@ -81,14 +81,6 @@ export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Text
   box(0x141923, 0, top + .17, 13.3, side * 2, .34, 11.7);
   for (const z of [6, 9.4, 12.8, 16.2]) box(0x1a1d29, 0, top - .16, z, side * 2, .32, .3);
   for (const x of [-14, 14]) bar(0x232837, [x, top - .55, 3], [x, top - .55, back - .2], .3);
-
-  // Crowd barrier.
-  for (const y of [.12, 1.08]) bar(metal, [-13, y, barrier], [13, y, barrier], .032);
-  for (let x = -13; x <= 13; x += 1.3) {
-    bar(metal, [x, 0, barrier], [x, 1.08, barrier], .026);
-    bar(metal, [x, .9, barrier], [x, .02, barrier - .62], .02);
-  }
-  for (let x = -12.35; x < 13; x += 1.3) box(0x171b26, x, .6, barrier, 1.22, .86, .02);
 
   // Pillars with a strip of light.
   for (const x of [-13.2, 13.2]) for (const z of [7.6, 13.4]) {
@@ -130,13 +122,12 @@ export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Text
     m.rotation.y = turn;
     scene.add(m);
   };
+  const sconces: number[][] = [];
   const lamp = (x: number, z: number, turn: number) => {
     const nx = Math.sin(turn), nz = Math.cos(turn);
-    box(0x2a2430, x + nx * .06, 3.02, z + nz * .06, .16, .34, .16);
-    ball(-warm, x + nx * .16, 3.24, z + nz * .16, .07, .05, .07);
-    ball(-warm, x + nx * .16, 2.8, z + nz * .16, .07, .05, .07);
+    sconces.push([x, z, turn]);
     patch(wash, x + nx * .03, 3.02, z + nz * .03, turn, 3.4, 5.2);
-    patch(lampGlow, x + nx * .26, 3.02, z + nz * .26, turn, .8, 1.1);
+    patch(lampGlow, x + nx * .3, 3.02, z + nz * .3, turn, .9, 1.3);
   };
   for (const x of [-16.4, -10.8, -5.4, 5.4, 10.8, 16.4]) lamp(x, back, Math.PI);
   for (const k of [-1, 1]) for (const z of [4.4, 8.2, 13.6, 17]) lamp(k * side, z, -k * Math.PI / 2);
@@ -183,4 +174,5 @@ export function addHall(scene: T.Scene, set: Set, brick: T.Texture, halo: T.Text
       scene.add(s);
     }
   }
+  return sconces;
 }

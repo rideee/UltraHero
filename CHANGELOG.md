@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.62
+
+- New stage equipment: moving head lamps that really turn after their beams, floor monitors in front of the musicians, a metal crowd barrier and wall lamps in the hall.
+- The jumping bars beside the screen are now LED tubes: each has its own black housing with diodes and hangs on the wall. They no longer run into the amplifiers.
+- The orange posts above the amplifiers are gone.
+
 ## 0.5.61
 
 - New multiplier gauge beside the highway: a round dial whose twelve lamps show how close the next multiplier is. ×1 is grey, ×2 gold, ×3 green, ×4 purple, and during Ultra it glows in your Ultra colour.
@@ -1220,6 +1226,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.62
+
+- Nowe wyposażenie sceny: ruchome lampy, które naprawdę obracają się za snopem światła, odsłuchy przed muzykami, metalowa barierka i kinkiety na sali.
+- Skaczące paski przy ekranie to teraz tuby LED: każda ma własną czarną obudowę z diodami i wisi na ścianie. Nie wchodzą już na wzmacniacze.
+- Zniknęły pomarańczowe słupy nad wzmacniaczami.
 
 ## 0.5.61
 
