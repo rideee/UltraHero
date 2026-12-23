@@ -1,0 +1,26 @@
+{
+  "appId": "io.github.rideee.ultrahero.launcher",
+  "productName": "Ultra Hero Launcher",
+  "extraMetadata": {
+    "name": "ultra-hero-launcher",
+    "productName": "Ultra Hero Launcher",
+    "version": "1.0.0",
+    "main": "launcher/electron/main.mjs"
+  },
+  "directories": { "output": "release-launcher" },
+  "files": [
+    "launcher/dist/**",
+    "launcher/electron/*.mjs",
+    "launcher/electron/preload.cjs",
+    "!launcher/electron/*.test.mjs",
+    "server/compat.mjs",
+    "electron/icon.png",
+    "package.json",
+    "!node_modules/**"
+  ],
+  "win": {
+    "target": "portable",
+    "icon": "electron/icon.png",
+    "artifactName": "UltraHero-Launcher-${version}.exe"
+  }
+}

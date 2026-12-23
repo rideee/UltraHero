@@ -10,6 +10,12 @@ import { defaultControlProfiles, normalizeControlProfiles, templateBindings, typ
 /** Tła (autor 2026-12-16, 0.3.47: Klub domyślny, bez sceny statycznej). */
 export type Background = 'underground' | 'black' | 'house' | 'clubLive' | 'clubEmpty' | 'club' | 'stage' | 'dark';
 export const DEFAULT_BACKGROUND: Background = 'underground';
+/** Scena na tym komputerze (0.5.66): tło z profilu gracza, zawsze koncert 3D albo zawsze obraz (słabszy komputer). */
+export type SceneHere = 'profile' | '3d' | 'still';
+export const SCENES_HERE: SceneHere[] = ['profile', '3d', 'still'];
+export function backgroundHere(chosen: Background, here: SceneHere): Background {
+  return here === '3d' ? 'underground' : here === 'still' ? 'house' : chosen;
+}
 export const BACKGROUNDS: Background[] = ['house', 'underground', 'black', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'];
 /**
  * Tła rysowane sceną KLUB (`ClubStage`): `clubEmpty` = pusta sala z samym gitarzystą (0.3.52), `club` = pełna sala,
@@ -75,6 +81,8 @@ export interface Settings {
   karaoke: boolean;
   /** Teledysk utworu w tle zamiast sceny, gdy utwór go ma (video.* w folderze lub .sng). */
   videoBg: boolean;
+  /** Scena na tym komputerze (0.5.66); aplikacja trzyma ją u siebie (`DesktopBridge.getScene`), bo ustawia ją też launcher. */
+  scene: SceneHere;
   /** 1 = zapis po 0.3.47 (Klub domyślny, tor domyślnie 0,8 dla wszystkich). */
   defaultsV: number;
   /**
@@ -160,6 +168,7 @@ function defaults(): Settings {
     sharedCalib: true,
     karaoke: true,
     videoBg: true,
+    scene: 'profile',
     defaultsV: 3,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
@@ -191,6 +200,7 @@ export function loadSettings(): Settings {
       const s: Settings = { ...defaults(), ...saved, controlProfiles: normalizeControlProfiles(saved.controlProfiles) };
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = defaults().background;
+      if (!SCENES_HERE.includes(s.scene)) s.scene = 'profile';
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       if (!TRACK_ANGLES.includes(s.trackAngle)) s.trackAngle = DEFAULT_ANGLE;
       if (!TRACK_LENGTHS.includes(s.trackLength)) s.trackLength = 1;

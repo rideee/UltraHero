@@ -20,7 +20,12 @@ const RELAY_PORTS = [47831, 47832, 47833, 47834, 0];
 const configFile = () => join(app.getPath('userData'), 'config.json');
 // server: adres serwera gry (np. domowego) albo null = serwer na tym komputerze (autor 2026-12-13).
 // play: skąd brać grę przy ustawionym serwerze: 'server' (cała strona z serwera) albo 'local' (gra z tego komputera).
-let config = { songsDir: null, fullscreen: false, server: null, play: 'server' };
+// scene: scena na tym komputerze: 'profile' (tło z profilu gracza), '3d' albo 'still' (statyczny obraz, 0.5.66).
+// Ten sam plik czyta i zapisuje launcher (launcher/electron/launcher.mjs), zanim uruchomi grę.
+let config = { songsDir: null, fullscreen: false, server: null, play: 'server', scene: 'profile' };
+// Launcher: GRAJ LOKALNIE. To jedno uruchomienie bez serwera, zapisany adres zostaje.
+let alone = process.argv.includes('--local');
+const serverNow = () => (alone ? null : config.server);
 function loadConfig() {
   try {
     config = { ...config, ...JSON.parse(readFileSync(configFile(), 'utf8')) };
@@ -109,7 +114,7 @@ app.whenReady().then(async () => {
   loadStored();
   Menu.setApplicationMenu(null);
   const server = await start(PORTS, { mode: 'local', songsDir: () => config.songsDir, dataDir: join(app.getPath('userData'), 'data'), singerLookup: true });
-  const relay = await start(RELAY_PORTS, { mode: 'home', songsDir: () => null, relayTo: () => config.server });
+  const relay = await start(RELAY_PORTS, { mode: 'home', songsDir: () => null, relayTo: serverNow });
   const win = new BrowserWindow({
     width: 1280,
     height: 720,
@@ -137,7 +142,7 @@ app.whenReady().then(async () => {
   /** Adres, z którego wczytać grę, według wyboru gracza i zgodności z serwerem. */
   async function choose() {
     serverDown = refused = serverVersion = null;
-    if (!config.server) return localUrl;
+    if (!serverNow()) return localUrl;
     const { info, error } = await askServer(config.server);
     if (error) {
       serverDown = { server: config.server, error };
@@ -160,11 +165,11 @@ app.whenReady().then(async () => {
     await flush();
     await win.loadURL(`${await choose()}/`);
   };
-  const origins = () => [localUrl, relayUrl, config.server];
+  const origins = () => [localUrl, relayUrl, serverNow()];
 
   ipcMain.on('get-server', (e) => {
     const current = new URL(e.sender.getURL() || localUrl).origin;
-    e.returnValue = { server: config.server, current, local: localUrl, down: serverDown, play: config.play, own: current === relayUrl, refused, version, serverVersion };
+    e.returnValue = { server: serverNow(), current, local: localUrl, down: serverDown, play: config.play, own: current === relayUrl, refused, version, serverVersion };
   });
   ipcMain.handle('set-server', async (_e, raw) => {
     if (raw === null || raw === '') config.server = null;
@@ -175,6 +180,7 @@ app.whenReady().then(async () => {
       if (error) return { ok: false, error };
       config.server = origin;
     }
+    alone = false;
     saveConfig();
     void open();
     return { ok: true };
@@ -183,14 +189,20 @@ app.whenReady().then(async () => {
     if (play !== 'local' && play !== 'server') return;
     config.play = play;
     saveConfig();
-    if (config.server) void open();
+    if (serverNow()) void open();
+  });
+  ipcMain.on('get-scene', (e) => (e.returnValue = config.scene));
+  ipcMain.handle('set-scene', (_e, scene) => {
+    if (!['profile', '3d', 'still'].includes(scene)) return;
+    config.scene = scene;
+    saveConfig();
   });
 
   // Pamięć gry: strona oddaje ją co chwilę i przy zamykaniu, a przed startem dostaje nowszą z drugiego adresu.
   // Gra z tego komputera bez serwera (localUrl) ma swoją, nikomu jej nie oddaje.
   ipcMain.on('take-storage', (e) => {
     const page = e.senderFrame?.origin;
-    shown = config.server && (page === config.server || page === relayUrl) ? { page, server: config.server } : null;
+    shown = serverNow() && (page === config.server || page === relayUrl) ? { page, server: config.server } : null;
     e.returnValue = shown && bring(stored, shown.server, page);
   });
   ipcMain.on('keep-storage', (e, data) => {
@@ -275,7 +287,7 @@ app.whenReady().then(async () => {
   // Linki (np. do repozytorium) otwieramy w zwykłej przeglądarce.
   win.webContents.setWindowOpenHandler(({ url }) => {
     // Strona gracza i panel należą do serwera gry, a nie do pośrednika w aplikacji.
-    const out = config.server && url.startsWith(`${relayUrl}/`) ? config.server + url.slice(relayUrl.length) : url;
+    const out = serverNow() && url.startsWith(`${relayUrl}/`) ? config.server + url.slice(relayUrl.length) : url;
     if (/^https?:/.test(out)) void shell.openExternal(out);
     return { action: 'deny' };
   });

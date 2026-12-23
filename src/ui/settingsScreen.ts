@@ -1,5 +1,5 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
+import { BACKGROUNDS, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -112,6 +112,11 @@ export class SettingsScreen extends Screen {
     const s = settings;
     const d = defaultSettings();
     // Ustawienia gracza wybranego w wierszu GRACZ albo przeglądarki (te same nazwy pól).
+    const sceneHere = () => desktopBridge()?.getScene?.() ?? s.scene;
+    const setSceneHere = (v: Settings['scene']) => {
+      s.scene = v;
+      void desktopBridge()?.setScene?.(v);
+    };
     const g = (): { background: Settings['background']; noteSpeed: number; highwayScale: number; trackAngle: number; trackLength: number; colorblind: boolean; autoUltra: boolean; missMute: boolean } => prefs.prefs(this.owner) ?? s;
     const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
@@ -424,6 +429,13 @@ export class SettingsScreen extends Screen {
           apply: (i) => (g().background = BACKGROUNDS[i]),
         }),
         reset: () => (g().background = d.background),
+      },
+      {
+        label: 'set.scene',
+        desc: 'set.desc.scene',
+        value: () => choice(SCENES_HERE, sceneHere(), (v) => t(`set.scene.${v}` as TKey)),
+        adjust: (st) => setSceneHere(cycle(SCENES_HERE, sceneHere(), st)),
+        reset: () => setSceneHere(d.scene),
       },
       {
         label: 'set.models3D',

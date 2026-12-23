@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.66 i launcher 1.0.0 (niewydane)
+
+Plan: `docs/plan-launcher.md`, kroki 1–4 zrobione. Zbudowany .exe launchera sprawdzony na udawanych wydaniach: pierwsza instalacja, anulowanie i wznowienie, uszkodzona paczka, aktualizacja 0.5.65 → 0.5.66 z zachowaniem pamięci gry, granie z serwerem i lokalnie, powrót do starszej wersji, brak sieci. Prawdziwy GitHub odpowiada, ale żadne wydanie nie ma jeszcze paczki. Paczka obok launchera się instaluje. Okno pojawia się po ok. 6,5 s, bo jeden plik rozpakowuje się przy każdym starcie.
+
+Nie sprawdzone: pobieranie z prawdziwego wydania, dane z dotychczasowego .exe autora, cały utwór i prawdziwa gitara w grze z launchera, komputer bez GameInput.
+
 ## Gra 0.5.65
 
 Poziom gracza w menu, sklep w menu głównym, pasek Ultra z kratek, mniejszy mnożnik, zaokrąglony pasek publiczności, nowa tancerka. Obejrzane w Edge 1920×1080 (menu, okienko, tor solo i na dwóch, tancerki). Link do strony gracza działa też w aplikacji bez serwera, bo jej lokalny serwer podaje `/stats`. Najgorsze przejście między tańcami zostawia 84% objętości ciała. Nie sprawdzone: cały utwór, prawdziwa gitara, tancerka w ciągłym ruchu.

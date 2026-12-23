@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.66
+
+- STAGE ON THIS COMPUTER in the options: as in the profile, always the 3D concert or a still picture. The same player can have the concert on a fast computer and a picture on a slow one.
+- Launcher, first version, not released yet: downloads and updates the game, starts it locally or with the server, keeps the options of the computer and the previous version of the game (`docs/plan-launcher.md`).
+- The app can start without the server for one session (`--local`) and keeps the saved address.
+
 ## 0.5.65
 
 - Main menu: the level of the main player with avatar and nick beside the shortcuts. A click (or PROFILES → MY PROFILE) opens a small card with progress, achievements, Ultcoins and a link to the full profile.
@@ -1248,6 +1254,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.66
+
+- SCENA NA TYM KOMPUTERZE w ustawieniach: według profilu, zawsze koncert 3D albo statyczny obraz. Ten sam gracz może mieć koncert na mocnym komputerze, a obraz na słabszym.
+- Launcher, pierwsza wersja, jeszcze niewydana: pobiera i aktualizuje grę, uruchamia ją lokalnie albo z serwerem, trzyma ustawienia komputera i poprzednią wersję gry (`docs/plan-launcher.md`).
+- Aplikacja może ruszyć bez serwera na jedno uruchomienie (`--local`), a zapisany adres zostaje.
 
 ## 0.5.65
 

@@ -1,0 +1,162 @@
+// Okno launchera. SPDX-License-Identifier: GPL-3.0-or-later
+import '@fontsource/exo-2/latin-400.css';
+import '@fontsource/exo-2/latin-ext-400.css';
+import '@fontsource/exo-2/latin-700.css';
+import '@fontsource/exo-2/latin-ext-700.css';
+import './style.css';
+import logo from '../../assets/ui/neon.webp';
+import { translate, type Key, type Lang } from './text';
+
+interface Config { songsDir: string | null; fullscreen: boolean; server: string | null; play: 'server' | 'local'; scene: 'profile' | '3d' | 'still' }
+interface State {
+  version: string; language: Lang | null; games: { version: string }[]; current: string | null;
+  offer: { version: string; size: number; page: string | null; beside: boolean } | null;
+  blocked: string | null; launcher: { version: string } | null; checking: boolean; checkError: 'network' | 'limit' | null;
+  progress: number | null; error: 'network' | 'damaged' | 'space' | 'start' | null; game: 'starting' | 'running' | null;
+  server: { url: string; ok: boolean | null; version?: string | null; fits?: boolean | null } | null; config: Config;
+}
+interface Bridge {
+  state(): Promise<State>; onState(cb: (s: State) => void): void; check(): Promise<void>; play(local: boolean): Promise<void>;
+  update(): Promise<void>; cancel(): Promise<void>; set(key: string, value: string | boolean): Promise<void>;
+  server(url: string): Promise<{ ok: boolean; error?: 'bad-url' | 'no-answer' | 'game' }>; songs(clear: boolean): Promise<void>;
+  version(v: string): Promise<void>; language(l: Lang): Promise<void>; page(which: 'launcher' | 'offer'): Promise<void>; quit(): void;
+}
+const bridge = (window as unknown as { launcher: Bridge }).launcher;
+const root = document.querySelector<HTMLElement>('#app')!;
+let state = await bridge.state();
+let options = false;
+/** Pole adresu: tekst w trakcie pisania i odpowiedź po ZAPISZ. */
+let address: string | null = null;
+let note: { text: Key; bad: boolean } | null = null;
+
+const lang = (): Lang => state.language ?? (navigator.language.startsWith('pl') ? 'pl' : 'en');
+const t = (key: Key, values?: Record<string, string | number>) => translate(lang(), key, values);
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const button = (act: string, text: string, cls = '', off = false) => `<button data-act="${act}" class="${cls}"${off ? ' disabled' : ''}>${text}</button>`;
+
+function serverLine(): string {
+  const s = state.server;
+  if (!s) return '';
+  const now = s.ok === null ? t('srvWait') : !s.ok ? t('srvDown') : t(s.fits === false && state.config.play === 'local' ? 'srvOther' : 'srvFits', { v: s.version ?? '?' });
+  return `<i class="dot ${s.ok === null ? '' : s.ok ? 'ok' : 'bad'}"></i>${esc(new URL(s.url).host)} · ${esc(now)}`;
+}
+
+function news(): string {
+  if (state.launcher) return `<p class="news">${t('newLauncher', { v: state.launcher.version })} ${button('page:launcher', t('get'), 'link')}</p>`;
+  if (state.blocked) return `<p class="news">${t('blocked', { v: state.blocked })} ${button('page:launcher', t('get'), 'link')}</p>`;
+  return '';
+}
+
+function versionBox(): string {
+  const { offer } = state;
+  const status = state.checking ? t('checking')
+    : offer ? `<b>${t('available', { v: offer.version })}</b> · ${offer.beside ? t('beside') : t('size', { n: Math.round(offer.size / 1e6) })}${offer.page ? ` · ${button('page:offer', t('notes'), 'link')}` : ''}`
+      : `${state.checkError ? t(state.checkError === 'limit' ? 'limit' : 'offline') : !state.current ? t('nothing') : state.current === state.games[0].version ? t('upToDate') : t('older', { v: state.games[0].version })} ${button('check', t('again'), 'link')}`;
+  return `<section class="version"><div>${state.current ? `${t('installed')} <strong>${state.current}</strong>` : `<strong>${t('none')}</strong>`}</div><div class="status">${status}</div></section>`;
+}
+
+function actions(): string {
+  if (state.progress !== null) {
+    const p = Math.floor(state.progress * 100);
+    return `<div class="load"><span>${state.progress >= 1 ? t('checkingPack') : t('downloading', { v: state.offer?.version ?? '', p })}</span><progress max="1" value="${state.progress}"></progress>${button('cancel', t('cancel'))}</div>`;
+  }
+  if (state.game) return `<div class="load"><span>${t('starting')}</span><progress></progress></div>`;
+  if (!state.current) return `<div class="play">${button('update', t('download'), 'main', !state.offer)}</div>`;
+  const update = state.offer ? button('update', `${t('update')} · ${state.offer.version}`, 'update') : '';
+  const play = state.config.server
+    ? `<div class="two">${button('play', `${t('playServer')}<small>${serverLine()}</small>`, 'main')}${button('local', `${t('playLocal')}<small>${t('playLocalSub')}</small>`, 'main second')}</div>`
+    : button('local', t('play'), 'main');
+  return `<div class="play">${update}${play}</div>`;
+}
+
+const errors: Record<NonNullable<State['error']>, Key> = { network: 'errNetwork', damaged: 'errDamaged', space: 'errSpace', start: 'errStart' };
+
+function home(): string {
+  return `<img class="logo" src="${logo}" alt="Ultra Hero" />${versionBox()}${actions()}
+    ${state.error ? `<p class="error" role="alert">${t(errors[state.error])}</p>` : ''}${news()}
+    <footer>${button('options', t('settings'), '', !!state.game || state.progress !== null)}<span>${t('launcher', { v: state.version })}</span>${button('quit', t('quit'))}</footer>`;
+}
+
+const pick = (key: string, now: string, list: [string, string][]) =>
+  `<div class="pick" role="group">${list.map(([v, text]) => `<button data-act="${key}:${v}" aria-pressed="${v === now}">${text}</button>`).join('')}</div>`;
+const row = (label: Key, control: string, sub: Key | '' = '') => `<div class="row"><div><b>${t(label)}</b>${sub ? `<small>${t(sub)}</small>` : ''}</div>${control}</div>`;
+
+function settings(): string {
+  const c = state.config;
+  return `<section class="options"><header><h1>${t('computer')}</h1><p>${t('computerSub')}</p></header>
+    ${row('server', `<form class="address"><input name="server" aria-label="${t('server')}" placeholder="${t('serverHint')}" value="${esc(address ?? c.server ?? '')}" spellcheck="false" />${`<button>${t('save')}</button>`}${c.server ? button('unserver', t('remove')) : ''}</form>`)}
+    ${note ? `<p class="${note.bad ? 'error' : 'good'}" role="status">${t(note.text)}</p>` : ''}
+    ${c.server ? row('from', pick('set:play', c.play, [['local', t('fromLocal')], ['server', t('fromServer')]]), 'fromSub') : ''}
+    ${row('scene', pick('set:scene', c.scene, [['profile', t('sceneProfile')], ['3d', t('scene3d')], ['still', t('sceneStill')]]), 'sceneSub')}
+    ${row('full', pick('set:fullscreen', String(c.fullscreen), [['true', t('on')], ['false', t('off')]]))}
+    ${row('songs', `<div class="folder"><span title="${esc(c.songsDir ?? '')}">${c.songsDir ? esc(c.songsDir) : t('songsNone')}</span>${button('songs', t('choose'))}${c.songsDir ? button('unsongs', t('remove')) : ''}</div>`, 'songsSub')}
+    ${state.games.length > 1 ? row('version', pick('version', state.current ?? '', state.games.map((g) => [g.version, g.version])), 'versionSub') : ''}
+    ${row('lang', pick('lang', lang(), [['pl', 'Polski'], ['en', 'English']]))}</section>
+    <footer>${button('home', t('back'), 'strong')}</footer>`;
+}
+
+function render(): void {
+  // Rysowanie od nowa nie może zabrać fokusu z klawiatury ani tekstu z pola adresu.
+  const active = document.activeElement as HTMLElement | null;
+  const act = active?.dataset.act, input = active instanceof HTMLInputElement ? [active.selectionStart, active.selectionEnd] : null;
+  const top = root.querySelector('.options')?.scrollTop ?? 0;
+  document.documentElement.lang = lang();
+  root.className = options ? 'is-options' : 'is-home';
+  root.innerHTML = options ? settings() : home();
+  const list = root.querySelector('.options');
+  if (list) list.scrollTop = top;
+  const field = root.querySelector<HTMLInputElement>('input');
+  if (input && field) {
+    field.focus();
+    field.setSelectionRange(input[0], input[1]);
+  } else (act ? root.querySelector<HTMLElement>(`[data-act="${act}"]`) : null)?.focus();
+}
+
+async function saveServer(url: string): Promise<void> {
+  const r = await bridge.server(url);
+  note = r.ok ? { text: 'saved', bad: false } : { text: r.error === 'bad-url' ? 'badUrl' : r.error === 'game' ? 'busy' : 'noAnswer', bad: true };
+  if (r.ok) address = null;
+  render();
+}
+
+root.addEventListener('input', (e) => (address = (e.target as HTMLInputElement).value));
+root.addEventListener('submit', (e) => {
+  e.preventDefault();
+  void saveServer(root.querySelector<HTMLInputElement>('input')!.value);
+});
+root.addEventListener('click', (e) => {
+  const el = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
+  if (!el || el.disabled) return;
+  const [act, a = '', b = ''] = el.dataset.act!.split(':');
+  if (act === 'play') void bridge.play(false);
+  else if (act === 'local') void bridge.play(true);
+  else if (act === 'update') void bridge.update();
+  else if (act === 'cancel') void bridge.cancel();
+  else if (act === 'check') void bridge.check();
+  else if (act === 'page') void bridge.page(a as 'launcher' | 'offer');
+  else if (act === 'set') void bridge.set(a, a === 'fullscreen' ? b === 'true' : b);
+  else if (act === 'version') void bridge.version(a);
+  else if (act === 'lang') void bridge.language(a as Lang);
+  else if (act === 'songs') void bridge.songs(false);
+  else if (act === 'unsongs') void bridge.songs(true);
+  else if (act === 'unserver') void saveServer('');
+  else if (act === 'quit') bridge.quit();
+  else if (act === 'options' || act === 'home') {
+    options = act === 'options';
+    address = note = null;
+    render();
+  }
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && options) {
+    options = false;
+    address = note = null;
+    render();
+  }
+});
+bridge.onState((s) => {
+  state = s;
+  render();
+});
+render();
+root.querySelector<HTMLElement>('.main')?.focus();

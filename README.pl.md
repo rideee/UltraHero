@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.65 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.66 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -201,6 +201,7 @@ npm run dev          # http://localhost:5173
 | `npm run server` | Podaje `dist/` z folderem utworów i profilami (patrz *Bez Dockera*) |
 | `npm run desktop` | Buduje i otwiera aplikację Electron |
 | `npm run dist:win` | Buduje przenośną aplikację na Windows w `release/`. Obsługa gitar Xbox wymaga też Visual Studio Build Tools (C++) i Windows SDK |
+| `npm run launcher` | Otwiera launcher, który pobiera i aktualizuje grę (w przygotowaniu, [plan](docs/plan-launcher.md)); `npm run dist:launcher` i `npm run dist:game` budują go i paczkę gry |
 
 Bez serwera gra działa w całości w przeglądarce: utwory łączysz przez File System Access API albo zapisujesz w IndexedDB, wyniki zostają w przeglądarce.
 

@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.5.65",
+  "version": "0.5.66",
   "private": true,
   "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
@@ -19,7 +19,11 @@
     "version": "node tools/readme-version.mjs && git add README.md README.pl.md",
     "build:forge": "tsc -p forge && vite build -c forge/vite.config.ts && vite build -c forge/vite.core.config.ts",
     "forge": "npm run build:forge && electron forge/electron/main.mjs",
-    "dist:forge": "npm run build:forge && electron-builder --config forge/electron-builder.json --win portable"
+    "dist:forge": "npm run build:forge && electron-builder --config forge/electron-builder.json --win portable",
+    "build:launcher": "tsc -p launcher && vite build -c launcher/vite.config.ts",
+    "launcher": "npm run build:launcher && electron launcher/electron/main.mjs",
+    "dist:launcher": "npm run build:launcher && electron-builder --config launcher/electron-builder.json --win portable",
+    "dist:game": "npm run build && node tools/build-native.mjs && node tools/game-package.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",

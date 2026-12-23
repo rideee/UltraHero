@@ -45,7 +45,7 @@ import { claimMissHint } from './game/firstMiss';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
-import { activeControls, isClub, loadSettings, saveSettings } from './settings';
+import { activeControls, backgroundHere, isClub, loadSettings, saveSettings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
@@ -4335,7 +4335,7 @@ void loadGems().catch(error=>console.warn('Using sprite fallback',error)).finall
 
 function gameBackground() {
   const owner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
-  return prefs.prefs(owner)?.background ?? settings.background;
+  return backgroundHere(prefs.prefs(owner)?.background ?? settings.background, desktopBridge()?.getScene?.() ?? settings.scene);
 }
 
 function playWhenReady() {

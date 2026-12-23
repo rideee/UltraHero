@@ -13,3 +13,5 @@ native/gameinput/build/
 forge/dist/
 release-forge/
 __pycache__/
+launcher/dist/
+release-launcher/

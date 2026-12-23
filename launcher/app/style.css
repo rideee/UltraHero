@@ -1,0 +1,56 @@
+/* Launcher w stylu gry (src/neon.css): szkło, cyjan i fiolet, Exo 2. */
+:root {--ice:#72f5ff; --mist:#b6cadd; --rim:rgba(136,192,234,.36); --shine:linear-gradient(105deg,#afffff,#58e8ff 36%,#ce8aff); --focus:linear-gradient(103deg,rgba(25,168,195,.38),rgba(46,102,148,.33) 58%,rgba(75,57,132,.34)); color-scheme:dark}
+* {box-sizing:border-box; margin:0}
+body {height:100vh; overflow:hidden; font:400 15px/1.4 'Exo 2',sans-serif; color:#eef8ff; user-select:none;
+  background:linear-gradient(#060d1d66,#08122488 48%,#050914e6),url('../../assets/ui/venue.webp') center/cover #070b1c}
+#app {height:100%; display:flex; flex-direction:column; align-items:center; padding:22px 32px 18px}
+.logo {height:236px; filter:drop-shadow(0 0 22px #6b4dff55)}
+.is-home > .logo {margin-bottom:4px}
+button,input {font:inherit; color:#e7f6ff; background:#192b41e0; border:1px solid var(--rim); border-radius:4px; padding:8px 16px}
+button {cursor:pointer; font-weight:700; letter-spacing:.4px}
+button:is(:hover,:focus-visible) {background:#233e58; border-color:var(--ice); outline:none}
+button:focus-visible {box-shadow:0 0 0 2px #72f5ff66}
+button:disabled {opacity:.45; cursor:default; border-color:var(--rim)}
+.version {text-align:center; line-height:1.6; min-height:52px}
+.version strong {color:var(--ice)}
+.status {color:var(--mist); font-size:14px}
+.status b {color:#d9b6ff}
+.link {background:none; border:0; padding:0 2px; color:var(--ice); font-weight:400; letter-spacing:0; text-decoration:underline; text-underline-offset:3px}
+.link:is(:hover,:focus-visible) {background:none; color:white}
+.play {display:flex; flex-direction:column; align-items:center; gap:12px; margin-top:12px; width:100%}
+.main {min-width:300px; min-height:62px; font-size:21px; text-transform:uppercase; background:linear-gradient(103deg,#157f98e6,#2c5f94e6 58%,#5b3fa6e6); border-color:var(--ice); box-shadow:0 0 18px #2cdeff33,inset 0 1px #d6faff33}
+.main:is(:hover,:focus-visible) {background:linear-gradient(103deg,#1c9ab8,#3873b3 58%,#6f4fc6)}
+.main small {display:block; font-size:12.5px; font-weight:400; letter-spacing:0; text-transform:none; color:#d5e8f6}
+.second {background:#192b41e6; border-color:var(--rim); box-shadow:none}
+.two {display:grid; grid-template-columns:1fr 1fr; gap:14px; width:min(720px,100%)}
+.update {border-color:#ce8aff; background:#3a2766e0}
+.update:is(:hover,:focus-visible) {background:#50378c; border-color:#e6c4ff}
+.dot {display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:#8aa0b5}
+.dot.ok {background:#5ef2a0; box-shadow:0 0 6px #5ef2a0}
+.dot.bad {background:#ff6b7d}
+.load {display:grid; gap:10px; width:440px; margin-top:16px; justify-items:center}
+progress {width:100%; height:12px; appearance:none; border:1px solid var(--rim); border-radius:6px; overflow:hidden; background:#081120}
+progress::-webkit-progress-bar {background:#081120}
+progress::-webkit-progress-value {background:var(--shine)}
+progress:indeterminate {background:linear-gradient(90deg,#081120,#58e8ff,#081120) 0/50% 100%; animation:run 1.2s linear infinite}
+@keyframes run {from {background-position:-100% 0} to {background-position:200% 0}}
+.error {margin-top:12px; color:#ffb0ba; text-align:center; max-width:640px}
+.good {color:#8df5bb}
+.news {margin-top:10px; color:#ffe39a}
+footer {margin-top:auto; width:100%; display:flex; align-items:center; justify-content:space-between; color:#9fb4c8; font-size:13px; padding-top:14px}
+.options {width:100%; flex:1; min-height:0; overflow:auto; scrollbar-color:#4b87a8 transparent; scrollbar-width:thin; padding:14px 18px; border:1px solid var(--rim); border-radius:8px; background:linear-gradient(126deg,rgba(26,44,68,.93),rgba(8,15,29,.94) 75%)}
+.options h1 {font-size:20px; text-transform:uppercase; background:var(--shine); background-clip:text; color:transparent}
+.options header p,.row small {color:var(--mist); font-size:13px}
+.row {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center; padding:9px 0; border-top:1px solid #88bbe126; margin-top:9px}
+.row + .row {margin-top:0}
+.row small {display:block; max-width:380px}
+.pick {display:flex}
+.pick button {border-radius:0; margin-left:-1px; font-weight:400; padding:7px 13px}
+.pick button:first-child {border-radius:4px 0 0 4px}
+.pick button:last-child {border-radius:0 4px 4px 0}
+.pick [aria-pressed=true] {background:var(--focus); border-color:var(--ice); color:white; font-weight:700; position:relative}
+.address,.folder {display:flex; gap:8px; align-items:center}
+.address input {width:300px; user-select:text}
+.address input:focus {outline:none; border-color:var(--ice)}
+.folder span {max-width:260px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mist); direction:rtl}
+@media (prefers-reduced-motion:reduce) {progress:indeterminate {animation:none}}

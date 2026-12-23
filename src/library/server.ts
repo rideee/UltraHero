@@ -1,4 +1,5 @@
 import type { Singer } from '../scene/vocalCue';
+import type { SceneHere } from '../settings';
 import type { ScanFile, SongSummary } from './scan';
 
 /**
@@ -36,6 +37,9 @@ export interface DesktopBridge {
   setServer?(url: string | null): Promise<{ ok: boolean; error?: string }>;
   /** Skąd brać grę przy ustawionym serwerze (0.5.64); aplikacja przeładowuje okno. */
   setPlay?(from: 'server' | 'local'): Promise<void>;
+  /** Scena na tym komputerze (0.5.66), wspólna z launcherem. */
+  getScene?(): SceneHere;
+  setScene?(scene: SceneHere): Promise<void>;
   /** Zamyka aplikację (menu WYJDŹ). */
   quit?(): void;
 }
