@@ -1,7 +1,8 @@
 import * as T from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BeatPhase, type Mood } from './beatPerformer';
-import { AUDIENCE, CHECKERED, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, shapeAt, tired, TONES, type Moment, type Person } from './crowdPlan';
+import { AUDIENCE, CHECKERED, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, shapeAt, tired, TONES, type Moment, type Person, present } from './crowdPlan';
+import type { CrowdSize } from '../render/quality';
 
 /**
  * People in the hall. Every movement is baked once into a small texture of bone matrices, the graphics card then
@@ -238,6 +239,7 @@ class Group {
   private readonly next: number[];
   private readonly turnOf: number[];
   private changed = true;
+  private here: boolean[];
   private last?: Moment;
   private slow = false;
 
@@ -264,6 +266,7 @@ class Group {
     this.around = people.map((p) => new T.Sphere(new T.Vector3(p.x, p.y + 1.2 * p.size, p.z), 1.6 * p.size));
     this.next = people.map(() => 0);
     this.turnOf = people.map((p) => p.seed);
+    this.here = people.map(() => true);
   }
 
   private set(i: number, name: string, clock: number, pos: number, rate: number) {
@@ -276,6 +279,10 @@ class Group {
     now.set([clip.row, clip.frames, still ? -clip.beats : clip.beats / rate, from], i * 4);
     since[i * 2] = clock;
     this.changed = true;
+  }
+
+  invite(crowd: CrowdSize, dancers: boolean) {
+    this.here = this.people.map((p) => present(p, crowd, dancers));
   }
 
   update(view: T.Frustum, eye: T.Vector3, detail: number, clock: number, phase: BeatPhase, mood: Moment, waiting: boolean) {
@@ -297,7 +304,7 @@ class Group {
     });
     const who: number[][] = this.shapes.map(() => []);
     this.people.forEach((p, i) => {
-      if (view.intersectsSphere(this.around[i])) who[Math.min(who.length - 1, shapeAt(this.around[i].center.distanceTo(eye), detail, p.kind === 'dancer'))].push(i);
+      if (this.here[i] && view.intersectsSphere(this.around[i])) who[Math.min(who.length - 1, shapeAt(this.around[i].center.distanceTo(eye), detail, p.kind === 'dancer'))].push(i);
     });
     this.shapes.forEach((s, i) => s.show(who[i], this.all, this.changed));
     this.changed = false;
@@ -341,6 +348,11 @@ export class Crowd {
       for (const p of [...AUDIENCE, ...DANCERS]) if (p.model === model) parts.set(p.kind, [...parts.get(p.kind) ?? [], p]);
       for (const people of parts.values()) this.groups.push(new Group(scene, baked, people, material));
     });
+  }
+
+  /** Who came tonight: the options of the picture on this computer. */
+  invite(crowd: CrowdSize, dancers: boolean) {
+    for (const g of this.groups) g.invite(crowd, dancers);
   }
 
   /** `lamps`: light of the hall lamps behind the crowd. `camera`: the one the picture is taken with, in the free view it is not the camera of the concert. */

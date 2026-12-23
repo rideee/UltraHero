@@ -158,6 +158,13 @@ export class PixelRenderer {
     this.resize();
   }
 
+  /** Wygładzanie krawędzi sceny (0, 2 albo 4 próbki); tor i nuty zostają przy 4. */
+  set smoothing(samples: number) {
+    if (this.backTarget.samples === samples) return;
+    this.backTarget.samples = samples;
+    this.backTarget.dispose();
+  }
+
   /** Dopasowuje się do aktualnego rozmiaru okna. Zwraca true, gdy zmienił się viewport. */
   resize(): boolean {
     const dpr = window.devicePixelRatio || 1;

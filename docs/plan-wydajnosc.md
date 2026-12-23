@@ -1,6 +1,6 @@
 # Plan: płynniejsza gra bez utraty jakości
 
-Stan (2026-12-23, 0.5.71): **propozycja, czeka na decyzję autora.** Zrobione wcześniej: automatyczna ostrość sceny, limit klatek i oszczędniejsza publiczność (0.5.70), dowolny limit, płaski mnożnik i te same ustawienia w launcherze (0.5.71).
+Stan (2026-12-23, 0.5.72): **punkty 1 i 2 zrobione**, punkty 3–5 czekają na liczby z laptopa i decyzję autora. Poziom wybiera sama gra, a gracz może go zmienić. Zrobione wcześniej: automatyczna ostrość sceny, limit klatek i oszczędniejsza publiczność (0.5.70), dowolny limit, płaski mnożnik i te same ustawienia w launcherze (0.5.71).
 
 ## Co ile kosztuje
 
@@ -27,7 +27,7 @@ To pomiar na mocnej karcie. Na zintegrowanej proporcje mogą być inne, dlatego 
 
 ## Propozycja, od najlepszego stosunku zysku do pracy
 
-### 1. Jedno ustawienie JAKOŚĆ i próba przy pierwszym uruchomieniu
+### 1. Jedno ustawienie JAKOŚĆ i próba przy pierwszym uruchomieniu (zrobione, 0.5.72)
 
 Dziś słaby komputer startuje z pełnym koncertem i gracz sam musi znaleźć właściwe opcje.
 
@@ -44,7 +44,7 @@ Dziś słaby komputer startuje z pełnym koncertem i gracz sam musi znaleźć w�
 - Zmiana pojedynczej opcji pokazuje „Własna”.
 - Gdy klatki giną mimo najniższej ostrości, gra po utworze proponuje niższy poziom, zamiast tylko rozmazywać scenę.
 
-### 2. Osobne opcje sceny
+### 2. Osobne opcje sceny (zrobione, 0.5.72)
 
 - **PUBLICZNOŚĆ:** pełna, połowa, tylko pierwsze rzędy, brak.
 - **TANCERKI:** włączone, wyłączone.

@@ -28,6 +28,7 @@ import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
 import { Limiter, Refresh, SceneScale } from './render/pace';
+import { chooseLevel, lower, PRESETS, SongFlow, type Level } from './render/quality';
 import { FpsCounter } from './ui/fpsCounter';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
 import { ClubStage } from './scene/club';
@@ -48,7 +49,7 @@ import { claimMissHint } from './game/firstMiss';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
-import { activeControls, applyDisplay, backgroundHere, displayOf, isClub, loadSettings, saveSettings as store, type Settings } from './settings';
+import { activeControls, applyDisplay, backgroundHere, displayOf, isClub, loadSettings, saveSettings as store, useLevel, type Settings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
@@ -156,7 +157,13 @@ const limiter = new Limiter();
 
 const settings = loadSettings();
 // Aplikacja: obraz na tym komputerze ustawia też launcher (0.5.71).
-applyDisplay(settings, desktopBridge()?.getDisplay?.() ?? {});
+{
+  const saved = desktopBridge()?.getDisplay?.() ?? {};
+  settings.scene = desktopBridge()?.getScene?.() ?? settings.scene;
+  // Zapis sprzed 0.5.72 nie ma jakości: kto wybrał obraz albo nuty 2D, zostaje przy swoim.
+  if (desktopBridge()?.getDisplay && saved.quality === undefined && settings.quality === 'auto' && (saved.models3D === false || settings.scene === 'still')) saved.quality = 'own';
+  applyDisplay(settings, saved);
+}
 let displaySent = '';
 function saveSettings(s: Settings): void {
   store(s);
@@ -4330,6 +4337,11 @@ let wasPlaying = false;
 function trackPlaying(): void {
   const on = mode === 'play' || mode === 'paused';
   if (wasPlaying && !on) {
+    if (flow.tooHeavy() && settings.quality === 'auto' && settings.tested && settings.tested !== 'low') {
+      const level = lower(settings.tested);
+      setLevel(level);
+      hud.toast(t('quality.lowered', { level: t(`set.quality.${level}`) }), 8000);
+    }
     live.announceStop();
     void playTimer.end('quit');
   }
@@ -4381,6 +4393,51 @@ function gameBackground() {
   return backgroundHere(prefs.prefs(owner)?.background ?? settings.background, desktopBridge()?.getScene?.() ?? settings.scene);
 }
 
+/** Jakość `auto` bez wyniku próby: przed tym koncertem trzeba sprawdzić, co udźwignie ten komputer. */
+const untested = () => settings.quality === 'auto' && !settings.tested && !!underground?.assetsReady;
+let trialShown = false;
+const flow = new SongFlow();
+
+function setLevel(level: Level): void {
+  settings.tested = level;
+  const scene = useLevel(settings, level, settings.scene);
+  void desktopBridge()?.setScene?.(scene);
+  applyPlayerPrefs();
+  saveSettings(settings);
+}
+
+/** Rysuje koncert tak szybko, jak się da (też szybciej niż monitor), i wybiera poziom. Trwa poniżej sekundy, na wolnym komputerze parę. */
+function tryQuality(): void {
+  const stage = underground!, gl = pixels.gl, { renderW, renderH } = pixels.viewport, pixel = new Uint8Array(4);
+  const look = { energy: 0.7, ultra: true, ultraLook: ultraStageLook() };
+  const run = (ms: number): number => {
+    const from = performance.now();
+    let frames = 0, spent = 0;
+    do {
+      const seconds = (performance.now() - start) / 1000;
+      stage.update(seconds, { ...look, beat: seconds * 2 }, renderW, renderH, { playing: false, seconds: 0, vocal: 'dance' });
+      pixels.render(undefined, drawHighways, () => gl.render(stage.scene, stage.camera));
+      // Bez odczytu karta tylko zbierałaby zlecenia, a czas mierzyłby samą kolejkę.
+      gl.getContext().readPixels(0, 0, 1, 1, gl.getContext().RGBA, gl.getContext().UNSIGNED_BYTE, pixel);
+      frames++;
+      spent = performance.now() - from;
+    } while (spent < ms);
+    return spent / frames;
+  };
+  pixels.sceneScale = 1;
+  const level = chooseLevel((l) => {
+    pixels.smoothing = PRESETS[l].smoothing;
+    if (stage.configure(PRESETS[l])) stage.warm(gl, renderW, renderH);
+    // Pierwsze klatki są wolniejsze: karta dopiero się rozpędza.
+    run(150);
+    return run(250);
+  });
+  setLevel(level);
+  // Nuty mogły zmienić się na 2D.
+  coldTracks = true;
+  if (level !== 'high') hud.toast(t('quality.chosen', { level: t(`set.quality.${level}`) }), 6000);
+}
+
 function playWhenReady() {
   waitingForStage = player;
   coldTracks = true;
@@ -4411,13 +4468,20 @@ function frame(now: number): void {
   sceneScale.set(settings.sceneDetail);
   sceneScale.frame(now - last, Limiter.budget(refresh.interval, settings.frameLimit), pixels.gpuTime(), mode === 'play' && player.playing);
   pixels.sceneScale = sceneScale.value;
+  if (mode === 'play' && player.playing && settings.quality === 'auto' && gameBackground() === 'underground') flow.frame(now - last, settings.frameLimit);
   fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value);
   fpsCounter.place(settings.fpsPlace, trackEdge);
   if (waitingForStage) {
     if (mode !== 'play' || waitingForStage !== player) waitingForStage = undefined;
     else if (gemsReady && !coldTracks && (primed || gameBackground() !== 'underground')) {
-      waitingForStage = undefined;
-      player.play();
+      if (gameBackground() === 'underground' && untested()) {
+        // Najpierw klatka z napisem na kurtynie, bo próba zatrzymuje obraz.
+        if (trialShown) tryQuality();
+        trialShown = !trialShown;
+      } else {
+        waitingForStage = undefined;
+        player.play();
+      }
     }
   }
   trackPlaying();
@@ -4434,6 +4498,8 @@ function frame(now: number): void {
     const view = inspection;
     freeBeat += dt * 2;
     view.update(dt, renderW/renderH);
+    pixels.smoothing = settings.smoothing;
+    if (stage.configure(settings)) primed = false;
     stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH, undefined, view.camera);
     showStageTools(stage);
     pixels.render(undefined, undefined, gl => gl.render(stage.scene, view.camera));
@@ -4526,9 +4592,10 @@ function frame(now: number): void {
       phase.textContent = 'The Underground';
     } else {
       loadMeter.removeAttribute('value');
-      phase.textContent = t(primed ? 'concert.audio' : 'concert.render');
+      phase.textContent = t(trialShown ? 'concert.trial' : primed ? 'concert.audio' : 'concert.render');
     }
   }
+  pixels.smoothing = settings.smoothing;
   if (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop)) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
@@ -4544,6 +4611,8 @@ function frame(now: number): void {
     };
     if (backdrop === 'underground') {
       underground ??= new Underground();
+      // Inna liczba lamp to inne programy karty, więc scena idzie na nią jeszcze raz.
+      if (underground.configure(settings)) primed = false;
       // Pauza: cały zespół czeka (autor 2026-12-23).
       const waiting=mode==='paused' || (mode==='play' && (!playing || !musicStarted(player,songTime)));
       const concert=mode==='play' && playing && !mp && !waiting;

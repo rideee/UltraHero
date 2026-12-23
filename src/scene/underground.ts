@@ -11,6 +11,7 @@ import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
 import { addHall, HALL } from './clubHall';
 import { HallLamps } from './hallLamps';
+import type { Graphics } from '../render/quality';
 import { SCREEN_RATIO, StageScreen } from './stageScreen';
 import { WallClock } from './wallClock';
 import { LedTubes } from './ledTubes';
@@ -258,6 +259,7 @@ const AMP_SCALE=1.5, SCONCE=.31;
 const PIPE=5.36;
 const stacks=[-1,1].flatMap(side=>[...[6.6,7.96,10.36].map(x=>[side*x,.85,-4.32,0]),[side*18.6,HALL.floor,HALL.back-1.1,Math.PI+side*.55]]);
 
+const WIDE_POWER=70;
 export class Underground {
   assetsReady=false;
   completed=0;
@@ -279,6 +281,9 @@ export class Underground {
   private pools:T.Mesh<T.PlaneGeometry,T.MeshBasicMaterial>[]=[];
   private fills=[new T.PointLight(),new T.PointLight()];
   private spots:T.SpotLight[]=[];
+  /** Two wide lamps instead of one for each musician: every lamp costs time on every pixel of the stage. */
+  private wide:T.SpotLight[]=[];
+  private options='';
   private screen=new StageScreen(SCREEN_WIDTH);
   private clock=new WallClock(1.56*CLOCK_SCALE,.34*CLOCK_SCALE);
   private crowd?: Crowd;
@@ -303,6 +308,14 @@ export class Underground {
       spot.position.set(mark.x*.8,5.25,drums?-.48:2.85);
       spot.target.position.set(mark.x,drums?2.45:1.75,mark.z);
       this.spots.push(spot);
+      scene.add(spot,spot.target);
+    }
+    for(const side of [-1,1]){
+      const spot=new T.SpotLight(0xffeadc,WIDE_POWER,11,.62,.7,2);
+      spot.position.set(side*4,5.25,2.85);
+      spot.target.position.set(side*4.2,1.7,-.2);
+      spot.visible=false;
+      this.wide.push(spot);
       scene.add(spot,spot.target);
     }
     const brick=masonry();
@@ -497,6 +510,19 @@ export class Underground {
       .finally(()=>{this.assetsReady=true;});
   }
 
+  /** Options of the picture on this computer. True when the stage has to go to the graphics card again (`warm`). */
+  configure({crowd,dancers,backShots,stageLights}:Graphics):boolean {
+    this.director.backShots=backShots;
+    const options=[crowd,dancers,stageLights,!!this.crowd].join();
+    if(options===this.options) return false;
+    this.options=options;
+    this.crowd?.invite(crowd,dancers);
+    const few=stageLights==='few', other=this.wide[0].visible!==few;
+    for(const spot of this.wide) spot.visible=few;
+    for(const spot of this.spots) spot.visible=!few;
+    return other;
+  }
+
   /** Everything goes to the graphics card before the song, seen from the front and from behind the band. */
   warm(gl:T.WebGLRenderer,width:number,height:number) {
     const {camera,director}=this;
@@ -520,6 +546,7 @@ export class Underground {
       spot.color.set(0xffeadc).lerp(accent,ultra?.46:0);
       spot.target.position.x=spot.position.x/.8+.16*Math.sin(time*.7+i);
     });
+    for(const spot of this.wide) spot.color.copy(this.spots[0].color);
     const sweep=(i:number)=>.48*Math.sin(.63*time+i*1.83);
     this.fills.forEach((light,i)=>{
       // Project each outer beam onto the deck instead of leaving the glow

@@ -4,6 +4,7 @@ import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
 import { MIN_LIMIT, SCENE_DETAILS, type SceneDetail } from './render/pace';
+import { CROWD_SIZES, PRESETS, sceneFor, SMOOTHINGS, STAGE_LIGHTS, type Graphics, type Level, type Quality } from './render/quality';
 import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
@@ -32,7 +33,7 @@ export const isClub = (b: Background): boolean => b === 'club' || b === 'clubEmp
  * (tryb prywatny, zablokowane dane), więc wszystko jest w try/catch i gra działa na domyślnych.
  */
 
-export interface Settings {
+export interface Settings extends Graphics {
   /** Opóźnienie odejmowane od czasu każdego uderzenia (ms). Ustawiane kalibracją. */
   calibrationMs: number;
   /** Mnożnik prędkości nut. */
@@ -47,7 +48,6 @@ export interface Settings {
   sfxVolume: number;
   language: Language;
   background: Background;
-  models3D: boolean;
   colorblind: boolean;
   /** Ultra włącza się samo, gdy pasek się zapełni (domyślnie tak, decyzja autora); wyłączone = przycisk. */
   autoUltra: boolean;
@@ -87,6 +87,9 @@ export interface Settings {
   videoBg: boolean;
   /** Scena na tym komputerze (0.5.66); aplikacja trzyma ją u siebie (`DesktopBridge.getScene`), bo ustawia ją też launcher. */
   scene: SceneHere;
+  /** Jakość obrazu na tym komputerze (0.5.72); `tested`: poziom dobrany przy `auto`, pusty = próba przed następnym koncertem. */
+  quality: Quality;
+  tested: Level | '';
   /** Płynność na tym komputerze (0.5.70): ostrość sceny, limit klatek (0 = jak monitor) i licznik klatek (F3). */
   sceneDetail: SceneDetail;
   frameLimit: number;
@@ -162,7 +165,9 @@ function defaults(): Settings {
     sfxVolume: 0.6,
     language: defaultLanguage(),
     background: DEFAULT_BACKGROUND,
-    models3D: true,
+    ...PRESETS.high,
+    quality: 'auto',
+    tested: '',
     colorblind: false,
     autoUltra: true,
     missMute: true,
@@ -206,8 +211,11 @@ export function defaultSettings(): Settings {
 }
 
 /** Obraz na tym komputerze (0.5.71): w aplikacji leży w jej pliku, bo te same ustawienia zmienia launcher. */
-export type Display = Pick<Settings, 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'models3D'>;
-export const displayOf = ({ sceneDetail, frameLimit, showFps, fpsPlace, models3D }: Settings): Display => ({ sceneDetail, frameLimit, showFps, fpsPlace, models3D });
+export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace'>;
+export const graphicsOf = ({ crowd, dancers, backShots, stageLights, smoothing, models3D }: Graphics): Graphics => ({ crowd, dancers, backShots, stageLights, smoothing, models3D });
+export const displayOf = (s: Settings): Display => ({
+  quality: s.quality, tested: s.tested, ...graphicsOf(s), sceneDetail: s.sceneDetail, frameLimit: s.frameLimit, showFps: s.showFps, fpsPlace: s.fpsPlace,
+});
 
 /** Przepisuje znane ustawienia; brakujące zostają, a złe wartości wracają do domyślnych. */
 export function applyDisplay(s: Settings, from: Partial<Display>): void {
@@ -217,6 +225,19 @@ export function applyDisplay(s: Settings, from: Partial<Display>): void {
   s.showFps = d.showFps === true;
   s.fpsPlace = FPS_PLACES.includes(d.fpsPlace) ? d.fpsPlace : 'track';
   s.models3D = d.models3D !== false;
+  s.crowd = CROWD_SIZES.includes(d.crowd) ? d.crowd : 'full';
+  s.dancers = d.dancers !== false;
+  s.backShots = d.backShots !== false;
+  s.stageLights = STAGE_LIGHTS.includes(d.stageLights) ? d.stageLights : 'all';
+  s.smoothing = SMOOTHINGS.includes(d.smoothing) ? d.smoothing : 4;
+  s.quality = d.quality === 'auto' || d.quality === 'own' || d.quality in PRESETS ? d.quality : 'own';
+  s.tested = d.tested in PRESETS ? d.tested : '';
+}
+
+/** Ustawia cały poziom; zwraca tło dla tego komputera (aplikacja trzyma je osobno). */
+export function useLevel(s: Settings, level: Level, scene: SceneHere): SceneHere {
+  Object.assign(s, PRESETS[level]);
+  return (s.scene = sceneFor(level, scene));
 }
 
 export function loadSettings(): Settings {
@@ -228,6 +249,8 @@ export function loadSettings(): Settings {
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = defaults().background;
       if (!SCENES_HERE.includes(s.scene)) s.scene = 'profile';
+      // Zapis sprzed 0.5.72: kto już coś zmieniał, zostaje przy swoim, reszta dostaje dobór do komputera.
+      if (saved.quality === undefined && (saved.models3D === false || s.scene === 'still')) s.quality = 'own';
       applyDisplay(s, s);
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       if (!TRACK_ANGLES.includes(s.trackAngle)) s.trackAngle = DEFAULT_ANGLE;

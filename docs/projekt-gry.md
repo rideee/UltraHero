@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.72 — Jakość obrazu jest ustawieniem komputera, nie profilu: automatyczna (domyślna), wysoka, średnia, niska, a po ręcznej zmianie własna. Bardzo słabego sprzętu nie gonimy kosztem wyglądu: dostaje statyczny obraz i nuty 2D.
 - 0.5.71 — Limit klatek: dowolna liczba od 30, wartości równe dla monitora są tylko podpowiedzią. Licznik domyślnie na dole po prawej stronie toru. Mnożnik płaski, bez modelu 3D. Ustawienia obrazu wspólne dla gry i launchera.
 - 0.5.70 — Płynność ważniejsza niż ostrość tła: gdy karta nie nadąża, scena traci trochę ostrości, a nuty nigdy. Limit klatek tylko w wartościach, które monitor pokaże równo. F3 to licznik klatek dla gracza.
 - 0.5.69 — Pierwsze wydanie dla launchera: gra jako paczka, launcher 1.2.1 jako ZIP. „Latest” na GitHubie to zawsze wydanie launchera, bo od niego zaczyna gracz.

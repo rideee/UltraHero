@@ -1,5 +1,20 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.72 i launcher 1.2.3
+
+Jakość obrazu z trzema poziomami, doborem do komputera i osobnymi opcjami sceny, w grze i w launcherze (punkty 1 i 2 z `docs/plan-wydajnosc.md`). Czas klatki w Ultra, RTX 4070, 1920×1080:
+
+| | Zwykły kadr | Zza zespołu |
+|---|---|---|
+| Wysoka | 1,64 ms | 2,54 ms |
+| Średnia | 1,30 ms | 1,74 ms |
+| Pierwsze rzędy, bez tancerek i wygładzania | 1,10 ms | 1,14 ms |
+| Bez publiczności i wygładzania | 0,97 ms | 1,01 ms |
+
+Sprawdzone: przeglądarka z kartą wybrała „wysoką”, a z rysowaniem na procesorze „niską” i zapamiętała ją po odświeżeniu. Aplikacja zapisała wynik do pliku wspólnego z launcherem, a launcher zapisuje każdy poziom i pokazuje „Własna”. Zrzuty wszystkich poziomów obejrzane.
+
+Nie sprawdzone: laptop autora, komputer, który dostałby „średnią”, zejście o poziom po prawdziwym wolnym utworze (jest tylko test liczenia), cały utwór, prawdziwa gitara.
+
 ## Gra 0.5.71 i launcher 1.2.2 (niewydane)
 
 Białe kwadraty przy nutach 2D: od 0.5.68 cała pula nut rysuje się raz przed utworem, a nieużyte nuty nie miały jeszcze grafiki, więc karta dostawała dla nich program bez grafiki. Odtworzone i sprawdzone po poprawce na tym samym utworze.

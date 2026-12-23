@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.72
+
+- New setting PICTURE QUALITY: automatic, high, medium or low. Automatic checks in about a second before the first concert what the computer can handle and picks a level. If the game was slow for a large part of a song, it moves one level down afterwards and says so.
+- The parts of the picture can also be set one by one: AUDIENCE (full hall, half, front rows, none), DANCERS, SHOTS FROM BEHIND THE BAND, LIGHT ON THE BAND and EDGE SMOOTHING. Quality then shows CUSTOM.
+- Medium quality takes about a fifth less time for each frame than high, and about a third less in the shots from behind the band. Low swaps the concert for a still picture and 2D notes.
+- Launcher 1.2.3 has the same settings.
+
 ## 0.5.71
 
 - Fixed: with 2D notes the notes were drawn as white squares (since 0.5.68).
@@ -1295,6 +1302,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.72
+
+- Nowe ustawienie JAKOŚĆ OBRAZU: automatyczna, wysoka, średnia albo niska. Automatyczna przed pierwszym koncertem sprawdza w ok. sekundę, co udźwignie komputer, i wybiera poziom. Gdy gra zwalniała przez dużą część utworu, po nim schodzi o poziom i o tym mówi.
+- Części obrazu ustawisz też osobno: PUBLICZNOŚĆ (pełna sala, połowa, pierwsze rzędy, brak), TANCERKI, UJĘCIA ZZA ZESPOŁU, ŚWIATŁO NA ZESPOLE i WYGŁADZANIE KRAWĘDZI. Jakość pokazuje wtedy WŁASNA.
+- W średniej jakości klatka trwa o ok. jedną piątą krócej niż w wysokiej, a w ujęciach zza zespołu o ok. jedną trzecią. Niska zamienia koncert w statyczny obraz, a nuty na 2D.
+- Launcher 1.2.3 ma te same ustawienia.
 
 ## 0.5.71
 

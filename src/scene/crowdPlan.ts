@@ -1,4 +1,5 @@
 import { type Mood } from './beatPerformer';
+import type { CrowdSize } from '../render/quality';
 
 /** Who stands where in the hall and what they do. Kept apart from the drawing (crowd.ts), so that it can be tested. */
 export type Kind = 'fan' | 'talker' | 'dancer';
@@ -131,6 +132,13 @@ export const DANCERS: Person[] = [-1, 1].map((side) => ({
   model: FANS + (side < 0 ? 0 : 1), kind: 'dancer', x: side * PODIUM.x, y: PODIUM.height, z: PODIUM.z, turn: Math.atan2(-side * 2, -17),
   size: .92, wide: 1, shirt: 0, trousers: 0, print: 1, dye: 0, tone: 0, seed: side < 0 ? .1 : 2.6, late: 0,
 }));
+
+/** Half of the hall is every other one, but the dark heads in the usual picture always stay. */
+const HALF = new Set(AUDIENCE.filter((_, i) => i < 6 || i % 2));
+export function present(p: Person, crowd: CrowdSize, dancers: boolean): boolean {
+  if (p.kind === 'dancer') return dancers;
+  return crowd === 'full' || (crowd === 'half' ? HALF.has(p) : crowd === 'front' && p.z < 6.3);
+}
 
 /** `still`: no music or a crowd that has had enough. */
 export type Moment = 'still' | 'calm' | 'lively' | 'wild';

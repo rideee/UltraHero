@@ -276,6 +276,13 @@ const SETTABLE = {
 };
 /** Obraz na tym komputerze: `Display` w src/settings.ts, w pliku gry pod `display`. Gra uzupełnia to, czego tu brak. */
 const DISPLAY = {
+  quality: (v) => ['auto', 'high', 'medium', 'low', 'own'].includes(v),
+  tested: (v) => ['', 'high', 'medium', 'low'].includes(v),
+  crowd: (v) => ['full', 'half', 'front', 'none'].includes(v),
+  dancers: (v) => typeof v === 'boolean',
+  backShots: (v) => typeof v === 'boolean',
+  stageLights: (v) => ['all', 'few'].includes(v),
+  smoothing: (v) => [0, 2, 4].includes(v),
   sceneDetail: (v) => ['auto', 'full', 'medium', 'low'].includes(v),
   frameLimit: (v) => v === 0 || (Number.isInteger(v) && v >= 30 && v <= 1000),
   showFps: (v) => typeof v === 'boolean',
@@ -329,12 +336,13 @@ app.whenReady().then(() => {
     writeJson(ownFile, own);
     push();
   });
-  ipcMain.handle('set', (_e, key, value) => {
-    if (state.game) return;
+  ipcMain.handle('set', (_e, values) => {
+    if (state.game || !values || typeof values !== 'object') return;
     const now = readJson(gameFile, GAME);
-    if (DISPLAY[key]?.(value)) now.display = { ...now.display, [key]: value };
-    else if (SETTABLE[key]?.(value)) now[key] = value;
-    else return;
+    for (const [key, value] of Object.entries(values)) {
+      if (Object.hasOwn(DISPLAY, key) && DISPLAY[key](value)) now.display = { ...now.display, [key]: value };
+      else if (Object.hasOwn(SETTABLE, key) && SETTABLE[key](value)) now[key] = value;
+    }
     writeJson(gameFile, now);
     push();
   });

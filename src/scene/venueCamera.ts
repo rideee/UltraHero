@@ -26,6 +26,8 @@ export class ConcertDirector {
   private section?: ConcertCue['solo'];
   private soloist: Shot = 'lead';
   private sequence: Shot[];
+  /** Shots from behind the band, an option of the picture on this computer. */
+  backShots = true;
 
   constructor(private guests: ReadonlySet<string>, private random = Math.random) {
     // A cut has to show something else: a shot close to the usual one only looks as if the game had stuttered.
@@ -53,7 +55,7 @@ export class ConcertDirector {
       return slot%2 ? 'singer2' : 'singer';
     }
     // From behind the artists into the hall, once the whole band is on stage.
-    if ((shot==='back'||shot==='backSide') && this.guests.has('singer2') && this.guests.has('drums')) return shot;
+    if ((shot==='back'||shot==='backSide') && this.backShots && this.guests.has('singer2') && this.guests.has('drums')) return shot;
     if (shot==='wide'||this.guests.has(shot)) return shot;
     return 'wide';
   }

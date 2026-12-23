@@ -1,5 +1,6 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
+import { BACKGROUNDS, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
+import { CROWD_SIZES, qualityOf, SMOOTHINGS, STAGE_LIGHTS, type Quality } from '../render/quality';
 import { limits, MIN_LIMIT, SCENE_DETAILS, stepLimit } from '../render/pace';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
@@ -134,6 +135,18 @@ export class SettingsScreen extends Screen {
     const calib = () => prefs.calibration(this.owner);
     const clamp = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 20) / 20;
     const cycle = <T>(list: T[], cur: T, step: number) => list[(list.indexOf(cur) + step + list.length) % list.length];
+    const QUALITIES: Quality[] = ['auto', 'high', 'medium', 'low'];
+    const setQuality = (q: Quality) => {
+      s.quality = q;
+      s.tested = '';
+      if (q !== 'own') setSceneHere(useLevel(s, q === 'auto' ? 'high' : q, sceneHere()));
+    };
+    const qualityText = (q: Quality) => (q === 'auto' ? t('set.quality.autoNow', { level: t(s.tested ? `set.quality.${s.tested}` : 'set.quality.later') }) : t(`set.quality.${q}`));
+    const own = (change: () => void) => {
+      change();
+      s.quality = qualityOf(graphicsOf(s), s.scene);
+    };
+    const concert = () => backgroundHere(g().background, sceneHere()) === 'underground';
     this.allRows = [
       {
         label: 'set.owner',
@@ -444,11 +457,67 @@ export class SettingsScreen extends Screen {
         reset: () => (g().background = d.background),
       },
       {
+        // Jedno ustawienie zamiast ośmiu (0.5.72); ręczna zmiana którejkolwiek opcji pokazuje „Własna”.
+        label: 'set.quality',
+        desc: 'set.desc.quality',
+        value: () => esc(qualityText(s.quality)),
+        adjust: (st) => setQuality(s.quality === 'own' ? (st > 0 ? 'auto' : 'low') : cycle(QUALITIES, s.quality, st)),
+        list: () => ({ labels: QUALITIES.map((q) => t(`set.quality.${q}` as TKey)), cur: QUALITIES.indexOf(s.quality), apply: (i) => setQuality(QUALITIES[i]!) }),
+        reset: () => setQuality('auto'),
+      },
+      {
         label: 'set.scene',
         desc: 'set.desc.scene',
         value: () => choice(SCENES_HERE, sceneHere(), (v) => t(`set.scene.${v}` as TKey)),
-        adjust: (st) => setSceneHere(cycle(SCENES_HERE, sceneHere(), st)),
-        reset: () => setSceneHere(d.scene),
+        adjust: (st) => own(() => setSceneHere(cycle(SCENES_HERE, sceneHere(), st))),
+        reset: () => own(() => setSceneHere(d.scene)),
+      },
+      {
+        label: 'set.crowd',
+        desc: 'set.desc.crowd',
+        visible: concert,
+        value: () => choice(CROWD_SIZES, s.crowd, (v) => t(`set.crowd.${v}` as TKey)),
+        adjust: (st) => own(() => (s.crowd = cycle(CROWD_SIZES, s.crowd, st))),
+        reset: () => own(() => (s.crowd = d.crowd)),
+      },
+      {
+        label: 'set.dancers',
+        desc: 'set.desc.dancers',
+        visible: concert,
+        value: () => onOff(s.dancers),
+        adjust: () => own(() => (s.dancers = !s.dancers)),
+        reset: () => own(() => (s.dancers = d.dancers)),
+      },
+      {
+        label: 'set.backShots',
+        desc: 'set.desc.backShots',
+        visible: concert,
+        value: () => onOff(s.backShots),
+        adjust: () => own(() => (s.backShots = !s.backShots)),
+        reset: () => own(() => (s.backShots = d.backShots)),
+      },
+      {
+        label: 'set.stageLights',
+        desc: 'set.desc.stageLights',
+        visible: concert,
+        value: () => choice(STAGE_LIGHTS, s.stageLights, (v) => t(`set.stageLights.${v}` as TKey)),
+        adjust: (st) => own(() => (s.stageLights = cycle(STAGE_LIGHTS, s.stageLights, st))),
+        reset: () => own(() => (s.stageLights = d.stageLights)),
+      },
+      {
+        label: 'set.smoothing',
+        desc: 'set.desc.smoothing',
+        visible: concert,
+        value: () => choice(SMOOTHINGS, s.smoothing, (v) => (v ? `×${v}` : t('set.off'))),
+        adjust: (st) => own(() => (s.smoothing = cycle(SMOOTHINGS, s.smoothing, st))),
+        reset: () => own(() => (s.smoothing = d.smoothing)),
+      },
+      {
+        label: 'set.models3D',
+        desc: 'set.desc.models3D',
+        value: () => s.models3D ? '3D' : '2D',
+        adjust: () => own(() => (s.models3D = !s.models3D)),
+        reset: () => own(() => (s.models3D = d.models3D)),
       },
       {
         label: 'set.detail',
@@ -494,13 +563,6 @@ export class SettingsScreen extends Screen {
           apply: (i) => (s.fpsPlace = FPS_PLACES[i]!),
         }),
         reset: () => (s.fpsPlace = d.fpsPlace),
-      },
-      {
-        label: 'set.models3D',
-        desc: 'set.desc.models3D',
-        value: () => s.models3D ? '3D' : '2D',
-        adjust: () => (s.models3D = !s.models3D),
-        reset: () => (s.models3D = d.models3D),
       },
       {
         label: 'set.colorblind',
