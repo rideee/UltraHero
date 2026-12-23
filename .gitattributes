@@ -2,3 +2,5 @@
 Caddyfile text eol=lf
 Dockerfile text eol=lf
 *.yml text eol=lf
+# The built-in songs must have the same bytes on every system, so that every build is the same.
+assets/songs/** -text
