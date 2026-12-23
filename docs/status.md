@@ -1,5 +1,13 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.75 — w repo, nie wydana
+
+Gwiazdki w kolorze Ultra są gotowym obrazkiem sprzed startu utworu. Autor widział na MacBooku M1 (przeglądarka, niska jakość) spadek z 60 do 43 klatek przy ich zmianie. W 0.5.74 jasna gwiazdka pobierała się wtedy pierwszy raz, dwa razy, a CSS barwił ją i maskował na bieżąco.
+
+Sprawdzone: po starcie utworu gwiazdki niczego już nie pobierają, wygląd jest ten sam. Przy rysowaniu bez karty graficznej klatka z gwiazdkami trwa 110–117 ms zamiast 124–129 ms (5 prób). W aplikacji (niska jakość, 5120×1440) cztery zmiany gwiazdek bez zgubionej klatki, średnio 240 kl./s. Samego spadku nie dało się powtórzyć na RTX 4070, więc potwierdzić może go tylko MacBook autora.
+
+Odłożone przez autora: launcher na Maca M1 i na Linuksa (`docs/plan-launcher.md`).
+
 ## Gra 0.5.74 i launcher 1.2.4 — wydane
 
 Niska jakość ma nuty 3D, także na komputerach z wcześniejszym zapisem. Autor potwierdził na swoim monitorze równe 120 klatek przy limicie 120 (0.5.73), a na starym laptopie ok. 40 w najniższej jakości.

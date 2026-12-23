@@ -99,7 +99,8 @@ export class Hud {
     fill('.hud-combo', '128 COMBO');
     fill('.hud-hint', 'Ultra');
     fill('.hud-ghost', '<span class="hud-ghost-t">👻 Ultra <b>+1234</b></span><i class="hud-ghost-bar"><em style="width:40%;left:50%"></em></i>');
-    fill('.hud-stars', starsHtml(3, 5));
+    // Zwykłe gwiazdki i komplet w kolorze Ultra (ranga S).
+    fill('.hud-stars', starsHtml(3, 5) + starsHtml(5, 5, true));
     fill('.karaoke', '<div class="kar-line"><span class="sung">Ultra</span> <span>Hero</span></div><div class="kar-next"><span>Ultra Hero</span></div>', 'show');
     // Pasek Ultra w każdym stanie: pierwsze wypełnienie i pierwszy błysk to osobne programy karty.
     const bar = copy.querySelector<HTMLElement>('.hud-ultra')!;

@@ -90,3 +90,31 @@ Później: podpis paczek.
 - **Bez instalatora.** Folder z ZIP-a uruchamia się szybciej niż jeden plik, a skróty robi sam launcher.
 - **Skąd brać grę przy serwerze:** domyślnie „Z tego komputera”. Launcher raz przestawia dawne ustawienie.
 - **Wydajemy tylko launcher i paczkę gry.** Wydanie dopiero po próbie autora i zgodzie.
+
+## Na później: Mac i Linux (autor 2026-12-23)
+
+Odłożone, nic nie jest zrobione. Do tego czasu na obu systemach można grać w przeglądarce z serwera. Paczka gry powinna zostać wspólna, bo to sam JavaScript; potrzebny jest osobny launcher na każdy system.
+
+**Wspólne zmiany**
+
+- Budowanie w GitHub Actions: komputery macOS (ARM) i Linux są darmowe dla publicznych repozytoriów.
+- `packs.mjs`: wybór pliku launchera według systemu, osobny plik i skrót SHA-256 w tym samym wydaniu.
+- `selfupdate.mjs`, `finish.mjs`: dziś podmieniają pliki w folderze obok `.exe`.
+- Folder gier w danych użytkownika, gdy obok programu nie da się pisać.
+- Skróty tylko na Windows, poza nim opcja schowana.
+- Gitary Xbox One (GameInput) działają tylko na Windows. Klawiatura i zwykłe pady do sprawdzenia.
+
+**Mac M1 (arm64)**
+
+- electron-builder: cel `zip` albo `dmg`, ikona `.icns`, podpis ad-hoc (`identity: "-"`).
+- Aktualizacja podmienia cały pakiet `.app`, gry muszą leżeć poza nim.
+- Bez konta Apple Developer (99 USD rocznie) gracz raz zezwala na uruchomienie w Ustawienia systemowe → Prywatność i ochrona.
+- Próba na MacBooku autora.
+
+**Linux (x64)**
+
+- Najprościej `tar.gz` z tym samym układem folderu co na Windows, wtedy obecna podmiana plików prawie wystarcza. AppImage to jeden plik, ale wymaga innej aktualizacji.
+- Do sprawdzenia: piaskownica Chromium na nowszych dystrybucjach (np. Ubuntu), Wayland i X11, prawa do gitar i padów.
+- Brakuje komputera do próby: maszyna wirtualna sprawdzi launcher, ale nie płynność.
+
+**Kolejność:** próbny launcher na Maca bez wydania, próba autora, potem Linux na tych samych zmianach.

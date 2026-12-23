@@ -4,6 +4,10 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.75
+
+- Turning the stars into the Ultra colour (five stars with rank S) should no longer slow the game down. The picture was downloaded only at that moment, in the middle of the song, and coloured by the graphics card in every frame. Now it is ready before the song starts.
+
 ## 0.5.74
 
 - Low picture quality keeps 3D notes. On an old laptop 2D notes did not add any frames. A computer that already has low quality gets 3D notes by itself; a choice made by hand (CUSTOM) stays.
@@ -1315,6 +1319,10 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.75
+
+- Zmiana gwiazdek na kolor Ultra (pięć gwiazdek z rangą S) nie powinna już spowalniać gry. Obrazek pobierał się dopiero w tej chwili, w środku utworu, a karta graficzna barwiła go w każdej klatce. Teraz jest gotowy przed startem utworu.
 
 ## 0.5.74
 

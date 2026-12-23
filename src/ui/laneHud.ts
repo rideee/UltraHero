@@ -8,6 +8,7 @@ import type { Viewport } from '../render/viewport';
 import type { LaneSlot } from '../render/laneLayout';
 import { t } from '../i18n';
 import { nickHtml, starsHtml } from './screens';
+import { setUltraColor } from './ultraStar';
 
 const LABELS: Record<Grade | 'overstrum', string> = { perfect: 'PERFECT!', good: 'GOOD', ok: 'OK', miss: 'MISS', overstrum: 'MISS' };
 
@@ -95,8 +96,7 @@ export class LaneHud {
 
   /** Kolory Ultra gracza ze sklepu (0.4.70). */
   setUltraColors(light: string, fill: string): void {
-    this.el.style.setProperty('--ultra', light);
-    this.info.style.setProperty('--ultra', light);
+    setUltraColor([this.el, this.info], light);
     this.el.style.setProperty('--ultra-d', fill);
   }
 

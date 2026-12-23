@@ -86,6 +86,7 @@ import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { iconize } from './ui/buttonIcons';
+import { setUltraColor } from './ui/ultraStar';
 import { CreditsScreen, esc, formatScore, HighScoresScreen, playIconsHtml, starsHtml, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, ghostIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './fullscreen';
@@ -635,9 +636,8 @@ function applyPlayerPrefs(): void {
   setColorblind(prefs.colorblind(lanes[0].owner));
   // Pasek Ultra w kolorze gracza (sklep, 0.4.70).
   const look = highway.ultraColors;
-  hud.element.style.setProperty('--ultra', cssHex(look.light));
-  // Ten sam kolor mają gwiazdki przy randze S na ekranach menu.
-  ui.root.style.setProperty('--ultra', cssHex(look.light));
+  // Ten sam kolor mają gwiazdki przy randze S, także na ekranach menu.
+  setUltraColor([hud.element, ui.root], cssHex(look.light));
   hud.element.style.setProperty('--ultra-d', cssHex(look.fill));
   layoutLanes();
 }

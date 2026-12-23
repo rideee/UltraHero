@@ -398,13 +398,10 @@ input[type='range']::-moz-range-thumb {
 .star-run.off {
   background-image: url('../assets/ui/star-grey.webp');
 }
-/* Komplet gwiazdek z rangą S: jasna gwiazdka pomnożona przez kolor Ultra, maska wycina tło. */
+/* Komplet gwiazdek z rangą S: gotowy obrazek w kolorze Ultra (ultraStar.ts). Bez masek i mieszania w CSS, bo pierwsza
+   zmiana w środku utworu gubiła klatki. */
 .star-run.ultra {
-  background-color: var(--ultra, #8ff0ff);
-  background-image: url('../assets/ui/star-white.webp');
-  background-blend-mode: multiply;
-  -webkit-mask: url('../assets/ui/star-white.webp') 0 0 / 1.1em 1.1em round no-repeat;
-  mask: url('../assets/ui/star-white.webp') 0 0 / 1.1em 1.1em round no-repeat;
+  background-image: var(--ultra-star, url('../assets/ui/star-gold.webp'));
 }
 .stars {
   white-space: nowrap;
