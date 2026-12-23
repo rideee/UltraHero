@@ -412,3 +412,6 @@ body.inspecting-stage #game { pointer-events:auto; cursor:none !important; }
 #stage-tools::first-line { color:#80eeff; font-weight:800; font-size:1.2em; }
 body .hud-volume input::-webkit-slider-thumb {background:#73ffff;border-color:#e6ffff;box-shadow:0 0 4px #34eaff}
 body .hud-volume input::-moz-range-thumb {background:#73ffff;border-color:#e6ffff;box-shadow:0 0 4px #34eaff}
+/* Komunikat w menu: HUD z podpowiedziami jest wtedy schowany. */
+.menu-toast {position:absolute;z-index:60;left:50%;top:8px;transform:translateX(-50%);max-width:62%;padding:5px 10px;text-align:center;font:600 8.4px/1.4 'Exo 2',system-ui,sans-serif;color:#f4faff;background:linear-gradient(112deg,#18384bf5,#091224fa);border:.65px solid #76eaff77;border-left:2px solid #5aefff;border-radius:4px;box-shadow:0 2px 9px #0008;pointer-events:none}
+.menu-toast[hidden] {display:none}

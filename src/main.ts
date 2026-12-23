@@ -3778,6 +3778,8 @@ function wake(): void {
   void audio.unlock();
   mode = 'menu';
   mainMenu.waiting = false;
+  noteAfterStart?.();
+  noteAfterStart = null;
   mainMenu.render();
   sfx('confirm');
   syncMenuMusic();
@@ -3785,6 +3787,14 @@ function wake(): void {
   void profilesReady.then(() => {
     if (profiles.available && !profiles.profile && !stack.includes(profileScreen)) openProfiles('start');
   });
+}
+
+/** Komunikat ze startu aplikacji: dopiero po „naciśnij dowolny klawisz”, bo pierwszy klawisz chowa podpowiedzi. */
+let noteAfterStart: (() => void) | null = null;
+function startNote(text: string, ms: number): void {
+  const show = () => window.setTimeout(() => hud.toast(text, ms), 400);
+  if (mainMenu.waiting) noteAfterStart = show;
+  else show();
 }
 
 // --- Wejście -------------------------------------------------------------
@@ -4173,6 +4183,10 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+/** O tej nowszej wersji gry aplikacja już powiedziała. */
+const NEWER_KEY = 'ultrahero.newerSeen';
+const isNewer = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true }) > 0;
+
 // Metronom od razu, biblioteka w tle.
 void loadEntry(metronomeOf());
 void library
@@ -4180,7 +4194,14 @@ void library
   .then(() => {
     // Aplikacja na komputer: zapisany serwer gry nie odpowiadał, gramy z tego komputera.
     const down = desktopBridge()?.getServer?.().down;
-    if (down) hud.toast(t('set.server.down', { server: new URL(down.server).host, error: down.error }), 8000);
+    if (down) startNote(t('set.server.down', { server: new URL(down.server).host, error: down.error }), 8000);
+    // Gra z aplikacji nie pasuje do serwera, więc przyszła z niego; albo pasuje, ale jest już nowsza (raz na wersję).
+    const app = desktopBridge()?.getServer?.();
+    if (app?.play === 'local' && app.refused) startNote(t(`set.play.refused.${app.refused}` as TKey), 9000);
+    else if (app?.own && app.version && app.serverVersion && isNewer(app.serverVersion, app.version) && localStorage.getItem(NEWER_KEY) !== app.serverVersion) {
+      localStorage.setItem(NEWER_KEY, app.serverVersion);
+      startNote(t('set.play.newer', { version: app.serverVersion }), 7000);
+    }
     if (library.folderState === 'prompt') hud.toast(t('lib.folderPrompt'), 6000);
   });
 

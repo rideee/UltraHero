@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.64 — Aplikacja może brać grę z komputera, a z serwera tylko dane (SKĄD BRAĆ GRĘ). Przez jedno wydanie .exe to wybór gracza, potem ma być domyślne. Przy innych zasadach punktów zawsze gra z serwera.
 - 0.5.63 — Menu główne ma najwyżej pięć pozycji: GRAJ, USTAWIENIA, INFORMACJE, PROFILE, WYJDŹ (aplikacja); reszta w podmenu. NAJLEPSZE WYNIKI są w GRAJ, SKLEP w PROFILE. Licznik mnożnika czarny i mały. Publiczność ciemna i matowa.
 - 0.5.62 — Światła na scenie mają mieć źródło, które widać: paski przy ekranie to tuby LED w obudowach, snopy wychodzą z ruchomych lamp. Odsłuchy stoją głośnikiem do muzyków, jak na koncercie. Bez pomarańczowych słupów.
 - 0.5.61 — Mnożnik i pasek publiczności na wzór Stage Tour: po lewej stronie toru, licznik z modelu autora, w Ultra w kolorach Ultra, pasek z ikoną publiczności. Na serwerze domowym utwory dodaje i odświeża administrator, gracze mają te przyciski domyślnie ukryte; aplikacja lokalna bez zmian. Bez ujęć kamery podobnych do zwykłego kadru. Publiczność bez czapek.

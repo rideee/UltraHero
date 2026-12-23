@@ -23,6 +23,8 @@ export class Hud {
   private hint: HTMLDivElement;
   private progress: HTMLDivElement;
 
+  private readonly note = document.createElement('div');
+
   constructor(parent: HTMLElement) {
     const root = document.createElement('div');
     root.className = 'hud';
@@ -44,6 +46,9 @@ export class Hud {
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
       <label class="hud-volume"><b></b> <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
+    this.note.className = 'menu-toast';
+    this.note.hidden = true;
+    parent.appendChild(this.note);
     this.judgement = root.querySelector('.hud-judgement')!;
     this.combo = root.querySelector('.hud-combo')!;
     this.ghost = root.querySelector('.hud-ghost')!;
@@ -170,6 +175,7 @@ export class Hud {
   /** W menu chowamy cały HUD rozgrywki. */
   setVisible(on: boolean): void {
     this.judgement.parentElement!.style.display = on ? '' : 'none';
+    if (on) this.note.hidden = true;
   }
 
   setVolume(volume: number): void {
@@ -254,6 +260,7 @@ export class Hud {
   }
 
   private toastTimer = 0;
+  private noteTimer = 0;
 
   showMissHint(text: string): void {
     this.toast(text, 7500);
@@ -263,8 +270,13 @@ export class Hud {
   /** Krótki komunikat u dołu ekranu (znika sam). */
   toast(text: string, ms = 3500): void {
     this.setHint(text.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]!));
+    // W menu HUD jest schowany, więc ten sam komunikat pokazuje osobny dymek nad ekranami (0.5.64).
+    this.note.textContent = text;
+    this.note.hidden = !text || this.element.style.display !== 'none';
     window.clearTimeout(this.toastTimer);
+    window.clearTimeout(this.noteTimer);
     this.toastTimer = window.setTimeout(() => this.setHint(''), ms);
+    this.noteTimer = window.setTimeout(() => (this.note.hidden = true), ms);
   }
 
   /** Duży napis na środku (pauza, kalibracja); pusty tekst chowa. */

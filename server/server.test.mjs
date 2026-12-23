@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { safeJoin, startServer } from './server.mjs';
+import { compat } from './compat.mjs';
 import { eventKind, songPay } from './campaignRules.mjs';
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
@@ -31,7 +32,7 @@ describe('serwer gry', () => {
   });
 
   it('podaje informacje i listę plików utworów (bez innych plików)', async () => {
-    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off', hiddenBuiltins: [], players: { songs: false, rescan: false } });
+    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off', hiddenBuiltins: [], players: { songs: false, rescan: false }, compat: compat() });
     const { files } = await (await fetch(`${base}/api/songs`)).json();
     expect(files.map((f) => f.path)).toEqual(['Band - Song/notes.chart', 'Band - Song/song.ogg', 'pack.sng']);
     expect(files[0].size).toBe(10);

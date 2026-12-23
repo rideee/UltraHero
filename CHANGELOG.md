@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.64
+
+- Desktop app with a game server set: a new option LOAD THE GAME. "From this computer" takes the game and its graphics from the app and asks the server only for songs, profiles and scores. "From the server" loads everything, as before, and stays the default for now.
+- The app and the server compare two compatibility numbers. When they do not fit, the app loads the game from the server by itself and says why.
+- Options and logged-in profiles move between the two ways.
+- Messages of the game (a server that does not answer, a network error) are visible in the menus too; before they showed only during a song.
+
 ## 0.5.63
 
 - Shorter main menu: PLAY (campaign, quick play solo, multiplayer, high scores), OPTIONS, INFO (how to play, about) and PROFILES (shop, manage, log out).
@@ -1234,6 +1241,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.64
+
+- Aplikacja na komputer z ustawionym serwerem gry: nowa opcja SKĄD BRAĆ GRĘ. „Z tego komputera” bierze grę i grafikę z aplikacji, a z serwera tylko utwory, profile i wyniki. „Z serwera” wczytuje wszystko jak dotąd i na razie jest domyślne.
+- Aplikacja i serwer porównują dwie liczby zgodności. Gdy nie pasują, aplikacja sama wczytuje grę z serwera i mówi dlaczego.
+- Ustawienia i zalogowane profile przechodzą między oboma sposobami.
+- Komunikaty gry (serwer nie odpowiada, błąd sieci) widać też w menu; wcześniej były widoczne tylko podczas utworu.
 
 ## 0.5.63
 

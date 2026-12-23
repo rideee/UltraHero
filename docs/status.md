@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.64
+
+Kroki 1–3 z [planu aplikacji](plan-aplikacja.md): liczby zgodności, pośrednik, wybór w ustawieniach. Sprawdzone w Electronie na serwerze próbnym: przełączanie w obie strony z zachowaną sesją, gra utworu, celowo inne `rules`, wyłączony serwer. Z komputera gra pyta serwer tylko o `/api/…`. Serwer bez liczb zgodności (ZimaOS przed wdrożeniem tej wersji) zawsze podaje grę sam.
+
+Zostaje krok 4 (cały utwór, kampania, drugi gracz na stronie, prawdziwa gitara) i 5 (wydanie .exe). Zgodność sprawdza się przy starcie i po F5, nie w trakcie gry.
+
 ## Gra 0.5.63
 
 Podmenu w menu głównym, strzałki pauzy, krótsza stopka wyboru utworu, mniejszy czarny licznik, ciemniejsza publiczność i matowe tancerki. Obejrzane w Edge w 1920×1080. Spłaszczanie przy zmianie ruchu policzone dla wszystkich par: najgorsze przejście tancerki zostawiało 7% objętości ciała, teraz 84%. Nie sprawdzone: gitara w podmenu, cały utwór.

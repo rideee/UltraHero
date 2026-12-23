@@ -1,6 +1,6 @@
 # Plan: aplikacja z własną kopią gry
 
-Stan: **plan, nic z tego nie jest jeszcze zrobione** (autor 2026-12-23: „da się lepiej zrobić z serwerem, zróbmy plan”). Klienta w Godocie odpuszczamy.
+Stan (2026-12-23, 0.5.64): **kroki 1–3 zrobione**, zostaje próba (4) i wydanie .exe (5). Domyślnie gra przychodzi z serwera, wybór „Z tego komputera” jest w ustawieniach. Klienta w Godocie odpuszczamy.
 
 ## Jak jest teraz
 
@@ -27,7 +27,7 @@ Okno otwiera grę z lokalnego serwera aplikacji, a on **przekazuje dalej** tylko
 
 Pośrednik musi umieć: przewijanie utworów (`Range`), stały strumień `/api/live`, wysyłanie plików, nagłówek z sesją i czytelny błąd, gdy serwer nie odpowiada. Słucha tylko na 127.0.0.1 i łączy się wyłącznie z ustawionym serwerem.
 
-**Uwaga na dane w oknie.** Ustawienia i logowanie są zapisane osobno dla każdego adresu strony. Po zmianie trybu trzeba by zalogować się raz jeszcze, a kalibracja mogłaby zniknąć. Dlatego aplikacja przeniesie ustawienia między adresami, a sesję zapamięta osobno dla każdego serwera. Port lokalny musi być stały.
+**Uwaga na dane w oknie.** Ustawienia i logowanie są zapisane osobno dla każdego adresu strony. Po zmianie trybu trzeba by zalogować się raz jeszcze, a kalibracja mogłaby zniknąć. Dlatego aplikacja przeniesie ustawienia między adresami, a sesję zapamięta osobno dla każdego serwera. Port lokalny musi być stały. (Zrobione w `electron/storage.mjs`; gra z komputera ma osobny port 47831, więc nie miesza się z grą bez serwera.)
 
 ## Zgodność wersji
 
@@ -69,7 +69,6 @@ Później, jeśli będzie potrzeba:
 - **Aktualizacja bez nowego .exe**: aplikacja pobiera w tle nowe pliki gry z serwera. Wymaga sprawdzania skrótów plików i powrotu do poprzedniej wersji.
 - **Gra bez serwera**: utwory z dysku i wyniki dosyłane po powrocie połączenia. Trudniejsze przez rozstrzyganie, który wynik jest ważny.
 
-## Do decyzji autora
+## Decyzje
 
-- Czy „Z tego komputera” ma być od razu domyślne, czy przez jedno wydanie tylko do wyboru? Propozycja: jedno wydanie do wyboru, potem domyślne.
-- Czy przy innych `rules` wolno grać lokalnie bez zapisywania wyników? Propozycja: nie, prościej przełączyć na serwer.
+- Autor 2026-12-23: „zaczynaj wdrażać to, co było planowane”, czyli propozycje z planu. „Z tego komputera” przez jedno wydanie jest do wyboru, potem domyślne. Przy innych `rules` nie da się grać lokalnie, gra przychodzi z serwera.

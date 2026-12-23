@@ -27,10 +27,16 @@ export interface DesktopBridge {
   getFullscreen(): boolean;
   setFullscreen(on: boolean): Promise<void>;
   /** Serwer gry w aplikacji (autor 2026-12-13): zapisany adres, adres tej strony, serwer lokalny, ostatni błąd. */
-  getServer?(): { server: string | null; current: string; local: string; down: { server: string; error: string } | null };
+  getServer?(): {
+    server: string | null; current: string; local: string; down: { server: string; error: string } | null;
+    /** Od 0.5.64: wybór „skąd brać grę”, czy ta strona to gra z komputera, powód odmowy (`mismatch` w server/compat.mjs), wersje. */
+    play?: 'server' | 'local'; own?: boolean; refused?: 'old' | 'api' | 'rules' | null; version?: string; serverVersion?: string | null;
+  };
   /** Zmienia serwer gry (null / '' = ten komputer); przy sukcesie aplikacja przeładowuje okno. */
   setServer?(url: string | null): Promise<{ ok: boolean; error?: string }>;
-  /** Zamyka aplikację (menu WYJDŹ Z GRY). */
+  /** Skąd brać grę przy ustawionym serwerze (0.5.64); aplikacja przeładowuje okno. */
+  setPlay?(from: 'server' | 'local'): Promise<void>;
+  /** Zamyka aplikację (menu WYJDŹ). */
   quit?(): void;
 }
 

@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.63 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.64 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -105,6 +105,7 @@ Gra jest rozwijana i testowana w przeglądarkach na silniku Chromium (Chrome, Ed
 - **F11** włącza i wyłącza pełny ekran (także *Ustawienia → Pełny ekran*).
 - Ustawienia, profile i wyniki aplikacja trzyma w `%APPDATA%\Ultra Hero` (`config.json` i folder `data`). Zrób kopię tego folderu, żeby nie stracić wyników.
 - W środku aplikacja uruchamia ten sam mały serwer co wersja na Dockera, dostępny tylko pod `127.0.0.1`.
+- **Gra z serwerem domowym:** wpisz jego adres w **Ustawienia → SERWER GRY**. **SKĄD BRAĆ GRĘ** wybiera, czy wczytać całą grę z serwera, czy z tego komputera (z serwera przychodzą wtedy tylko utwory, profile i wyniki). Gdy wersje nie pasują, aplikacja sama wczytuje grę z serwera.
 
 ## 2. Serwer domowy (Docker)
 

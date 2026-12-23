@@ -398,6 +398,21 @@ export class SettingsScreen extends Screen {
         reset: () => void desktopBridge()?.setServer?.(null),
       },
       {
+        // Skąd brać grę (0.5.64): cała z serwera albo z aplikacji, a z serwera tylko utwory, profile i wyniki.
+        label: 'set.play',
+        get desc(): TKey {
+          const refused = desktopBridge()?.getServer?.().refused;
+          return refused ? `set.play.refused.${refused}` : 'set.desc.play';
+        },
+        visible: () => !!desktopBridge()?.setPlay && !!desktopBridge()?.getServer?.().server,
+        value: () => esc(t(desktopBridge()?.getServer?.().play === 'local' ? 'set.play.local' : 'set.play.server')),
+        adjust: () => {
+          const bridge = desktopBridge();
+          void bridge?.setPlay?.(bridge.getServer?.().play === 'local' ? 'server' : 'local');
+        },
+        reset: () => void desktopBridge()?.setPlay?.('server'),
+      },
+      {
         label: 'set.background',
         player: true,
         desc: 'set.desc.background',
