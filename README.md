@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.68 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.69 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -97,13 +97,18 @@ The game is developed and tested in Chromium-based browsers (Chrome, Edge, Opera
 
 ## 1. Desktop app (Windows)
 
-1. Download `UltraHero-<version>-portable.exe` from [Releases](https://github.com/rideee/UltraHero/releases/latest).
-2. Run it. There is no installer: it is a single file you can keep anywhere. The file is not code-signed, so Windows SmartScreen may warn you on first start: *More info → Run anyway*.
+![Ultra Hero Launcher](docs/screenshots/en-launcher.webp)
+
+1. Download `UltraHero-Launcher-<version>.zip` from [Releases](https://github.com/rideee/UltraHero/releases/latest) and unpack it into a folder of its own, for example `D:\Games\UltraHero`. There is no installer.
+2. Run **Ultra Hero Launcher.exe** and click **DOWNLOAD THE GAME**. The game lands in the `games` folder beside the launcher. The program is not code-signed, so Windows SmartScreen may warn you on first start: *More info → Run anyway*.
 3. In the game: **Play solo → Link music folder…** and pick your songs folder (for example the `Songs` folder of Clone Hero). The app remembers it and reads all its subfolders. **Add another folder…** adds more places, the game joins them into one library.
 4. The game asks you to create a profile. The administrator panel (under **Profiles**) asks you to set its password on first use.
 
+- **Updates:** the launcher shows new versions of the game and of itself, one button installs them. The previous version of the game stays, you can go back to it in the launcher's options.
+- The launcher's options also hold the settings of this computer: the game server, the song folders, the 3D stage or a still picture, full screen, shortcuts on the desktop and in the Start menu.
+- Older `UltraHero-<version>-portable.exe` files use the same data folder, so profiles and scores stay when you switch to the launcher.
 - **F11** toggles full screen (also in *Options → Full screen*).
-- The app keeps its settings, profiles and scores in `%APPDATA%\Ultra Hero` (`config.json` and the `data` folder). Back up that folder to keep your scores.
+- The app keeps its settings, profiles and scores in `%APPDATA%\ultra-hero` (`config.json` and the `data` folder). Back up that folder to keep your scores.
 - Inside, the app runs the same small server as the Docker version, listening only on `127.0.0.1`.
 - **Playing with a home server:** type its address in **Options → GAME SERVER**. **LOAD THE GAME** picks whether the whole game comes from the server or from this computer (then only songs, profiles and scores come from the server). When the versions do not fit, the app loads the game from the server by itself.
 
@@ -201,7 +206,7 @@ npm run dev          # http://localhost:5173
 | `npm run server` | Serves `dist/` with the song folder and profiles (see *Without Docker*) |
 | `npm run desktop` | Builds and opens the Electron desktop app |
 | `npm run dist:win` | Builds the portable Windows app into `release/`. Support for Xbox guitars also needs Visual Studio Build Tools (C++) and the Windows SDK |
-| `npm run launcher` | Opens the launcher that downloads and updates the game (in preparation, [plan in Polish](docs/plan-launcher.md)); `npm run dist:launcher` and `npm run dist:game` build it and the game package |
+| `npm run launcher` | Opens the launcher that downloads and updates the game ([how it works, in Polish](docs/plan-launcher.md)); `npm run dist:launcher` and `npm run dist:game` build it and the game package |
 
 Without the server the game works fully in the browser: songs are linked with the File System Access API or stored in IndexedDB, and scores stay in the browser.
 

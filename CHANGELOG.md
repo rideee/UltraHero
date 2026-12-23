@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.69
+
+- First public release for Ultra Hero Launcher 1.2.1: download the launcher once, and it downloads and updates the game and itself. The game itself is the same as 0.5.68.
+- New screenshots and a guide to the launcher in both READMEs.
+
 ## 0.5.68
 
 - No more short freezes in a song. The whole hall, the audience, all kinds of notes and the hit effects now go to the graphics card before the song starts, not when the camera first turns to them.
@@ -1271,6 +1276,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.69
+
+- Pierwsze publiczne wydanie dla Ultra Hero Launchera 1.2.1: launcher pobiera się raz, a on pobiera i aktualizuje grę oraz samego siebie. Sama gra jest taka sama jak 0.5.68.
+- Nowe zrzuty ekranu i opis launchera w obu README.
 
 ## 0.5.68
 
