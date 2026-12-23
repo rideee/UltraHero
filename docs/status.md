@@ -4,6 +4,8 @@
 
 Niska jakość ma nuty 3D, także na komputerach z wcześniejszym zapisem. Autor potwierdził na swoim monitorze równe 120 klatek przy limicie 120 (0.5.73), a na starym laptopie ok. 40 w najniższej jakości.
 
+Na prawdziwym GitHubie launcher 1.2.3 pobrał grę 0.5.74 i sam przeszedł na 1.2.4. Lista wydań na GitHubie pokazuje nowość z krótkim opóźnieniem.
+
 Nie sprawdzone: cały utwór i prawdziwa gitara w tej wersji.
 
 ## Gra 0.5.73 (wydana razem z 0.5.74)
