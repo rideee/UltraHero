@@ -2,7 +2,7 @@
 
 Zamówienie autora (2026-12-23): mały program, który pobiera i aktualizuje grę z wydań na GitHubie, uruchamia ją lokalnie albo z serwerem i trzyma ustawienia komputera. Decyzje autora: ten sam silnik co gra (Electron), najpierw plan i pierwsza wersja bez publikowania.
 
-Stan (2026-12-23, launcher 1.2.0): **kroki 1–4 zrobione**, zostaje próba autora (5) i wydanie (6).
+Stan (2026-12-23, launcher 1.2.1): **wszystkie kroki zrobione**, launcher i gra są wydane.
 
 ## Jak to działa
 

@@ -1,14 +1,20 @@
 # Stan prac — 2026-12-23
 
-## Gra 0.5.68 i launcher 1.2.0 (niewydane)
+## Gra 0.5.69 i launcher 1.2.1 — wydane
+
+Pierwsze publiczne wydania dla launchera: gra `v0.5.69` (paczka), launcher `launcher-v1.2.1` (ZIP, oznaczony „Latest”). Kod gry i launchera taki sam jak w 0.5.68 i 1.2.0; numery podbite, żeby sprawdzić wykrywanie. Nowe zrzuty i opis launchera w obu README.
+
+Sprawdzone na prawdziwym GitHubie launcherem 1.2.0: wykrył obie nowości, pobrał grę 0.5.69 i ją uruchomił, potem podmienił się na 1.2.1 z zachowaną grą.
+
+Nie sprawdzone: cały utwór, prawdziwa gitara, słabsza karta graficzna, komputer bez wcześniejszych wersji gry.
+
+## Gra 0.5.68 i launcher 1.2.0
 
 Przycięcia w trakcie utworu zmierzone w Edge 1920×1080 na czystym profilu, z wymuszonym każdym ujęciem kamery: najdłuższa klatka przy zmianie ujęcia 217 ms przed i 13 ms po, w trakcie utworu nie powstaje już żaden program ani tekstura sceny. Przyczyny były trzy: sala i publiczność wgrywane przy pierwszym ujęciu zza pleców (ok. 90 MB), efekty nut tworzone przy pierwszym użyciu, pierwszy gradient płomienia.
 
 Launcher zbudowany i sprawdzony na udawanym wydaniu: podmiana 1.2.0 → 1.2.1 z zachowaną grą i ustawieniami, uszkodzona paczka, anulowanie. Gra z dwóch folderów naraz, w tym z podfolderów.
 
 Nie sprawdzone: słabsza karta graficzna, cały utwór, prawdziwa gitara, pobieranie z prawdziwego wydania.
-
-**Zostaje:** zgoda autora na wydanie gry z paczką i launchera (ZIP i `.launcher.json`), wdrożenie na końcu.
 
 ## Gra 0.5.67 i launcher 1.1.0 (niewydane)
 
