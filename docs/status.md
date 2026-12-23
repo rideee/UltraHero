@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.81 — w repo, nie wydana
+
+0.5.81 (2026-12-23): przegląd gry wieloosobowej. Zrzuty 2, 3 i 4 graczy przy 1920×1080, 2560×720, 1600×1000 i 1024×768, lobby, pauza i wyniki dla 4 graczy. Nie sprawdzono: prawdziwych padów kilku graczy, całego utworu.
+
 ## Gra 0.5.80 — w repo, nie wydana
 
 0.5.80 (2026-12-23): nowa strona gracza na /stats (baner, ramka, kolor, gablota, medale, paski postępu, wykonawcy), rodzaje sklepu `frame` i `banner`, 25 nowych osiągnięć. Sprawdzone na danych próbnych w Edge bez okna: strona gracza, Mój profil, sklep na /stats i w grze, okienko profilu, brak przewijania w poziomie przy 1600 i 1280. Nie sprawdzono: animacji banerów w ruchu, telefonu.

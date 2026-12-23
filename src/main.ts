@@ -4370,6 +4370,7 @@ hud.setHint('');
 applyAudioAndStatus();
 
 /** Warstwa gładka: tor solo albo tory wszystkich graczy. */
+const nothing = new THREE.Scene();
 function drawHighways(gl: THREE.WebGLRenderer): void {
   if (coldTracks && gemsReady) {
     for (const h of mp ? mp.lanes.map((L) => L.highway) : [highway]) {
@@ -4378,7 +4379,10 @@ function drawHighways(gl: THREE.WebGLRenderer): void {
     }
     coldTracks = false;
     // Na torze stoją jeszcze wzory nut: ta jedna klatka zostaje pusta.
-    return gl.clear();
+    gl.clear();
+    // Puste rysowanie przenosi czystą klatkę na całą teksturę: tory kilku graczy przenoszą tylko swoje pasy,
+    // więc obok nich zostawałyby na cały utwór resztki tej próby.
+    return gl.render(nothing, highway.camera);
   }
   const rt = gl.getRenderTarget();
   if (!mp?.layout || !rt) return gl.render(highway.scene, highway.camera);

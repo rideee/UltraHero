@@ -414,7 +414,7 @@ export class LobbyScreen extends Screen {
       `<div class="lb-info">${this.info ? esc(this.info) : ''}</div>` +
       `</div>` +
       this.pickHtml() +
-      `<div class="screen-hint"><span>${esc(hint + (currentDevice() === 'keyboard' ? t('mp.hintPage') : ''))}</span></div>`;
+      `<div class="screen-hint"><span>${esc(hint + (currentDevice() === 'keyboard' ? t(this.camp ? 'camp.hintPage' : 'mp.hintPage') : ''))}</span></div>`;
     this.fit();
   }
 

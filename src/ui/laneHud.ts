@@ -116,9 +116,12 @@ export class LaneHud {
     const x = (v.offsetX + slot.center * v.renderW * v.scale) / dpr;
     const y = (v.offsetY + slot.strike * v.renderH * v.scale) / dpr;
     const bandW = 2 * Math.min(slot.center - slot.left, slot.right - slot.center) * v.renderW;
-    this.info.style.width = `${Math.min(bandW - 8, 300)}px`;
+    // Wąski pas (3 graczy na 16:9): nick w osobnym wierszu, żeby zmieścił się cały z ozdobą.
+    this.info.classList.toggle('narrow', bandW < 240);
+    this.info.style.width = `${Math.min(bandW - 14, 300)}px`;
     this.info.style.left = `${x}px`;
-    this.info.style.top = `${(v.offsetY + slot.top * v.renderH * v.scale) / dpr}px`;
+    // Górny rząd stoi pod paskiem czasu utworu (`.hud-progress`), który w tym trybie jest na środku u góry.
+    this.info.style.top = `${(v.offsetY + (slot.top * v.renderH + (slot.top ? 2 : 12)) * v.scale) / dpr}px`;
     this.info.style.transform = `translateX(-50%) scale(${v.scale / dpr})`;
     const pct = `${(strikeY * 100).toFixed(3)}%`;
     this.el.style.width = `${laneWidth * v.renderW}px`;

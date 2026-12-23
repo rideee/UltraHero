@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.81
+
+- **Multiplayer, tidier top of the screen.** The song time bar no longer covers scores and nicks. Each player's nick, score and stars stand on their own dark strip. With three players side by side the nick gets its own line, so long nicks with a badge fit.
+- Fixed: with several players a bright leftover could stay in the bottom corner of the screen for the whole song.
+- Campaign with friends: the hint at the bottom no longer mentions the game mode, which cannot be changed there.
+
 ## 0.5.80
 
 - **New player page in the stats.** A banner with your framed picture, level and numbers at the top, a showcase of chosen achievements, your most played artists, and achievements grouped with medals, progress bars and how many players have each one.
@@ -1348,6 +1354,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.81
+
+- **Gra wieloosobowa, porządek u góry ekranu.** Pasek czasu utworu nie zasłania już wyników i nicków. Nick, wynik i gwiazdki każdego gracza stoją na własnym ciemnym pasku. Przy trzech graczach obok siebie nick ma osobny wiersz, więc mieszczą się też długie nicki z ozdobą.
+- Naprawione: przy kilku graczach w dolnym rogu ekranu mógł przez cały utwór zostawać jasny klin.
+- Kampania ze znajomymi: podpowiedź na dole nie wspomina już o trybie gry, którego tam nie da się zmienić.
 
 ## 0.5.80
 

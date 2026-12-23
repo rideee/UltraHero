@@ -474,3 +474,12 @@ body .pc-top .pc-name,body .pc-top .pc-title,body .pc-top .pc-big {text-shadow:0
 .shop-page {display:grid;place-items:center;width:236px;height:120px;border-radius:5px}
 .shop-face {display:grid;place-items:center;width:64px;height:64px;border-radius:50%;object-fit:cover;font-size:32px;color:#071324;background:#5aefff}
 body .pc-top .bn > i {opacity:.5}
+/* Wynik gracza w grze wieloosobowej (0.5.81): ciemne tło oddziela sąsiadów. */
+body .lane-info {padding:3px 6px 4px;border-radius:5px;background:linear-gradient(#071226b8,#07122670)}
+body .lane-info .lh-stars {font-size:11.5px}
+body .lane-info.narrow {justify-content:center;row-gap:2px}
+body .lane-info.narrow .lh-name {flex:1 0 100%;text-align:center}
+body .lane-info.narrow .lh-stars {flex:none}
+body.mp .hud-progress {top:2px}
+body.mp .hud .hud-section {translate:0 8px}
+body .lobby .lb-head .nb {margin-top:-.3em;margin-bottom:-.3em}
