@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.59 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.60 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -130,7 +130,7 @@ Edit `.env`:
 |---|---|
 | `ULTRAHERO_HOST` | The server's address on your network (IP or host name) that players type into the browser |
 | `SONGS_PATH` | Path to the songs folder on the server (mounted read-only) |
-| `SINGER_LOOKUP` | The server asks the free MusicBrainz database whether the singer of an artist in your library is male or female, so the right vocalist sings on stage. Only artist names are sent, and each answer is stored. `0` turns it off; the administrator can also switch it off at `/admin` |
+| `SINGER_LOOKUP` | The server asks the free MusicBrainz database whether the singer of an artist in your library is male or female, so the right vocalist sings on stage. Well-known artists come from a list in the game (`server/singers.json`), the server asks only about the rest. Only artist names are sent, and each answer is stored. `0` turns it off; the administrator can also switch it off at `/admin` |
 | `ADMIN_PASSWORD` | Administrator password (creating and deleting profiles, resetting passwords). Leave it empty to turn the panel off |
 | `HTTP_PORT` / `HTTPS_PORT` | Ports on the server (default 8080 and 8443) |
 
@@ -199,7 +199,7 @@ npm run dev          # http://localhost:5173
 | `npm run build` | Production build into `dist/` |
 | `npm run server` | Serves `dist/` with the song folder and profiles (see *Without Docker*) |
 | `npm run desktop` | Builds and opens the Electron desktop app |
-| `npm run dist:win` | Builds the portable Windows app into `release/` |
+| `npm run dist:win` | Builds the portable Windows app into `release/`. Support for Xbox guitars also needs Visual Studio Build Tools (C++) and the Windows SDK |
 
 Without the server the game works fully in the browser: songs are linked with the File System Access API or stored in IndexedDB, and scores stay in the browser.
 

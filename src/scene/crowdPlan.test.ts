@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIENCE, DANCERS, loopBeats, MODELS, moment, movesFor, PILLARS, PODIUM, type Kind, type Moment } from './crowdPlan';
+import { AUDIENCE, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, PILLARS, PODIUM, shapeAt, type Kind, type Moment } from './crowdPlan';
 
 const calm = { energy: .5, ultra: false, solo: false };
 
@@ -18,6 +18,10 @@ describe('people in the hall', () => {
   it('are not clones: many models, no twins side by side, two different dancers', () => {
     expect(new Set(AUDIENCE.map((p) => p.model)).size).toBe(MODELS.length - 2);
     expect(DANCERS.map((d) => MODELS[d.model].name)).toEqual(['dancer', 'dancer2']);
+    // Nobody meets the own face next to oneself.
+    AUDIENCE.forEach((a, i) => {
+      for (const b of AUDIENCE.slice(i + 1)) if (Math.hypot(a.x - b.x, a.z - b.z) < 1.5) expect(MODELS[a.model].face, `${a.x} ${a.z}`).not.toBe(MODELS[b.model].face);
+    });
     const look = (p: (typeof AUDIENCE)[number]) => [p.model, p.hair, p.shirt, p.trousers, p.dye].join();
     AUDIENCE.forEach((a, i) => {
       for (const b of AUDIENCE.slice(i + 1)) if (Math.hypot(a.x - b.x, a.z - b.z) < 2.5) expect(look(a), `${a.x} ${a.z}`).not.toBe(look(b));
@@ -33,6 +37,23 @@ describe('people in the hall', () => {
       expect(head, `${p.x} ${p.z}`).toBeGreaterThan(15);
       expect(aside, `${p.x} ${p.z} in front of the highway`).toBeGreaterThan(.4);
     }
+  });
+
+  it('lose detail with the distance, and everywhere when the graphics card is too slow', () => {
+    expect([3, 12, 25].map((far) => shapeAt(far, 1, false))).toEqual([0, 1, 2]);
+    expect([3, 6, 12].map((far) => shapeAt(far, .5, false))).toEqual([0, 1, 2]);
+    expect(shapeAt(1, 0, false)).toBe(2);
+    expect(shapeAt(20, 1, true)).toBe(0);
+    const run = (fps: number, seconds: number) => { const g = new DetailGuard(); for (let i = 0; i < fps * seconds; i++) g.frame(1 / fps); return g.value; };
+    expect(run(60, 60)).toBe(1);
+    expect(run(50, 60)).toBe(1);
+    expect(run(30, 3)).toBe(1);
+    expect(run(30, 8)).toBe(.5);
+    expect(run(20, 60)).toBe(0);
+    // One long stop, as when a song loads, changes nothing.
+    const g = new DetailGuard();
+    for (let i = 0; i < 600; i++) g.frame(i % 100 ? 1 / 120 : 1);
+    expect(g.value).toBe(1);
   });
 
   it('move as the music does', () => {

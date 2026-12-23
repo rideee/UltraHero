@@ -26,6 +26,21 @@ it('goes through every idle clip', () => {
   expect(new Set(singer().run(66, 'wait')).size).toBe(3);
 });
 
+it('never does the same as the other singer', () => {
+  const her = singer().deck, him = singer().deck;
+  her.partner = him; him.partner = her;
+  let same = 0, t = 0;
+  for (const [mode, seconds] of [['wait', 70], ['dance', 90], ['wait', 3], ['sing', 70], ['wait', 40], ['wave', 10]] as const) {
+    for (const end = t + seconds; t < end; t += 1 / 30) {
+      her.update(1 / 30, t * 2, mode, calm);
+      him.update(1 / 30, t * 2, mode, calm);
+      if (her.clip === him.clip) same++;
+    }
+  }
+  // Only the very first pose, before anything has been chosen, may be shared.
+  expect(same).toBeLessThan(2);
+});
+
 it('sings and dances on the beat of the song, starting each clip from its first bar', () => {
   const { deck, run, beat } = singer();
   run(3, 'wait');

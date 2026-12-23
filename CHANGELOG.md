@@ -4,6 +4,15 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.60
+
+- New people in the audience: 12 different models with much more detail in faces, hair and clothes, most of all in the front rows. People with the same face never stand side by side.
+- One dancer looks exactly like the original model again, with her own hair. The other one is a new model. Both are much more detailed.
+- Lamps from the back of the hall now shine towards the stage, so the audience stands in half-shadow with light behind it.
+- The two singers never make the same movement at the same time, also while waiting and during a pause.
+- On slower computers the game lowers the detail of the audience by itself.
+- The game now comes with a list of 164 artists and who sings for them, so the right singer performs without asking the internet.
+
 ## 0.5.59
 
 - The audience is no longer an army of clones: ten different people with detailed faces instead of two, each with their own hair, skin tone, shirt, trousers and build. There are about 160 of them now.
@@ -1201,6 +1210,15 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.60
+
+- Nowi ludzie na widowni: 12 różnych modeli z dużo większą liczbą szczegółów twarzy, włosów i ubrań, najwięcej w pierwszych rzędach. Osoby z tą samą twarzą nigdy nie stoją obok siebie.
+- Jedna tancerka wygląda znów dokładnie jak oryginalny model, z własnymi włosami. Druga to nowy model. Obie są dużo dokładniejsze.
+- Lampy z głębi sali świecą teraz w stronę sceny, więc publiczność stoi w półcieniu, ze światłem za plecami.
+- Wokaliści nigdy nie robią naraz tego samego ruchu, także podczas czekania i w pauzie.
+- Na słabszym komputerze gra sama zmniejsza szczegóły publiczności.
+- Gra ma od razu listę 164 wykonawców z informacją, kto u nich śpiewa, więc właściwa osoba śpiewa bez pytania internetu.
 
 ## 0.5.59
 

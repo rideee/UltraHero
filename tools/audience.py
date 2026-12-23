@@ -29,16 +29,18 @@ BODIES = dict(
     dancer=dict(hip=(.09, .01, .972), knee=(.165, .01, .578), ankle=(.22, .035, .112), shoulder=(.168, .019, 1.522), elbow=(.361, .02, 1.288), wrist=(.524, -.04, 1.112), tip=(.63, -.05, .978), neck=1.562, head=1.652),
     goth=dict(hip=(.085, .02, .98), knee=(.15, .03, .55), ankle=(.178, .05, .11), shoulder=(.165, .03, 1.51), elbow=(.29, .03, 1.31), wrist=(.40, 0, 1.09), tip=(.46, -.02, .95), neck=1.56, head=1.65),
     crop=dict(hip=(.085, .01, .97), knee=(.145, .03, .53), ankle=(.175, .06, .11), shoulder=(.165, .02, 1.50), elbow=(.285, .02, 1.27), wrist=(.375, -.01, 1.05), tip=(.435, -.02, .91), neck=1.56, head=1.65),
-    dancer2=dict(hip=(.09, .02, .99), knee=(.165, .03, .56), ankle=(.24, .06, .10), shoulder=(.165, .02, 1.52), elbow=(.31, .02, 1.30), wrist=(.41, 0, 1.10), tip=(.50, -.02, .94), neck=1.57, head=1.65),
+    rock=dict(hip=(.10, .02, .90), knee=(.175, .0, .52), ankle=(.24, .01, .13), shoulder=(.20, .05, 1.49), elbow=(.303, .058, 1.235), wrist=(.41, -.01, 1.0), tip=(.475, -.03, .85), neck=1.55, head=1.65),
+    blonde=dict(hip=(.095, .02, .95), knee=(.165, .0, .56), ankle=(.255, .0, .13), shoulder=(.175, .02, 1.515), elbow=(.262, .03, 1.265), wrist=(.37, -.005, 1.04), tip=(.44, -.03, .88), neck=1.565, head=1.67),
     shirt=dict(hip=(.109, -.032, .998), knee=(.181, -.008, .53), ankle=(.22, -.011, .116), shoulder=(.198, -.019, 1.51), elbow=(.353, -.034, 1.349), wrist=(.49, -.168, 1.21), tip=(.60, -.24, 1.06), neck=1.592, head=1.67),
     big=dict(hip=(.10, .04, .93), knee=(.185, .06, .50), ankle=(.235, .09, .10), shoulder=(.215, .04, 1.545), elbow=(.37, .03, 1.29), wrist=(.49, -.04, 1.07), tip=(.57, -.06, .92), neck=1.60, head=1.69),
     jacket=dict(hip=(.09, .02, .96), knee=(.155, .02, .53), ankle=(.185, .05, .11), shoulder=(.19, .03, 1.53), elbow=(.31, .02, 1.31), wrist=(.44, -.02, 1.10), tip=(.54, -.04, .93), neck=1.56, head=1.66),
 )
-JOINTS = BODIES.get(WHO) or BODIES[dict(long='man', short='man', curly='woman', bob='woman', tail='woman')[WHO]]
+BODIES['dancer2'] = BODIES['blonde']     # the same model
+JOINTS = BODIES.get(WHO) or BODIES[dict(long='man', short='man', curly='woman', bob='woman', wavy='woman')[WHO]]
 DANCES = WHO.startswith('dancer')
 
 bpy.ops.wm.open_mainfile(filepath=SOURCE)
-bodies = [bpy.data.objects[n] for n in ('Near', 'Far')]
+bodies = [bpy.data.objects[n] for n in ('Near', 'Mid', 'Far')]
 
 # ---------------------------------------------------------------- skeleton
 J = {k: V(v) for k, v in JOINTS.items() if isinstance(v, tuple)}

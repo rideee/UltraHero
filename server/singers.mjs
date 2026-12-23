@@ -1,7 +1,10 @@
 // Kto śpiewa u danego wykonawcy (autor 2026-12-23): MusicBrainz, darmowa i otwarta baza (dane CC0).
 // Serwer wysyła tam samą nazwę wykonawcy, najwyżej jedno zapytanie na sekundę, i zapisuje odpowiedź w swojej bazie,
-// więc o każdego wykonawcę pyta raz. Wyłącznik: SINGER_LOOKUP=0 albo przełącznik w /admin (Biblioteka).
+// więc o każdego wykonawcę pyta raz. Na początek zna wykonawców z singers.json (dokłada ich tools/singers.mjs), także bez
+// internetu. Wyłącznik pytań do sieci: SINGER_LOOKUP=0 albo przełącznik w /admin (Biblioteka).
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { readFileSync } from 'node:fs';
+
 const HOST = 'https://musicbrainz.org/ws/2/';
 const MONTH = 30 * 24 * 3600e3;
 
@@ -37,8 +40,16 @@ export function singerRole(rec, year) {
 
 const sexOf = (g) => (/^female$/i.test(g ?? '') ? 'female' : /^male$/i.test(g ?? '') ? 'male' : undefined);
 
+let known;
+/** Lista startowa z repozytorium. */
+function startList() {
+  try { known ??= JSON.parse(readFileSync(new URL('./singers.json', import.meta.url), 'utf8')); } catch { known = {}; }
+  return known;
+}
+
 export class Singers {
-  constructor(store, { version = '0', enabled = true, fetcher = globalThis.fetch, gap = 1100, retry = 10 * 60e3 } = {}) {
+  constructor(store, { version = '0', enabled = true, fetcher = globalThis.fetch, gap = 1100, retry = 10 * 60e3, base = startList() } = {}) {
+    this.base = base;
     this.store = store;
     this.allowed = enabled;
     this.fetcher = fetcher;
@@ -62,12 +73,15 @@ export class Singers {
   stop() { for (const q of this.queue.splice(0)) q.done(null); }
   close() { this.closed = true; this.stop(); }
 
-  get count() { return this.store.db.prepare('SELECT COUNT(*) AS n FROM singers').get().n; }
+  /** Ilu wykonawców gra zna: z listy startowej i z własnej bazy. */
+  get count() { return new Set([...Object.keys(this.base), ...this.store.db.prepare('SELECT artist FROM singers').all().map((r) => r.artist)]).size; }
 
   cached(artist) {
-    const row = this.store.db.prepare('SELECT data, t FROM singers WHERE artist = ?').get(artistKey(mainArtist(artist)));
-    if (!row) return null;
+    const key = artistKey(mainArtist(artist)), start = Object.hasOwn(this.base, key) ? this.base[key] : null;
+    const row = this.store.db.prepare('SELECT data, t FROM singers WHERE artist = ?').get(key);
+    if (!row) return start;
     const rec = JSON.parse(row.data);
+    if (!rec.found && start) return start;
     // Nieznanego wykonawcy szukamy ponownie po miesiącu, bo baza rośnie.
     return !rec.found && Date.now() - row.t > MONTH ? null : rec;
   }

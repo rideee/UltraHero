@@ -17,7 +17,7 @@ Dawny lokalny kwartet (poza repozytorium, gra go już nie używa). Adaptations i
 
 Opcjonalna paczka testowa z 0.5.11 pozostaje poza repozytorium i standardowym buildem. Autorów i linki do źródeł zawiera lokalny plik `stage/credits.md` dołączany do wariantu testowego. Część wpisów w serwisie Sketchfab wskazuje na pochodzenie z innych gier. Sama deklaracja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en) nie potwierdza praw publikującego do tych zasobów.
 
-`assets/band/live/crowd-*.glb` — publiczność i tancerki: modele autora z Meshy, a w `short`, `shirt`, `big`, `jacket` i `tail` także głowy lub ciało z dwóch postaci zrobionych w MakeHuman, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [Human Model](https://sketchfab.com/3d-models/human-model-0ed1e0e984af44deb198033db1a2afbd) — jdvallejo, [walking and dancing woman](https://sketchfab.com/3d-models/walking-and-dancing-woman-87fcc917c1c049acac1e449fcad4dc9e) — Jamesaalam. Zmiany: użyte części, skala, mniej trójkątów, nowe tekstury, włosy, zarost, szkielet i ruchy.
+`assets/band/live/crowd-*.glb` — publiczność i tancerki: modele autora z Meshy, a w `shirt` także ubranie i dłonie, zaś w `short`, `big`, `jacket` i `wavy` mały fragment pod kołnierzem z postaci zrobionej w MakeHuman, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [Human Model](https://sketchfab.com/3d-models/human-model-0ed1e0e984af44deb198033db1a2afbd) — jdvallejo. Zmiany: użyte części, skala, mniej trójkątów, nowe tekstury, szkielet i ruchy.
 
 `assets/stage/posters.webp` — plakaty zespołu, Michał Kątnik (rideee), zrobione z modeli zespołu przez `tools/posters.html`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) jak modele.
 

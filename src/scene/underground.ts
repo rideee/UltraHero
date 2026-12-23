@@ -9,6 +9,7 @@ import { ConcertDirector, bandMarks, type ConcertCue } from './venueCamera';
 import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
 import { addHall, HALL } from './clubHall';
+import { HallLamps } from './hallLamps';
 import { SCREEN_RATIO, StageScreen } from './stageScreen';
 import { WallClock } from './wallClock';
 import { Crowd } from './crowd';
@@ -228,10 +229,11 @@ function addSinger(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip
   const mixer=new T.AnimationMixer(model);
   const deck=decks[role]=new VocalPerformer(mixer,clips.map(clip=>mixer.clipAction(clip)),she?HER_STYLE:HIS_STYLE);
   let last=0;
-  return (time:number,mode:Act,beat:number,mood:Mood)=>{
+  const move=(time:number,mode:Act,beat:number,mood:Mood)=>{
     deck.update(last?T.MathUtils.clamp(time-last,0,.1):0,beat,mode,mood);
     last=time;
   };
+  return {deck,move};
 }
 
 // The whole band is part of every build (assets/band/README.md).
@@ -273,6 +275,7 @@ export class Underground {
   private crowd?: Crowd;
   private podiums:ReturnType<typeof fixture>[]=[];
   private hall=new T.Color();
+  private hallLamps:HallLamps;
   private accent=new T.Color();
   private bars=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),80);
   constructor(){
@@ -298,6 +301,7 @@ export class Underground {
     const {box,bar,ball,finish}=buildSet(scene);
     const halo=haloTexture();
     addHall(scene,{box,bar,ball},brick,halo);
+    this.hallLamps=new HallLamps(scene,halo);
     box(dark,0,.4,-1.56,36,.84,6.6);
     box(0x282f41,0,.835,-1.56,52,.03,6.6);
     for(let i=-16;i<=16;i++) {
@@ -448,10 +452,11 @@ export class Underground {
         });
       }
       if(singer && singer2){
-        this.vocalists=[
-          addSinger(this.performers,scene,singer.scene,singer.animations,'singer'),
-          addSinger(this.performers,scene,singer2.scene,singer2.animations,'singer2')
-        ];
+        const him=addSinger(this.performers,scene,singer.scene,singer.animations,'singer');
+        const her=addSinger(this.performers,scene,singer2.scene,singer2.animations,'singer2');
+        him.deck.partner=her.deck;
+        her.deck.partner=him.deck;
+        this.vocalists=[him.move,her.move];
         this.ready.add('singer');
         this.ready.add('singer2');
       }
@@ -505,8 +510,9 @@ export class Underground {
     // The hall sees the lamps of the stage: the two colours in turns, in Ultra the bought one.
     this.hall.copy(cyan).lerp(violet,.5+.5*Math.sin(time*.45)).lerp(white,.25);
     if(ultra) this.hall.copy(accent).multiplyScalar(1.25);
-    this.crowd?.update(time,beat,waiting || Boolean(cue?.farewell && !cue.playing),mood,this.hall,view);
     const resting=waiting || Boolean(cue?.farewell && !cue.playing);
+    this.hallLamps.update(time,resting?.3:.55+.3*energy+(ultra?.25:0),hit,color,view);
+    this.crowd?.update(time,beat,resting,mood,this.hall,this.hallLamps.light,view);
     this.animateBass?.(time,beat,resting,mood);
     this.animateLead?.(time,beat,resting,mood);
     this.animateDrums?.(time,beat,resting,mood);

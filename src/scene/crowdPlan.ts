@@ -8,7 +8,8 @@ export interface Person {
   kind: Kind;
   x: number; y: number; z: number; turn: number;
   size: number; wide: number;
-  hair: number; shirt: number; trousers: number;
+  /** Undefined: the hair of the model as it is. */
+  hair?: number; shirt: number; trousers: number;
   /** How much of the print on the shirt is left (0 = a plain one) and how much of the colour of the trousers is new. */
   print: number; dye: number;
   /** Tone of the skin, index in TONES. */
@@ -20,20 +21,23 @@ export interface Person {
 /**
  * People made by tools/people.py, files crowd-<name>.glb. `shades`: usual brightness of hair, top and trousers in the
  * texture (the script prints them), so that another colour comes out as bright as it is meant to be.
+ * Models with the same `face` never stand side by side.
  */
 export const MODELS = [
-  { name: 'long', woman: false, shades: [.036, .013, .0125] },
-  { name: 'short', woman: false, shades: [.027, .008, .016] },
-  { name: 'shirt', woman: false, shades: [.035, .069, .07] },
-  { name: 'big', woman: false, shades: [.021, .009, .0104] },
-  { name: 'jacket', woman: false, shades: [.022, .0103, .0153] },
-  { name: 'curly', woman: true, shades: [.0126, .0103, .005] },
-  { name: 'goth', woman: true, shades: [.4, .01, .007] },
-  { name: 'crop', woman: true, shades: [.014, .0044, .93] },
-  { name: 'bob', woman: true, shades: [.0025, .007, .005] },
-  { name: 'tail', woman: true, shades: [.074, .005, .005] },
-  { name: 'dancer', woman: true, shades: [.0025, 1, 1] },
-  { name: 'dancer2', woman: true, shades: [.0053, 1, .7] },
+  { name: 'long', face: 'a', woman: false, shades: [.0355, .0133, .0125] },
+  { name: 'rock', face: 'b', woman: false, shades: [.0102, .0079, .0499] },
+  { name: 'short', face: 'c', woman: false, shades: [.0216, .007, .0125] },
+  { name: 'shirt', face: 'a', woman: false, shades: [.0355, .0693, .0702] },
+  { name: 'big', face: 'c', woman: false, shades: [.0231, .0087, .0112] },
+  { name: 'jacket', face: 'b', woman: false, shades: [.0103, .0117, .0152] },
+  { name: 'curly', face: 'd', woman: true, shades: [.0126, .0103, .005] },
+  { name: 'goth', face: 'e', woman: true, shades: [.4, .0102, .0071] },
+  { name: 'crop', face: 'f', woman: true, shades: [.014, .0045, .93] },
+  { name: 'bob', face: 'g', woman: true, shades: [.0025, .0072, .005] },
+  { name: 'wavy', face: 'h', woman: true, shades: [.304, .007, .005] },
+  { name: 'blonde', face: 'h', woman: true, shades: [.304, .0023, .1508] },
+  { name: 'dancer', face: 'g', woman: true, shades: [.0025, 1, 1] },
+  { name: 'dancer2', face: 'h', woman: true, shades: [.304, 1, 1] },
 ] as const;
 const FANS = MODELS.filter((m) => !m.name.startsWith('dancer')).length;
 
@@ -47,35 +51,46 @@ const pick = <A>(list: readonly A[]) => list[Math.floor(random() * list.length)]
 
 // Mostly dark clothes: the hall is dark and the band has to stand out.
 const SHIRTS = [0x0b0c10, 0x0d0d11, 0x3a0d12, 0x12224a, 0x143021, 0x4a2a12, 0x34363f, 0x3d1c48, 0x5b564c, 0x6e1a1c, 0x1d4a52, 0x8a8782];
+const LEATHER = [0x0b0c10, 0x0d0d11, 0x1c100c, 0x14161f, 0x240c0e];
 const CHECKED = [0x7a1b1b, 0x1f3f7a, 0x2c5a34, 0x8a5a22, 0x5a5f6b];
 const TROUSERS = [0x0c0d11, 0x14161c, 0x182238, 0x1f3154, 0x3a4c6c, 0x2a2c31, 0x2d2a1c, 0x3a2a1e];
-const HAIR = [0x0b0807, 0x150d08, 0x24140a, 0x3a2412, 0x6b4a22, 0xa8803f, 0x5a1c0c, 0x7a3312, 0x14141a, 0x4a4641];
+// Fair hair takes any colour. Dark hair has no strands to show in a light one, so it stays dark.
+const HAIR = [0x24140a, 0x3a2412, 0x6b4a22, 0xa8803f, 0x5a1c0c, 0x7a3312, 0x8a6a48];
+const DARK = [0x0b0807, 0x150d08, 0x24140a, 0x2e1a0f, 0x14141a];
 const DYED = [0x6a1444, 0x26346a, 0x1a5048, 0x6e1616];
-/** They multiply the skin in the texture. The last one warms the pale dancer. */
-export const TONES = [[1, 1, 1], [1, 1, 1], [1.04, .97, .92], [.88, .8, .74], [.66, .52, .44], [.42, .31, .26], [1.16, 1, .92]] as const;
+/** They multiply the skin in the texture. */
+export const TONES = [[1, 1, 1], [1, 1, 1], [1.04, .97, .92], [.88, .8, .74], [.66, .52, .44], [.42, .31, .26], [.8, .68, .6]] as const;
 
-// Everybody has a turn before anybody comes again: twins never stand side by side.
+// Everybody has a turn before anybody comes again, and the same face is never seen twice in one place.
 let bag: number[] = [];
-function nextModel() {
-  if (!bag.length) {
-    bag = Array.from({ length: FANS }, (_, i) => i);
-    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+const stand: { x: number; z: number; face: string }[] = [];
+export const APART = 2.2;
+function nextModel(x: number, z: number) {
+  if (bag.length < 4) {
+    const more = Array.from({ length: FANS }, (_, i) => i);
+    for (let i = more.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [more[i], more[j]] = [more[j], more[i]]; }
+    bag.push(...more);
   }
-  return bag.pop()!;
+  // The first in the queue whose face is farthest from its double.
+  const room = (m: number) => Math.min(APART, ...stand.filter((o) => o.face === MODELS[m].face).map((o) => Math.hypot(o.x - x, o.z - z)));
+  const best = bag.reduce((a, b) => (room(b) > room(a) ? b : a));
+  bag.splice(bag.indexOf(best), 1);
+  stand.push({ x, z, face: MODELS[best].face });
+  return best;
 }
 
 function person(x: number, z: number, kind: Kind, towards?: [number, number]): Person {
   const [tx, tz] = towards ?? [x * .35, -1];
-  const model = nextModel(), { name, woman } = MODELS[model];
+  const model = nextModel(x, z), { name, woman, shades } = MODELS[model], fair = shades[0] > .2;
   const checked = name === 'shirt' && random() < .7;
   return {
     model, kind, x, y: 0, z,
     // The models look along +z.
     turn: Math.atan2(tx - x, tz - z) + (random() - .5) * (towards ? .5 : .36),
     size: (woman ? .89 : .955) * (.95 + random() * .1), wide: .93 + random() * .15,
-    hair: pick(woman && random() < .16 ? DYED : HAIR), shirt: pick(checked ? CHECKED : SHIRTS), trousers: pick(TROUSERS),
+    hair: random() < (fair ? .25 : .6) ? undefined : pick(!fair ? DARK : random() < .16 ? DYED : HAIR), shirt: pick(checked ? CHECKED : name === 'jacket' ? LEATHER : SHIRTS), trousers: pick(TROUSERS),
     print: name === 'shirt' ? Number(checked) : random() < .35 ? 0 : .5 + random() * .5, dye: name === 'crop' || random() < .7 ? 1 : 0,
-    tone: Math.floor(random() * (TONES.length - 1)), seed: Math.floor(random() * 40) + random(), late: (random() - .5) * .16,
+    tone: Math.floor(random() * TONES.length), seed: Math.floor(random() * 40) + random(), late: (random() - .5) * .16,
   };
 }
 
@@ -113,7 +128,7 @@ export const AUDIENCE: Person[] = [
 
 export const DANCERS: Person[] = [-1, 1].map((side) => ({
   model: FANS + (side < 0 ? 0 : 1), kind: 'dancer', x: side * PODIUM.x, y: PODIUM.height, z: PODIUM.z, turn: Math.atan2(-side * 2, -17),
-  size: .92, wide: 1, hair: side < 0 ? 0x5a1410 : 0x9a7236, shirt: 0, trousers: 0, print: 1, dye: 0, tone: side < 0 ? TONES.length - 1 : 0, seed: side < 0 ? .1 : 2.6, late: 0,
+  size: .92, wide: 1, shirt: 0, trousers: 0, print: 1, dye: 0, tone: 0, seed: side < 0 ? .1 : 2.6, late: 0,
 }));
 
 /** `still`: no music or a crowd that has had enough. */
@@ -139,6 +154,24 @@ const MOVES: Record<Kind, Record<Moment, string[]>> = {
   },
 };
 export const movesFor = (kind: Kind, state: Moment) => MOVES[kind][state];
+
+/** Shape of a person seen from `far` metres: 0 the full one, 1 lighter, 2 the lightest. `detail` is what the graphics card can take. */
+export const shapeAt = (far: number, detail: number, dancer: boolean) => dancer ? (detail < 1 ? 1 : 0) : far < 9 * detail ? 0 : far < 17 * detail ? 1 : 2;
+
+/** Takes detail away from the hall when pictures come slower than 45 a second for a few seconds in a row. */
+export class DetailGuard {
+  value = 1;
+  private mean = 0;
+  private slow = 0;
+
+  frame(dt: number) {
+    // Loading, another tab: says nothing about the graphics card.
+    if (dt <= 0 || dt > .2) return;
+    this.mean += (dt - this.mean) * .05;
+    this.slow = this.mean > 1 / 45 ? this.slow + dt : 0;
+    if (this.slow > 4 && this.value > 0) { this.value -= .5; this.slow = 0; this.mean = 0; }
+  }
+}
 
 /** Half time in fast songs, double in very slow ones, so that people keep a human speed. */
 export function loopBeats(beats: number, bpm: number): { beats: number; rate: number } {

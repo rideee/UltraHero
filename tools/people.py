@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Bodies of the people in the hall: parts of several models put together, one light mesh with a texture of its own.
+"""Bodies of the people in the hall: parts of several models put together, one mesh in three shapes with a texture of its own.
 
 blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/people.py \
         -- <folder of the sources> <name> <out.blend>
 
-<folder>/<source>/ holds one unpacked model each: the author's Meshy exports (fanm, fanw, goth, voc2, oldvoc, club, drummer,
-rocker) and two characters made of MakeHuman's own assets (makehuman, dancingw; links in ASSETS.md). The recipe of every
-person is in PEOPLE. The new texture gives the head nearly half of the space, so a face stays a face with few triangles.
+<folder>/<source>/ holds one unpacked model each: the author's Meshy exports (fanm, fanw, male2, blonde, barman, goth, voc2,
+club, drummer, rocker) and a character made of MakeHuman's own assets (makehuman; link in ASSETS.md). The recipe of
+every person is in PEOPLE. The new texture gives the head nearly half of the space, so a face stays a face with few triangles.
+A second picture holds the normals of the sources in the space of the body (not of the surface): folds of the clothes and
+strands of hair that the lighter mesh has lost.
 Vertex colours say what the game may colour anew: red hair, green top, blue trousers, green and
 blue together a hat. Next step: tools/audience.py.
 """
@@ -20,7 +22,10 @@ import numpy as np
 from mathutils import kdtree
 
 ROOT, WHO, OUT = sys.argv[sys.argv.index('--') + 1:]
-SIZE = 1024
+STAR = WHO.startswith('dancer')
+SIZE = 2048 if STAR else 1536
+COUNTS = (40000, 20000, 9000) if STAR else (24000, 10000, 4500)     # triangles of the three shapes
+POINTS = 4000000
 IMAGES = {'Male_casualsuit01': 'male_casualsuit01_diffuse.png', 'old_caucasian_female': 'old_lightskinned_female_diffuse.png', 'Shoes05': 'shoes05_diffuse.png',
           'eyebrow008': 'eyebrow008.png', 'Eye_brown': 'brown_eye.png', 'high-poly': 'brown_eye.png', 'Material.003': 'brown_eye.png',
           'female_muscle_13442': 'young_lightskinned_female_diffuse3.png', 'ponytail01': 'ponytail01_diffuse.png'}
@@ -28,7 +33,7 @@ LEAVE = ('eyelash', 'tongue', 'teeth', 'Jogging', 'sport_bra', 'shoes05Mesh')
 
 
 def read(name):
-    """Triangles with corners, the colour of points all over them (more on the head) and the part each belongs to."""
+    """Triangles with corners, colour and normal of points all over them (more on the head) and the part each belongs to."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     files = glob.glob(f'{ROOT}/{name}/**/*.*', recursive=True)
     model = next(f for f in files if f.lower().endswith(('.fbx', '.obj')))
@@ -39,7 +44,8 @@ def read(name):
             o.data.pose_position = 'REST'
     bpy.context.view_layer.update()
     deps = bpy.context.evaluated_depsgraph_get()
-    pos, uv, tag, used = [], [], [], []
+    pos, uv, tag, used, nor = [], [], [], [], []
+    plain = next((f for f in pictures.values() if not f.lower().endswith(('_normal.png', '_metallic.png', '_roughness.png'))), None)
     for o in bpy.data.objects:
         if o.type != 'MESH' or any(s in o.name for s in LEAVE):
             continue
@@ -53,45 +59,65 @@ def read(name):
         u = get(m.uv_layers.active.data, 'uv', len(m.loops) * 2, float).reshape(-1, 2)
         ids = []
         for mat in o.data.materials:
-            p = next((pictures[f] for k, f in IMAGES.items() if mat.name.startswith(k)), None) if model.endswith('fbx') else next(iter(pictures.values()))
+            p = next((pictures[f] for k, f in IMAGES.items() if mat.name.startswith(k)), plain) if model.endswith('fbx') else plain
             assert p, mat.name
             if p not in used:
                 used.append(p)
             ids.append(used.index(p))
+        c = get(m.corner_normals, 'vector', len(m.loops) * 3, float).reshape(-1, 3) @ np.linalg.inv(M[:3, :3])
+        nor.append((c / np.linalg.norm(c, axis=1, keepdims=True).clip(1e-9))[l].reshape(-1, 3, 3))
         pos.append(v[t].reshape(-1, 3, 3)), uv.append(u[l].reshape(-1, 3, 2))
         tag.append(np.array(ids)[get(m.loop_triangles, 'material_index', len(m.loop_triangles), int)])
-    pos, uv, tag = map(np.concatenate, (pos, uv, tag))
+    pos, uv, tag, nor = map(np.concatenate, (pos, uv, tag, nor))
     # The ponytail stands above the head, the height is that of the skull.
     solid = np.array([not used[t].endswith('ponytail01_diffuse.png') for t in range(len(used))])[tag]
     lo, hi = pos[solid].min((0, 1)), pos[solid].max((0, 1))
     pos = (pos - [(lo[0] + hi[0]) / 2, 0, lo[2]]) * (1.9 / (hi[2] - lo[2]))
     area = np.linalg.norm(np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0]), axis=1) * np.where(pos[:, :, 2].mean(1) > 1.5, 5, 1)
     dice = np.random.default_rng(1)
-    i = np.concatenate([np.arange(len(pos)), dice.choice(len(pos), 1500000, p=area / area.sum())])
+    i = np.concatenate([np.arange(len(pos)), dice.choice(len(pos), POINTS, p=area / area.sum())])
     b = dice.random((len(i), 2))
     b[b.sum(1) > 1] = 1 - b[b.sum(1) > 1]
     w = np.c_[1 - b.sum(1), b][:, :, None]
-    P, U, C = (pos[i] * w).sum(1), (uv[i] * w).sum(1), np.zeros((len(i), 4))
-    for k, p in enumerate(used):
-        im = bpy.data.images.load(os.path.abspath(p))
+    P, U, N, C = (pos[i] * w).sum(1), (uv[i] * w).sum(1), (nor[i] * w).sum(1), np.zeros((len(i), 4), 'f4')
+
+    def pick(path, s, raw=False):
+        im = bpy.data.images.load(os.path.abspath(path))
+        if raw:
+            im.colorspace_settings.name = 'Non-Color'
         W, H = im.size
         t = np.empty(W * H * 4, 'f4')
         im.pixels.foreach_get(t)
+        return t.reshape(H, W, 4)[(U[s, 1] % 1 * (H - 1)).astype(int), (U[s, 0] % 1 * (W - 1)).astype(int)]
+    for k, p in enumerate(used):
         s = tag[i] == k
-        C[s] = t.reshape(H, W, 4)[(U[s, 1] % 1 * (H - 1)).astype(int), (U[s, 0] % 1 * (W - 1)).astype(int)]
+        C[s] = pick(p, s)
+        relief = pictures.get(os.path.basename(p).lower().replace('.png', '_normal.png'))
+        if relief:
+            # Normals of the picture lie along the texture: turn them into the space of the body.
+            a, b = pos[i[s], 1] - pos[i[s], 0], pos[i[s], 2] - pos[i[s], 0]
+            (u1, v1), (u2, v2) = (uv[i[s], 1] - uv[i[s], 0]).T, (uv[i[s], 2] - uv[i[s], 0]).T
+            det = u1 * v2 - u2 * v1
+            tx = (a * v2[:, None] - b * v1[:, None]) * np.sign(det)[:, None]
+            n = N[s] / np.linalg.norm(N[s], axis=1, keepdims=True).clip(1e-9)
+            tx -= n * (tx * n).sum(1, keepdims=True)
+            tx /= np.linalg.norm(tx, axis=1, keepdims=True).clip(1e-9)
+            d = pick(relief, s, True)[:, :3] * 2 - 1
+            N[s] = tx * d[:, :1] + np.cross(n, tx) * np.sign(det)[:, None] * d[:, 1:2] + n * d[:, 2:3]
+    N /= np.linalg.norm(N, axis=1, keepdims=True).clip(1e-9)
     # Transparent parts (cornea, edges of the eyebrows) have no colour; a triangle goes when its first point is transparent.
     names = np.array([os.path.basename(p) for p in used])
     seen = C[:, 3] > .4
     keep = seen[:len(pos)] | (names[tag] == 'ponytail01_diffuse.png')
     brows = names[tag] == 'eyebrow008.png'
-    return dict(tri=pos[keep & ~brows], part=names[tag][keep & ~brows], first=C[:len(pos), :3][keep & ~brows], P=P[seen], C=C[seen, :3], T=names[tag[i]][seen])
+    return dict(tri=pos[keep & ~brows], part=names[tag][keep & ~brows], first=C[:len(pos), :3][keep & ~brows], P=P[seen], N=N[seen], C=C[seen, :3].astype(float), T=names[tag[i]][seen])
 
 
 def cut(src, rule):
     """Keeps what `rule(position, colour, part)` says yes to."""
     a = rule(src['tri'].mean(1), src['first'], src['part'])
     b = rule(src['P'], src['C'], src['T'])
-    return dict(tri=src['tri'][a], part=src['part'][a], first=src['first'][a], P=src['P'][b], C=src['C'][b], T=src['T'][b])
+    return dict(tri=src['tri'][a], part=src['part'][a], first=src['first'][a], P=src['P'][b], N=src['N'][b], C=src['C'][b], T=src['T'][b])
 
 
 def move(src, scale, by, about):
@@ -102,6 +128,7 @@ def move(src, scale, by, about):
 
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 lum = lambda c: c @ [.3, .55, .15]
+blond = lambda c: (c[:, 0] - c[:, 2] > .07) & (c[:, 0] - c[:, 1] < .165) & (c[:, 0] - c[:, 1] < .62 * (c[:, 0] - c[:, 2]))
 skin = lambda c: smooth(.05, .13, c[:, 0] - c[:, 2]) * smooth(.3, .42, c[:, 0])
 none = lambda p, c, t: np.zeros(len(p))
 
@@ -112,6 +139,11 @@ fan_hair = lambda p, c, t: (p[:, 2] > 1.5) * (1 - skin(c)) * ((c[:, 0] - c[:, 2]
 MASKS = dict(
     fanm=(fan_hair, lambda p, c, t: (p[:, 2] > 1.0) * (p[:, 2] < 1.6) * (abs(p[:, 0]) < .37) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.0) * (p[:, 2] > .13) * (abs(p[:, 0]) < .3) * (1 - skin(c))),
     fanw=(fan_hair, lambda p, c, t: (p[:, 2] > 1.02) * (p[:, 2] < 1.6) * (abs(p[:, 0]) < .34) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.02) * (p[:, 2] > .84) * (abs(p[:, 0]) < .3) * (1 - skin(c))),
+    male2=(lambda p, c, t: (p[:, 2] > 1.57) * (lum(c) < .3) * (1 - skin(c)), lambda p, c, t: (p[:, 2] > .97) * (p[:, 2] < 1.6) * (abs(p[:, 0]) < .37) * (1 - skin(c)) * ((p[:, 2] > 1.2) | (abs(p[:, 0]) < .26)),
+           lambda p, c, t: (p[:, 2] < .97) * (p[:, 2] > .13) * (abs(p[:, 0]) < .31) * (1 - skin(c))),
+    blonde=(lambda p, c, t: (p[:, 2] > 1.27) * np.where(p[:, 2] > 1.62, (abs(p[:, 0]) > .07) | (p[:, 1] > -.03) | (p[:, 2] > 1.835), (abs(p[:, 0]) > .07) | (p[:, 1] > .06)) * blond(c),
+            lambda p, c, t: (p[:, 2] > 1.2) * (p[:, 2] < 1.56) * (abs(p[:, 0]) < .19) * (1 - skin(c)) * (1 - blond(c)), lambda p, c, t: (p[:, 2] < 1.19) * (p[:, 2] > .9) * (abs(p[:, 0]) < .29) * (1 - skin(c))),
+    barman=(lambda p, c, t: (p[:, 2] > 1.62) * (lum(c) < .3) * (1 - skin(c)), none, none),
     goth=(lambda p, c, t: (p[:, 2] > 1.27) * (lum(c) > .25) * np.where(p[:, 2] > 1.62, (abs(p[:, 0]) > .066) | (p[:, 1] > -.045) | (p[:, 2] > 1.835), (abs(p[:, 0]) > .075) * (abs(p[:, 0]) < .185) * (c[:, 0] - c[:, 2] < .32) * ((c[:, 0] - c[:, 1]) < .13)),
           lambda p, c, t: (p[:, 2] > 1.15) * (p[:, 2] < 1.6) * (abs(p[:, 0]) < .2) * (lum(c) < .2), lambda p, c, t: (p[:, 2] < 1.15) * (p[:, 2] > .92) * (abs(p[:, 0]) < .25) * (lum(c) < .2)),
     voc2=(lambda p, c, t: (p[:, 2] > 1.2) * (1 - skin(c)) * ((p[:, 2] > 1.52) | (p[:, 1] > .07) | (c[:, 0] - c[:, 1] > .05) | (abs(p[:, 0]) > .13)),
@@ -121,7 +153,6 @@ MASKS = dict(
     drummer=(lambda p, c, t: (p[:, 2] > 1.66) * (1 - skin(c)), lambda p, c, t: (p[:, 2] > .97) * (p[:, 2] < 1.67) * (abs(p[:, 0]) < .39) * (1 - skin(c)) * ((p[:, 2] > 1.36) | (abs(p[:, 0]) < .27)), lambda p, c, t: (p[:, 2] < .97) * (p[:, 2] > .12) * (abs(p[:, 0]) < .35) * (1 - skin(c))),
     rocker=(none, lambda p, c, t: (p[:, 2] > 1.13) * (p[:, 2] < 1.63) * (abs(p[:, 0]) < .45) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.1) * (p[:, 2] > .5) * (abs(p[:, 0]) < .26) * (1 - skin(c))),
     makehuman=(lambda p, c, t: hairline(p) * (t == 'old_lightskinned_female_diffuse.png'), lambda p, c, t: (t == 'male_casualsuit01_diffuse.png') * (p[:, 2] > 1.1), lambda p, c, t: (t == 'male_casualsuit01_diffuse.png') * (p[:, 2] < 1.07)),
-    dancingw=(lambda p, c, t: np.where((t == 'ponytail01_diffuse.png').any(), t == 'ponytail01_diffuse.png', hairline(p) * (t != 'brown_eye.png')), none, none),
 )
 
 
@@ -135,7 +166,7 @@ def source(name, rule=None, scale=1., by=(0, 0, 0), about=(0, 0, 1.6)):
     if rule:
         src = cut(src, rule)
     src['mask'] = np.stack([np.clip(f(src['P'], src['C'], src['T']), 0, 1) for f in MASKS[name]], 1)
-    if name not in ('makehuman', 'dancingw'):
+    if name != 'makehuman':
         # Dark eyes, brows and lips are no hair.
         x, y, z = src['P'].T
         src['mask'][(abs(x) < .058) & (y < -.02) & (z > 1.6) & (z < 1.785), 0] = 0
@@ -156,7 +187,8 @@ def made(tri, colour, mask=(0, 0, 0)):
     b = dice.random((len(i), 2))
     b[b.sum(1) > 1] = 1 - b[b.sum(1) > 1]
     P = (tri[i] * np.c_[1 - b.sum(1), b][:, :, None]).sum(1)
-    return dict(tri=tri, P=P, C=np.tile(np.array(colour, float), (len(P), 1)), mask=np.tile(np.array(mask, float), (len(P), 1)))
+    n = np.cross(tri[i, 1] - tri[i, 0], tri[i, 2] - tri[i, 0])
+    return dict(tri=tri, P=P, N=n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9), C=np.tile(np.array(colour, float), (len(P), 1)), mask=np.tile(np.array(mask, float), (len(P), 1)))
 
 
 def shell(at, turns=28, rings=9, close=False):
@@ -187,25 +219,6 @@ def cap(z, y, rx, ry, h, colour=(.05, .05, .06)):
     return made(shell(crown) + shell(peak, 40, 4), colour, (0, 0, 1))
 
 
-def beard(src, chin, mouth, strength=.8, colour=(.10, .07, .05)):
-    """Beard on the jaw of a MakeHuman head, around the lips."""
-    p, c = src['P'], src['C']
-    side = np.clip(p[:, 1] + .085, 0, .08)      # up to the ears
-    jaw = smooth(mouth + .026, mouth + .004, p[:, 2] - side * .8) * smooth(chin - .02, chin - .004, p[:, 2] - side * .35) * smooth(.012, -.01, p[:, 1])
-    lips = np.exp(-((p[:, 0] / .027) ** 2 + ((p[:, 2] - mouth) / .009) ** 2) ** 2) * (p[:, 1] < -.06)
-    k = (strength * jaw * (1 - lips) * (.75 + .25 * np.random.default_rng(3).random(len(p))))[:, None]
-    src['C'] = c * (1 - k) + np.array(colour) * k
-    src['mask'][:, 0] = np.maximum(src['mask'][:, 0], k[:, 0])
-    return src
-
-
-def grown(src, colour=(.12, .08, .055)):
-    """The shaved head gets short hair, only as colour."""
-    k = (src['mask'][:, 0] * (src['T'] != 'ponytail01_diffuse.png') * (.72 + .28 * np.random.default_rng(4).random(len(src['P']))))[:, None]
-    src['C'] = src['C'] * (1 - k) + np.array(colour) * k
-    return src
-
-
 def tone(src, by):
     """Skin of a head in the tone of the arms it gets."""
     k = (1 - src['mask'].max(1))[:, None]
@@ -221,26 +234,7 @@ def dressed(src, low, colour, wide=.078, y=.02, deep=.085):
     return src
 
 
-def beanie(z, y, rx, ry, h, colour=(.16, .16, .18)):
-    def at(u, v):
-        a, up = u * 2 * math.pi, max(v - .22, 0) / .78
-        r = 1.05 + .015 * math.cos(u * 56 * math.pi) if v < .24 else math.cos(up * math.pi / 2) ** .62 * 1.02
-        return (rx * r * math.sin(a), y + .02 * up - ry * r * math.cos(a), z + (v * .16 if v < .24 else .04 + (h - .04) * math.sin(up * math.pi / 2)) - .018 * (1 - math.cos(a)) / 2)
-    return made(shell(at, 56, 12), colour, (0, 1, 1))
-
-
-# Head, neck and the tops of the shoulders of a MakeHuman character, without clothes.
-neck = lambda low, wide=.19: (lambda p, c, t: (p[:, 2] > low) & (abs(p[:, 0]) < wide) & (t != 'male_casualsuit01_diffuse.png'))
-bare = lambda low, wide=.19: (lambda p, c, t: neck(low, wide)(p, c, t) & (t != 'ponytail01_diffuse.png'))
 SHIRT = (.035, .035, .042)
-
-
-def oldvoc():
-    s = source('oldvoc')
-    # Her skin came out grey.
-    k = (smooth(.28, .4, lum(s['C'])) * (1 - s['mask'].max(1)) * (np.ptp(s['C'], 1) < .16))[:, None]
-    s['C'] = s['C'] * (1 - k) + np.clip(s['C'] * [1.42, 1.12, .98], 0, 1) * k
-    return [s]
 
 
 def bob():
@@ -249,24 +243,66 @@ def bob():
     return [headless('fanw'), dressed(tone(source('club', rule, 1.03, (0, .0, -.012)), (1.06, 1, .97)), 1.525, SHIRT)]
 
 
+def face_of(name, by, scale=1., low=1.5):
+    """Head and bare neck of a dressed source, without its collar."""
+    bare_neck = lambda p, c, t: (p[:, 2] > low) & (abs(p[:, 0]) < .074) & (c[:, 0] - c[:, 2] > .05)
+    rule = dict(
+        barman=lambda p, c, t: (p[:, 2] > 1.665) | ((p[:, 2] > 1.6) & (abs(p[:, 0]) < .07) & (p[:, 1] < .0)) | bare_neck(p, c, t),
+        male2=lambda p, c, t: (p[:, 2] > 1.61) | bare_neck(p, c, t),
+        fanm=lambda p, c, t: (p[:, 2] > 1.6) | (MASKS['fanm'][0](p, c, t) > .5) | bare_neck(p, c, t),
+        bald=lambda p, c, t: (p[:, 2] < 1.815) & ((p[:, 2] > 1.665) | ((p[:, 2] > 1.6) & (abs(p[:, 0]) < .07) & (p[:, 1] < .0)) | bare_neck(p, c, t)),
+        blonde=lambda p, c, t: (p[:, 2] > 1.6) | ((p[:, 2] > low) & (abs(p[:, 0]) < .06)) | (MASKS['blonde'][0](p, c, t) > .5))[name]
+    return source('barman' if name == 'bald' else name, rule, scale, by)
+
+
+def yoke(scale=1.07, by=(0, .035, -.035), colour=SHIRT, under=.9):
+    """Closes the shirt around a new neck: a layer just under the cloth, so that only the holes show it."""
+    s = source('makehuman', lambda p, c, t: (p[:, 2] > np.where(p[:, 1] < 0, 1.505, 1.42)) & (p[:, 2] < 1.6) & (abs(p[:, 0]) < .19) & (t == 'old_lightskinned_female_diffuse.png'), scale, by)
+    for k in ('tri', 'P'):
+        s[k][..., 1] = by[1] + (s[k][..., 1] - by[1]) * under
+    s['C'][:], s['mask'][:] = colour, (0, 1, 0)
+    return s
+
+
+def collar(z, y=.012, rx=.08, ry=.084, drop=.035, colour=SHIRT):
+    """Ribbed neck of a shirt, lower in front; it hides where the new neck goes into the cloth."""
+    def at(u, v):
+        a, t, r = u * 2 * math.pi, v * 2 * math.pi, .0085 + .0007 * math.cos(u * 60 * math.pi)
+        out = 1 + (r * math.cos(t) * .7) / rx
+        return (rx * out * math.sin(a), y - ry * out * math.cos(a), z - drop * (1 + math.cos(a)) / 2 + r * 1.9 * math.sin(t))
+    return made(shell(at, 60, 8), colour, (0, 1, 0))
+
+
+def capped():
+    """The head for a cap: its hair is pressed down."""
+    s = face_of('bald', (0, .02, .02), 1.08)
+    for k in ('tri', 'P'):
+        p, high = s[k], smooth(1.69, 1.78, s[k][..., 2])
+        for axis, most in ((0, .082), (1, .085)):
+            over = np.clip(abs(p[..., axis]) - most, 0, None) * high * .85
+            p[..., axis] -= np.sign(p[..., axis]) * over * (p[..., 1] > -.05 if axis else 1)
+    return s
+
+
 PEOPLE = dict(
     long=lambda: [source('fanm')],
-    short=lambda: [headless('fanm'), dressed(beard(grown(tone(source('makehuman', neck(1.46), 1.07, (0, .035, -.03)), (1.0, .93, .9))), 1.632, 1.676, .8), 1.54, SHIRT), beanie(1.785, .0, .089, .121, .135)],
-    shirt=lambda: [grown(source('makehuman', lambda p, c, t: (t != 'old_lightskinned_female_diffuse.png') | (p[:, 2] > 1.5) | (abs(p[:, 0]) > .46)), (.2, .15, .1))],
-    big=lambda: [headless('drummer', 1.69, lambda c: c[:, 0] - c[:, 2] > .05, .13),
-                 dressed(beard(grown(tone(source('makehuman', neck(1.5), 1.14, (0, .045, -.02)), (.98, .9, .86))), 1.645, 1.70, .95), 1.6, SHIRT, .09, .04, .1), cap(1.83, -.012, .103, .136, .118)],
-    jacket=lambda: [headless('rocker', 1.62, lambda c: (c[:, 0] > .3) & (c[:, 0] - c[:, 2] > .08), .13), dressed(beard(grown(tone(source('dancingw', bare(1.42), 1.05, (0, .035, -.03)), (.97, .93, .92))), 1.647, 1.689, .4), 1.52, (.1, .1, .11))],
+    rock=lambda: [source('male2')],
+    short=lambda: [headless('fanm', 1.56), yoke(), collar(1.574), face_of('barman', (0, .01, -.03))],
+    shirt=lambda: [source('makehuman', lambda p, c, t: (t == 'male_casualsuit01_diffuse.png') | (t == 'shoes05_diffuse.png') | (abs(p[:, 0]) > .46)), face_of('fanm', (0, -.045, .015), 1.)],
+    big=lambda: [headless('drummer', 1.66, lambda c: c[:, 0] - c[:, 2] > .05, .13), yoke(1.14, (0, .045, .02)), collar(1.632, .03, .09, .094), capped(), cap(1.822, .006, .106, .130, .118)],
+    jacket=lambda: [headless('rocker', 1.62, lambda c: (c[:, 0] > .3) & (c[:, 0] - c[:, 2] > .08), .13), yoke(1.08, (0, .035, -.03), (.05, .05, .056)), collar(1.578, .012, .077, .08, colour=(.05, .05, .056)), face_of('male2', (0, .0, 0))],
     curly=lambda: [source('fanw')],
     goth=lambda: [source('goth')],
     crop=lambda: [source('voc2')],
     bob=bob,
-    tail=lambda: [headless('fanw'), dressed(source('dancingw', neck(1.46), 1.05, (0, .045, -.03)), 1.53, SHIRT)],
+    blonde=lambda: [source('blonde')],
+    wavy=lambda: [headless('fanw', 1.56), yoke(1., (0, .035, -.03)), collar(1.562, .015, .07, .075), face_of('blonde', (-.004, .015, -.02), 1.02, 1.55)],
     dancer=lambda: [source('club')],
-    dancer2=oldvoc,
+    dancer2=lambda: [source('blonde')],
 )
 
 parts = PEOPLE[WHO]()
-tri, P, C, K = (np.concatenate([p[k] for p in parts]) for k in ('tri', 'P', 'C', 'mask'))
+tri, P, C, K, N = (np.concatenate([p[k] for p in parts]) for k in ('tri', 'P', 'C', 'mask', 'N'))
 print('PERSON', WHO, 'triangles of the sources', len(tri))
 
 # ---------------------------------------------------------------- the light mesh
@@ -300,7 +336,8 @@ def lighter(o, count, face_share):
     o.vertex_groups.clear()
 
 
-lighter(body, 8000, .75)
+if len(body.data.polygons) > COUNTS[0]:
+    lighter(body, COUNTS[0], .75)
 bpy.ops.object.shade_smooth()
 mesh = body.data
 
@@ -338,7 +375,8 @@ mesh.uv_layers.active.data.foreach_get('uv', UV)
 loops = np.array([f.loop_indices[:] for f in mesh.polygons])
 at = np.array([mesh.vertices[l.vertex_index].co for l in mesh.loops])[loops]
 UV = UV.reshape(-1, 2)[loops] * SIZE - .5
-picture, done = np.zeros((SIZE, SIZE, 3)), np.zeros((SIZE, SIZE), bool)
+picture, done = np.zeros((SIZE, SIZE, 6)), np.zeros((SIZE, SIZE), bool)
+flat = [f.normal.copy() for f in mesh.polygons]
 for t in range(n):
     (ax, ay), (bx, by), (cx, cy) = UV[t]
     x0, x1, y0, y1 = max(int(min(ax, bx, cx)), 0), min(int(max(ax, bx, cx)) + 1, SIZE - 1), max(int(min(ay, by, cy)), 0), min(int(max(ay, by, cy)) + 1, SIZE - 1)
@@ -351,8 +389,12 @@ for t in range(n):
     c = 1 - a - b
     ok = (a > -.02) & (b > -.02) & (c > -.02)
     for x, y, p in zip(X[ok], Y[ok], (np.stack([a[ok], b[ok], c[ok]], 1) @ at[t]).tolist()):
-        near = tree.find_n(p, 3)
-        picture[y, x] = C[[q[1] for q in near]].mean(0)
+        near = [q[1] for q in tree.find_n(p, 4)]
+        picture[y, x, :3] = C[near[:3]].mean(0)
+        # Points of the other side of a thin strand look the other way.
+        n = N[near]
+        n = n[n @ flat[t] > 0]
+        picture[y, x, 3:] = n.mean(0) if len(n) else flat[t]
         done[y, x] = True
 for _ in range(10):     # colours run over the edges, so that nothing shines through at the seams
     total, count = np.zeros_like(picture), np.zeros((SIZE, SIZE))
@@ -363,9 +405,26 @@ for _ in range(10):     # colours run over the edges, so that nothing shines thr
     new = ~done & (count > 0)
     picture[new] = total[new] / count[new][:, None]
     done |= new
-image = bpy.data.images.new(WHO, SIZE, SIZE)
-image.pixels.foreach_set(np.concatenate([picture, np.ones((SIZE, SIZE, 1))], 2).astype('f4').ravel())
-image.pack()
+
+
+def painted(name, rgb, raw=False):
+    im = bpy.data.images.new(name, rgb.shape[1], rgb.shape[0], is_data=raw)
+    im.pixels.foreach_set(np.concatenate([rgb, np.ones((*rgb.shape[:2], 1))], 2).astype('f4').ravel())
+    im.pack()
+    return im
+
+
+image = painted(WHO, picture[..., :3])
+# Normals as glTF sees them: x, z, -y. Two thirds of the size are enough for a fan.
+turned = picture[..., [3, 5, 4]] * [1, 1, -1]
+if not STAR:
+    at = (np.arange(1024) + .5) * SIZE / 1024 - .5
+    lo = at.astype(int).clip(0, SIZE - 2)
+    f = at - lo
+    turned = turned[lo] * (1 - f)[:, None, None] + turned[lo + 1] * f[:, None, None]
+    turned = turned[:, lo] * (1 - f)[None, :, None] + turned[:, lo + 1] * f[None, :, None]
+turned /= np.linalg.norm(turned, axis=2, keepdims=True).clip(1e-6)
+relief = painted(WHO + '-normals', turned * .5 + .5, True)
 mat = bpy.data.materials.new(WHO)
 mat.use_nodes = True
 tex = mat.node_tree.nodes.new('ShaderNodeTexImage')
@@ -373,6 +432,11 @@ tex.image = image
 shade = next(q for q in mat.node_tree.nodes if q.type == 'BSDF_PRINCIPLED')
 shade.inputs['Roughness'].default_value = .8
 mat.node_tree.links.new(tex.outputs['Color'], shade.inputs['Base Color'])
+# glTF calls it a normal map of the surface; the shader of the hall knows better.
+bump, turn = mat.node_tree.nodes.new('ShaderNodeTexImage'), mat.node_tree.nodes.new('ShaderNodeNormalMap')
+bump.image = relief
+mat.node_tree.links.new(bump.outputs['Color'], turn.inputs['Color'])
+mat.node_tree.links.new(turn.outputs['Normal'], shade.inputs['Normal'])
 mesh.materials.append(mat)
 
 colour = mesh.color_attributes.new('Color', 'BYTE_COLOR', 'POINT')
@@ -384,15 +448,18 @@ mesh.color_attributes.active_color = colour
 linear = np.where(C > .04045, ((C + .055) / 1.055) ** 2.4, C / 12.92)
 print('SHADES', WHO, [round(float(np.median(lum(linear[K[:, i] > .6]))), 4) if (K[:, i] > .6).any() else 0 for i in range(3)], 'covered', round(float(done.mean()), 2))
 
-far = body.copy()
-far.data = mesh.copy()
-far.name = 'Far'
-bpy.context.collection.objects.link(far)
-bpy.ops.object.select_all(action='DESELECT')
-far.select_set(True)
-bpy.context.view_layer.objects.active = far
-lighter(far, 2600, .85)
-print('TRIANGLES', WHO, len(mesh.polygons), len(far.data.polygons))
+counts = [len(mesh.polygons)]
+for name, count in (('Mid', COUNTS[1]), ('Far', COUNTS[2])):
+    o = body.copy()
+    o.data = mesh.copy()
+    o.name = name
+    bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    lighter(o, count, .8)
+    counts.append(len(o.data.polygons))
+print('TRIANGLES', WHO, counts)
 shape = bpy.data.meshes.new('Shape')
 corners, index = np.unique(np.round(WHOLE[0].reshape(-1, 3), 5), axis=0, return_inverse=True)
 shape.from_pydata(corners.tolist(), [], index.reshape(-1, 3).tolist())

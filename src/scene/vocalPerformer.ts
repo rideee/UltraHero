@@ -79,6 +79,9 @@ export class BeforeSinging {
 /** After the last word: the pose is held for a breath, then waiting, and only then dancing. In seconds. */
 export const SING_HOLD = 1.1, SING_REST = 5;
 
+/** When both singers wait, the second one is this much further in the movement. In seconds. */
+export const WAIT_APART = 2.6;
+
 /** Puts waiting between singing and dancing, so that a short break in the vocals does not start a dance. */
 export class AfterSinging {
   private sang = -Infinity;
@@ -126,10 +129,13 @@ export class VocalPerformer implements Deck {
   private rate = 1;
   private turn = 0;
   private waved = false;
+  private begun = false;
   private manual?: number;
   private manualTime = 0;
   private step = false;
   paused = false;
+  /** The other singer: the two never do the same thing at the same time. */
+  partner?: VocalPerformer;
 
   constructor(private mixer: AnimationMixer, private actions: AnimationAction[], private style = HER_STYLE) {
     this.current = Math.max(0, actions.findIndex((a) => a.getClip().name.startsWith('idle')));
@@ -140,6 +146,9 @@ export class VocalPerformer implements Deck {
     this.shown = this.current;
     for (const a of actions) a.play();
   }
+
+  /** Name of the clip this singer is in. */
+  get clip() { return this.actions[this.current].getClip().name; }
 
   private beatsOf(part: Part, name: string) { return this.style.beats[name] ?? LENGTH[part]; }
 
@@ -187,10 +196,12 @@ export class VocalPerformer implements Deck {
   /** The clip of this act that was shown the longest time ago, the order of `names` decides between equal ones. */
   private choose(act: Act, names?: string[]) {
     let best = this.current, score = Infinity;
-    const list = names ?? this.actions.map((a) => a.getClip().name);
+    let list = (names ?? this.actions.map((a) => a.getClip().name)).filter((n) => this.actions.some((a, i) => a.getClip().name === n && this.kind(i) === act));
+    // Some clips exist for both of them, side by side they would look like copies.
+    const others = list.filter((n) => n !== this.partner?.clip);
+    if (others.length) list = others;
     for (const name of list) {
       const i = this.actions.findIndex((a) => a.getClip().name === name);
-      if (i < 0 || this.kind(i) !== act) continue;
       const age = this.used[name] ?? 0;
       if (age < score) { best = i; score = age; }
     }
@@ -209,7 +220,8 @@ export class VocalPerformer implements Deck {
       this.from = Math.floor(pos / BAR) * BAR;
     } else {
       this.current = this.choose(act, act === 'wave' ? ['waveBow', 'wave'] : undefined);
-      this.times[this.current] = 0;
+      // Their weight goes from leg to leg in the same rhythm, so the second one starts at another point of it.
+      this.times[this.current] = act === 'wait' && this.partner?.act === 'wait' ? WAIT_APART : 0;
     }
   }
 
@@ -227,7 +239,8 @@ export class VocalPerformer implements Deck {
     if (mode !== 'wave') this.waved = false;
     else if (this.act === 'wave' && this.done()) this.waved = true;
     const act = mode === 'wave' && this.waved ? 'wait' : mode === 'play' ? 'dance' : mode;
-    if (act !== this.act || this.done()) this.start(act, mood);
+    if (act !== this.act || !this.begun || this.done()) this.start(act, mood);
+    this.begun = true;
 
     if (this.manual !== undefined) {
       this.manualTime += this.step ? 1 / 30 : this.paused ? 0 : dt;

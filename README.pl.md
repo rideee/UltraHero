@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.59 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.60 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -130,7 +130,7 @@ Uzupełnij `.env`:
 |---|---|
 | `ULTRAHERO_HOST` | Adres serwera w sieci (IP albo nazwa), który gracze wpisują w przeglądarce |
 | `SONGS_PATH` | Ścieżka do folderu z utworami na serwerze (montowany tylko do odczytu) |
-| `SINGER_LOOKUP` | Serwer pyta darmową bazę MusicBrainz, czy u wykonawcy z Twojej biblioteki śpiewa kobieta, czy mężczyzna, żeby na scenie śpiewała właściwa osoba. Wysyła tylko nazwy wykonawców i zapamiętuje odpowiedzi. `0` wyłącza; administrator może to też wyłączyć na `/admin` |
+| `SINGER_LOOKUP` | Serwer pyta darmową bazę MusicBrainz, czy u wykonawcy z Twojej biblioteki śpiewa kobieta, czy mężczyzna, żeby na scenie śpiewała właściwa osoba. Popularnych wykonawców gra zna z własnej listy (`server/singers.json`), a serwer pyta tylko o pozostałych. Wysyła tylko nazwy wykonawców i zapamiętuje odpowiedzi. `0` wyłącza; administrator może to też wyłączyć na `/admin` |
 | `ADMIN_PASSWORD` | Hasło administratora (zakładanie i usuwanie profili, nowe hasła graczy). Puste wyłącza panel |
 | `HTTP_PORT` / `HTTPS_PORT` | Porty na serwerze (domyślnie 8080 i 8443) |
 
@@ -199,7 +199,7 @@ npm run dev          # http://localhost:5173
 | `npm run build` | Wersja produkcyjna w `dist/` |
 | `npm run server` | Podaje `dist/` z folderem utworów i profilami (patrz *Bez Dockera*) |
 | `npm run desktop` | Buduje i otwiera aplikację Electron |
-| `npm run dist:win` | Buduje przenośną aplikację na Windows w `release/` |
+| `npm run dist:win` | Buduje przenośną aplikację na Windows w `release/`. Obsługa gitar Xbox wymaga też Visual Studio Build Tools (C++) i Windows SDK |
 
 Bez serwera gra działa w całości w przeglądarce: utwory łączysz przez File System Access API albo zapisujesz w IndexedDB, wyniki zostają w przeglądarce.
 
