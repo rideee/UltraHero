@@ -35,7 +35,7 @@ export const MODELS = [
   { name: 'tank', face: 'g', woman: true, shades: [.0025, .0714, .0012] },
   { name: 'wavy', face: 'h', woman: true, shades: [.3013, .0714, .0012] },
   { name: 'blonde', face: 'h', woman: true, shades: [.304, .0023, .1508] },
-  { name: 'dancer', face: 'g', woman: true, shades: [.0025, 1, 1] },
+  { name: 'dancer', face: 'i', woman: true, shades: [.0061, 1, 1] },
   { name: 'dancer2', face: 'h', woman: true, shades: [.304, 1, 1] },
 ] as const;
 /** Shirts with buttons, which can be checked. */

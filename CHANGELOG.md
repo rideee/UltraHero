@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.65
+
+- Main menu: the level of the main player with avatar and nick beside the shortcuts. A click (or PROFILES → MY PROFILE) opens a small card with progress, achievements, Ultcoins and a link to the full profile.
+- SHOP is in the main menu, between PLAY and OPTIONS. The nicks at the bottom are smaller plates without avatars.
+- The Ultra meter is a row of small screens in a black case, in multiplayer too. The multiplier dial is smaller, the crowd rail has rounded ends and its sign sits closer to the track.
+- A new dancer on the right podium; both dancers keep the real look of their clothes.
+
 ## 0.5.64
 
 - Desktop app with a game server set: a new option LOAD THE GAME. "From this computer" takes the game and its graphics from the app and asks the server only for songs, profiles and scores. "From the server" loads everything, as before, and stays the default for now.
@@ -1241,6 +1248,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.65
+
+- Menu główne: poziom profilu głównego z awatarem i nickiem obok skrótów. Kliknięcie (albo PROFILE → MÓJ PROFIL) otwiera okienko z postępem, osiągnięciami, Ultcoinami i linkiem do pełnego profilu.
+- SKLEP jest w menu głównym, między GRAJ a USTAWIENIA. Nicki na dole to mniejsze tabliczki bez awatarów.
+- Pasek Ultra to rząd małych ekranów w czarnej obudowie, także w grze wieloosobowej. Mnożnik jest mniejszy, pasek publiczności ma zaokrąglone końce, a jego ikona stoi bliżej toru.
+- Nowa tancerka na prawym podeście; obie zachowują prawdziwy wygląd ubrań.
 
 ## 0.5.64
 

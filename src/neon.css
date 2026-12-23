@@ -121,7 +121,6 @@ body .mainmenu .menu-press {
   background:linear-gradient(90deg, transparent 20%, #071326d9,transparent 80%);padding:10px 0;
 }
 @keyframes invite {from{opacity:.68}to{opacity:1}}
-body .mainmenu .menu-players {font-size:8px;color:var(--ice)}
 body .hud .hud-score-value {
   background:linear-gradient(112deg,#18384be6,#091224ed);
   border:.65px solid #76eaff99; border-left:2px solid #5aefff; border-radius:4px;
@@ -132,8 +131,6 @@ body .hud .hud-score .hud-combo {font-size:9px;color:#fff;letter-spacing:.4px}
 body :is(.hud-status,.hud-section,.hud-ghost,.hud-judgement,.hud-counters,.hud-banner) {
   font-family:'Exo 2',sans-serif;font-weight:700;text-shadow:0 1px 4px #010818;
 }
-body .hud .hud-ultra {border:.7px solid #98d7ff70;background:#070e20dc;box-shadow:0 0 5px #090f1a}
-body .hud-ultra .hud-ultra-fill {border-radius:3px;background:linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff))}
 body .hud-progress .hud-progress-bar i {background:var(--shine)}
 body .karaoke {
   border:.65px solid #89e8ff44;background:linear-gradient(115deg,#11273edf,#0a1224de);
@@ -176,8 +173,7 @@ body .hud .hud-hint.miss-help {
 }
 body .hud .hud-status span {background:#0b1528bf}
 body .hud .hud-banner {background:var(--glass);border-color:var(--rim);border-radius:5px}
-body .hud-progress-bar,body .lh-ultra {border-color:#5cdfffa8;background:#071324}
-body .lh-ultra-fill {background:linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff))}
+body .hud-progress-bar {border-color:#5cdfffa8;background:#071324}
 body .lane-info .lh-value {font:700 11px/1.2 'Exo 2';letter-spacing:.3px}
 body .lane-hud :is(.lh-combo,.lh-ready,.lh-grade) {font-weight:700;text-shadow:0 1px 4px #041226}
 body .karaoke .kar-line span.sung {color:var(--ice);text-shadow:0 0 6px #43efff75}
@@ -355,12 +351,7 @@ body .mainmenu .menu-keys :is(a,button):is(:hover,:focus-visible) {
 }
 body .mainmenu .menu-footer a {color:inherit;text-decoration:none;cursor:inherit;pointer-events:auto}
 body .mainmenu .menu-footer a:is(:hover,:focus-visible) {color:#b4dcf6}
-body .mainmenu .menu-players {
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  padding:0 12px;opacity:1;font-size:9.5px;line-height:1.2;
-}
 .menu-players > span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.menu-players > i {font-style:normal;color:#a1bbd4}
 body .songselect .ss-list {background:#0b1525;border-radius:4px}
 body .songselect .ss-list .ss-row {background:linear-gradient(100deg,#1d344e,#13243b);border-color:#2a435e}
 body .songselect .ss-list .ss-row.sel {background:linear-gradient(105deg,#134b61,#1d344e 60%,#2d3255);border-color:var(--ice)}
@@ -415,3 +406,61 @@ body .hud-volume input::-moz-range-thumb {background:#73ffff;border-color:#e6fff
 /* Komunikat w menu: HUD z podpowiedziami jest wtedy schowany. */
 .menu-toast {position:absolute;z-index:60;left:50%;top:8px;transform:translateX(-50%);max-width:62%;padding:5px 10px;text-align:center;font:600 8.4px/1.4 'Exo 2',system-ui,sans-serif;color:#f4faff;background:linear-gradient(112deg,#18384bf5,#091224fa);border:.65px solid #76eaff77;border-left:2px solid #5aefff;border-radius:4px;box-shadow:0 2px 9px #0008;pointer-events:none}
 .menu-toast[hidden] {display:none}
+
+/* Ultra jako rząd małych ekranów OLED w czarnej obudowie (autor 2026-12-23, 0.5.65): kratki mają stałą szerokość. */
+body .hud .hud-ultra,body .lh-ultra {
+  --cell:7px; box-sizing:content-box; height:7px; padding:1.4px; overflow:visible;
+  border:.7px solid #3b4666; border-top-color:#7484ad; border-radius:3px;
+  background:linear-gradient(#151a28,#05070d 45%,#0b0e18); box-shadow:0 1.5px 4px #000a,inset 0 0 1.5px #000;
+}
+body .hud .hud-ultra {width:140px; left:247.9px; bottom:23px}
+body .lh-ultra {--cell:6px; width:90px; height:5.5px}
+body :is(.hud-ultra,.lh-ultra)::before,body :is(.hud-ultra-fill,.lh-ultra-fill) {
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(var(--cell) - 1.1px),transparent calc(var(--cell) - 1.1px) var(--cell));
+  mask:repeating-linear-gradient(90deg,#000 0 calc(var(--cell) - 1.1px),transparent calc(var(--cell) - 1.1px) var(--cell));
+}
+body :is(.hud-ultra,.lh-ultra)::before {content:'';position:absolute;inset:1.4px;background:linear-gradient(#1b2236,#0c101c 55%,#131829)}
+body .hud .hud-ultra .hud-ultra-fill,body .lh-ultra .lh-ultra-fill {
+  position:relative; border-radius:0;
+  background:linear-gradient(#ffffff8c,#ffffff1f 38%,transparent 55%,#0000004d),linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff));
+}
+body :is(.hud-ultra,.lh-ultra) :is(.hud-ultra-half,.lh-ultra-half) {top:-1.6px;bottom:-1.6px;margin-left:-.95px;width:.8px;background:#dcecff;box-shadow:0 0 2px #dcecff}
+body .hud .hud-ultra .hud-ultra-label {top:.6px;margin-right:5px}
+body :is(.hud-ultra,.lh-ultra).ready {border-color:var(--ultra,#8ff0ff);box-shadow:0 0 7px var(--ultra-d,#3fa9ff),0 1.5px 4px #000a}
+body :is(.hud-ultra,.lh-ultra).active {border-color:#fff;box-shadow:0 0 10px var(--ultra,#8ff0ff),0 0 3px #fff}
+body .hud .hud-ultra.active .hud-ultra-fill,body .lh-ultra.active .lh-ultra-fill {background:linear-gradient(#fff,var(--ultra,#8ff0ff) 60%,var(--ultra-d,#3fa9ff))}
+
+/* Zalogowani gracze na dole menu: małe tabliczki w stylu gry, bez awatarów. */
+body .mainmenu .menu-players {display:flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;opacity:1;bottom:4px;font:600 7.2px/1.2 'Exo 2',sans-serif;letter-spacing:.35px;color:#dcecfa;text-shadow:none}
+body .mainmenu .menu-players > span {max-width:120px;padding:1.6px 7px 1.8px 6px;border:.6px solid #76eaff3d;border-left:1.8px solid var(--who,#5aefff);border-radius:3px;background:linear-gradient(112deg,#18384bb8,#091224c9)}
+
+/* Poziom profilu głównego obok skrótów i okienko po kliknięciu. */
+body .mainmenu .menu-keys .pc-chip {gap:4px;padding:1.5px 5px 1.5px 2px;border:.6px solid #76eaff4d;border-radius:8px;background:linear-gradient(112deg,#18384bc4,#091224d6);font:600 7.4px/11px 'Exo 2',sans-serif}
+body .mainmenu .menu-keys .pc-chip:is(:hover,:focus-visible,[aria-expanded=true]) {border-color:#76eaff;border-radius:8px}
+:is(.pc-face,.pc-pic) {flex:none;border-radius:50%;object-fit:cover;box-shadow:0 0 0 .6px #76eaff80}
+.pc-face {width:11px;height:11px}
+.pc-pic {width:34px;height:34px}
+:is(.pc-face,.pc-pic).none {display:grid;place-items:center;font-size:7px;color:#071324;background:var(--who,#5aefff)}
+.pc-pic.none {font-size:18px}
+.pc-nick {max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eaf6ff}
+.pc-lv {padding:0 3.5px;border-radius:5px;font-style:normal;font-weight:700;font-size:6.6px;color:#04121f;background:var(--shine,linear-gradient(90deg,#6bf4ff,#b48cff))}
+.pc-card {position:absolute;z-index:20;right:8px;top:24px;width:172px;padding:8px 9px;text-align:left;font:500 7.6px/1.35 'Exo 2',sans-serif;color:#c9d9e8;background:linear-gradient(135deg,#14283ff7,#080f20fa);border:.7px solid #76eaff80;border-radius:6px;box-shadow:0 6px 22px #000a;pointer-events:auto}
+.pc-top {display:flex;align-items:center;gap:7px}
+.pc-who {flex:1;min-width:0}
+.pc-name {font-size:10.5px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-title {font-size:7.4px;color:#9fd8ee}
+.pc-big {text-align:center;line-height:1}
+.pc-big b {display:block;font-size:19px;color:#7df5ff;text-shadow:0 0 7px #34eaff80}
+.pc-big span {font-size:6.2px;color:#93a8c0}
+.pc-bar {height:4px;margin:7px 0 2px;border-radius:2px;background:#04070f;border:.5px solid #3b4f73;overflow:hidden}
+.pc-bar i {display:block;height:100%;background:linear-gradient(90deg,#5864ef,#6bf4ff)}
+.pc-xp {font-size:6.8px;color:#93a8c0}
+.pc-facts {margin:6px 0 0;padding:5px 0;border-block:.5px solid #76eaff33}
+.pc-facts > div {display:flex;justify-content:space-between;align-items:center}
+.pc-facts b {color:#fff}
+.pc-news {padding:5px 0 0}
+.pc-news span {color:#93a8c0;font-size:6.8px}
+.pc-news div {color:#ffe28a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-link {display:block;margin-top:7px;padding:3px;text-align:center;font-weight:700;letter-spacing:.5px;color:#eaffff;text-decoration:none;cursor:inherit;border:.6px solid #76eaff80;border-radius:4px;background:linear-gradient(90deg,#1b6f8a80,#4b3c9680)}
+.pc-link:is(:hover,:focus-visible) {border-color:#aef6ff;color:#fff}
+.pc-facts .uc,.pc-facts .uc b {font-size:7.6px}

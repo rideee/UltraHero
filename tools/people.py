@@ -5,7 +5,7 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 -
         -- <folder of the sources> <name> <out.blend>
 
 <folder>/<source>/ holds one unpacked model each: the author's Meshy exports (fanm, fanw, male2, blonde, barman, goth, voc2,
-club, drummer, rocker) and two characters made of MakeHuman's own assets (makehuman, dancingw; links in ASSETS.md). The recipe of
+club, stage, drummer, rocker) and two characters made of MakeHuman's own assets (makehuman, dancingw; links in ASSETS.md). The recipe of
 every person is in PEOPLE. The new texture gives the head nearly half of the space, so a face stays a face with few triangles.
 A second picture holds the normals of the sources in the space of the body (not of the surface): folds of the clothes and
 strands of hair that the lighter mesh has lost.
@@ -151,6 +151,8 @@ MASKS = dict(
           lambda p, c, t: (p[:, 2] > 1.2) * (p[:, 2] < 1.52) * (p[:, 1] < .07) * (abs(p[:, 0]) < .13) * (1 - skin(c)) * (c[:, 0] - c[:, 1] < .05), lambda p, c, t: (p[:, 2] < 1.17) * (p[:, 2] > .9) * (abs(p[:, 0]) < .25) * (lum(c) > .6) * (c[:, 0] - c[:, 2] < .12)),
     oldvoc=(lambda p, c, t: (p[:, 2] > 1.3) * (lum(c) < .3) * ((p[:, 2] > 1.52) | (p[:, 1] > .06) | (abs(p[:, 0]) > .12)), none, lambda p, c, t: (p[:, 2] < 1.14) * (p[:, 2] > .88) * (abs(p[:, 0]) < .27) * (lum(c) > .62)),
     club=(lambda p, c, t: (p[:, 2] > 1.3) * (lum(c) < .25) * ((p[:, 2] > 1.6) | (p[:, 1] > .1)) * ((p[:, 2] > 1.7) | (p[:, 1] > -.02)), none, none),
+    stage=(lambda p, c, t: (lum(c) < .32) * (1 - skin(c)) * ((p[:, 2] > 1.6) | (p[:, 2] > 1.53) * (abs(p[:, 0]) > .09) | (p[:, 2] > 1.34) * (p[:, 1] > .09)),
+           lambda p, c, t: (p[:, 2] > 1.19) * (p[:, 2] < 1.56) * (abs(p[:, 0]) < .2) * (p[:, 1] < .1) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.19) * (p[:, 2] > .77) * (abs(p[:, 0]) < .25) * (1 - skin(c))),
     drummer=(lambda p, c, t: (p[:, 2] > 1.66) * (1 - skin(c)), lambda p, c, t: (p[:, 2] > .97) * (p[:, 2] < 1.67) * (abs(p[:, 0]) < .39) * (1 - skin(c)) * ((p[:, 2] > 1.36) | (abs(p[:, 0]) < .27)), lambda p, c, t: (p[:, 2] < .97) * (p[:, 2] > .12) * (abs(p[:, 0]) < .35) * (1 - skin(c))),
     rocker=(none, lambda p, c, t: (p[:, 2] > 1.13) * (p[:, 2] < 1.63) * (abs(p[:, 0]) < .45) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.1) * (p[:, 2] > .5) * (abs(p[:, 0]) < .26) * (1 - skin(c))),
     dancingw=(none, lambda p, c, t: (t == 'sport_bra01.png') * 1., lambda p, c, t: (t == 'Jogging_Pants_2_diffuse.jpg') * 1.),
@@ -294,7 +296,7 @@ PEOPLE = dict(
     blonde=lambda: [source('blonde')],
     tank=lambda: [sporty(), face_of('club', (0, .02, .0), 1.02)],
     wavy=lambda: [sporty(), face_of('blonde', (0, .02, .0), 1.02)],
-    dancer=lambda: [source('club')],
+    dancer=lambda: [source('stage')],
     dancer2=lambda: [source('blonde')],
 )
 

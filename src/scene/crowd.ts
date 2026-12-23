@@ -155,7 +155,7 @@ void main() {
     vec2 line = step(.5, fract(vRest.xy * vec2(8.5, 8.5) + .1));
     cloth *= mix(1., .28 + .5 * (line.x + line.y), vShirt.a);
   }
-  c = mix(c, cloth, smoothstep(.25, .6, vPart.y) * (1. - print) * (1. - .9 * skin * (1. - checked)));
+  c = mix(c, cloth, smoothstep(.25, .6, vPart.y) * (1. - podium) * (1. - print) * (1. - .9 * skin * (1. - checked)));
   c = mix(c, vTrousers.rgb * clamp(fold.z, .4, 1.8), smoothstep(.35, .65, vPart.z) * (1. - smoothstep(.4, .7, vPart.y)) * vTrousers.a * (1. - .9 * skin));
   c = mix(c, vShirt.brg * clamp(old.r * 40., .25, .5), hat);
   if (vHair.r >= 0.) c = mix(c, vHair * clamp(fold.x, .25, 2.2), smoothstep(.1, .9, vPart.x));

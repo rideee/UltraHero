@@ -17,7 +17,10 @@ const WARN = new THREE.Color(0xff3a4c);
 
 const RAIL_X = -(HALF + 0.215);
 const RAIL_LEN = 2.5;
-const DIAL = { x: -(HALF + 0.56), y: 0.13, z: -1.1, r: 0.265 };
+const RAIL_WIDE = 0.17;
+/** Both ends are half circles, drawn longer than they are wide: the board is seen from a low angle. */
+const RAIL_CAP = 0.2;
+const DIAL = { x: -(HALF + 0.56), y: 0.13, z: -1.1, r: 0.225 };
 
 const vertexShader = `varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 
@@ -111,19 +114,19 @@ export class TrackGauge {
 
   constructor() {
     const { glow, joy, seconds, level } = this;
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.17, RAIL_LEN), new THREE.ShaderMaterial({
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(RAIL_WIDE, RAIL_LEN), new THREE.ShaderMaterial({
       transparent: true, side: THREE.DoubleSide, uniforms: { glow, joy, seconds, level }, vertexShader,
       fragmentShader: `
         varying vec2 at; uniform vec3 glow; uniform float joy, seconds, level;
         const float LAMPS = 20.;
         void main() {
-          float x = at.x * 2. - 1., side = abs(x), far = 1. - smoothstep(.82, 1., at.y);
-          float soft = fwidth(x);
+          float x = at.x * 2. - 1., side = length(vec2(x, max(0., 1. - min(at.y, 1. - at.y) * ${(RAIL_LEN / RAIL_CAP).toFixed(2)})));
+          float soft = fwidth(side);
           // Metal frame with a chamfer: light from the upper left.
           vec3 metal = mix(vec3(.018,.022,.04), vec3(.17,.2,.3), smoothstep(-.6, -1., x)) + vec3(.05,.055,.08) * smoothstep(.7, .98, x);
           metal += vec3(.2,.24,.34) * smoothstep(.06, 0., abs(x + .74));
           // A tube of lamps: round in cross-section, with a sharp reflection along it.
-          float round = sqrt(max(0., 1. - x * x / .46));
+          float round = sqrt(max(0., 1. - side * side / .46));
           float cell = fract(at.y * LAMPS), n = floor(at.y * LAMPS) / LAMPS;
           float edge = fwidth(at.y * LAMPS);
           float lamp = smoothstep(.06, .06 + edge, cell) * smoothstep(1., 1. - edge, cell + .06);
@@ -135,7 +138,7 @@ export class TrackGauge {
           tube += vec3(.55,.62,.75) * smoothstep(.13, .02, abs(x + .3)) * (.1 + .3 * on) * lamp;
           vec3 c = mix(tube, metal, smoothstep(.66 - soft, .66 + soft, side));
           c += glow * joy * .3 * smoothstep(.95, .66, side) * smoothstep(.6, .7, side) * step(n, level);
-          gl_FragColor = vec4(c, far * smoothstep(1., 1. - soft * 1.5, side));
+          gl_FragColor = vec4(c, smoothstep(1., 1. - soft * 1.5, side));
           #include <colorspace_fragment>
         }`,
     }));
@@ -179,7 +182,7 @@ export class TrackGauge {
           #include <colorspace_fragment>
         }`,
     }));
-    badge.position.set(RAIL_X, 0.075, 0.13);
+    badge.position.set(RAIL_X + 0.085, 0.075, 0.13);
     badge.rotation.x = -0.75;
     badge.renderOrder = 1.5;
     this.rail.add(halo, lean, badge);

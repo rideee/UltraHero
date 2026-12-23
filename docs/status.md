@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.65
+
+Poziom gracza w menu, sklep w menu głównym, pasek Ultra z kratek, mniejszy mnożnik, zaokrąglony pasek publiczności, nowa tancerka. Obejrzane w Edge 1920×1080 (menu, okienko, tor solo i na dwóch, tancerki). Link do strony gracza działa też w aplikacji bez serwera, bo jej lokalny serwer podaje `/stats`. Najgorsze przejście między tańcami zostawia 84% objętości ciała. Nie sprawdzone: cały utwór, prawdziwa gitara, tancerka w ciągłym ruchu.
+
 ## Gra 0.5.64
 
 Kroki 1–3 z [planu aplikacji](plan-aplikacja.md): liczby zgodności, pośrednik, wybór w ustawieniach. Sprawdzone w Electronie na serwerze próbnym: przełączanie w obie strony z zachowaną sesją, gra utworu, celowo inne `rules`, wyłączony serwer. Z komputera gra pyta serwer tylko o `/api/…`. Serwer bez liczb zgodności (starszy niż 0.5.64) zawsze podaje grę sam. Sprawdzone też z .exe na prawdziwym serwerze domowym z biblioteką 364 utworów: oba tryby się wczytują, utwór z trybu „Z tego komputera” rusza, bez błędów (bez logowania, pierwsze sekundy utworu).

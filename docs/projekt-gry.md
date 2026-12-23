@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.65 — Poziom i osiągnięcia widać w menu tylko dla profilu głównego: przycisk obok skrótów i okienko po kliknięciu. SKLEP wraca do menu głównego. Pasek Ultra wygląda jak rząd ekranów OLED.
 - 0.5.64 — Aplikacja może brać grę z komputera, a z serwera tylko dane (SKĄD BRAĆ GRĘ). Przez jedno wydanie .exe to wybór gracza, potem ma być domyślne. Przy innych zasadach punktów zawsze gra z serwera.
 - 0.5.63 — Menu główne ma najwyżej pięć pozycji: GRAJ, USTAWIENIA, INFORMACJE, PROFILE, WYJDŹ (aplikacja); reszta w podmenu. NAJLEPSZE WYNIKI są w GRAJ, SKLEP w PROFILE. Licznik mnożnika czarny i mały. Publiczność ciemna i matowa.
 - 0.5.62 — Światła na scenie mają mieć źródło, które widać: paski przy ekranie to tuby LED w obudowach, snopy wychodzą z ruchomych lamp. Odsłuchy stoją głośnikiem do muzyków, jak na koncercie. Bez pomarańczowych słupów.

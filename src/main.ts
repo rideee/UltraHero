@@ -53,6 +53,7 @@ import { practiceStems } from './audio/practiceAudio';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
+import { playerCardHtml, playerChip, type PlayerCard } from './ui/playerCard';
 import { ShopScreen } from './ui/shopScreen';
 import { cssHex, rollWorn, type UltraLook, type Worn } from './game/shopLook';
 import { RANDOM, RANDOM_KINDS } from '../server/shop.mjs';
@@ -1358,7 +1359,7 @@ const mainMenu = new MainMenu(
 mainMenu.onLeave = () => sfx('back');
 /**
  * Menu główne z podmenu (autor 2026-12-23, 0.5.63): GRAJ (kampania, solo, wielu graczy, wyniki), USTAWIENIA,
- * INFORMACJE (jak grać, o projekcie), PROFILE (sklep, zarządzanie, wylogowanie), a w aplikacji WYJDŹ.
+ * INFORMACJE (jak grać, o projekcie), PROFILE (mój profil, zarządzanie, wylogowanie), SKLEP, a w aplikacji WYJDŹ.
  */
 mainMenu.menus = () => {
   const go = (key: TKey, run: () => void): MenuItem => ({ label: () => t(key), run: () => (sfx('confirm'), run()) });
@@ -1367,6 +1368,8 @@ mainMenu.menus = () => {
   return {
     root: [
       go('menu.play', () => mainMenu.open('play')),
+      // Sklep między GRAJ a USTAWIENIA (autor 2026-12-23, 0.5.65).
+      ...(logged ? [go('menu.shop', () => pushScreen(shopScreen))] : []),
       go('menu.options', () => pushScreen(settingsScreen)),
       go('menu.info', () => mainMenu.open('info')),
       // Bez zalogowanego gracza podmenu miałoby jedną pozycję, więc od razu profile.
@@ -1381,7 +1384,8 @@ mainMenu.menus = () => {
       back,
     ],
     info: [go('menu.howto', () => pushScreen(howTo)), go('menu.credits', () => pushScreen(credits)), back],
-    profile: logged ? [go('menu.shop', () => pushScreen(shopScreen)), go('menu.manage', () => openProfiles('manage')), go('menu.logout', () => openProfiles('logout')), back] : [],
+    // MÓJ PROFIL: to samo okienko co przycisk u góry, dla gry na padzie i gitarze.
+    profile: logged ? [go('menu.card', () => mainMenu.toggleCard(true)), go('menu.manage', () => openProfiles('manage')), go('menu.logout', () => openProfiles('logout')), back] : [],
   };
 };
 
@@ -3488,12 +3492,21 @@ const shopScreen = new ShopScreen(ui.root, {
 // Skróty u góry po prawej (autor 2026-12-10): drobno, z ikonkami zamiast opisu.
 const shortKey = (code: string | undefined) =>
   code ? ({ NumpadAdd: '+', NumpadSubtract: '−', Minus: '-', Equal: '=' } as Record<string, string>)[code] ?? keyLabel(code) : '';
+/** Profil główny do przycisku i okienka z poziomem (0.5.65). */
+const mainPlayer = (): PlayerCard | null => {
+  const s = profiles.available ? profiles.sessions[0] : undefined;
+  return s
+    ? { nick: s.profile.nick, color: playerColor(s.profile.id), avatar: s.avatar ? `/api/avatar?nick=${encodeURIComponent(s.profile.nick)}&v=${s.avatar}` : undefined, progress: s.progress, ultcoins: s.ultcoins }
+    : null;
+};
 mainMenu.shortcuts = () => {
   const vol = [shortKey(settings.volumeDownKeys[0]), shortKey(settings.volumeUpKeys[0])].filter(Boolean).join(' ');
   // Kolejność (autor 2026-12-10): wyciszenie, głośność, pełny ekran (skrót zależny od komputera: Mac ⌃⌘F).
   const items: string[] = [];
   if (profiles.available) {
-    items.push(`<a href="/stats" target="_blank" rel="noopener noreferrer"><svg class="kicon" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 14V8m5 6V2m5 12V5"/></svg>${esc(t('camp.stats'))}</a>`);
+    const who = mainPlayer();
+    if (who) items.push(playerChip(who, mainMenu.cardOpen));
+    items.push(`<a class="mk-stats" href="/stats" target="_blank" rel="noopener noreferrer" aria-label="${esc(t('camp.stats'))}" title="${esc(t('camp.stats'))}"><svg class="kicon" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M3 14V8m5 6V2m5 12V5"/></svg></a>`);
   }
   items.push(`<button data-shortcut="mute" aria-label="${esc(t('menu.mute'))}" aria-pressed="${settings.muted}">F8 ${muteIcon}</button>`);
   if (vol) items.push(`<span>${esc(vol)} ${volumeIcon}</span>`);
@@ -3504,10 +3517,17 @@ mainMenu.shortcuts = () => {
   }
   return items.join('');
 };
+mainMenu.card = () => {
+  const who = mainPlayer();
+  return who ? playerCardHtml(who) : '';
+};
 mainMenu.el.addEventListener('click', (e) => {
+  // Kliknięcie obok okienka profilu zamyka je.
+  if (mainMenu.cardOpen && !(e.target as Element).closest('.pc-card, [data-shortcut="player"]')) return mainMenu.toggleCard(false);
   const button = (e.target as Element).closest<HTMLButtonElement>('[data-shortcut]');
   if (!button) return;
   button.blur();
+  if (button.dataset.shortcut === 'player') return sfx('confirm'), mainMenu.toggleCard();
   if (button.dataset.shortcut === 'mute') toggleMute();
   if (button.dataset.shortcut === 'fullscreen') void toggleFullscreen();
 });
@@ -3518,8 +3538,6 @@ mainMenu.players = () =>
   profiles.sessions.map((s) => ({
     nick: s.profile.nick,
     color: playerColor(s.profile.id),
-    // Grafika profilu z /stats (0.4.45): mała, przy nicku.
-    avatar: s.avatar ? `/api/avatar?nick=${encodeURIComponent(s.profile.nick)}&v=${s.avatar}` : undefined,
   }));
 
 // --- Poziom gracza i osiągnięcia (0.4.43, plan 0.5 krok 6) -------------------------------------

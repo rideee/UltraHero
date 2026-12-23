@@ -205,7 +205,7 @@ export class ListMenu extends Screen {
   }
 
   /** Zalogowani gracze na samym dole ekranu (pikselową czcionką, każdy swoim kolorem); pusta lista = brak. */
-  players: (() => { nick: string; color: string; avatar?: string }[]) | null = null;
+  players: (() => { nick: string; color: string }[]) | null = null;
 
   /** Grafika nad ramką zamiast tytułu (np. „PAUZA” w menu pauzy); `null` = zwykły tytuł tekstem. */
   titleImage: (() => string | null) | null = null;
@@ -217,7 +217,7 @@ export class ListMenu extends Screen {
   private playersHtml(): string {
     const list = this.players?.() ?? [];
     if (!list.length) return '';
-    return `<div class="menu-players">${list.map((p) => `<span style="color:${p.color}">${p.avatar ? `<img class="mp-av" src="${esc(p.avatar)}" alt="">` : ''}${nickHtml(p.nick)}</span>`).join('<i aria-hidden="true">·</i>')}</div>`;
+    return `<div class="menu-players">${list.map((p) => `<span style="--who:${p.color}">${nickHtml(p.nick)}</span>`).join('')}</div>`;
   }
 
   render(): void {
@@ -359,6 +359,14 @@ export class MainMenu extends ListMenu {
   waiting = true;
   /** Podpowiedź skrótów u góry po prawej (HTML z ikonkami), drobnym pismem jak stopka. */
   shortcuts: (() => string) | null = null;
+  /** Okienko profilu głównego (0.5.65): HTML albo pusty tekst, gdy nikt nie jest zalogowany. */
+  card: (() => string) | null = null;
+  cardOpen = false;
+
+  toggleCard(on = !this.cardOpen): void {
+    this.cardOpen = on && !!this.card?.();
+    this.render();
+  }
   /** Muzyka w menu (autor 2026-12-10): utwór, który gra, u góry po lewej; null = cisza. */
   nowPlaying: { title: string; artist: string } | null = null;
 
@@ -380,6 +388,7 @@ export class MainMenu extends ListMenu {
   }
 
   open(place: MenuPlace): void {
+    this.cardOpen = false;
     if (this.place === 'root') this.rootSelected = this.selected;
     this.place = place;
     this.selected = place === 'root' ? this.rootSelected : 0;
@@ -389,13 +398,19 @@ export class MainMenu extends ListMenu {
 
   /** Na początek menu głównego (po utworze, z pauzy). */
   reset(): void {
+    this.cardOpen = false;
     this.place = 'root';
     this.selected = this.rootSelected = 0;
     this.refreshItems();
   }
 
   nav(n: Nav): void {
-    if (n === 'back' && this.place !== 'root') {
+    if (this.cardOpen) {
+      // Okienko profilu: Enter otwiera stronę gracza, każdy inny ruch je zamyka.
+      if (n === 'confirm') this.el.querySelector<HTMLAnchorElement>('.pc-link')?.click();
+      this.onLeave?.();
+      this.toggleCard(false);
+    } else if (n === 'back' && this.place !== 'root') {
       this.onLeave?.();
       this.open('root');
     } else super.nav(n);
@@ -456,7 +471,8 @@ export class MainMenu extends ListMenu {
     const logo = `<img class="logo" src="${logoUrl}" alt="Ultra Hero" draggable="false">`;
     const body = this.waiting ? `<div class="menu-press">${esc(t('start.press'))}</div>` : box;
     const keys = this.shortcuts ? `<div class="menu-keys">${this.shortcuts()}</div>` : '';
-    return `${logo}${body}${keys}${this.npHtml()}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))} · <a href="https://github.com/rideee/UltraHero" target="_blank" rel="noopener noreferrer">github.com/rideee/UltraHero</a></div>`;
+    const card = this.cardOpen && !this.waiting ? this.card?.() ?? '' : '';
+    return `${logo}${body}${keys}${card}${this.npHtml()}<div class="menu-footer">v${esc(__APP_VERSION__)} · ${esc(t('menu.footer'))} · <a href="https://github.com/rideee/UltraHero" target="_blank" rel="noopener noreferrer">github.com/rideee/UltraHero</a></div>`;
   }
 }
 
