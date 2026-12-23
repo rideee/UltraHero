@@ -85,18 +85,13 @@ export function gameDifficulty(e: LibraryEntry, instrument: string): string {
   return `<span class="ss-dgame"${tipAttrs(t('ss.diffGame'), text)}>${gaugeIcon()}${difficultyBar(level)}</span>`;
 }
 
-/**
- * Gwiazdki najlepszego wyniku na liście (autor 2026-12-16, jak w innych grach): 5 gwiazdek z celnością ≥ 98%
- * (ranga S) świeci kolorem Ultra.
- */
 /** Wynik „Ultra” na liście: 5 gwiazdek i celność ≥ 98% (ranga S). */
 function isUltraBest(best: { stars: number; accuracy: number } | null): boolean {
   return !!best && best.stars >= 5 && best.accuracy >= 0.98;
 }
 function bestStars(best: { stars: number; accuracy: number } | null): string {
   if (!best) return '';
-  const ultra = isUltraBest(best);
-  return `<span class="ss-int${ultra ? ' ultra' : ''}">${starsHtml(Math.max(0, Math.min(5, best.stars)), 5)}</span>`;
+  return `<span class="ss-int">${starsHtml(Math.max(0, Math.min(5, best.stars)), 5, isUltraBest(best))}</span>`;
 }
 
 const PREVIEW_DELAY = 450;

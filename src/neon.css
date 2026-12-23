@@ -177,11 +177,8 @@ body .hud-progress-bar {border-color:#5cdfffa8;background:#071324}
 body .lane-info .lh-value {font:700 11px/1.2 'Exo 2';letter-spacing:.3px}
 body .lane-hud :is(.lh-combo,.lh-ready,.lh-grade) {font-weight:700;text-shadow:0 1px 4px #041226}
 body .karaoke .kar-line span.sung {color:var(--ice);text-shadow:0 0 6px #43efff75}
-body .star-run {
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffcb5b' stroke='%23ffe9a8' stroke-linejoin='round' d='M12 2 15 9 23 10 17 15 19 22 12 18 5 22 7 15 1 10 9 9Z'/%3E%3C/svg%3E");
-  filter:drop-shadow(0 0 1px #ffae4855);
-}
-body .star-run.off {filter:grayscale(1);opacity:.37}
+.star-run:not(.off) {filter:drop-shadow(0 0 .8px #0009)}
+.star-run.off {opacity:.62}
 body .screen .ss-search {color-scheme:dark;font-size:9px}
 body .screen .ss-search::placeholder {color:#aec3d9}
 body .mainmenu .menu-keys {color:#c6dff1}
@@ -425,14 +422,13 @@ body .hud .hud-ultra .hud-ultra-fill,body .lh-ultra .lh-ultra-fill {
   background:linear-gradient(#ffffff8c,#ffffff1f 38%,transparent 55%,#0000004d),linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff));
 }
 body :is(.hud-ultra,.lh-ultra) :is(.hud-ultra-half,.lh-ultra-half) {top:-1.6px;bottom:-1.6px;margin-left:-.95px;width:.8px;background:#dcecff;box-shadow:0 0 2px #dcecff}
-body .hud .hud-ultra .hud-ultra-label {top:.6px;margin-right:5px}
 body :is(.hud-ultra,.lh-ultra).ready {border-color:var(--ultra,#8ff0ff);box-shadow:0 0 7px var(--ultra-d,#3fa9ff),0 1.5px 4px #000a}
 body :is(.hud-ultra,.lh-ultra).active {border-color:#fff;box-shadow:0 0 10px var(--ultra,#8ff0ff),0 0 3px #fff}
 body .hud .hud-ultra.active .hud-ultra-fill,body .lh-ultra.active .lh-ultra-fill {background:linear-gradient(#fff,var(--ultra,#8ff0ff) 60%,var(--ultra-d,#3fa9ff))}
 
 /* Zalogowani gracze na dole menu: małe tabliczki w stylu gry, bez awatarów. */
 body .mainmenu .menu-players {display:flex;align-items:center;justify-content:center;gap:5px;padding:0 12px;opacity:1;bottom:4px;font:600 7.2px/1.2 'Exo 2',sans-serif;letter-spacing:.35px;color:#dcecfa;text-shadow:none}
-body .mainmenu .menu-players > span {max-width:120px;padding:1.6px 7px 1.8px 6px;border:.6px solid #76eaff3d;border-left:1.8px solid var(--who,#5aefff);border-radius:3px;background:linear-gradient(112deg,#18384bb8,#091224c9)}
+body .mainmenu .menu-players > span {box-sizing:border-box;min-width:58px;max-width:120px;padding:.7px 4px .9px;text-align:center;border:.6px solid #76eaff3d;border-left:1.8px solid var(--who,#5aefff);border-radius:3px;background:linear-gradient(112deg,#18384bb8,#091224c9)}
 
 /* Poziom profilu głównego obok skrótów i okienko po kliknięciu. */
 body .mainmenu .menu-keys .pc-chip {gap:4px;padding:1.5px 5px 1.5px 2px;border:.6px solid #76eaff4d;border-radius:8px;background:linear-gradient(112deg,#18384bc4,#091224d6);font:600 7.4px/11px 'Exo 2',sans-serif}

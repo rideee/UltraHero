@@ -9,6 +9,8 @@ import type { MpMode } from './lobby';
 export interface MpResultRow {
   name: string;
   color: string;
+  /** Kolor Ultra gracza (gwiazdki przy randze S). */
+  ultra?: string;
   part: string;
   score: number;
   stars: number;
@@ -57,9 +59,9 @@ export class MpResultsScreen extends Screen {
       .map((r, i) => {
         const place = d.mode !== 'versus' ? '' : r.failed ? '—' : `${alive.findIndex((q) => q.score === r.score) + 1}.`;
         return (
-          `<div class="mr-row"><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${nickHtml(r.name)}</span>` +
+          `<div class="mr-row"${r.ultra ? ` style="--ultra:${r.ultra}"` : ''}><span class="mr-place">${place}</span><span class="mr-name" style="color:${r.color}">${nickHtml(r.name)}</span>` +
           `<span class="mr-part">${esc(r.part)}</span><span class="mr-score">${Math.floor(r.score).toLocaleString()}</span>` +
-          `<span class="mr-stars">${starsHtml(r.stars)}</span><span class="mr-rank${r.failed ? ' mr-out' : ''}">${esc(r.failed ? t('fail.out') : r.rank)}</span>` +
+          `<span class="mr-stars">${starsHtml(r.stars, 5, r.rank === 'S')}</span><span class="mr-rank${r.failed ? ' mr-out' : ''}">${esc(r.failed ? t('fail.out') : r.rank)}</span>` +
           `<span class="mr-acc">${Math.round(r.accuracy * 100)}%</span><span class="mr-combo">${r.maxCombo}</span></div>` +
           (i === 0 && d.mode === 'versus' && rows.length > 1 ? '' : '')
         );

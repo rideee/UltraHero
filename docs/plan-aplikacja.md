@@ -1,6 +1,6 @@
 # Plan: aplikacja z własną kopią gry
 
-Stan (2026-12-23, 0.5.64): **kroki 1–3 zrobione**, zostaje próba (4) i wydanie .exe (5). Domyślnie gra przychodzi z serwera, wybór „Z tego komputera” jest w ustawieniach. Klienta w Godocie odpuszczamy.
+Stan (2026-12-23, 0.5.64): **kroki 1–3 zrobione**, zostaje próba (4) i wydanie .exe (5). Od 0.5.67 gra domyślnie wczytuje się z tego komputera, wybór „Z serwera” jest w ustawieniach. Klienta w Godocie odpuszczamy.
 
 ## Jak jest teraz
 

@@ -58,7 +58,7 @@ export class SetlistSummaryScreen extends Screen {
           `<span class="sls-t"><b>${esc(r.title)}</b><em>${esc(r.artist)} · ${esc(r.part)}</em></span>` +
           (r.failed
             ? `<span class="sls-fail">${esc(t('sl.failed'))}</span>`
-            : `<span class="sls-r rank-${esc(r.rank)}">${esc(r.rank)}</span><span class="sls-st">${starsHtml(r.stars)}</span>` +
+            : `<span class="sls-r rank-${esc(r.rank)}">${esc(r.rank)}</span><span class="sls-st">${starsHtml(r.stars, 5, r.rank === 'S')}</span>` +
               `<span class="sls-a">${(r.accuracy * 100).toFixed(1)}%</span><span class="sls-s">${formatScore(r.score)}</span>`) +
           `</div>`,
       )

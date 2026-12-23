@@ -19,10 +19,10 @@ const RELAY_PORTS = [47831, 47832, 47833, 47834, 0];
 
 const configFile = () => join(app.getPath('userData'), 'config.json');
 // server: adres serwera gry (np. domowego) albo null = serwer na tym komputerze (autor 2026-12-13).
-// play: skąd brać grę przy ustawionym serwerze: 'server' (cała strona z serwera) albo 'local' (gra z tego komputera).
+// play: skąd brać grę przy ustawionym serwerze: 'local' (gra z tego komputera, domyślnie od 0.5.67) albo 'server' (cała strona z serwera).
 // scene: scena na tym komputerze: 'profile' (tło z profilu gracza), '3d' albo 'still' (statyczny obraz, 0.5.66).
 // Ten sam plik czyta i zapisuje launcher (launcher/electron/launcher.mjs), zanim uruchomi grę.
-let config = { songsDir: null, fullscreen: false, server: null, play: 'server', scene: 'profile' };
+let config = { songsDir: null, fullscreen: false, server: null, play: 'local', scene: 'profile' };
 // Launcher: GRAJ LOKALNIE. To jedno uruchomienie bez serwera, zapisany adres zostaje.
 let alone = process.argv.includes('--local');
 const serverNow = () => (alone ? null : config.server);

@@ -4,10 +4,11 @@
   "extraMetadata": {
     "name": "ultra-hero-launcher",
     "productName": "Ultra Hero Launcher",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "main": "launcher/electron/main.mjs"
   },
   "directories": { "output": "release-launcher" },
+  "electronLanguages": ["pl", "en-US"],
   "files": [
     "launcher/dist/**",
     "launcher/electron/*.mjs",
@@ -19,8 +20,8 @@
     "!node_modules/**"
   ],
   "win": {
-    "target": "portable",
+    "target": "zip",
     "icon": "electron/icon.png",
-    "artifactName": "UltraHero-Launcher-${version}.exe"
+    "artifactName": "UltraHero-Launcher-${version}.zip"
   }
 }

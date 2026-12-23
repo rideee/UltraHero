@@ -1,14 +1,14 @@
 // Okno launchera: wersje, pobieranie, ustawienia komputera i start gry (docs/plan-launcher.md).
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, shell } from 'electron';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mismatch } from '../../server/compat.mjs';
 import { ENGINE } from './engine.mjs';
-import { findPack, install, installed, newer, packBeside, sortReleases } from './packs.mjs';
-import { besideDir, dataArgs, dataDir, gamesDir, ownDir } from './places.mjs';
+import { findPack, install, installed, newer, packBeside, remove, sortReleases } from './packs.mjs';
+import { besideDir, dataArgs, dataDir, gamesDir, linkFile, ownDir } from './places.mjs';
 import { SHOWN } from './play.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -16,7 +16,8 @@ const version = app.isPackaged ? app.getVersion() : JSON.parse(readFileSync(join
 // Od tej chwili pobrane paczki .asar są dla launchera zwykłymi plikami.
 process.noAsar = true;
 
-const PAGE = 'https://github.com/rideee/UltraHero/releases';
+const REPO = 'https://github.com/rideee/UltraHero';
+const PAGE = `${REPO}/releases`;
 // Udawane wydania do prób: tylko z tego komputera.
 const FAKE = /^http:\/\/127\.0\.0\.1:\d+\//.test(process.env.ULTRAHERO_RELEASES ?? '') ? process.env.ULTRAHERO_RELEASES : null;
 const RELEASES = FAKE ?? 'https://api.github.com/repos/rideee/UltraHero/releases?per_page=50';
@@ -38,9 +39,15 @@ const writeJson = (file, data) => {
 
 // Ustawienia komputera leżą w pliku gry (electron/main.mjs), więc gra i launcher widzą to samo.
 const gameFile = join(dataDir(), 'config.json');
-const GAME = { songsDir: null, fullscreen: false, server: null, play: 'server', scene: 'profile' };
+const GAME = { songsDir: null, fullscreen: false, server: null, play: 'local', scene: 'profile' };
 const ownFile = join(ownDir(), 'launcher.json');
-const own = readJson(ownFile, { language: null, version: null });
+const own = readJson(ownFile, { language: null, version: null, zoom: null, askedLinks: false, playLocal: false });
+// Gra zapisywała dawne domyślne „Z serwera” razem z resztą ustawień, więc launcher przestawia je raz (autor 2026-12-23).
+if (!own.playLocal) {
+  if (existsSync(gameFile)) writeJson(gameFile, { ...readJson(gameFile, GAME), play: 'local' });
+  own.playLocal = true;
+  writeJson(ownFile, own);
+}
 
 const state = {
   version,
@@ -61,6 +68,9 @@ const state = {
   /** null, 'starting', 'running'. */
   game: null,
   server: null,
+  gamesDir: null,
+  /** Skróty do tego launchera; `ask` = jeszcze nie pytał, czy je zrobić. */
+  links: { desktop: false, menu: false, ask: false },
 };
 let offered = null;
 let win = null;
@@ -76,7 +86,8 @@ async function fetchJson(url) {
 }
 
 async function refresh() {
-  state.games = (await installed(gamesDir())).filter((g) => g.engine <= ENGINE).map(({ version, compat }) => ({ version, compat }));
+  state.games = (await installed(gamesDir())).filter((g) => g.engine <= ENGINE).map(({ version, compat, unpacked }) => ({ version, compat, size: unpacked }));
+  state.gamesDir = gamesDir();
   state.current = state.games.find((g) => g.version === own.version)?.version ?? state.games[0]?.version ?? null;
   offer();
 }
@@ -107,6 +118,30 @@ async function check() {
   state.checking = false;
   await refresh();
   push();
+}
+
+/** Skrót prowadzi do tego launchera (po przeniesieniu folderu stary się nie liczy). */
+function linked(where) {
+  try {
+    return shell.readShortcutLink(linkFile(where)).target.toLowerCase() === process.execPath.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+function readLinks() {
+  const can = process.platform === 'win32' && app.isPackaged;
+  state.links = { desktop: can && linked('desktop'), menu: can && linked('menu'), ask: can && !own.askedLinks };
+}
+function setLink(where, on) {
+  if (where !== 'desktop' && where !== 'menu') return;
+  const file = linkFile(where);
+  try {
+    if (on) {
+      mkdirSync(dirname(file), { recursive: true });
+      shell.writeShortcutLink(file, existsSync(file) ? 'replace' : 'create', { target: process.execPath, cwd: dirname(process.execPath), icon: process.execPath, iconIndex: 0, description: 'Ultra Hero Launcher' });
+    } else if (linked(where)) rmSync(file, { force: true });
+  } catch {} // stan poniżej pokaże, że skrótu nie ma
+  readLinks();
 }
 
 const cleanServer = (raw) => {
@@ -198,6 +233,8 @@ async function update() {
   void checkServer();
 }
 
+/** Rozmiar, dla którego narysowano okno; reszta to powiększenie. */
+const WIDTH = 960, HEIGHT = 600;
 const SETTABLE = {
   play: (v) => v === 'local' || v === 'server',
   scene: (v) => ['profile', '3d', 'still'].includes(v),
@@ -206,18 +243,36 @@ const SETTABLE = {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  readLinks();
+  // Okno i napisy rosną razem z ekranem (ok. 2/3 wysokości) albo z rozmiarem, który gracz sam ustawi.
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const most = Math.min((area.width - 40) / WIDTH, (area.height - 60) / HEIGHT);
+  const zoom = Math.max(0.8, Math.min(most, own.zoom ?? Math.max(1, (area.height * 0.66) / HEIGHT)));
   win = new BrowserWindow({
-    width: 960,
-    height: 600,
+    width: Math.round(WIDTH * zoom),
+    height: Math.round(HEIGHT * zoom),
+    minWidth: 780,
+    minHeight: 500,
     useContentSize: true,
-    resizable: false,
     maximizable: false,
     fullscreenable: false,
     backgroundColor: '#070b1c',
     title: 'Ultra Hero Launcher',
     icon: join(here, '..', '..', 'electron', 'icon.png'),
-    webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true },
+    webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, zoomFactor: zoom },
   });
+  const fit = () => {
+    const [w, h] = win.getContentSize();
+    const now = Math.min(w / WIDTH, h / HEIGHT);
+    win.webContents.setZoomFactor(now);
+    return now;
+  };
+  win.on('resize', fit);
+  win.on('resized', () => {
+    own.zoom = Math.round(fit() * 100) / 100;
+    writeJson(ownFile, own);
+  });
+  win.webContents.on('did-finish-load', fit);
 
   ipcMain.handle('state', () => view());
   ipcMain.handle('check', () => Promise.all([check(), checkServer()]).then(() => {}));
@@ -265,10 +320,32 @@ app.whenReady().then(() => {
     writeJson(ownFile, own);
     void refresh().then(push).then(checkServer);
   });
-  // Strona ma tylko te trzy odnośniki; adresów z okna launcher nie przyjmuje.
+  ipcMain.handle('remove', async (_e, wanted) => {
+    if (state.game || state.progress !== null || !state.games.some((g) => g.version === wanted)) return;
+    await remove(gamesDir(), wanted).catch(() => {});
+    if (own.version === wanted) {
+      own.version = null;
+      writeJson(ownFile, own);
+    }
+    await refresh();
+    push();
+    void checkServer();
+  });
+  ipcMain.handle('shortcut', (_e, where, on) => {
+    if (process.platform !== 'win32' || !app.isPackaged) return;
+    setLink(where, !!on);
+    push();
+  });
+  ipcMain.handle('asked', () => {
+    own.askedLinks = true;
+    writeJson(ownFile, own);
+    readLinks();
+    push();
+  });
+  // Strona ma tylko te odnośniki; adresów z okna launcher nie przyjmuje.
   ipcMain.handle('page', (_e, which) => {
-    const url = which === 'launcher' ? state.launcher?.page : which === 'offer' ? state.offer?.page : null;
-    void shell.openExternal(url?.startsWith(PAGE) ? url : PAGE);
+    const url = which === 'repo' ? REPO : which === 'launcher' ? state.launcher?.page : which === 'offer' ? state.offer?.page : null;
+    void shell.openExternal(url?.startsWith(REPO) ? url : PAGE);
   });
   ipcMain.on('quit', () => app.quit());
 

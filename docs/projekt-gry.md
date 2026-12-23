@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.67 — Wydajemy tylko launcher (folder w ZIP-ie, bez instalatora) i paczkę gry, bez osobnego .exe gry. Gra leży w folderze launchera i domyślnie wczytuje się z komputera. Pięć gwiazdek z rangą S w kolorze Ultra gracza.
 - 0.5.66 — Launcher (plan i pierwsza wersja, bez wydania): ten sam silnik co gra, gra jako paczka z wydania na GitHubie. Scena to ustawienie komputera ważniejsze niż tło z profilu.
 - 0.5.65 — Poziom i osiągnięcia widać w menu tylko dla profilu głównego: przycisk obok skrótów i okienko po kliknięciu. SKLEP wraca do menu głównego. Pasek Ultra wygląda jak rząd ekranów OLED.
 - 0.5.64 — Aplikacja może brać grę z komputera, a z serwera tylko dane (SKĄD BRAĆ GRĘ). Przez jedno wydanie .exe to wybór gracza, potem ma być domyślne. Przy innych zasadach punktów zawsze gra z serwera.

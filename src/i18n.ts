@@ -11,6 +11,7 @@ const pl = {
 
   'start.press': 'NACIŚNIJ DOWOLNY KLAWISZ',
   'rotate': '⟳ Obróć urządzenie poziomo: gra jest pozioma (16:9).',
+  'menu.title': 'MENU',
   'menu.play': 'GRAJ',
   'menu.solo': 'SZYBKA GRA SOLO',
   'menu.info': 'INFORMACJE',
@@ -772,6 +773,7 @@ const pl = {
   'shop.price': 'Cena',
   'shop.left': 'Zostanie',
   'shop.askHint': '{confirm} kup · {back} wróć',
+  'shop.earn': 'Ultcoiny (UC) zarabiasz tylko, grając kampanię. Nie da się ich kupić za prawdziwe pieniądze.',
   'shop.poor': 'Brakuje {n} UC. Zarobisz je w kampanii.',
   'shop.err': 'Nie udało się. Sprawdź połączenie z serwerem.',
   'shop.nickRed': 'Czerwony',
@@ -1175,6 +1177,7 @@ const en: Partial<Record<Key, string>> = {
 
   'start.press': 'PRESS ANY BUTTON',
   'rotate': '⟳ Rotate your device to landscape: the game is widescreen (16:9).',
+  'menu.title': 'MENU',
   'menu.play': 'PLAY',
   'menu.solo': 'QUICK PLAY SOLO',
   'menu.info': 'INFO',
@@ -1932,6 +1935,7 @@ const en: Partial<Record<Key, string>> = {
   'shop.price': 'Price',
   'shop.left': 'You will have',
   'shop.askHint': '{confirm} buy · {back} back',
+  'shop.earn': 'You earn Ultcoins (UC) only by playing the campaign. They cannot be bought with real money.',
   'shop.poor': 'You need {n} more UC. Earn them in the campaign.',
   'shop.err': 'That did not work. Check the server connection.',
   'shop.nickRed': 'Red',

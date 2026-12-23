@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { findPack, install, installed, newer, packBeside, readManifest, sortReleases } from './packs.mjs';
+import { findPack, install, installed, newer, packBeside, readManifest, remove, sortReleases } from './packs.mjs';
 
 const body = randomBytes(300000), gz = gzipSync(body);
 const manifest = (version, more = {}) => ({
@@ -112,4 +112,13 @@ it('znajduje paczkę obok launchera', async () => {
   const found = await packBeside(dir, 1), games = join(dir, 'games');
   await install(found, games, () => {}, signal());
   expect((await installed(games))[0].version).toBe('0.5.9');
+});
+
+it('usuwa tylko wskazaną wersję', async () => {
+  await install(pack('0.5.66'), dir, () => {}, signal());
+  await install(pack('0.5.67'), dir, () => {}, signal());
+  await remove(dir, '../0.5.67');
+  await remove(dir, '0.5.67');
+  expect((await installed(dir)).map((g) => g.version)).toEqual(['0.5.66']);
+  expect(readdirSync(dir).sort()).toEqual(['0.5.66.asar', '0.5.66.json']);
 });

@@ -384,7 +384,7 @@ input[type='range']::-moz-range-thumb {
   border: 1px solid #6e6a88;
 }
 
-/* Gwiazdki z grafik autora (pixel art): złota i szara; rozmiar = font-size rodzica. */
+/* Gwiazdki z modelu autora (Meshy, 0.5.67): złota, szara i jasna do barwienia; rozmiar = font-size rodzica. */
 .star-run {
   display: inline-block;
   width: calc(var(--n) * 1.1em);
@@ -392,11 +392,19 @@ input[type='range']::-moz-range-thumb {
   vertical-align: -0.2em;
   /* round: zawsze całkowita liczba gwiazdek na szerokość pasa (przy repeat-x ułamek szerokości
      pokazywał 1–2 piksele następnej gwiazdki). */
-  background: url('../assets/ui/star-on.webp') 0 0 / 1.1em 1.1em;
+  background: url('../assets/ui/star-gold.webp') 0 0 / 1.1em 1.1em;
   background-repeat: round no-repeat;
 }
 .star-run.off {
-  background-image: url('../assets/ui/star-off.webp');
+  background-image: url('../assets/ui/star-grey.webp');
+}
+/* Komplet gwiazdek z rangą S: jasna gwiazdka pomnożona przez kolor Ultra, maska wycina tło. */
+.star-run.ultra {
+  background-color: var(--ultra, #8ff0ff);
+  background-image: url('../assets/ui/star-white.webp');
+  background-blend-mode: multiply;
+  -webkit-mask: url('../assets/ui/star-white.webp') 0 0 / 1.1em 1.1em round no-repeat;
+  mask: url('../assets/ui/star-white.webp') 0 0 / 1.1em 1.1em round no-repeat;
 }
 .stars {
   white-space: nowrap;
@@ -433,25 +441,12 @@ input[type='range']::-moz-range-thumb {
   width: 1px;
   background: rgba(255, 255, 255, 0.5);
 }
-.hud-ultra-label {
-  position: absolute;
-  right: 100%;
-  top: -2px;
-  margin-right: 4px;
-  font-size: 6px;
-  font-weight: 700;
-  color: #6e8aa8;
-}
 .hud-ultra.ready {
   border-color: var(--ultra, #8ff0ff);
 }
 .hud-ultra.ready .hud-ultra-fill {
   background: var(--ultra, #8ff0ff);
   animation: ultra-ready 0.6s ease-in-out infinite alternate;
-}
-.hud-ultra.ready .hud-ultra-label,
-.hud-ultra.active .hud-ultra-label {
-  color: var(--ultra, #8ff0ff);
 }
 .hud-ultra.active .hud-ultra-fill {
   background: #ffffff;
@@ -3950,10 +3945,6 @@ body.mp .hud-progress {
     opacity: 0;
   }
 }
-/* Gwiazdki najlepszego wyniku: 5 gwiazdek z celnością ≥ 98% w kolorze Ultra. */
-.ss-int.ultra {
-  filter: hue-rotate(150deg) saturate(1.6) brightness(1.2) drop-shadow(0 0 2px rgba(143, 240, 255, 0.9));
-}
 /* Trudność utworu: pasek z 6 segmentów (zielony → czerwony). */
 .ss-dbar {
   display: inline-flex;
@@ -7268,6 +7259,13 @@ body.calib-video .banner-title {
 }
 .uc.shop-poor {
   opacity: 0.5;
+}
+.shop-earn {
+  margin: 3px 0 5px;
+  font-size: 7.6px;
+  line-height: 1.3;
+  text-align: center;
+  color: #ffd98a;
 }
 .shop-view {
   display: flex;

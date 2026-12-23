@@ -82,7 +82,7 @@ export async function installed(dir) {
   for (const name of await readdir(dir).catch(() => [])) {
     if (!name.endsWith('.json')) continue;
     const m = readManifest(await readFile(join(dir, name), 'utf8').then(JSON.parse).catch(() => null));
-    if (m && (await stat(packFile(dir, m.version)).catch(() => null))?.isFile()) out.push({ version: m.version, engine: m.engine, compat: m.compat, path: packFile(dir, m.version) });
+    if (m && (await stat(packFile(dir, m.version)).catch(() => null))?.isFile()) out.push({ version: m.version, engine: m.engine, compat: m.compat, unpacked: m.unpacked, path: packFile(dir, m.version) });
   }
   return out.sort((a, b) => newer(b.version, a.version));
 }
@@ -148,6 +148,14 @@ export async function install(pack, dir, progress, signal) {
   await writeFile(join(dir, `${pack.version}.json`), JSON.stringify({ app: 'ultrahero-game', ...own }));
   await rm(part, { force: true });
   await tidy(dir);
+}
+
+/** Usuwa jedną pobraną wersję. */
+export async function remove(dir, version) {
+  if (!VERSION.test(version)) return;
+  // Najpierw opis: bez niego wersja znika z listy, nawet gdyby dużego pliku nie dało się jeszcze usunąć.
+  await rm(join(dir, `${version}.json`), { force: true });
+  await rm(packFile(dir, version), { force: true });
 }
 
 /** Usuwa starsze wersje i resztki po przerwanych pobraniach innych wersji. Tylko pliki o nazwach, które sam tworzy. */

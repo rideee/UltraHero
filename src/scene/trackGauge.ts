@@ -20,6 +20,8 @@ const RAIL_LEN = 2.5;
 const RAIL_WIDE = 0.17;
 /** Both ends are half circles, drawn longer than they are wide: the board is seen from a low angle. */
 const RAIL_CAP = 0.2;
+/** The sign covers the near end of the rail, exactly on its axis as the player sees it. */
+const BADGE_AT = new THREE.Vector3(RAIL_X, 0.045, 0.03);
 const DIAL = { x: -(HALF + 0.56), y: 0.13, z: -1.1, r: 0.225 };
 
 const vertexShader = `varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
@@ -101,6 +103,7 @@ export class TrackGauge {
   readonly root = new THREE.Group();
   private readonly rail = new THREE.Group();
   private readonly dial = new THREE.Group();
+  private readonly badge: THREE.Mesh;
   private readonly glow = { value: new THREE.Color() };
   private readonly joy = { value: 0 };
   private readonly seconds = { value: 0 };
@@ -165,7 +168,7 @@ export class TrackGauge {
     halo.rotation.x = -Math.PI / 2;
     halo.position.set(RAIL_X, 0.003, 0.1 - RAIL_LEN / 2);
     halo.renderOrder = 1.1;
-    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.21), new THREE.ShaderMaterial({
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.ShaderMaterial({
       transparent: true, uniforms: { glow, joy, picture: { value: (sign ??= crowdSign()) } }, vertexShader,
       fragmentShader: `
         varying vec2 at; uniform vec3 glow; uniform float joy; uniform sampler2D picture;
@@ -182,9 +185,8 @@ export class TrackGauge {
           #include <colorspace_fragment>
         }`,
     }));
-    badge.position.set(RAIL_X + 0.085, 0.075, 0.13);
-    badge.rotation.x = -0.75;
     badge.renderOrder = 1.5;
+    this.badge = badge;
     this.rail.add(halo, lean, badge);
 
     const canvas = document.createElement('canvas');
@@ -249,6 +251,9 @@ export class TrackGauge {
     this.seconds.value = now % 1000;
     this.rail.visible = crowd !== null;
     if (crowd !== null) {
+      // Moved only along the line of sight, so it never leaves the bar in any layout or track angle.
+      this.badge.position.copy(BADGE_AT).lerp(eye, 0.05);
+      this.badge.lookAt(eye);
       const v = Math.min(1, Math.max(0, crowd));
       this.level.value += (v - this.level.value) * Math.min(1, dt * 9);
       const happy = warn ? 0 : THREE.MathUtils.smoothstep(v, 0.45, 0.85);

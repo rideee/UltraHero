@@ -78,7 +78,7 @@ export function shopHtml(): string {
     : loggedIn()
       ? tr('Wczytywanie…', 'Loading…')
       : `<button class="btn primary" data-shop="login">${tr('Zaloguj się, żeby kupować', 'Log in to buy')}</button>`;
-  return `<section class="card"><div class="card-top"><div><h2>${tr('Sklep', 'Shop')}</h2><p class="hint">${tr('Wygląd za Ultcoiny zarobione w kampanii. Niczego nie ułatwia, zwrotów nie ma.', 'Looks for Ultcoins earned in the campaign. Nothing here makes the game easier, and there are no refunds.')}</p></div><div class="toolbar">${who}</div></div>
+  return `<section class="card"><div class="card-top"><div><h2>${tr('Sklep', 'Shop')}</h2><p class="hint">${tr('Wygląd za Ultcoiny (UC), które zarabiasz tylko w kampanii. Nie da się ich kupić za prawdziwe pieniądze. Niczego nie ułatwia, zwrotów nie ma.', 'Looks for Ultcoins (UC), which you earn only in the campaign. They cannot be bought with real money. Nothing here makes the game easier, and there are no refunds.')}</p></div><div class="toolbar">${who}</div></div>
     <div class="shop-kinds">${SHOP_KINDS.map((k) => `<button class="btn${k === kind ? ' primary' : ''}" data-kind="${k}">${esc(tGame(`shop.k.${k}`))}</button>`).join('')}</div>
     ${note ? `<p class="me-note">${esc(note)}</p>` : ''}
     <div class="shop-w"><div class="shop-grid">${cards}</div>

@@ -481,6 +481,22 @@ export class SettingsScreen extends Screen {
         reset: () => (s.videoBg = d.videoBg),
       },
     ];
+    // Opis idzie za myszką (autor 2026-12-23). Przewinięcie listy klawiszami też wysyła mousemove, stąd pozycja.
+    let mouse = '';
+    this.el.addEventListener('mousemove', (e) => {
+      const at = `${e.clientX},${e.clientY}`;
+      if (at === mouse) return;
+      mouse = at;
+      if (this.nameEdit || this.serverEdit || this.pick !== null || this.waiting !== null) return;
+      const row = (e.target as HTMLElement).closest<HTMLElement>('.set-row[data-i]');
+      const i = Number(row?.dataset.i);
+      if (!row || i === this.selected) return;
+      this.el.querySelector('.set-row.sel')?.classList.remove('sel');
+      row.classList.add('sel');
+      this.selected = i;
+      this.el.querySelector('.set-desc')!.innerHTML = this.descHtml(this.rows[i]);
+      this.el.querySelector('.screen-hint > span')!.textContent = this.hintText(this.rows[i]);
+    });
     this.el.addEventListener('click', (e) => {
       if (this.nameEdit || this.serverEdit) return;
       if (this.pick !== null) {
@@ -666,9 +682,9 @@ export class SettingsScreen extends Screen {
             `<span class="set-value">${i === this.waiting ? `<span class="set-wait">${esc(t('set.pressKey'))}</span>` : r.value()}</span></div>`,
         )
         .join('') +
-      `</div><div class="set-desc"><div class="set-desc-title">${esc(t(sel.label))}</div><div class="set-desc-text">${esc(t(sel.desc))}</div>${this.ownerNote(sel)}</div></div></div>` +
+      `</div><div class="set-desc">${this.descHtml(sel)}</div></div></div>` +
       this.pickHtml() +
-      `<div class="screen-hint"><span>${esc(t('set.hint', { okDo: t(this.okDo(sel)) }))}</span></div>`;
+      `<div class="screen-hint"><span>${esc(this.hintText(sel))}</span></div>`;
     const list = this.el.querySelector<HTMLElement>('.set-list')!;
     list.scrollTop = scroll;
     list.querySelector('.set-row.sel')?.scrollIntoView({ block: 'nearest' });
@@ -700,6 +716,14 @@ export class SettingsScreen extends Screen {
       f.focus({ preventScroll: true });
       f.select();
     }
+  }
+
+  private descHtml(r: Row): string {
+    return `<div class="set-desc-title">${esc(t(r.label))}</div><div class="set-desc-text">${esc(t(r.desc))}</div>${this.ownerNote(r)}`;
+  }
+
+  private hintText(r: Row): string {
+    return t('set.hint', { okDo: t(this.okDo(r)) });
   }
 
   /** Pod opisem ustawienia gracza: czyje to ustawienie. */

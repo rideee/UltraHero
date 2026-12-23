@@ -137,10 +137,11 @@ export class LaneHud {
     }
   }
 
-  setStars(count: number): void {
-    if (count === this.shown.stars) return;
-    this.shown.stars = count;
-    this.starsEl.innerHTML = starsHtml(count);
+  setStars(count: number, top = false): void {
+    const key = top ? count + 10 : count;
+    if (key === this.shown.stars) return;
+    this.shown.stars = key;
+    this.starsEl.innerHTML = starsHtml(count, 5, top);
   }
 
   setUltra(meter: number, ready: boolean, active: boolean): void {

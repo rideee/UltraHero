@@ -112,6 +112,7 @@ export class ShopScreen extends Screen {
     this.el.innerHTML =
       `<div class="hx-frame"><div class="hx-title">${esc(t('menu.shop'))}</div>` +
       `<div class="cmp-top"><div class="cmp-tabs shop-tabs">${SHOP_KINDS.map((k) => `<span data-kind="${k}" class="${k === this.kind ? 'on' : ''}">${esc(t(`shop.k.${k}`))}</span>`).join('')}</div>${ucHtml(st.ultcoins, 'cmp-bank')}</div>` +
+      `<div class="shop-earn">${esc(t('shop.earn'))}</div>` +
       `<div class="shop-main"><div class="shop-list" data-of="${this.kind}">${rows}</div>` +
       `<div class="shop-view">${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick)}</div>${title}`}` +
       `<div class="shop-desc">${esc(t(cur?.id === RANDOM ? 'shop.d.random' : `shop.d.${this.kind}`))}</div>${this.error ? `<div class="cmp-swerr">${esc(this.error)}</div>` : ''}</div></div></div>` +

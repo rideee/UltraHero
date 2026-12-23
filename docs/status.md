@@ -1,5 +1,13 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.67 i launcher 1.1.0 (niewydane)
+
+Poprawki po uwagach autora do 0.5.66. Launcher zbudowany jako folder i sprawdzony na udawanych wydaniach: instalacja, wznowienie, uszkodzona paczka, aktualizacja 0.5.66 → 0.5.67, granie lokalnie i z serwerem, powrót do starszej wersji, usuwanie wersji, skróty, brak sieci, jednorazowe przestawienie na „Z tego komputera”. Obejrzane na obrazkach: menu, okienko profilu, sklep, ustawienia, tor.
+
+Nie sprawdzone: pobieranie z prawdziwego wydania (żadne nie ma jeszcze paczki), cały utwór, prawdziwa gitara, gwiazdki S na prawdziwym wyniku.
+
+**Zostaje:** próba autora, potem wydanie gry z paczką i launchera (tylko po zgodzie; wtedy też opis pobierania w README) oraz wdrożenie na końcu.
+
 ## Gra 0.5.66 i launcher 1.0.0 (niewydane)
 
 Plan: `docs/plan-launcher.md`, kroki 1–4 zrobione. Zbudowany .exe launchera sprawdzony na udawanych wydaniach: pierwsza instalacja, anulowanie i wznowienie, uszkodzona paczka, aktualizacja 0.5.65 → 0.5.66 z zachowaniem pamięci gry, granie z serwerem i lokalnie, powrót do starszej wersji, brak sieci. Prawdziwy GitHub odpowiada, ale żadne wydanie nie ma jeszcze paczki. Paczka obok launchera się instaluje. Okno pojawia się po ok. 6,5 s, bo jeden plik rozpakowuje się przy każdym starcie.

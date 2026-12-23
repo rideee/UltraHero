@@ -54,12 +54,12 @@ export function formatTime(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Gwiazdki z grafik autora (pixel art, `.star` w style.css): `n` złotych z `total`. */
-export function starsHtml(n: number, total = 5): string {
+/** Gwiazdki z modelu autora (0.5.67): `n` złotych z `total`; komplet z rangą S (`top`) świeci kolorem Ultra. */
+export function starsHtml(n: number, total = 5, top = false): string {
   const on = Math.max(0, Math.min(total, n));
   // Jeden pas na kolor z powtarzanym tłem: przy skalowaniu warstwy UI każda gwiazdka ma ten sam rozmiar
   // (osobne elementy w ułamkowych pozycjach zaokrąglały się różnie i gwiazdki wychodziły nierówne).
-  return `<span class="stars"><i class="star-run" style="--n:${on}"></i><i class="star-run off" style="--n:${total - on}"></i></span>`;
+  return `<span class="stars"><i class="star-run${top && on === total ? ' ultra' : ''}" style="--n:${on}"></i><i class="star-run off" style="--n:${total - on}"></i></span>`;
 }
 
 /**
@@ -668,7 +668,7 @@ export class ResultsScreen extends Screen {
       `<div class="rs-grid"><div class="rs-tiles">` +
       tile(t('res.maxCombo'), String(d.maxCombo)) +
       tile(t('res.accuracy'), `${meter}${acc.toFixed(1)}%`) +
-      tile(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars)}</span>`) +
+      tile(t('res.stars'), `<span class="res-stars">${starsHtml(d.stars, 5, d.rank === 'S')}</span>`) +
       tile(t('res.ultra'), `<em>⚡</em>${esc(d.phrases)}`) +
       `</div><div class="rs-bars">` +
       bar('c-perfect', t('res.perfect'), c.perfect) +
@@ -706,7 +706,7 @@ export class ResultsScreen extends Screen {
           `<div class="rs-row${r.me ? ' me' : ''}"><span class="rs-n">${i + 1}.</span><span class="rs-nick">${board?.length ? nickHtml(r.label) : esc(r.label)}</span>` +
           `<span class="rs-sc">${formatScore(r.score)} <small>(${r.rank})</small></span>` +
           `<span class="rs-ic">${i < 3 ? CUPS[i] : ''}${playIconsHtml(r.device, r.strum)}</span>` +
-          `<span class="rs-st">${starsHtml(r.stars)}</span></div>`,
+          `<span class="rs-st">${starsHtml(r.stars, 5, r.rank === 'S')}</span></div>`,
       )
       .join('');
     return (
@@ -1023,7 +1023,7 @@ export class HighScoresScreen extends Screen {
     const tag = this.shownTable === 'any' && mods ? `<span class="hx-mods">${esc(modsTag(mods, tAny))}</span>` : '';
     return (
       `<span class="hx-ic">${tag}${playIconsHtml(device, strum)}</span><span class="hx-score">${formatScore(score)}</span>` +
-      `<span class="hx-rank rank-${esc(rank)}">${esc(rank)}</span><span class="hx-stars">${starsHtml(Math.min(5, stars))}</span>`
+      `<span class="hx-rank rank-${esc(rank)}">${esc(rank)}</span><span class="hx-stars">${starsHtml(Math.min(5, stars), 5, rank === 'S')}</span>`
     );
   }
 
@@ -1369,7 +1369,7 @@ export class HighScoresScreen extends Screen {
     const cells = [
       cell(t('hs.d.score'), formatScore(d.score)),
       d.rank ? cell(t('hs.d.rank'), `<span class="hx-rank rank-${esc(d.rank)}">${esc(d.rank)}</span>`) : '',
-      cell(t('hs.d.stars'), `<span class="hx-stars">${starsHtml(Math.min(5, d.stars))}</span>`),
+      cell(t('hs.d.stars'), `<span class="hx-stars">${starsHtml(Math.min(5, d.stars), 5, d.rank === 'S')}</span>`),
       d.accuracy != null ? cell(t('hs.d.accuracy'), `${(d.accuracy * 100).toFixed(1)}%`) : '',
       d.maxCombo != null ? cell(t('hs.d.combo'), formatScore(d.maxCombo)) : '',
       misses != null ? cell(t('hs.d.misses'), `${formatScore(misses)}${notes ? ` <small>/ ${formatScore(notes)}</small>` : ''}`) : '',

@@ -380,7 +380,7 @@ function ghostRow(c: GhostChoice, g: Ghost | null, table: string): string {
     `<span class="gh-n">${name}</span>` +
     `<span class="gh-s">${formatScore(g.score)}</span>` +
     `<span class="gh-r${g.rank ? ` rank-${esc(g.rank)}` : ''}">${esc(g.rank ?? '–')}</span>` +
-    `<span class="gh-st">${g.stars != null ? starsHtml(g.stars) : '–'}</span>` +
+    `<span class="gh-st">${g.stars != null ? starsHtml(g.stars, 5, g.rank === 'S') : '–'}</span>` +
     `<span class="gh-a">${g.accuracy != null ? `${(g.accuracy * 100).toFixed(1)}%` : '–'}</span>` +
     `<span class="gh-c">${g.maxCombo ?? '–'}</span>` +
     `<span class="gh-d${other}">${playIconsHtml(g.device, tableStrum(g.table))}</span>` +
@@ -610,6 +610,8 @@ function applyPlayerPrefs(): void {
   // Pasek Ultra w kolorze gracza (sklep, 0.4.70).
   const look = highway.ultraColors;
   hud.element.style.setProperty('--ultra', cssHex(look.light));
+  // Ten sam kolor mają gwiazdki przy randze S na ekranach menu.
+  ui.root.style.setProperty('--ultra', cssHex(look.light));
   hud.element.style.setProperty('--ultra-d', cssHex(look.fill));
   layoutLanes();
 }
@@ -1351,7 +1353,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
 const mainMenu = new MainMenu(
   ui.root,
   'mainmenu',
-  () => (mainMenu.place === 'root' ? '' : t(`menu.${mainMenu.place}` as TKey)),
+  () => t(mainMenu.place === 'root' ? 'menu.title' : (`menu.${mainMenu.place}` as TKey)),
   [],
   null,
   () => sfx('move'),
@@ -3312,7 +3314,7 @@ function showMpResults(): void {
   const rows = m.lanes.map((L) => {
     const st = L.judge.stats;
     const acc = L.judge.accuracy();
-    return { name: L.name, color: L.color, part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
+    return { name: L.name, color: L.color, ultra: cssHex(L.highway.ultraColors.light), part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
   });
   const playIds = m.lanes.map((L) => (L.playerId ? playTimer.idOf(L.playerId) : undefined));
   const timed = playTimer.end((id) => (m.lanes.some((L) => L.playerId === id && L.meter.failed) ? 'failed' : 'finished'));
@@ -3521,9 +3523,12 @@ mainMenu.card = () => {
   const who = mainPlayer();
   return who ? playerCardHtml(who) : '';
 };
+// Pozycja MÓJ PROFIL otwiera okienko tym samym kliknięciem, więc zamyka je dopiero następne.
+let cardWasOpen = false;
+mainMenu.el.addEventListener('click', () => (cardWasOpen = mainMenu.cardOpen), true);
 mainMenu.el.addEventListener('click', (e) => {
   // Kliknięcie obok okienka profilu zamyka je.
-  if (mainMenu.cardOpen && !(e.target as Element).closest('.pc-card, [data-shortcut="player"]')) return mainMenu.toggleCard(false);
+  if (cardWasOpen && mainMenu.cardOpen && !(e.target as Element).closest('.pc-card, [data-shortcut="player"]')) return mainMenu.toggleCard(false);
   const button = (e.target as Element).closest<HTMLButtonElement>('[data-shortcut]');
   if (!button) return;
   button.blur();
@@ -4435,7 +4440,7 @@ function frame(now: number): void {
     const gs = ghostScoreAt(ghost.timeline, songTime);
     hud.setGhost(judge.stats.score - gs, ghostName(ghost), ghostLean(judge.stats.score - gs, gs));
   } else hud.setGhost(null, '', 0);
-  hud.setStars(starsFor(judge.stats.score, baseScore));
+  hud.setStars(starsFor(judge.stats.score, baseScore), rankFor(judge.accuracy()) === 'S');
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   if (!mp) {
@@ -4515,7 +4520,7 @@ function frame(now: number): void {
       L.highway.baseMultiplier = baseMultiplier(L.judge.stats.combo);
       L.highway.ultraActive = L.judge.ultraActive;
       L.hud.setScore(L.judge.stats.score);
-      L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
+      L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore), rankFor(L.judge.accuracy()) === 'S');
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
       L.hud.setOut(L.meter.failed);
       L.highway.out = L.meter.failed;

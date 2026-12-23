@@ -70,7 +70,7 @@ Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich 
 | `assets/ui/tails.webp` | Ogony sustainów (zwykły, trzymany, trzymany z whammy × 5 kolorów), z arkusza autora; trapez wyprostowany do pasa, krawędzie wygładzone, kafel odbity w pionie, żeby się zapętlał. |
 | `assets/ui/pause.webp` | Grafika „PAUZA” z gitarami (pixel art autora z 2026-12-09); czarne tło usunięte, poświata zamieniona na przezroczystość, 720 px szerokości. |
 | `assets/ui/fail.webp` | Ikona ekranu PRZEGRANA: połamana gitara i pałka w pękniętej tarczy (pixel art autora z 2026-12-17), przycięta do treści, 256 px. |
-| `assets/ui/star-on.webp`, `assets/ui/star-off.webp` | Gwiazdki złota i szara (pixel art autora z 2026-12-09), tło usunięte, 96×96. |
+| `assets/ui/star-gold.webp`, `star-grey.webp`, `star-white.webp` | Gwiazdki złota, szara i jasna do barwienia kolorem Ultra: rendery w Blenderze modelu 3D autora z Meshy (płatny plan, 2026-12-23), 128×128. |
 | `assets/ui/songselect.webp` | Napis „WYBÓR UTWORU” z gitarami (pixel art autora z 2026-12-09), tło usunięte, 720 px. |
 | `assets/ui/pause-en.webp`, `assets/ui/songselect-en.webp` | Angielskie napisy PAUSE i SONG SELECT, grafiki autora 2026-12-09; wycięte tło, przeskalowane do 720 px. |
 | `assets/ui/highscores.webp`, `assets/ui/highscores-en.webp` | Napisy NAJLEPSZE WYNIKI i HIGH SCORES, grafiki autora 2026-12-09; przycięte, przeskalowane do 720 px. |

@@ -43,7 +43,7 @@ export class Hud {
       <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-combo"></div><div class="hud-ghost"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
-      <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
+      <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div></div>
       <label class="hud-volume"><b></b> <input type="range" min="0" max="100" step="5"><span></span></label>`;
     parent.appendChild(root);
     this.note.className = 'menu-toast';
@@ -136,10 +136,11 @@ export class Hud {
   }
 
   /** Gwiazdki 0–5. */
-  setStars(count: number): void {
-    if (count === this.shown.stars) return;
-    this.shown.stars = count;
-    this.stars.innerHTML = starsHtml(count);
+  setStars(count: number, top = false): void {
+    const key = top ? count + 10 : count;
+    if (key === this.shown.stars) return;
+    this.shown.stars = key;
+    this.stars.innerHTML = starsHtml(count, 5, top);
   }
 
   /** Wskaźnik Ultra 0–1; `ready` = można włączyć, `active` = trwa. */

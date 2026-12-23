@@ -2,18 +2,18 @@
 
 Zamówienie autora (2026-12-23): mały program, który pobiera i aktualizuje grę z wydań na GitHubie, uruchamia ją lokalnie albo z serwerem i trzyma ustawienia komputera. Decyzje autora: ten sam silnik co gra (Electron), najpierw plan i pierwsza wersja bez publikowania.
 
-Stan (2026-12-23): **kroki 1–4 zrobione**, zostaje próba autora (5) i wydanie (6).
+Stan (2026-12-23, launcher 1.1.0): **kroki 1–4 zrobione**, zostaje próba autora (5) i wydanie (6).
 
 ## Jak to działa
 
 | | Launcher | Gra |
 |---|---|---|
-| Co to jest | jeden .exe z silnikiem (Electron i moduł gitar Xbox) | paczka plików bez silnika |
-| Wielkość | ok. 100 MB, pobierany raz | ok. 70 MB na wersję |
+| Co to jest | folder z ZIP-a: .exe z silnikiem (Electron i moduł gitar Xbox) | paczka plików bez silnika |
+| Wielkość | ok. 150 MB, pobierany raz | ok. 70 MB na wersję |
 | Numer wersji | własny, od 1.0.0 | wersja gry, np. 0.5.65 |
 | Wydanie na GitHubie | tag `launcher-v1.0.0` | tag `v0.5.65`, jak dziś |
 
-Przycisk GRAJ uruchamia ten sam program drugi raz, w trybie gry: silnik jest z launchera, a cała gra z pobranej paczki. Osobny `UltraHero-…-portable.exe` może dalej wychodzić dla tych, którzy launchera nie chcą.
+Przycisk GRAJ uruchamia ten sam program drugi raz, w trybie gry: silnik jest z launchera, a cała gra z pobranej paczki. Osobnego `UltraHero-…-portable.exe` już nie wydajemy (autor 2026-12-23).
 
 ## Okno
 
@@ -21,7 +21,9 @@ Przycisk GRAJ uruchamia ten sam program drugi raz, w trybie gry: silnik jest z l
 - **Wersja:** zainstalowana albo „gra nie jest jeszcze pobrana”, a obok dostępna nowa.
 - **Jeden główny przycisk:** POBIERZ, AKTUALIZUJ albo GRAJ. Przy pobieraniu pasek i ANULUJ. Gdy jest aktualizacja, dalej można grać w starą wersję.
 - **Dwa sposoby gry:** GRAJ Z SERWEREM (gdy adres jest ustawiony, z informacją, czy serwer odpowiada i czy wersje pasują) oraz GRAJ LOKALNIE (własne utwory i profile z tego komputera). Wybór dotyczy jednego uruchomienia i nie kasuje adresu serwera.
-- **USTAWIENIA** i **WYJDŹ**.
+- **USTAWIENIA** i **WYJDŹ**, a między nimi wersja, licencja, autor i odnośnik do repo.
+- **Pierwsze uruchomienie:** pytanie o skróty na pulpicie i w menu Start. To samo jest w ustawieniach.
+- **Wielkość:** okno i napisy rosną z ekranem (ok. 2/3 wysokości), a gracz może je przeciągnąć myszką.
 
 ## Paczka gry w wydaniu
 
@@ -37,13 +39,13 @@ Przycisk GRAJ uruchamia ten sam program drugi raz, w trybie gry: silnik jest z l
 1. Launcher pyta GitHuba o listę wydań (jedno zapytanie, bez logowania, bez danych o graczu).
 2. Pobiera paczkę do pliku tymczasowego. Przerwane pobieranie zaczyna od miejsca, w którym stanęło.
 3. Sprawdza wielkość i SHA-256, dopiero potem podmienia wersję. Zła paczka jest usuwana, a stara gra zostaje.
-4. Zostawia poprzednią wersję. Można do niej wrócić w ustawieniach.
+4. Zostawia poprzednią wersję. W ustawieniach można do niej wrócić albo ją usunąć.
 
 Bez internetu launcher działa dalej i uruchamia to, co jest pobrane. Paczka położona obok launchera też się liczy, więc grę da się zainstalować z pendrive'a.
 
 ## Dane gracza
 
-Gra z launchera używa tego samego folderu danych co dzisiejszy .exe. Profile, wyniki, ustawienia, logowanie i adres serwera są więc na miejscu od pierwszego uruchomienia i po każdej aktualizacji. Launcher trzyma osobno tylko pobrane wersje i swój język.
+Gra z launchera używa tego samego folderu danych co dzisiejszy .exe. Profile, wyniki, ustawienia, logowanie i adres serwera są więc na miejscu od pierwszego uruchomienia i po każdej aktualizacji. Pobrane wersje leżą w folderze `games` obok launchera, a gdy nie da się tam pisać (np. Program Files), w `%LOCALAPPDATA%\UltraHero\games`. Launcher trzyma osobno tylko swój język, wielkość okna i wybór wersji.
 
 ## Ustawienia komputera a profilu
 
@@ -69,11 +71,12 @@ Nowe jest ustawienie sceny: ten sam profil ma na mocnym komputerze koncert, a na
 3. Okno, pobieranie, aktualizacja, powrót do poprzedniej wersji.
 4. Próba na udawanym wydaniu: pierwsza instalacja, aktualizacja, zerwane pobieranie, zła paczka, brak internetu.
 5. Próba autora na prawdziwym komputerze.
-6. Wydanie: launcher 1.0.0 i gra z paczką. **Tylko po zgodzie autora.**
+6. Wydanie: launcher 1.1.0 i gra z paczką. **Tylko po zgodzie autora.**
 
 Później: launcher aktualizuje sam siebie (na razie otwiera stronę wydania), podpis paczek.
 
-## Do decyzji autora
+## Decyzje autora (2026-12-23)
 
-- **Instalator czy jeden plik.** Pierwsza wersja to jeden plik, jak gra. Rozpakowuje się przy każdym starcie, a instalator uruchamiałby się szybciej i sam zrobiłby skrót na pulpicie.
-- **Skąd brać grę przy serwerze.** Domyślnie dalej „Z serwera”, tak jak w `plan-aplikacja.md`. Z launcherem lepsze może być „Z tego komputera”, bo gra i tak jest pobrana.
+- **Bez instalatora.** Folder z ZIP-a uruchamia się szybciej niż jeden plik, a skróty robi sam launcher.
+- **Skąd brać grę przy serwerze:** domyślnie „Z tego komputera”. Launcher raz przestawia dawne ustawienie.
+- **Wydajemy tylko launcher i paczkę gry.** Wydanie dopiero po próbie autora i zgodzie.

@@ -4,6 +4,16 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.67
+
+- New stars made from the author's 3D model: gold and grey. Five stars with rank S take the player's Ultra colour everywhere, also while playing.
+- Main menu has the MENU header. MY PROFILE also opens with the mouse. The nick plates at the bottom are lower and have a fixed minimum width.
+- Shop: a note that Ultcoins are earned only in the campaign and cannot be bought with real money.
+- Options: the description follows the row under the mouse.
+- Highway: the crowd sign sits exactly on the end of its bar, the word ULTRA beside the Ultra bar is gone.
+- App with a server set: the game comes from this computer by default.
+- Launcher 1.1.0, not released yet: an ordinary folder instead of a single file, the game downloads into the launcher's folder, a window and texts that grow with the screen, removing downloaded versions, shortcuts on the desktop and in the Start menu.
+
 ## 0.5.66
 
 - STAGE ON THIS COMPUTER in the options: as in the profile, always the 3D concert or a still picture. The same player can have the concert on a fast computer and a picture on a slow one.
@@ -1254,6 +1264,16 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.67
+
+- Nowe gwiazdki z modelu 3D autora: złote i szare. Pięć gwiazdek z rangą S ma wszędzie kolor Ultra gracza, także w trakcie gry.
+- Menu główne ma nagłówek MENU. MÓJ PROFIL otwiera się też myszką. Tabliczki z nickami na dole są niższe i mają stałą najmniejszą szerokość.
+- Sklep: informacja, że Ultcoiny zarabia się tylko w kampanii i nie da się ich kupić za prawdziwe pieniądze.
+- Ustawienia: opis idzie za wierszem pod myszką.
+- Tor: ikona publiczności siedzi dokładnie na końcu paska, napis ULTRA przy pasku Ultra zniknął.
+- Aplikacja z ustawionym serwerem: gra domyślnie wczytuje się z tego komputera.
+- Launcher 1.1.0, jeszcze niewydany: zwykły folder zamiast jednego pliku, gra pobiera się do folderu launchera, okno i napisy rosną razem z ekranem, można usuwać pobrane wersje, skróty na pulpicie i w menu Start.
 
 ## 0.5.66
 
