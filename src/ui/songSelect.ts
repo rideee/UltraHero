@@ -957,10 +957,11 @@ export class SongSelect extends Screen {
     this.busyBox.hidden = !lib.busy;
     this.busyBox.querySelector('.ss-busy-text')!.textContent = lib.busy ?? '';
     const errors = lib.lastErrors.length ? `<button data-act="errors" class="ss-errbtn">${esc(t('lib.errors', { n: lib.lastErrors.length }))}</button>` : '';
-    const rescanServer = home && lib.folderState === 'granted' ? `<button data-act="rescan">${esc(t('lib.rescanServer'))}</button>` : '';
+    const rescanServer = home && lib.canRescan && lib.folderState === 'granted' ? `<button data-act="rescan">${esc(t('lib.rescanServer'))}</button>` : '';
+    const addOwn = lib.canAdd ? `<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>` : '';
     this.footer.innerHTML =
       `<div>${folder}</div>` +
-      `<div class="ss-actions">${rescanServer}<button data-act="add-files">${esc(t('lib.addFiles'))}</button><button data-act="add-dir">${esc(t('lib.addDir'))}</button>${errors}<span class="ss-storage ss-pix"></span></div>` +
+      `<div class="ss-actions">${rescanServer}${addOwn}${errors}<span class="ss-storage ss-pix"></span></div>` +
       `<div class="screen-hint-inline">${this.focus === 'details' ? esc(t('ss.hintDetails')) : esc(t('ss.hint', { fav: this.favKeyName() })) + (this.current?.origin === 'stored' ? ` · ${esc(t('ss.hintDel'))}` : '') + (currentDevice() === 'keyboard' ? ` · ${esc(t('ss.hintType'))}` : '')}</div>`;
     void lib.storageEstimate().then((est) => {
       const el = this.footer.querySelector('.ss-storage');

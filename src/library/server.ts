@@ -16,6 +16,8 @@ export interface ServerInfo {
   folder: string | null;
   /** Id wbudowanych utworów ukrytych przez administratora (0.4.51); wybór utworu ich nie pokazuje. */
   hiddenBuiltins?: string[];
+  /** Serwer domowy: co gracz może w wyborze utworu (przełączniki w /admin, domyślnie nic). */
+  players?: { songs: boolean; rescan: boolean };
 }
 
 /** Most do aplikacji Electron (`electron/preload.cjs`): okno wyboru folderu na dysku, pełny ekran okna. */

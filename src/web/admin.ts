@@ -4,6 +4,7 @@
 
 import { setLanguage, t as tGame, type TKey } from '../i18n';
 import { lang, DIFF, INSTR, LOGO, MODE, VERSION, ago, api, date, dateTime, esc, header, num, pct, setLang, stars, tile, tr, playIconsWeb } from './common';
+import { scanServerSongs } from '../library/serverScan';
 import { SERIES, bindTips, columns, hbars } from './charts';
 import { dayBars, type Stats } from './stats-shared';
 
@@ -91,7 +92,10 @@ let logData: Page<LogEntry> | null = null;
 const scoreF = { q: '', page: 0 };
 let scoreData: Page<ScoreRow> | null = null;
 let issues: { path: string; message: string; first: number }[] = [];
-let singers = { on: false, allowed: false, known: 0 };
+let singers = { on: false, allowed: false, known: 0, artists: 0, matched: 0, left: 0 };
+let players = { songs: false, rescan: false };
+/** Skan biblioteki uruchomiony z tej strony. */
+let scan: { done: number; total: number } | null = null;
 interface Song {
   path: string;
   kind: 'sng' | 'zip' | 'folder' | 'builtin';
@@ -614,6 +618,38 @@ function songRows(list: Song[]): string {
     .join('');
 }
 
+function scanBar(): string {
+  if (!scan) return '';
+  return `<div class="upload-bar"><div>${tr('Czytanie utworów', 'Reading songs')}: ${num(scan.done)} / ${num(scan.total)}</div>
+    <div class="hb-t"><div class="hb-b" style="width:${Math.round((scan.done / Math.max(1, scan.total)) * 100)}%;background:var(--accent)"></div></div></div>`;
+}
+
+/** Skan folderu utworów w tej przeglądarce (ten sam co w grze) i zapis opisów na serwerze. */
+async function scanLibrary(fresh: boolean): Promise<void> {
+  if (scan) return;
+  scan = { done: 0, total: 0 };
+  render();
+  const bar = window.setInterval(() => {
+    const box = document.querySelector('#scan-bar');
+    if (box) box.innerHTML = scanBar();
+  }, 250);
+  try {
+    const r = await scanServerSongs({ fresh, onProgress: (done, total) => (scan = { done, total }) });
+    if (fresh) await call('/api/admin/library', 'DELETE');
+    // Pusty zapis też coś robi: serwer usuwa z indeksu pliki, których już nie ma.
+    for (let i = 0; i === 0 || i < r.missing.length; i += 100) await call('/api/library/index', 'PUT', { songs: r.missing.slice(i, i + 100) });
+    for (let i = 0; i < r.issues.length; i += 50) await call('/api/library/problems', 'POST', { problems: r.issues.slice(i, i + 50) });
+    toast(tr(`Utworów: ${r.songs.length}, zapisane opisy: ${r.missing.length}, problemy: ${r.issues.length}.`, `Songs: ${r.songs.length}, descriptions saved: ${r.missing.length}, problems: ${r.issues.length}.`));
+  } catch (ex) {
+    if ((ex as { status?: number }).status !== 401) toast(errText(ex), true);
+  } finally {
+    window.clearInterval(bar);
+    scan = null;
+  }
+  await Promise.all([loadSongs(), loadIssues()]).catch(() => undefined);
+  render();
+}
+
 function libraryTab(): string {
   const d = songs;
   if (!d) return `<p class="sub">${tr('Wczytywanie…', 'Loading…')}</p>`;
@@ -647,6 +683,23 @@ function libraryTab(): string {
       ${tile(tr('Z problemem', 'With a problem'), num(problemN))}
       ${tile(tr('Rozmiar', 'Size'), bytes(total))}
       ${tile(tr('W koszu', 'In the bin'), num(d.trash.length))}
+    </div>
+    <div class="grid g2">
+    <section class="card"><h2>${tr('Odświeżanie biblioteki', 'Refreshing the library')}</h2>
+      <p class="hint">${tr(
+        'Po dodaniu utworów do folderu kliknij „Odśwież”: strona przeczyta nowe i zmienione pliki i zapisze ich opisy dla wszystkich graczy. „Przelicz od nowa” czyta każdy plik jeszcze raz (partie, trudność, problemy) i trwa dłużej. Gracz zobaczy zmiany po odświeżeniu gry.',
+        'After you add songs to the folder, click “Refresh”: the page reads new and changed files and saves their descriptions for all players. “Recalculate” reads every file again (parts, difficulty, problems) and takes longer. Players see the changes after they reload the game.',
+      )}</p>
+      <div class="toolbar"><button class="btn primary" data-act="scan" ${scan ? 'disabled' : ''}>${tr('Odśwież', 'Refresh')}</button>
+      <button class="btn" data-act="scan-all" ${scan ? 'disabled' : ''}>${tr('Przelicz od nowa', 'Recalculate')}</button></div>
+      <div id="scan-bar">${scanBar()}</div></section>
+    <section class="card"><h2>${tr('Co mogą gracze', 'What players can do')}</h2>
+      <p class="hint">${tr(
+        'Przyciski w wyborze utworu w grze. Wyłączone są ukryte, a utwory dodaje i odświeża administrator. Własne utwory gracza zapisują się tylko w jego przeglądarce.',
+        'Buttons on the song select screen of the game. When off they are hidden, and the administrator adds and refreshes the songs. A player’s own songs are saved only in that player’s browser.',
+      )}</p>
+      <p><label><input type="checkbox" data-player="songs" ${players.songs ? 'checked' : ''}> ${tr('Dodawanie własnych utworów', 'Adding own songs')}</label></p>
+      <p><label><input type="checkbox" data-player="rescan" ${players.rescan ? 'checked' : ''}> ${tr('Odświeżanie biblioteki serwera', 'Refreshing the server library')}</label></p></section>
     </div>
     <section class="card">
     <div class="toolbar">
@@ -725,12 +778,13 @@ function libraryTab(): string {
         : `<p class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</p>`
     }</section>
   <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Kto śpiewa', 'Who sings')}</h2>
-    <button class="btn" data-act="singers" style="margin-left:auto" ${singers.allowed ? '' : 'disabled'}>${singers.on ? tr('Wyłącz', 'Turn off') : tr('Włącz', 'Turn on')}</button></div>
+    <button class="btn primary" data-act="singers-again" style="margin-left:auto" ${singers.on ? '' : 'disabled'}>${tr('Szukaj brakujących', 'Look up the missing')}</button>
+    <button class="btn" data-act="singers" ${singers.allowed ? '' : 'disabled'}>${singers.on ? tr('Wyłącz', 'Turn off') : tr('Włącz', 'Turn on')}</button></div>
     <p class="hint">${tr(
       'Serwer sprawdza w otwartej bazie MusicBrainz, czy u wykonawcy śpiewa kobieta, czy mężczyzna, i według tego wybiera postać na scenie. Wysyła tylko nazwę wykonawcy, a odpowiedź zapisuje u siebie.',
       'The server checks in the open MusicBrainz database whether a woman or a man sings for an artist and picks the character on stage. It sends only the name of the artist and keeps the answer.',
     )}</p>
-    <p>${singers.allowed ? (singers.on ? tr('Włączone', 'On') : tr('Wyłączone', 'Off')) : tr('Wyłączone w ustawieniach serwera (SINGER_LOOKUP=0)', 'Turned off in the server settings (SINGER_LOOKUP=0)')} · ${tr('sprawdzeni wykonawcy', 'artists checked')}: ${num(singers.known)}</p></section></div>`;
+    <p>${singers.allowed ? (singers.on ? tr('Włączone', 'On') : tr('Wyłączone', 'Off')) : tr('Wyłączone w ustawieniach serwera (SINGER_LOOKUP=0)', 'Turned off in the server settings (SINGER_LOOKUP=0)')} · ${tr('wykonawcy w bibliotece z odpowiedzią', 'artists in the library with an answer')}: ${num(singers.matched)} ${tr('z', 'of')} ${num(singers.artists)}${singers.left ? ` · ${tr('czeka pytań', 'questions waiting')}: ${num(singers.left)}` : ''}</p></section></div>`;
 }
 
 function backupTab(): string {
@@ -781,8 +835,17 @@ async function loadScores(): Promise<void> {
 async function loadSongs(): Promise<void> {
   songs = await call<SongList>('/api/admin/songs');
 }
+/** Pytania o wokalistów idą po jednym na sekundę: karta odświeża się sama, póki jakieś czekają. */
+let singerTimer = 0;
 async function loadIssues(): Promise<void> {
-  ({ issues, singers } = await call<{ issues: typeof issues; singers: typeof singers }>('/api/admin/library'));
+  ({ issues, singers, players } = await call<{ issues: typeof issues; singers: typeof singers; players: typeof players }>('/api/admin/library'));
+  window.clearTimeout(singerTimer);
+  if (singers.left && token)
+    singerTimer = window.setTimeout(() => {
+      if (tab !== 'library') return;
+      // Pole w trakcie pisania i trwający skan zostają w spokoju: przerysowanie dopiero potem.
+      void loadIssues().then(() => !scan && document.activeElement?.tagName !== 'INPUT' && render()).catch(() => undefined);
+    }, 4000);
 }
 
 async function show(t: Tab): Promise<void> {
@@ -1167,6 +1230,11 @@ root.addEventListener('click', async (e) => {
     await call('/api/admin/singers', 'PUT', { on: !singers.on }).catch(() => undefined);
     await loadIssues().catch(() => undefined);
     render();
+  } else if (act === 'scan' || act === 'scan-all') void scanLibrary(act === 'scan-all');
+  else if (act === 'singers-again') {
+    await call('/api/admin/singers', 'POST', {}).catch(() => undefined);
+    await loadIssues().catch(() => undefined);
+    render();
   } else if (act === 'clear-issues') {
     const c = await dialog(`<h3>${tr('Wyczyścić listę problemów?', 'Clear the problem list?')}</h3><p>${tr('Pliki, które dalej są złe, gra zgłosi przy następnym skanie.', 'Files that are still broken will be reported on the next scan.')}</p>`, [
       { label: tr('Anuluj', 'Cancel'), value: 'cancel' },
@@ -1196,6 +1264,18 @@ root.addEventListener('submit', async (e) => {
 });
 root.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;
+  if (el.dataset.player) {
+    void call<typeof players>('/api/admin/players', 'PUT', { [el.dataset.player]: el.checked })
+      .then((p) => {
+        players = p;
+        toast(tr('Zapisane. Gracze zobaczą zmianę po odświeżeniu gry.', 'Saved. Players see the change after they reload the game.'));
+      })
+      .catch((ex) => {
+        el.checked = !el.checked;
+        if ((ex as { status?: number }).status !== 401) toast(errText(ex), true);
+      });
+    return;
+  }
   if (el.id === 'song-sort') {
     songF.sort = (el as unknown as HTMLSelectElement).value as typeof songF.sort;
     songF.page = 0;

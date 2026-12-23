@@ -18,8 +18,8 @@ describe('The Underground cameras',()=>{
   it('looks into the hall from behind the whole band only',()=>{
     const director=new ConcertDirector(new Set(['bass','rhythm','lead','drums','singer','singer2']));
     const camera=new PerspectiveCamera();
-    expect([60,96].map(b=>director.shot(cue,b))).toEqual(['back','backSide']);
-    for(const beat of [60,96,240]) for(const time of [0,3,7]){
+    expect([48,84].map(b=>director.shot(cue,b))).toEqual(['back','backSide']);
+    for(const beat of [48,84,204]) for(const time of [0,3,7]){
       director.frame(camera,time,beat,1280,720,cue);
       camera.updateMatrixWorld();
       expect(camera.position.z).toBeGreaterThan(-4.5);
@@ -30,7 +30,7 @@ describe('The Underground cameras',()=>{
   it('only frames the bassist on the single-player stage',()=>{
     const director=new ConcertDirector(new Set(['bass','rhythm']));
     expect(director.shot({...cue,solo:{time:9,end:16}},10)).toBe('rhythm');
-    expect(new Set(Array.from({length:24},(_,i)=>director.shot(cue,i*12)))).toEqual(new Set(['wide','crane','rhythm']));
+    expect(new Set(Array.from({length:24},(_,i)=>director.shot(cue,i*12)))).toEqual(new Set(['wide','rhythm']));
   });
   it('shows the drummer beside the highway and keeps solos on bass',()=>{
     const director=new ConcertDirector(new Set(['bass','rhythm','drums']));
@@ -43,7 +43,7 @@ describe('The Underground cameras',()=>{
   });
   it('includes the Explorer player in the trio and frames his solo on the right',()=>{
     const director=new ConcertDirector(new Set(['bass','rhythm','drums','lead']),()=>.1);
-    expect([36,72,120].map(beat=>director.shot(cue,beat))).toEqual(['drums','rhythm','lead']);
+    expect([24,60,108].map(beat=>director.shot(cue,beat))).toEqual(['drums','rhythm','lead']);
     const camera=new PerspectiveCamera();
     const solo={...cue,solo:{time:9,end:16}};
     for(const seconds of [10,14]){
@@ -65,7 +65,7 @@ describe('The Underground cameras',()=>{
 
   it('skips the dancers and frames the quartet singer with the stand',()=>{
     const director=new ConcertDirector(new Set(['lead','rhythm','prs','singer','standMic','drums']));
-    expect([60,96].map(b=>director.shot(cue,b))).toEqual(['wide','wide']);
+    expect([48,84].map(b=>director.shot(cue,b))).toEqual(['wide','wide']);
     const camera=new PerspectiveCamera();
     director.frame(camera,1,12,1280,720,cue);
     camera.updateMatrixWorld();
@@ -91,15 +91,15 @@ describe('The Underground cameras',()=>{
 
   it('only cuts to performers available in this pack',()=>{
     const director=new ConcertDirector(new Set(['singer','drums']));
-    expect([0,12,24,36,60].map(b=>director.shot(cue,b))).toEqual(['wide','singer','crane','drums','wide']);
+    expect([0,12,24,36,60].map(b=>director.shot(cue,b))).toEqual(['wide','singer','drums','wide','wide']);
   });
 
   it.each([4/3,16/9,32/9])('frames the featured performer outside the highway at %s',aspect=>{
     const director=new ConcertDirector(new Set(['lead','rhythm','singer','drums','marauder']));
     const camera=new PerspectiveCamera();
     // Chest and face must stay in the outer quarters throughout the camera sway.
-    for(const [beat,x,y,z] of [[12,2.16,2.44,.43],[36,-2.58,2.83,-2.16],
-        [72,3.48,2.31,.74],[120,-3.78,2.31,.74]]){
+    for(const [beat,x,y,z] of [[12,2.16,2.44,.43],[24,-2.58,2.83,-2.16],
+        [60,3.48,2.31,.74],[108,-3.78,2.31,.74]]){
       for(const time of [-3,0,3]){
         director.frame(camera,time,beat,aspect*720,720,cue);
         camera.updateMatrixWorld();

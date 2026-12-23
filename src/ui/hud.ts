@@ -38,7 +38,7 @@ export class Hud {
         <div class="hud-solo"></div>
         <div class="hud-countdown"></div>
       </div>
-      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-mult"></div><div class="hud-combo"></div><div class="hud-ghost"></div></div>
+      <div class="hud-score"><div class="hud-score-value">0000000</div><div class="hud-combo"></div><div class="hud-ghost"></div></div>
       <div class="hud-stars"></div>
       <div class="hud-progress"><div class="hud-progress-bar"><i></i></div><span></span></div>
       <div class="hud-ultra"><div class="hud-ultra-fill"></div><div class="hud-ultra-half"></div><div class="hud-ultra-label">ULTRA</div></div>
@@ -53,7 +53,6 @@ export class Hud {
     this.hint = root.querySelector('.hud-hint')!;
     this.countdown = root.querySelector('.hud-countdown')!;
     this.scoreValue = root.querySelector('.hud-score-value')!;
-    this.mult = root.querySelector('.hud-mult')!;
     this.stars = root.querySelector('.hud-stars')!;
     this.progress = root.querySelector('.hud-progress')!;
     this.ultra = root.querySelector('.hud-ultra')!;
@@ -106,24 +105,17 @@ export class Hud {
 
   private countdown: HTMLDivElement;
   private scoreValue: HTMLDivElement;
-  private mult: HTMLDivElement;
   private stars: HTMLDivElement;
   private ultra: HTMLDivElement;
   private ultraFill: HTMLDivElement;
-  private shown = { score: -1, mult: -1, ultraOn: false, stars: -1, meter: -1, ready: false };
+  private shown = { score: -1, ultraOn: false, stars: -1, meter: -1, ready: false };
 
-  /** Wynik i mnożnik (woła się co klatkę; DOM zmienia się tylko przy zmianie wartości). */
-  setScore(score: number, multiplier: number, ultraActive: boolean): void {
+  /** Wynik; mnożnik pokazuje licznik przy torze, `trackGauge.ts` (woła się co klatkę; DOM zmienia się tylko przy zmianie wartości). */
+  setScore(score: number): void {
     const s = Math.floor(score);
     if (s !== this.shown.score) {
       this.shown.score = s;
       this.scoreValue.textContent = String(s).padStart(7, '0');
-    }
-    if (multiplier !== this.shown.mult || ultraActive !== this.shown.ultraOn) {
-      this.shown.mult = multiplier;
-      this.shown.ultraOn = ultraActive;
-      this.mult.textContent = multiplier > 1 ? `×${multiplier}${ultraActive ? ' ULTRA!' : ''}` : '';
-      this.mult.classList.toggle('ultra', ultraActive);
     }
   }
 
@@ -149,6 +141,7 @@ export class Hud {
   setUltra(meter: number, ready: boolean, active: boolean): void {
     const m = Math.round(meter * 200) / 200;
     if (m === this.shown.meter && ready === this.shown.ready && active === this.shown.ultraOn) return;
+    this.shown.ultraOn = active;
     this.shown.meter = m;
     this.shown.ready = ready;
     this.ultraFill.style.width = `${m * 100}%`;

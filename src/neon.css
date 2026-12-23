@@ -127,8 +127,6 @@ body .hud .hud-score-value {
   box-shadow:0 2px 10px #02071366; color:white; padding:3px 7px;
   font:700 15px/1.12 'Exo 2',sans-serif; font-variant-numeric:tabular-nums;letter-spacing:.6px;
 }
-body .hud .hud-score .hud-mult {color:#78f5ff;font-size:13px;font-weight:700;text-shadow:0 0 7px #0daddc}
-body .hud .hud-score .hud-mult.ultra {color:var(--ultra)}
 body .hud .hud-score .hud-combo {font-size:9px;color:#fff;letter-spacing:.4px}
 body :is(.hud-status,.hud-section,.hud-ghost,.hud-judgement,.hud-counters,.hud-banner) {
   font-family:'Exo 2',sans-serif;font-weight:700;text-shadow:0 1px 4px #010818;
@@ -175,13 +173,11 @@ body .hud .hud-hint.miss-help {
   background:#061321c9; border:.5px solid #9deafa38; box-shadow:none;
   pointer-events:none; overflow-wrap:anywhere;
 }
-body .hud .hud-mult:not(:empty) {display:table;padding:0 6px;border-radius:4px;background:#071a2ad6}
 body .hud .hud-status span {background:#0b1528bf}
 body .hud .hud-banner {background:var(--glass);border-color:var(--rim);border-radius:5px}
 body .hud-progress-bar,body .lh-ultra {border-color:#5cdfffa8;background:#071324}
 body .lh-ultra-fill {background:linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff))}
 body .lane-info .lh-value {font:700 11px/1.2 'Exo 2';letter-spacing:.3px}
-body .lane-info .lh-mult:not(.ultra) {color:var(--ice)}
 body .lane-hud :is(.lh-combo,.lh-ready,.lh-grade) {font-weight:700;text-shadow:0 1px 4px #041226}
 body .karaoke .kar-line span.sung {color:var(--ice);text-shadow:0 0 6px #43efff75}
 body .star-run {

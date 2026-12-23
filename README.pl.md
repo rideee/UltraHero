@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.60 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.61 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -178,7 +178,7 @@ HTTPS ustaw przed nim sam (patrz wyżej).
 
 ### Dodawanie utworów na serwerze
 
-Skopiuj foldery utworów, pliki `.zip` albo `.sng` do `SONGS_PATH`, potem w wyborze utworu naciśnij **Skanuj bibliotekę serwera**. Gracze mogą też dodawać utwory prosto do swojej przeglądarki (*Dodaj pliki…* / *Dodaj folder…*); te zostają tylko na tym urządzeniu.
+Skopiuj foldery utworów, pliki `.zip` albo `.sng` do `SONGS_PATH`, potem otwórz `/admin` → **Biblioteka** i naciśnij **Odśwież**. W tym samym miejscu możesz pozwolić graczom samym odświeżać bibliotekę i dodawać utwory prosto do swojej przeglądarki (*Dodaj pliki…* / *Dodaj folder…*; te zostają tylko na ich urządzeniu). Oba przełączniki są domyślnie wyłączone. Bez panelu administratora nowe utwory gra wczytuje po odświeżeniu strony.
 
 ## 3. Ze źródeł (dla programistów)
 

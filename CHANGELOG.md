@@ -4,6 +4,16 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.61
+
+- New multiplier gauge beside the highway: a round dial whose twelve lamps show how close the next multiplier is. ×1 is grey, ×2 gold, ×3 green, ×4 purple, and during Ultra it glows in your Ultra colour.
+- The crowd meter moved to the left edge of the highway. It is a rail with lamps and a crowd icon, shines in your Ultra colour when the audience is happy, fades when it is bored and pulses red before you fail.
+- Audience: better models in the front rows, no more man in a cap, no holes. New, more natural clapping, cheering and raised arms that no longer deform the body.
+- Dancers: matt skin, no skin showing on the hair.
+- The camera no longer switches to a shot almost the same as the usual one, which looked like a freeze.
+- Game server: the buttons for adding own songs and refreshing the library are now hidden for players. The administrator can turn each of them on in /admin → Library. The app without a server works as before.
+- /admin → Library: refresh the library, recalculate it from scratch and look up the missing singers.
+
 ## 0.5.60
 
 - New people in the audience: 12 different models with much more detail in faces, hair and clothes, most of all in the front rows. People with the same face never stand side by side.
@@ -1210,6 +1220,16 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.61
+
+- Nowy licznik mnożnika przy torze: okrągła tarcza z dwunastoma lampkami, które pokazują, ile brakuje do następnego mnożnika. ×1 jest szary, ×2 złoty, ×3 zielony, ×4 fioletowy, a w trybie Ultra świeci w Twoim kolorze Ultra.
+- Pasek publiczności stoi teraz przy lewej krawędzi toru. To szyna z lampkami i ikoną publiczności: świeci w kolorze Ultra, gdy publiczność jest zadowolona, przygasa, gdy się nudzi, i pulsuje na czerwono przed przegraną.
+- Publiczność: lepsze modele w pierwszych rzędach, bez pana w czapce i bez dziur. Nowe, naturalniejsze klaskanie, wiwatowanie i uniesione ręce, które nie odkształcają już ciała.
+- Tancerki: matowa skóra, bez skóry prześwitującej na włosach.
+- Kamera nie przełącza się już na ujęcie prawie takie samo jak zwykłe, co wyglądało jak zacięcie gry.
+- Serwer gry: przyciski dodawania własnych utworów i odświeżania biblioteki są teraz ukryte przed graczami. Administrator może włączyć każdy z nich w /admin → Biblioteka. Aplikacja bez serwera działa jak dotąd.
+- /admin → Biblioteka: odświeżanie biblioteki, przeliczanie jej od nowa i szukanie brakujących wokalistów.
 
 ## 0.5.60
 

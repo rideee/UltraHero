@@ -590,6 +590,7 @@ export function startServer(opts) {
   const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword, singerLookup = false } = opts;
   const store = dataDir ? new Store(dataDir) : null;
   const singers = store ? new Singers(store, { version, enabled: singerLookup }) : null;
+  const playerTools = () => ({ songs: mode !== 'home' || store?.meta('playerSongs') === '1', rescan: mode !== 'home' || store?.meta('playerRescan') === '1' });
   const artists = () => store.songIndex().map((s) => s.meta?.artist).filter((a) => typeof a === 'string' && a);
   const log = store ? new ActivityLog(store.db) : null;
   const guard = new LoginGuard();
@@ -701,7 +702,7 @@ export function startServer(opts) {
     // Problemy w bibliotece utworów (autor 2026-12-10): gra skanuje pliki serwera i zgłasza te, których nie da się
     // grać; nowe trafiają do dziennika administratora. Tylko zalogowany profil i tylko pliki, które są w folderze.
     if (path === '/api/library/problems' && method === 'POST') {
-      const p = store.session(bearer(req));
+      const p = store.session(bearer(req)) ?? (isAdmin(req) && { nick: 'admin' });
       if (!p) return sendJson(res, 401, { error: 'session' });
       const b = await readJson(req);
       const dir = songsDir();
@@ -722,7 +723,7 @@ export function startServer(opts) {
     // Wspólny indeks biblioteki (autor 2026-12-11): gra po skanie zapisuje opisy utworów, kolejne urządzenia biorą je
     // stąd zamiast czytać charty z każdego pliku. Zapis tylko z zalogowanym profilem i tylko dla plików z folderu.
     if (path === '/api/library/index' && method === 'PUT') {
-      const p = store.session(bearer(req));
+      const p = store.session(bearer(req)) ?? isAdmin(req);
       if (!p) return sendJson(res, 401, { error: 'session' });
       const b = await readJson(req, 8 * 1024 * 1024);
       const dir = songsDir();
@@ -1211,13 +1212,25 @@ export function startServer(opts) {
       if (path === '/api/admin/library' && method === 'GET') {
         return sendJson(res, 200, {
           issues: store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all(),
-          singers: { on: singers.enabled, allowed: singers.allowed, known: singers.count },
+          singers: { on: singers.enabled, allowed: singers.allowed, known: singers.count, ...singers.report(artists()) },
+          players: playerTools(),
         });
+      }
+      // Co gracze mogą w wyborze utworu na serwerze domowym (autor 2026-12-23).
+      if (path === '/api/admin/players' && method === 'PUT') {
+        const b = await readJson(req);
+        if (typeof b.songs === 'boolean') store.meta('playerSongs', b.songs ? '1' : '0');
+        if (typeof b.rescan === 'boolean') store.meta('playerRescan', b.rescan ? '1' : '0');
+        return sendJson(res, 200, playerTools());
       }
       if (path === '/api/admin/singers' && method === 'PUT') {
         singers.enabled = (await readJson(req)).on === true;
         singers.fill(artists());
         return sendJson(res, 200, { on: singers.enabled });
+      }
+      if (path === '/api/admin/singers' && method === 'POST') {
+        singers.again(artists());
+        return sendJson(res, 200, singers.report(artists()));
       }
       if (path === '/api/admin/library' && method === 'DELETE') {
         // Wyczyszczone problemy gra zgłosi ponownie przy następnym skanie, jeśli pliki dalej są złe.
@@ -1310,6 +1323,7 @@ export function startServer(opts) {
           admin: adminState(),
           // Wbudowane utwory ukryte przez administratora (0.4.51): id wpisów gry.
           hiddenBuiltins: store ? hiddenBuiltinIds(hiddenSet()) : [],
+          players: playerTools(),
         });
       }
       if (path === '/api/songs') {

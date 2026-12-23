@@ -30,6 +30,14 @@ describe('układ torów', () => {
     expect(l.slots[2].center + (w * l.scale) / 2).toBeLessThanOrEqual(1);
   });
 
+  it('przy lewej krawędzi zostaje miejsce na pasek publiczności i licznik mnożnika', () => {
+    for (const [n, w] of [[2, 0.45], [3, 0.35], [4, 0.3]] as const) {
+      const l = laneLayout(n, w, 0.8);
+      expect(l.slots[0].center - w * l.scale * 0.6).toBeGreaterThanOrEqual(0.0099);
+      expect(l.slots[n - 1].center + w * l.scale * 0.5).toBeLessThanOrEqual(0.9901);
+    }
+  });
+
   it('4 graczy na 16:9: siatka 2×2, ćwiartki ekranu', () => {
     const l = laneLayout(4, 0.6, 0.8);
     expect(l.grid).toBe(true);

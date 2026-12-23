@@ -1,5 +1,13 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.61
+
+Licznik mnożnika i pasek publiczności przy lewej krawędzi toru, publiczność i tancerki z poprawionymi modelami i ruchami, bez ujęcia kamery podobnego do zwykłego kadru. Na serwerze domowym gracze domyślnie nie widzą dodawania utworów i odświeżania biblioteki, robi to administrator w /admin. Tylko lokalnie i w repo, bez wydania i bez wdrożenia. Plan aplikacji nadal czeka na decyzję autora.
+
+`npm run dist:win` zostawia też `release/UltraHero.exe`, zawsze najnowszą zbudowaną aplikację, pod którą można podpiąć skrót.
+
+Obejrzane w Edge: gra w 16:9, 4:3 i 32:9, wszystkie stany licznika, gra wieloosobowa na 2, 3 i 4 tory, pauza, ujęcia zza pleców, bez błędów. Skan z /admin na bibliotece 362 utworów: ok. 8 s. Sala z publicznością kosztuje na RTX 4070 w 2560×1440 ok. 1 ms na klatkę w zwykłym kadrze i 2 ms w ujęciu na salę. Nie sprawdzone: słabsza karta graficzna, prawdziwa gitara, cały utwór, ruch publiczności oceniony na żywo przez autora.
+
 ## Gra 0.5.60
 
 Publiczność z 12 modeli i dwie tancerki z większą liczbą szczegółów, lampy z głębi sali, różne ruchy obojga wokalistów, lista startowa „kto śpiewa” (164 wykonawców). Plan aplikacji z lokalną kopią gry czeka na decyzję autora. Wdrożone 2026-12-23, bez wydania na GitHubie.

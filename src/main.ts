@@ -1058,7 +1058,7 @@ function restartSong(): void {
       L.analysis.reset();
       L.soloClean = false;
       L.hud.setStats(L.judge.stats);
-      L.hud.setScore(0, 1, false);
+      L.hud.setScore(0);
     }
   }
   player.restart();
@@ -4185,6 +4185,7 @@ window.addEventListener('dragover', (e) => {
 window.addEventListener('drop', (e) => {
   e.preventDefault();
   if (!e.dataTransfer) return;
+  if (!library.canAdd) return hud.toast(t('lib.addOff'), 5000);
   hud.toast(t('lib.readingFiles'), 60000);
   void readDrop(e.dataTransfer).then((files) => importFiles(memoryFiles(files, Date.now())));
 });
@@ -4376,7 +4377,7 @@ function frame(now: number): void {
   updateWhammyAudio();
   highway.baseMultiplier = baseMultiplier(judge.stats.combo);
   highway.ultraActive = judge.ultraActive;
-  hud.setScore(judge.stats.score, judge.multiplier, judge.ultraActive);
+  hud.setScore(judge.stats.score);
   if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
   if (campRun && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
     crowdSum += meter.value * dt;
@@ -4393,6 +4394,7 @@ function frame(now: number): void {
   if (!mp) {
     highway.apronOn = false;
     highway.setCrowd(practice || mode === 'calibrate' ? null : meter.value, meter.warning);
+    highway.setMultiplier(mode === 'calibrate' ? null : judge.multiplier, judge.stats.combo);
   }
   freeBeat += dt * 2;
   // One shared scene for split screen, chosen by the first player.
@@ -4465,13 +4467,14 @@ function frame(now: number): void {
       L.highway.whammy = input.whammyOf(L.slot);
       L.highway.baseMultiplier = baseMultiplier(L.judge.stats.combo);
       L.highway.ultraActive = L.judge.ultraActive;
-      L.hud.setScore(L.judge.stats.score, L.judge.multiplier, L.judge.ultraActive, L.judge.ultraActive && L.judge.ultraFactor > ULTRA_FACTOR);
+      L.hud.setScore(L.judge.stats.score);
       L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore));
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
       L.hud.setOut(L.meter.failed);
       L.highway.out = L.meter.failed;
       L.highway.apronOn = true;
       L.highway.setCrowd(practice || L.meter.failed ? null : L.meter.value, L.meter.warning);
+      L.highway.setMultiplier(L.judge.multiplier, L.judge.stats.combo);
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
       if (mode === 'play' && prefs.autoUltra(L.owner) && full) handleJudgeEvents(L.judge.activateUltra(), L);
       L.hud.setUltraReady(mode === 'play' && full);

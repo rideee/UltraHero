@@ -7,6 +7,7 @@ import { HitSparks } from './hitSparks';
 import { loadGems } from './gemAssets';
 import { GemLayer } from './gemLayer';
 import { sparkLook, ULTRA_DEFAULT, ultraAt, ultraBeam, ultraLook, type UltraLook, type Worn } from '../game/shopLook';
+import { TrackGauge } from './trackGauge';
 import { TrackSurface, HALF, LANES, LANE_W, NEAR_Z, FAR_Z, rawLaneX, beatLine } from './trackSurface';
 import fretsUrl from '../../assets/ui/frets.webp';
 import notesUrl from '../../assets/ui/notes.webp';
@@ -107,14 +108,6 @@ const PAST_VISIBLE = 0.12;
 const MISSED_COLOR = 0x4a4658;
 const OPEN_COLOR = 0xb45aff;
 const FLASH_TIME = 0.15;
-/** Pasek publiczności przy prawej krawędzi toru: od trochę przed linią krążków w głąb toru. */
-const METER_X = HALF + 0.19;
-const METER_W = 0.047;
-const METER_NEAR = 0.55;
-const METER_LEN = 2.5;
-const METER_LOW = new THREE.Color(0xffb84a);
-const METER_HIGH = new THREE.Color(0x43fada);
-const METER_WARN = new THREE.Color(0xff4a5a);
 /** Przedłużenie deski w stronę gracza (gra wieloosobowa). */
 const APRON_LEN = 8;
 const MISS_FLASH = 0.28;
@@ -212,11 +205,12 @@ export class Highway {
   private apron!: THREE.Mesh;
   /** Deska do dołu ekranu (gra wieloosobowa). */
   apronOn = false;
-  private meterBack!: THREE.Mesh;
-  private meterFill!: THREE.Mesh;
+  private readonly gauge = new TrackGauge();
+  private readonly gaugeInk = new THREE.Color();
+  private multiplier: number | null = null;
+  private combo = 0;
   private crowd: number | null = null;
   private crowdWarn = false;
-  private meterStep = -1;
   /** Wychylenie whammy 0–1 (drganie trzymanego ogona). */
   whammy = 0;
   private wave = 0;
@@ -594,23 +588,8 @@ export class Highway {
     this.surface.update(t, ups, this.ultraActive ? this.ultraStyle : null, this.out, performance.now(), this.baseMultiplier, this.beatFlash(t));
     this.shade.visible = this.out;
     this.apron.visible = this.apronOn;
-    const showMeter = this.crowd !== null;
-    this.meterBack.visible = this.meterFill.visible = showMeter;
-    if (showMeter) {
-      const v = Math.max(0, this.crowd!);
-      // Wypełnienie budowane od nowa przy zmianie (co 1%), żeby zaokrąglenie się nie spłaszczało.
-      const step = Math.round(v * 100);
-      if (step !== this.meterStep) {
-        this.meterStep = step;
-        this.meterFill.geometry.dispose();
-        this.meterFill.geometry = pillGeometry(METER_W, Math.max(METER_W, (METER_LEN * step) / 100));
-      }
-      this.meterFill.visible = step > 0;
-      const fm = this.meterFill.material as THREE.MeshBasicMaterial;
-      if (this.crowdWarn) fm.color.copy(METER_WARN).multiplyScalar(0.7 + 0.3 * Math.sin(performance.now() / 90));
-      else fm.color.copy(METER_LOW).lerp(METER_HIGH, Math.min(1, v / 0.8));
-      (this.meterBack.material as THREE.MeshBasicMaterial).color.setHex(this.crowdWarn ? 0x3a0a14 : 0x14283c);
-    }
+    const shownMult = this.out ? null : this.multiplier;
+    this.gauge.update(this.crowd, this.crowdWarn, shownMult, this.combo, this.ultraColor(this.gaugeInk), this.ultraActive, this.camera.position);
 
     // Krążki: wypełnione, gdy próg jest wciśnięty; rozbłysk przy trafieniu.
     if (gems) {
@@ -692,30 +671,20 @@ export class Highway {
     this.apron = apron;
     this.scene.add(apron);
 
-    // Pasek publiczności (autor 2026-12-17): leży na płaszczyźnie toru wzdłuż prawej krawędzi, więc idzie za
-    // torem przy każdej szerokości, skali i układzie. Wypełnienie rośnie od strony gracza.
-    // Zaokrąglone końce (autor 2026-12-17: „nie prostokątny”).
-    const meterBack = new THREE.Mesh(
-      pillGeometry(METER_W + 0.03, METER_LEN + 0.03, -0.015),
-      new THREE.MeshBasicMaterial({ color: 0x0a0618, transparent: true, opacity: 0.85, depthWrite: false }),
-    );
-    meterBack.rotation.x = -Math.PI / 2;
-    meterBack.position.set(METER_X, 0.004, METER_NEAR);
-    const meterFill = new THREE.Mesh(pillGeometry(METER_W, METER_LEN), new THREE.MeshBasicMaterial({ color: 0x7dff8a, transparent: true, opacity: 0.95, depthWrite: false }));
-    meterFill.rotation.x = -Math.PI / 2;
-    meterFill.position.set(METER_X, 0.006, METER_NEAR);
-    meterBack.renderOrder = 1.2;
-    meterFill.renderOrder = 1.3;
-    this.meterBack = meterBack;
-    this.meterFill = meterFill;
-    meterBack.visible = meterFill.visible = false;
-    this.scene.add(meterBack, meterFill);
+    // Pasek publiczności i licznik mnożnika przy lewej krawędzi (autor 2026-12-23).
+    this.scene.add(this.gauge.root);
   }
 
   /** Pasek publiczności 0–1 (null chowa), `warn` = czerwony i pulsuje. */
   setCrowd(value: number | null, warn = false): void {
     this.crowd = value;
     this.crowdWarn = warn;
+  }
+
+  /** Licznik mnożnika przy torze (null chowa); `combo` zapala lampki w drodze do następnego stopnia. */
+  setMultiplier(value: number | null, combo = 0): void {
+    this.multiplier = value;
+    this.combo = combo;
   }
 
   /** Miękki cień (czarna plama z rozmytym brzegiem) jako tekstura. */
@@ -1087,20 +1056,4 @@ function shadeBox(geo: THREE.BufferGeometry, w: number, d: number): void {
 /** Ogon: jasny środek, ciemniejsze brzegi w poprzek (x od −0,5 do 0,5). */
 function shadeAcross(geo: THREE.BufferGeometry): void {
   setColors(geo, (x) => 1.1 - 0.5 * (2 * Math.abs(x)) ** 2);
-}
-
-/** Prostokąt z półokrągłymi końcami w płaszczyźnie XY: szerokość `w`, od y = `from` do y = `from + len`. */
-function pillGeometry(w: number, len: number, from = 0): THREE.ShapeGeometry {
-  const r = Math.min(w / 2, len / 2);
-  const x0 = -w / 2;
-  const x1 = w / 2;
-  const y0 = from;
-  const y1 = from + len;
-  const sh = new THREE.Shape();
-  sh.moveTo(x0, y0 + r);
-  sh.lineTo(x0, y1 - r);
-  sh.absarc(0, y1 - r, r, Math.PI, 0, true);
-  sh.lineTo(x1, y0 + r);
-  sh.absarc(0, y0 + r, r, 0, Math.PI, true);
-  return new THREE.ShapeGeometry(sh, 8);
 }

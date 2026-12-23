@@ -26,19 +26,20 @@ export interface Person {
 export const MODELS = [
   { name: 'long', face: 'a', woman: false, shades: [.0355, .0133, .0125] },
   { name: 'rock', face: 'b', woman: false, shades: [.0102, .0079, .0499] },
-  { name: 'short', face: 'c', woman: false, shades: [.0216, .007, .0125] },
-  { name: 'shirt', face: 'a', woman: false, shades: [.0355, .0693, .0702] },
-  { name: 'big', face: 'c', woman: false, shades: [.0231, .0087, .0112] },
-  { name: 'jacket', face: 'b', woman: false, shades: [.0103, .0117, .0152] },
+  { name: 'plaid', face: 'c', woman: false, shades: [.0216, .0693, .0702] },
+  { name: 'shirt', face: 'a', woman: false, shades: [.0355, .0656, .0702] },
+  { name: 'jacket', face: 'a', woman: false, shades: [.0355, .0146, .0152] },
   { name: 'curly', face: 'd', woman: true, shades: [.0126, .0103, .005] },
-  { name: 'goth', face: 'e', woman: true, shades: [.4, .0102, .0071] },
-  { name: 'crop', face: 'f', woman: true, shades: [.014, .0045, .93] },
-  { name: 'bob', face: 'g', woman: true, shades: [.0025, .0072, .005] },
-  { name: 'wavy', face: 'h', woman: true, shades: [.304, .007, .005] },
+  { name: 'goth', face: 'e', woman: true, shades: [.4013, .0102, .0071] },
+  { name: 'crop', face: 'f', woman: true, shades: [.014, .0045, .9327] },
+  { name: 'tank', face: 'g', woman: true, shades: [.0025, .0714, .0012] },
+  { name: 'wavy', face: 'h', woman: true, shades: [.3013, .0714, .0012] },
   { name: 'blonde', face: 'h', woman: true, shades: [.304, .0023, .1508] },
   { name: 'dancer', face: 'g', woman: true, shades: [.0025, 1, 1] },
   { name: 'dancer2', face: 'h', woman: true, shades: [.304, 1, 1] },
 ] as const;
+/** Shirts with buttons, which can be checked. */
+export const CHECKERED: ReadonlySet<string> = new Set(['shirt', 'plaid']);
 const FANS = MODELS.filter((m) => !m.name.startsWith('dancer')).length;
 
 /** Podiums of the dancers at the back wall, left and right of the neon sign. */
@@ -82,14 +83,14 @@ function nextModel(x: number, z: number) {
 function person(x: number, z: number, kind: Kind, towards?: [number, number]): Person {
   const [tx, tz] = towards ?? [x * .35, -1];
   const model = nextModel(x, z), { name, woman, shades } = MODELS[model], fair = shades[0] > .2;
-  const checked = name === 'shirt' && random() < .7;
+  const buttoned = CHECKERED.has(name), checked = buttoned && random() < .7;
   return {
     model, kind, x, y: 0, z,
     // The models look along +z.
     turn: Math.atan2(tx - x, tz - z) + (random() - .5) * (towards ? .5 : .36),
     size: (woman ? .89 : .955) * (.95 + random() * .1), wide: .93 + random() * .15,
     hair: random() < (fair ? .25 : .6) ? undefined : pick(!fair ? DARK : random() < .16 ? DYED : HAIR), shirt: pick(checked ? CHECKED : name === 'jacket' ? LEATHER : SHIRTS), trousers: pick(TROUSERS),
-    print: name === 'shirt' ? Number(checked) : random() < .35 ? 0 : .5 + random() * .5, dye: name === 'crop' || random() < .7 ? 1 : 0,
+    print: buttoned ? Number(checked) : name === 'tank' || name === 'wavy' ? 0 : random() < .35 ? 0 : .5 + random() * .5, dye: name === 'crop' || random() < .7 ? 1 : 0,
     tone: Math.floor(random() * TONES.length), seed: Math.floor(random() * 40) + random(), late: (random() - .5) * .16,
   };
 }
@@ -143,11 +144,11 @@ export function moment(waiting: boolean, mood: Mood, bpm: number): Moment {
 const MOVES: Record<Kind, Record<Moment, string[]>> = {
   fan: {
     still: ['wait', 'wait', 'talk'],
-    calm: ['sway', 'arms', 'sway', 'cheer', 'arms', 'shuffle'],
-    lively: ['cheer', 'sway', 'clap', 'bang', 'cheer', 'shuffle', 'jump'],
-    wild: ['jump', 'cheer', 'bang', 'jump', 'clap'],
+    calm: ['sway', 'arms', 'sway', 'cheer', 'arms', 'clap'],
+    lively: ['cheer', 'sway', 'clap', 'bang', 'cheer', 'arms', 'jump'],
+    wild: ['jump', 'cheer', 'applaud', 'bang', 'jump'],
   },
-  talker: { still: ['talk', 'wait'], calm: ['talk', 'wait', 'sway'], lively: ['talk', 'sway', 'wait', 'cheer'], wild: ['cheer', 'clap', 'sway'] },
+  talker: { still: ['talk', 'wait'], calm: ['talk', 'wait', 'sway'], lively: ['talk', 'sway', 'wait', 'cheer'], wild: ['cheer', 'applaud', 'sway'] },
   dancer: {
     still: ['wait'], calm: ['danceCherish', 'danceTurn', 'danceNight'],
     lively: ['danceNight', 'danceArms', 'danceTurn', 'danceCherish'], wild: ['danceArms', 'danceNight', 'danceTurn'],

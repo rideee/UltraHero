@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BeatPhase, type Mood } from './beatPerformer';
-import { AUDIENCE, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, shapeAt, TONES, type Moment, type Person } from './crowdPlan';
+import { AUDIENCE, CHECKERED, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, shapeAt, TONES, type Moment, type Person } from './crowdPlan';
 
 /**
  * People in the hall. Every movement is baked once into a small texture of bone matrices, the graphics card then
@@ -163,7 +163,8 @@ void main() {
     light += (i % 2 == 0 ? stage : stage.brg) * in_ * pools[i].w * (.25 + .75 * max(dot(n, normalize(vec3(0., 1., -.55))), 0.));
   }
   // The dancers are the first thing to look at in the hall: a warm lamp in front, a cold edge behind.
-  light += podium * ((vec3(1., .87, .77) * 1.15 + stage * .3) * (.28 + .72 * max(dot(n, normalize(vec3(0., .75, -1.1))), 0.)) + vec3(.6, .5, 1.) * edge * 1.4);
+  // Matt skin: no bright rim around the body, it looked like plastic.
+  light += podium * ((vec3(1., .86, .75) * .74 + stage * .22) * (.34 + .66 * max(dot(n, normalize(vec3(0., .75, -1.1))), 0.)) + vec3(.6, .5, 1.) * edge * .3);
   gl_FragColor = vec4(c * light, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -276,7 +277,7 @@ export class Crowd {
         fog: true, side: T.DoubleSide, defines: { TONES: TONES.length, POOLS }, vertexShader: vertex, fragmentShader: fragment,
         uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
           rest: { value: baked.rest }, beat: { value: 0 }, clock: { value: 0 }, hit: { value: 0 }, stage: { value: new T.Color() },
-          shades: { value: new T.Vector3(...shades) }, podium: { value: Number(name.startsWith('dancer')) }, checked: { value: Number(name === 'shirt') }, tones: { value: TONES.map((c) => new T.Vector3(...c)) },
+          shades: { value: new T.Vector3(...shades) }, podium: { value: Number(name.startsWith('dancer')) }, checked: { value: Number(CHECKERED.has(name)) }, tones: { value: TONES.map((c) => new T.Vector3(...c)) },
           bones: { value: null }, map: { value: null }, folds: { value: null }, lamps: { value: new T.Color() }, pools: { value: null },
         }]),
       });

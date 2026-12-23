@@ -31,7 +31,7 @@ describe('serwer gry', () => {
   });
 
   it('podaje informacje i listę plików utworów (bez innych plików)', async () => {
-    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off', hiddenBuiltins: [] });
+    expect(await (await fetch(`${base}/api/info`)).json()).toEqual({ app: 'ultrahero', version: '1.2.3', mode: 'home', folder: 'songs', profiles: false, admin: 'off', hiddenBuiltins: [], players: { songs: false, rescan: false } });
     const { files } = await (await fetch(`${base}/api/songs`)).json();
     expect(files.map((f) => f.path)).toEqual(['Band - Song/notes.chart', 'Band - Song/song.ogg', 'pack.sng']);
     expect(files[0].size).toBe(10);
@@ -1214,6 +1214,39 @@ describe('Czas gry (0.4.55)', () => {
       expect(ends.map((e) => [e.what, e.count])).toEqual([['practice', 600], ['failed', 80]]);
     } finally {
       await srv.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('biblioteka na serwerze domowym: narzędzia administratora (autor 2026-12-23)', () => {
+  it('ukrywa graczom przyciski, dopóki administrator ich nie włączy; indeks zapisuje też administrator', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-tools-'));
+    mkdirSync(join(root, 'dist'));
+    mkdirSync(join(root, 'songs'));
+    writeFileSync(join(root, 'dist', 'index.html'), 'gra');
+    writeFileSync(join(root, 'songs', 'A.sng'), 'SNGPKG');
+    const run = (mode) => startServer({ mode, songsDir: () => join(root, 'songs'), distDir: join(root, 'dist'), dataDir: join(root, `data-${mode}`), adminPassword: 'tajne', singerLookup: false, port: 0, host: '127.0.0.1' });
+    const srv = await run('home'), app = await run('local');
+    const base = `http://127.0.0.1:${srv.port}`;
+    const call = async (path, method = 'GET', body, tok) => {
+      const r = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: body && JSON.stringify(body) });
+      return { status: r.status, body: await r.json() };
+    };
+    try {
+      const players = async () => (await call('/api/info')).body.players;
+      expect(await players()).toEqual({ songs: false, rescan: false });
+      expect((await (await fetch(`http://127.0.0.1:${app.port}/api/info`)).json()).players).toEqual({ songs: true, rescan: true });
+      const player = (await call('/api/profiles', 'POST', { nick: 'Gracz', password: 'haslo1' })).body.token;
+      for (const [path, method] of [['/api/admin/players', 'PUT'], ['/api/admin/singers', 'POST']]) expect((await call(path, method, { songs: true }, player)).status).toBe(401);
+      const admin = (await call('/api/admin/login', 'POST', { password: 'tajne' })).body.token;
+      expect((await call('/api/admin/players', 'PUT', { songs: true }, admin)).body).toEqual({ songs: true, rescan: false });
+      expect(await players()).toEqual({ songs: true, rescan: false });
+      const song = { key: 'A.sng', kind: 'sng', mtime: 1, v: 2, meta: { title: 'A', artist: 'X' }, parts: [], audio: [], chartFile: 'notes.mid', lyrics: false };
+      expect((await call('/api/library/index', 'PUT', { songs: [song] }, admin)).body).toEqual({ saved: 1 });
+      expect((await call('/api/admin/singers', 'POST', {}, admin)).body).toEqual({ artists: 1, matched: 0, left: 0 });
+    } finally {
+      await Promise.all([srv.close(), app.close()]);
       rmSync(root, { recursive: true, force: true });
     }
   });

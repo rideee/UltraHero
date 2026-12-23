@@ -38,6 +38,12 @@ export function baseMultiplier(combo: number): number {
   return Math.min(MAX_MULTIPLIER, 1 + Math.floor(combo / COMBO_PER_STEP));
 }
 
+/** Licznik mnożnika przy torze: który stopień i jaka część drogi do następnego (najwyższy = pełny krąg). */
+export function gaugeFill(combo: number): { step: number; fill: number } {
+  const step = baseMultiplier(combo);
+  return { step, fill: step === MAX_MULTIPLIER ? 1 : (combo % COMBO_PER_STEP) / COMBO_PER_STEP };
+}
+
 /** Pozycja w bitach (ułamkowo) dla czasu w sekundach, z linii taktu chartu. */
 export class BeatClock {
   private times: number[];

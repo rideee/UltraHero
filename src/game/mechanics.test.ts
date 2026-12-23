@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { beatsForConstantTempo, type ChartNote } from './chart';
 import { Judge, NoteState, TailState } from './judge';
-import { BeatClock, baseMultiplier, rankFor, starsFor, teamUltraFactor } from './scoring';
+import { BeatClock, baseMultiplier, gaugeFill, rankFor, starsFor, teamUltraFactor } from './scoring';
 
 const G = 1, R = 2, Y = 4;
 /** 120 BPM: bit co 0,5 s. */
@@ -203,6 +203,17 @@ describe('mnożnik i Ultra', () => {
     for (let t = 1; t <= 5; t += 0.05) j.frame(t, G, 1);
     // 8 bitów × 1/32.
     expect(j.ultraMeter - after).toBeCloseTo(0.25, 2);
+  });
+});
+
+describe('licznik mnożnika', () => {
+  it('pokazuje drogę do następnego stopnia, a na najwyższym zostaje pełny', () => {
+    expect(gaugeFill(0)).toEqual({ step: 1, fill: 0 });
+    expect(gaugeFill(5)).toEqual({ step: 1, fill: 0.5 });
+    expect(gaugeFill(10)).toEqual({ step: 2, fill: 0 });
+    expect(gaugeFill(29)).toEqual({ step: 3, fill: 0.9 });
+    expect(gaugeFill(30)).toEqual({ step: 4, fill: 1 });
+    expect(gaugeFill(500)).toEqual({ step: 4, fill: 1 });
   });
 });
 

@@ -31,7 +31,6 @@ export class LaneHud {
   private info: HTMLDivElement;
   private nameEl: HTMLDivElement;
   private scoreEl: HTMLSpanElement;
-  private multEl: HTMLSpanElement;
   private starsEl: HTMLDivElement;
   /** Podpis klawiszy gracza pod wynikiem (autor 2026-12-10: każdy widzi swoje klawisze). */
   private keysEl: HTMLDivElement;
@@ -41,7 +40,7 @@ export class LaneHud {
   private readyEl: HTMLDivElement;
   private gradeEl: HTMLDivElement;
   private comboEl: HTMLDivElement;
-  private shown = { score: -1, mult: -1, ultraOn: false, team: false, stars: -1, meter: -1, ready: false, readyText: '' };
+  private shown = { score: -1, ultraOn: false, stars: -1, meter: -1, ready: false, readyText: '' };
 
   constructor(layer: LaneLayer) {
     this.el = document.createElement('div');
@@ -53,13 +52,12 @@ export class LaneHud {
     this.info = document.createElement('div');
     this.info.className = 'lane-info';
     this.info.innerHTML =
-      `<div class="lh-name"></div><div class="lh-score"><span class="lh-value">0000000</span><span class="lh-mult"></span></div>` +
+      `<div class="lh-name"></div><div class="lh-score"><span class="lh-value">0000000</span></div>` +
       `<div class="lh-stars"></div><div class="lh-keys"></div>`;
     layer.root.appendChild(this.el);
     layer.root.appendChild(this.info);
     this.nameEl = this.info.querySelector('.lh-name')!;
     this.scoreEl = this.info.querySelector('.lh-value')!;
-    this.multEl = this.info.querySelector('.lh-mult')!;
     this.starsEl = this.info.querySelector('.lh-stars')!;
     this.keysEl = this.info.querySelector('.lh-keys')!;
     this.ultraEl = this.el.querySelector('.lh-ultra')!;
@@ -117,7 +115,7 @@ export class LaneHud {
     const k = (v.scale * scale) / dpr;
     const x = (v.offsetX + slot.center * v.renderW * v.scale) / dpr;
     const y = (v.offsetY + slot.strike * v.renderH * v.scale) / dpr;
-    const bandW = (slot.right - slot.left) * v.renderW;
+    const bandW = 2 * Math.min(slot.center - slot.left, slot.right - slot.center) * v.renderW;
     this.info.style.width = `${Math.min(bandW - 8, 300)}px`;
     this.info.style.left = `${x}px`;
     this.info.style.top = `${(v.offsetY + slot.top * v.renderH * v.scale) / dpr}px`;
@@ -131,20 +129,11 @@ export class LaneHud {
     this.el.style.transform = `translate(-50%, -${pct}) scale(${k})`;
   }
 
-  /** `team`: Ultra wzmocnione przez wspólne Ultra w kooperacji (znaczek przy mnożniku). */
-  setScore(score: number, multiplier: number, ultraActive: boolean, team = false): void {
+  setScore(score: number): void {
     const s = Math.floor(score);
     if (s !== this.shown.score) {
       this.shown.score = s;
       this.scoreEl.textContent = String(s).padStart(7, '0');
-    }
-    if (multiplier !== this.shown.mult || ultraActive !== this.shown.ultraOn || team !== this.shown.team) {
-      this.shown.mult = multiplier;
-      this.shown.ultraOn = ultraActive;
-      this.shown.team = team;
-      this.multEl.textContent = multiplier > 1 ? `×${multiplier}` : '';
-      this.multEl.classList.toggle('ultra', ultraActive);
-      this.multEl.classList.toggle('team', team);
     }
   }
 
@@ -157,6 +146,7 @@ export class LaneHud {
   setUltra(meter: number, ready: boolean, active: boolean): void {
     const m = Math.round(meter * 200) / 200;
     if (m === this.shown.meter && ready === this.shown.ready && active === this.shown.ultraOn) return;
+    this.shown.ultraOn = active;
     this.shown.meter = m;
     this.shown.ready = ready;
     this.ultraFill.style.width = `${m * 100}%`;

@@ -9,7 +9,7 @@ export const bandMarks = {
   drums: {x:4.04,y:1.65,z:-3.32}, singer: {x:-3.18,z:.08}, singer2: {x:3.03,z:.52}
 };
 
-export type Shot = 'wide' | 'crane' | 'lead' | 'rhythm' | 'singer' | 'singer2' | 'drums' | 'back' | 'backSide';
+export type Shot = 'wide' | 'lead' | 'rhythm' | 'singer' | 'singer2' | 'drums' | 'back' | 'backSide';
 export interface ConcertCue {
   playing: boolean;
   solo?: {time:number; end:number};
@@ -28,7 +28,8 @@ export class ConcertDirector {
   private sequence: Shot[];
 
   constructor(private guests: ReadonlySet<string>, private random = Math.random) {
-    this.sequence = ['wide','singer','crane','drums','wide','back','rhythm','wide','backSide','singer','lead','crane'];
+    // A cut has to show something else: a shot close to the usual one only looks as if the game had stuttered.
+    this.sequence = ['wide','singer','drums','wide','back','rhythm','wide','backSide','singer','lead'];
   }
 
   shot(cue:ConcertCue, beat:number):Shot {
@@ -36,8 +37,8 @@ export class ConcertDirector {
     if (this.guests.has('bass') && !this.guests.has('lead')) {
       if (cue.solo) return 'rhythm';
       const cycle = this.guests.has('drums')
-        ? ['wide','rhythm','wide','drums','crane','rhythm','drums'] as const
-        : ['wide','rhythm','wide','crane','rhythm'] as const;
+        ? ['wide','rhythm','wide','drums','rhythm','drums'] as const
+        : ['wide','rhythm'] as const;
       return cycle[Math.floor(Math.max(0,beat)/12)%cycle.length];
     }
     if (this.section !== cue.solo) {
@@ -53,7 +54,7 @@ export class ConcertDirector {
     }
     // From behind the artists into the hall, once the whole band is on stage.
     if ((shot==='back'||shot==='backSide') && this.guests.has('singer2') && this.guests.has('drums')) return shot;
-    if (shot==='wide'||shot==='crane'||this.guests.has(shot)) return shot;
+    if (shot==='wide'||this.guests.has(shot)) return shot;
     return 'wide';
   }
 
@@ -71,9 +72,6 @@ export class ConcertDirector {
       if(band) camera.position.set(.26*Math.sin(time*.17),3.41+.09*Math.cos(time*.21),9.82+.14*Math.cos(time*.2));
       else camera.position.set(Math.sin(time*.17)*.72,3.63+.13*Math.cos(time*.21),9.78+.38*Math.cos(time*.2));
       camera.lookAt(0,2.41,0);
-    }else if(shot==='crane'){
-      camera.position.set((band?.46:1.7)*drift,4.78+.21*drift,band?9.56:8.48);
-      camera.lookAt(0,2.26,0);
     }else if(shot==='back'){
       // Between the singers, low under the rear truss, moving slowly sideways.
       camera.fov=verticalFovFor(50,w,h);

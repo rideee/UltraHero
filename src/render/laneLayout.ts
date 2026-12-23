@@ -38,7 +38,9 @@ const EDGE = 0.01;
 export function laneLayout(count: number, laneWidth: number, strikeY: number, maxScale = 1): LaneLayout {
   const n = Math.max(1, Math.floor(count));
   const pitch = laneWidth * (1 + LANE_GAP);
-  const total = n * laneWidth + (n - 1) * laneWidth * LANE_GAP;
+  // Po lewej stronie każdego toru stoją pasek publiczności i licznik mnożnika (pół odstępu): przy krawędzi ekranu
+  // też muszą się zmieścić.
+  const total = n * laneWidth + (n - 0.5) * laneWidth * LANE_GAP;
   const rowScale = Math.min(maxScale, (1 - 2 * EDGE) / total);
   // Siatka 2×2: tor w połowie wysokości (i szerokości, jeśli trzeba).
   const gridScale = Math.min(0.5, 0.5 / (laneWidth * (1 + LANE_GAP)));
@@ -50,8 +52,9 @@ export function laneLayout(count: number, laneWidth: number, strikeY: number, ma
     });
     return { slots, scale: gridScale, grid: true };
   }
+  const shift = Math.max(0, EDGE - (0.5 - (n * pitch * rowScale) / 2));
   const slots = Array.from({ length: n }, (_, i) => {
-    const center = 0.5 + (i - (n - 1) / 2) * pitch * rowScale;
+    const center = 0.5 + shift + (i - (n - 1) / 2) * pitch * rowScale;
     const half = (pitch * rowScale) / 2;
     return { center, strike: strikeY, left: Math.max(0, center - half), right: Math.min(1, center + half), top: 0, bottom: 1 };
   });

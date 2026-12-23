@@ -110,6 +110,20 @@ export class Singers {
     if (this.enabled) for (const a of new Set(artists)) void this.ask(a, false);
   }
 
+  /** Administrator: sprawdź jeszcze raz wykonawców bez odpowiedzi, także tych, których baza ostatnio nie znała. */
+  again(artists) {
+    this.failed.clear();
+    const drop = this.store.db.prepare("DELETE FROM singers WHERE artist = ? AND json_extract(data, '$.found') IS NOT 1");
+    if (this.enabled) for (const a of new Set(artists)) drop.run(artistKey(mainArtist(a)));
+    this.fill(artists);
+  }
+
+  /** Ilu wykonawców jest w bibliotece, ilu z nich gra zna i ile pytań czeka. */
+  report(artists) {
+    const all = [...new Set(artists.map((a) => artistKey(mainArtist(a))).filter(Boolean))];
+    return { artists: all.length, matched: all.filter((a) => this.cached(a)?.found).length, left: this.queue.length + (this.now ? 1 : 0) };
+  }
+
   async run() {
     this.running = true;
     while (this.queue.length && !this.closed) {

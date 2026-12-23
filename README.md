@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.60 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.61 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -178,7 +178,7 @@ Put HTTPS in front of it yourself (see above).
 
 ### Adding songs on the server
 
-Copy song folders, `.zip` or `.sng` files into `SONGS_PATH`, then press **Rescan the server library** in song select. Players can also add songs straight into their own browser (*Add files…* / *Add folder…*); those stay on that device only.
+Copy song folders, `.zip` or `.sng` files into `SONGS_PATH`, then open `/admin` → **Library** and press **Refresh**. In the same place you can allow players to refresh the library themselves and to add songs straight into their own browser (*Add files…* / *Add folder…*; those stay on that device only). Both are off by default. Without the admin panel, new songs are read when the game is reloaded.
 
 ## 3. From source (developers)
 

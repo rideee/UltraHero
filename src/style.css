@@ -383,16 +383,6 @@ input[type='range']::-moz-range-thumb {
   background: rgba(10, 6, 24, 0.75);
   border: 1px solid #6e6a88;
 }
-.hud-mult {
-  margin-top: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #ffb84a;
-  text-shadow: 1px 1px 0 #000;
-}
-.hud-mult.ultra {
-  color: var(--ultra, #8ff0ff);
-}
 
 /* Gwiazdki z grafik autora (pixel art): złota i szara; rozmiar = font-size rodzica. */
 .star-run {
@@ -1502,7 +1492,6 @@ body.game-paused .hud-hint {
 /* --- Pikselowa czcionka w HUD: Jersey 10 (wybór autora z podglądu 2026-12-09) — wynik, mnożnik,
    liczniki trafień, „ULTRA GOTOWE”. Rysuje się mniejsza niż Exo 2, stąd większe rozmiary. --- */
 .hud-score-value,
-.hud-mult,
 .hud-status,
 .hud-ultra-ready {
   font-family: 'Exo 2', system-ui, sans-serif;
@@ -1512,9 +1501,6 @@ body.game-paused .hud-hint {
   font-size: 20px;
   line-height: 0.95;
   letter-spacing: 0.5px;
-}
-.hud-mult {
-  font-size: 15px;
 }
 .hud-status {
   font-size: 11px;
@@ -2136,26 +2122,6 @@ body.game-paused .hud-hint {
   color: #fff;
   background: rgba(10, 6, 24, 0.75);
   border-radius: 3px;
-}
-.lh-mult {
-  margin-left: 3px;
-  font-size: 15px;
-  color: #ffb84a;
-  text-shadow: 1px 1px 0 #000;
-}
-.lh-mult.ultra {
-  color: var(--ultra, #8ff0ff);
-}
-/* Wspólne Ultra w kooperacji: mnożnik złoty z błękitną poświatą, lekko pulsuje. */
-.lh-mult.ultra.team {
-  color: #ffe08a;
-  text-shadow: 1px 1px 0 #000, 0 0 6px #5fe4ff;
-  animation: team-ultra 0.6s ease-in-out infinite alternate;
-}
-@keyframes team-ultra {
-  to {
-    text-shadow: 1px 1px 0 #000, 0 0 10px #a8f4ff;
-  }
 }
 .lh-stars {
   flex: 1 1 0;
@@ -5522,11 +5488,6 @@ body.calib-video .banner-title {
   white-space: nowrap;
 }
 /* 0.4.29 (autor 2026-12-17): mnożnik, combo i duch w stałych miejscach (puste wiersze trzymają wysokość). */
-.hud .hud-score .hud-mult {
-  height: 15px;
-  line-height: 15px;
-  white-space: nowrap;
-}
 .hud .hud-score .hud-combo {
   height: 14px;
   line-height: 14px;
