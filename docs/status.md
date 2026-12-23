@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.80 — w repo, nie wydana
+
+0.5.80 (2026-12-23): nowa strona gracza na /stats (baner, ramka, kolor, gablota, medale, paski postępu, wykonawcy), rodzaje sklepu `frame` i `banner`, 25 nowych osiągnięć. Sprawdzone na danych próbnych w Edge bez okna: strona gracza, Mój profil, sklep na /stats i w grze, okienko profilu, brak przewijania w poziomie przy 1600 i 1280. Nie sprawdzono: animacji banerów w ruchu, telefonu.
+
 ## Gra 0.5.79 — w repo, nie wydana
 
 Kampania: więcej tekstów i sponsorów, trzy nowe zdarzenia. Ekrany historii obejrzane w grze, wypłaty sprawdzone testami; żadnego nowego zdarzenia nie zagrano do końca.

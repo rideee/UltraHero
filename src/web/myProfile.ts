@@ -2,19 +2,29 @@
 // i zarządza swoim profilem. Za darmo: grafika profilu, opis „o mnie”, ulubiony utwór, hasło, inne urządzenia.
 // Rzeczy za Ultcoiny: zakładka Sklep (`shop.ts`).
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { api, esc, tr } from './common';
+import { ACHIEVEMENTS } from '../../server/progress.mjs';
+import { medal } from '../achIcons';
+import { setLanguage, t as tGame, type TKey } from '../i18n';
+import { framed, pageLook } from '../nickLook';
+import { api, esc, lang, tr } from './common';
 
 export interface Look {
   /** Wersja grafiki (0 = brak). */
   avatar: number;
   bio: string;
   fav: { title: string; artist: string } | null;
+  /** Kolor strony gracza i osiągnięcia w gablocie (0.5.80). */
+  accent?: string;
+  showcase?: string[];
 }
 
 /** Token strony /stats: osobny od gry, tylko w tej karcie (jak panel administratora). */
 const TOKEN_KEY = 'ultrahero.statsToken';
 const NICK_KEY = 'ultrahero.statsNick';
 export const BIO_MAX = 300;
+/** Kolory strony (`.ac-…` w web.css), te same co `ACCENTS` w server.mjs. */
+const ACCENTS = ['', 'ember', 'gold', 'lime', 'mint', 'violet', 'pink', 'red', 'steel'];
+const SHOWCASE_MAX = 6;
 /** Grafika: kwadrat 128 px, najwyżej 64 KB (serwer sprawdza to samo). */
 const AVATAR_PX = 128;
 const AVATAR_MAX = 64 * 1024;
@@ -24,6 +34,7 @@ export const me = {
   nick: sessionStorage.getItem(NICK_KEY) ?? '',
   look: null as Look | null,
   sessions: 0,
+  achievements: [] as string[],
   songs: null as { title: string; artist: string }[] | null,
   error: '',
   note: '',
@@ -59,7 +70,8 @@ function saveToken(token: string | null, nick = me.nick): void {
 export async function loadMe(): Promise<void> {
   if (!me.token) return;
   try {
-    const r = await api<{ profile: { nick: string }; look: Look; sessions: number }>('/api/profile/look', { token: me.token });
+    const r = await api<{ profile: { nick: string }; look: Look; sessions: number; achievements?: string[] }>('/api/profile/look', { token: me.token });
+    me.achievements = r.achievements ?? [];
     me.look = r.look;
     me.sessions = r.sessions;
     saveToken(me.token, r.profile.nick);
@@ -95,19 +107,36 @@ export function loginHtml(): string {
     </form></section>`;
 }
 
+/** Wygląd strony gracza: kolor i gablota za darmo, banery i ramki w sklepie. */
+function pageCard(l: Look): string {
+  setLanguage(lang);
+  const got = ACHIEVEMENTS.filter((a) => me.achievements.includes(a.id));
+  const shown = l.showcase ?? [];
+  const pick = got.length
+    ? got.map((a) => `<label class="me-pick" title="${esc(tGame(`ach.${a.id}.d` as TKey))}"><input type="checkbox" name="show" value="${a.id}"${shown.includes(a.id) ? ' checked' : ''}>${medal(a.id)}<span>${esc(tGame(`ach.${a.id}` as TKey))}</span></label>`).join('')
+    : `<p class="hint">${tr('Nie masz jeszcze osiągnięć.', 'No achievements yet.')}</p>`;
+  return `<section class="card me-page"><h2>${tr('Wygląd strony', 'Page look')}</h2>
+    <form id="me-page" class="me-form">
+      <div><p class="hint">${tr('Kolor', 'Colour')}</p><div class="me-accents">${ACCENTS.map((a) => `<label class="${a ? `ac-${a}` : ''}"><input type="radio" name="accent" value="${a}"${(l.accent ?? '') === a ? ' checked' : ''}><i></i></label>`).join('')}</div></div>
+      <div><p class="hint">${tr(`Gablota: do ${SHOWCASE_MAX} osiągnięć na górze strony. Bez wyboru pokazujemy najcenniejsze.`, `Showcase: up to ${SHOWCASE_MAX} achievements at the top of the page. With none picked we show the most valuable ones.`)}</p><div class="me-picks">${pick}</div></div>
+      <div class="me-buttons"><button class="btn primary" type="submit">${tr('Zapisz', 'Save')}</button><a class="btn" href="#shop" data-shop-kind="banner">${tr('Banery', 'Banners')}</a><a class="btn" href="#shop" data-shop-kind="frame">${tr('Ramki', 'Frames')}</a></div>
+    </form></section>`;
+}
+
 export function meHtml(): string {
   if (!me.token) return loginHtml();
   const l = me.look;
   if (!l) return `<section class="card"><p class="sub">${tr('Wczytywanie…', 'Loading…')}</p></section>`;
   const songs = me.songs ?? [];
   return `<section class="card me-head">
-      ${avatarHtml(me.nick, l.avatar, 'big')}
+      ${framed(avatarHtml(me.nick, l.avatar, 'big'), pageLook(me.nick, 'frame'))}
       <div><h2>${esc(me.nick)}</h2><p class="hint">${tr('Twój profil. Inni widzą grafikę, opis i ulubiony utwór. Grafikę przytniemy do kwadratu.', 'Your profile. Others see the picture, description and favourite song. The picture is cropped to a square.')}</p>
         <div class="me-buttons"><label class="btn primary">${l.avatar ? tr('Zmień grafikę', 'Change picture') : tr('Dodaj grafikę', 'Add a picture')}<input type="file" id="me-file" accept="image/*" hidden></label>
           ${l.avatar ? `<button class="btn danger" data-me="avatar-off">${tr('Usuń grafikę', 'Remove picture')}</button>` : ''}
           <a class="btn" href="#player=${encodeURIComponent(me.nick)}">${tr('Zobacz swój profil', 'See your profile')}</a></div></div>
     </section>
     ${me.note ? `<p class="me-note">${esc(me.note)}</p>` : ''}
+    ${pageCard(l)}
     <div class="grid g2">
       <section class="card me-about"><h2>${tr('O mnie', 'About me')}</h2>
         <form id="me-look" class="me-form">
@@ -196,9 +225,14 @@ export function bindMe(root: HTMLElement, rerender: () => void, onAuth: () => vo
           const raw = v('fav').trim();
           const known = (me.songs ?? []).find((s) => favText(s) === raw);
           const [title, artist] = known ? [known.title, known.artist] : raw.split(' — ');
-          const r = await api<{ look: Look }>('/api/profile/look', { method: 'PUT', token: me.token, body: { bio: v('bio'), fav: raw ? { title, artist: artist ?? '' } : null } });
+          const r = await api<{ look: Look }>('/api/profile/look', { method: 'PUT', token: me.token, body: { ...me.look, bio: v('bio'), fav: raw ? { title, artist: artist ?? '' } : null } });
           me.look = r.look;
           done(tr('Zapisano opis i ulubiony utwór.', 'Description and favourite song saved.'));
+        } else if (f.id === 'me-page') {
+          const d = new FormData(f);
+          const r = await api<{ look: Look }>('/api/profile/look', { method: 'PUT', token: me.token, body: { ...me.look, accent: d.get('accent') ?? '', showcase: d.getAll('show') } });
+          me.look = r.look;
+          done(tr('Zapisano wygląd strony.', 'Page look saved.'));
         } else if (f.id === 'me-password') {
           if (v('password') !== v('again')) {
             me.note = tr('Nowe hasła się różnią.', 'The new passwords differ.');
@@ -232,6 +266,11 @@ export function bindMe(root: HTMLElement, rerender: () => void, onAuth: () => vo
   });
   root.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
+    if (t.name === 'show') {
+      // Pełna gablota: nadmiarowe zaznaczenie cofamy.
+      if (t.checked && t.form!.querySelectorAll('input[name="show"]:checked').length > SHOWCASE_MAX) t.checked = false;
+      return;
+    }
     if (t.id !== 'me-file' || !t.files?.[0]) return;
     const file = t.files[0];
     void (async () => {

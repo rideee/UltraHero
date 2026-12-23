@@ -4,15 +4,21 @@
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
 import { withBadge } from '../nickBadges';
-import { paintNick, setNickLook } from '../nickLook';
+import { bannerHtml, framed, paintNick, setNickLook } from '../nickLook';
 import { ucIcon } from '../ui/icons';
 import { ShopPreview } from '../ui/shopPreview';
 import { api, esc, lang, num, tr } from './common';
-import { loggedIn, me } from './myProfile';
+import { avatarHtml, loggedIn, me } from './myProfile';
 
 type Mine = { shop: ShopState; ultcoins: number };
 
 let kind: ShopKind = 'nick';
+export const openShopKind = (k: ShopKind): void => {
+  kind = k;
+  sel = mine?.shop.worn[k] ?? null;
+};
+/** Te rodzaje nie mają podglądu toru. */
+const FLAT: ShopKind[] = ['nick', 'badge', 'title', 'frame', 'banner'];
 /** Oglądana rzecz; null = zwykły wygląd. */
 let sel: string | null = null;
 /** Rzecz czekająca na drugie kliknięcie (potwierdzenie zakupu). */
@@ -51,6 +57,7 @@ export function shopHtml(): string {
   const worn = st?.shop.worn ?? {};
   const many = !!st && ownedOf(st.shop.owned, kind).length >= RANDOM_MIN;
   const random = RANDOM_KINDS.includes(kind) ? [{ id: RANDOM, kind, price: 0 }] : [];
+  const nick = loggedIn() && me.nick ? me.nick : tr('Twój nick', 'Your nick');
   const cards = [null, ...random, ...SHOP_ITEMS.filter((x) => x.kind === kind)]
     .map((x) => {
       const id = x?.id ?? null;
@@ -68,12 +75,12 @@ export function shopHtml(): string {
           : own
             ? `<button class="btn small" data-shop="wear"${dis}>${tr('Załóż', 'Use')}</button>`
             : `<button class="btn small${sure === id ? ' primary' : ''}" data-shop="buy"${dis || (poor ? ' disabled' : '')}>${poor ? tr('Za mało Ultcoinów', 'Not enough Ultcoins') : sure === id ? tr('Na pewno kupić?', 'Really buy?') : tr('Kup', 'Buy')}</button>`;
-      return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}"><b>${label}</b><span>${free ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame(many ? 'shop.d.random' : 'shop.randomNeed'))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
+      const pic = kind === 'banner' ? `<div class="shop-bn bn-in">${bannerHtml(id, false)}</div>` : kind === 'frame' ? `<div class="shop-fr">${framed(avatarHtml(nick, me.look?.avatar), id ?? undefined, false)}</div>` : '';
+      return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}">${pic}<b>${label}</b><span>${free ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame(many ? 'shop.d.random' : 'shop.randomNeed'))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
     })
     .join('');
-  const flat = kind === 'nick' || kind === 'badge' || kind === 'title';
+  const flat = FLAT.includes(kind);
   const shown = { ...worn, [kind]: sel ?? undefined };
-  const nick = loggedIn() && me.nick ? me.nick : tr('Twój nick', 'Your nick');
   const who = st
     ? `${tr('Na koncie', 'Your balance')}: <b>${uc(st.ultcoins)}</b>`
     : loggedIn()
@@ -83,12 +90,12 @@ export function shopHtml(): string {
     <div class="shop-kinds">${SHOP_KINDS.map((k) => `<button class="btn${k === kind ? ' primary' : ''}" data-kind="${k}">${esc(tGame(`shop.k.${k}`))}</button>`).join('')}</div>
     ${note ? `<p class="me-note">${esc(note)}</p>` : ''}
     <div class="shop-w"><div class="shop-grid">${cards}</div>
-      <div class="shop-prev" id="shop-prev">${flat ? `<div class="big">${paintNick(esc(nick), shown.nick, shown.badge)}</div>${shown.title ? `<p class="pl-title">${esc(name(shown.title))}</p>` : ''}` : ''}<p class="hint">${esc(tGame(`shop.d.${kind}`))}</p></div></div></section>`;
+      <div class="shop-prev" id="shop-prev">${kind === 'banner' || kind === 'frame' ? `<div class="shop-page bn-in">${bannerHtml(shown.banner)}${framed(avatarHtml(nick, me.look?.avatar, 'big'), shown.frame)}</div>` : ''}${flat ? `<div class="big">${paintNick(esc(nick), shown.nick, shown.badge)}</div>${shown.title ? `<p class="pl-title">${esc(name(shown.title))}</p>` : ''}` : ''}<p class="hint">${esc(tGame(`shop.d.${kind}`))}</p></div></div></section>`;
 }
 
 /** Po narysowaniu strony: podgląd toru na canvasie. */
 export function mountShop(root: HTMLElement): void {
-  if (kind === 'nick' || kind === 'badge' || kind === 'title') return;
+  if (FLAT.includes(kind)) return;
   root.querySelector('#shop-prev')?.prepend(preview.canvas);
   preview.show({ ...(loggedIn() ? mine?.shop.worn : {}), [kind]: sel ?? undefined }, kind === 'ultra', loggedIn() ? mine?.shop.owned : [], kind === 'sparks');
 }
@@ -102,7 +109,7 @@ export function bindShop(root: HTMLElement, render: () => void): void {
     render();
     try {
       mine = await api<Mine>(path, { method, body, token: me.token });
-      setNickLook(me.nick, { nick: mine.shop.worn.nick, title: mine.shop.worn.title });
+      setNickLook(me.nick, mine.shop.worn);
     } catch (e) {
       note = (e as { status?: number }).status === 401 ? tr('Sesja wygasła. Zaloguj się jeszcze raz.', 'Your session has expired. Please log in again.') : tr('Nie udało się. Spróbuj jeszcze raz.', 'That did not work. Please try again.');
       await loadShop();

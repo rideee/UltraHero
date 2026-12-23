@@ -3,7 +3,9 @@
  * Jak rzecz wygląda: tor w `src/game/shopLook.ts`, nick w `src/nicks.css`, nazwy `shop.<id>` w `src/i18n.ts`.
  * Sprzedanych id nie zmieniać ani nie usuwać: gracze mają je w bazie.
  */
-export const SHOP_KINDS = ['nick', 'badge', 'track', 'ultra', 'sparks', 'title'];
+export const SHOP_KINDS = ['nick', 'badge', 'track', 'ultra', 'sparks', 'title', 'frame', 'banner'];
+/** Rodzaje widoczne tylko na stronie gracza (tło i ramka awatara: `src/looks.css`). */
+export const PAGE_KINDS = ['title', 'frame', 'banner'];
 /** Zamiast rzeczy można założyć `RANDOM`: gra losuje z kupionych na każdy utwór (autor 2026-12-18), od dwóch kupionych. */
 export const RANDOM = 'random';
 export const RANDOM_KINDS = ['track', 'ultra', 'sparks'];
@@ -180,6 +182,41 @@ export const SHOP_ITEMS = [
   { id: 'titleRockstar', kind: 'title', price: 80000 },
   { id: 'titleUltra', kind: 'title', price: 100000 },
   { id: 'titleGod', kind: 'title', price: 150000 },
+  { id: 'frameSteel', kind: 'frame', price: 0 },
+  { id: 'frameBlue', kind: 'frame', price: 0 },
+  { id: 'frameViolet', kind: 'frame', price: 20000 },
+  { id: 'frameGold', kind: 'frame', price: 30000 },
+  { id: 'frameToxic', kind: 'frame', price: 20000 },
+  { id: 'frameVinyl', kind: 'frame', price: 50000 },
+  { id: 'frameNeon', kind: 'frame', price: 60000 },
+  { id: 'frameIce', kind: 'frame', price: 70000 },
+  { id: 'frameSaw', kind: 'frame', price: 80000 },
+  { id: 'frameRainbow', kind: 'frame', price: 90000 },
+  { id: 'frameAurora', kind: 'frame', price: 100000 },
+  { id: 'frameLava', kind: 'frame', price: 110000 },
+  { id: 'frameElectric', kind: 'frame', price: 120000 },
+  { id: 'frameOrbit', kind: 'frame', price: 130000 },
+  { id: 'frameFire', kind: 'frame', price: 150000 },
+  { id: 'frameDiamond', kind: 'frame', price: 180000 },
+  { id: 'frameUltra', kind: 'frame', price: 250000 },
+  { id: 'bannerNight', kind: 'banner', price: 0 },
+  { id: 'bannerSunset', kind: 'banner', price: 0 },
+  { id: 'bannerBrick', kind: 'banner', price: 0 },
+  { id: 'bannerSteel', kind: 'banner', price: 0 },
+  { id: 'bannerWave', kind: 'banner', price: 20000 },
+  { id: 'bannerStage', kind: 'banner', price: 30000 },
+  { id: 'bannerRain', kind: 'banner', price: 60000 },
+  { id: 'bannerSynth', kind: 'banner', price: 70000 },
+  { id: 'bannerEqualizer', kind: 'banner', price: 80000 },
+  { id: 'bannerStars', kind: 'banner', price: 90000 },
+  { id: 'bannerAurora', kind: 'banner', price: 100000 },
+  { id: 'bannerLasers', kind: 'banner', price: 100000 },
+  { id: 'bannerStorm', kind: 'banner', price: 110000 },
+  { id: 'bannerLava', kind: 'banner', price: 120000 },
+  { id: 'bannerGold', kind: 'banner', price: 130000 },
+  { id: 'bannerFire', kind: 'banner', price: 140000 },
+  { id: 'bannerPlasma', kind: 'banner', price: 160000 },
+  { id: 'bannerUltra', kind: 'banner', price: 220000 },
 ];
 
 const BY_ID = new Map(SHOP_ITEMS.map((x) => [x.id, x]));

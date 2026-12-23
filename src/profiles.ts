@@ -481,7 +481,7 @@ export class ProfileClient {
     s.shop = r.shop;
     s.ultcoins = r.ultcoins;
     this.takeProgress(s, r.progress);
-    setNickLook(s.profile.nick, { nick: r.shop.worn.nick, title: r.shop.worn.title });
+    setNickLook(s.profile.nick, r.shop.worn);
   }
 
   private looksAt = 0;

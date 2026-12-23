@@ -1,6 +1,7 @@
 // Ultra Hero: serwer gry. Ten sam kod chodzi w Dockerze (serwer domowy) i w aplikacji Electron (lokalnie).
 // Podaje zbudowaną grę (dist/) i utwory z folderu na dysku. Tylko moduły wbudowane Node, bez zależności.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { ACHIEVEMENTS } from './progress.mjs';
 import { SHOP_KINDS, shopItem } from './shop.mjs';
 import { Singers, singerRole } from './singers.mjs';
 import { createServer } from 'node:http';
@@ -97,12 +98,17 @@ export function imageType(buf) {
 }
 
 /** Opis „o mnie” i ulubiony utwór (zwykły tekst, bez znaków sterujących) albo null przy złych danych. */
+/** Kolory strony gracza (`.ac-…` w web.css), puste = zwykły. */
+const ACCENTS = ['ember', 'gold', 'lime', 'mint', 'violet', 'pink', 'red', 'steel'];
+const SHOWCASE_MAX = 6;
 export function cleanLook(b) {
   if (!b || typeof b !== 'object') return null;
   const text = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max) : '');
   const bio = text(b.bio, BIO_MAX).replace(/\n{3,}/g, '\n\n');
   const f = b.fav && typeof b.fav === 'object' ? { title: text(b.fav.title, 120), artist: text(b.fav.artist, 120) } : null;
-  return { bio, fav: f && f.title ? f : null };
+  const accent = ACCENTS.includes(b.accent) ? b.accent : '';
+  const showcase = Array.isArray(b.showcase) ? [...new Set(b.showcase)].filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).slice(0, SHOWCASE_MAX) : [];
+  return { bio, fav: f && f.title ? f : null, accent, showcase };
 }
 
 function readJson(req, max = MAX_BODY) {
@@ -798,7 +804,7 @@ export function startServer(opts) {
       const t = bearer(req);
       const p = store.session(t);
       if (!p) return sendJson(res, 401, { error: 'session' });
-      if (path === '/api/profile/look' && method === 'GET') return sendJson(res, 200, { profile: store.publicProfile(p), look: store.look(p.id), sessions: store.sessionCount(p.id) });
+      if (path === '/api/profile/look' && method === 'GET') return sendJson(res, 200, { profile: store.publicProfile(p), look: store.look(p.id), sessions: store.sessionCount(p.id), achievements: Object.keys(store.progress(p.id).achievements) });
       if (path === '/api/profile/look' && method === 'PUT') {
         const look = cleanLook(await readJson(req));
         if (!look) return sendJson(res, 400, { error: 'look' });

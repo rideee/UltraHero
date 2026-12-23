@@ -265,6 +265,19 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false, s
   return { entries, page: pg, pages, total, size };
 }
 
+/** Ilu graczy z choć jednym wynikiem ma każde osiągnięcie; liczone najwyżej raz na minutę. */
+const rarity = new WeakMap();
+function rarityOf(store) {
+  const old = rarity.get(store);
+  if (old && Date.now() - old.t < 60e3) return old.data;
+  const got = {};
+  const ids = store.db.prepare('SELECT id FROM profiles p WHERE deleted = 0 AND EXISTS (SELECT 1 FROM scores s WHERE s.profile_id = p.id)').all();
+  for (const { id } of ids) for (const a of Object.keys(store.progress(id).achievements)) got[a] = (got[a] ?? 0) + 1;
+  const data = { players: ids.length, got };
+  rarity.set(store, { t: Date.now(), data });
+  return data;
+}
+
 /**
  * Publiczna strona gracza na /stats (0.4.43, plan 0.5 krok 6): poziom, osiągnięcia, ostatnio grane, rekordy
  * (najlepszy wynik na partię, tryb i modyfikatory). Bez id, sesji i ustawień.
@@ -301,7 +314,11 @@ export function playerPage(store, nick) {
     .all(p.id)
     .map(row);
   const finished = Number(db.prepare('SELECT COUNT(*) AS n FROM scores WHERE profile_id = ?').get(p.id).n);
-  return { nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), ultcoins: { bank: store.ultcoins(p.id), earned: store.ultcoinRanking().find((r) => r.nick === p.nick)?.earned ?? 0 }, campaigns: store.publicCampaigns(p.id), recent, records };
+  const artists = db
+    .prepare('SELECT pt.artist, COUNT(*) AS n FROM scores s JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key WHERE s.profile_id = ? GROUP BY pt.artist ORDER BY n DESC, pt.artist LIMIT 5')
+    .all(p.id)
+    .map((r) => ({ artist: r.artist, plays: Number(r.n) }));
+  return { rarity: rarityOf(store), artists, wallet: store.walletCounts(p.id), nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), ultcoins: { bank: store.ultcoins(p.id), earned: store.ultcoinRanking().find((r) => r.nick === p.nick)?.earned ?? 0 }, campaigns: store.publicCampaigns(p.id), recent, records };
 }
 
 /** Szczegóły profilu dla administratora: ustawienia, sesje, liczba wyników. */

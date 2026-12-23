@@ -131,6 +131,10 @@ export interface PlayerPage {
   /** Konto Ultcoinów i kampanie gracza (0.4.66). */
   ultcoins?: { bank: number; earned: number };
   campaigns?: PublicCampaign[];
+  /** Ilu graczy ma każde osiągnięcie, najczęściej grani wykonawcy, liczby do pasków postępu (0.5.80). */
+  rarity?: { players: number; got: Record<string, number> };
+  artists?: { artist: string; plays: number }[];
+  wallet?: { earned: number; spent: number; tours: number; items: number };
   recent: PlayerScore[];
   records: PlayerScore[];
 }

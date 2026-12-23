@@ -734,7 +734,7 @@ describe('Mój profil na /stats (0.4.45)', () => {
       expect((await send('GET', '/api/profile/look')).status).toBe(401);
       expect(await (await send('GET', '/api/profile/look', undefined, web)).json()).toMatchObject({ look: { avatar: 0, bio: '', fav: null }, sessions: 2 });
       const look = await (await send('PUT', '/api/profile/look', { bio: '  Gram\u0007 na basie  ', fav: { title: 'Song A', artist: 'X' } }, web)).json();
-      expect(look.look).toEqual({ avatar: 0, bio: 'Gram na basie', fav: { title: 'Song A', artist: 'X' } });
+      expect(look.look).toMatchObject({ accent: '', showcase: [], avatar: 0, bio: 'Gram na basie', fav: { title: 'Song A', artist: 'X' } });
       // Tylko prawdziwe obrazki (nagłówek pliku) i do 64 KB.
       expect((await send('PUT', '/api/profile/avatar', { data: Buffer.from('<svg onload=x>').toString('base64') }, web)).status).toBe(400);
       expect((await send('PUT', '/api/profile/avatar', { data: Buffer.alloc(70000, 1).toString('base64') }, web)).status).toBe(400);
@@ -762,7 +762,7 @@ describe('Mój profil na /stats (0.4.45)', () => {
       const id = (await (await send('GET', '/api/admin/profiles', undefined, admin)).json()).profiles[0].id;
       await send('DELETE', `/api/admin/profiles/${id}/avatar`, undefined, admin);
       await send('DELETE', `/api/admin/profiles/${id}/bio`, undefined, admin);
-      expect((await (await send('GET', '/api/profile/look', undefined, fresh)).json()).look).toEqual({ avatar: 0, bio: '', fav: { title: 'Song A', artist: 'X' } });
+      expect((await (await send('GET', '/api/profile/look', undefined, fresh)).json()).look).toMatchObject({ avatar: 0, bio: '', fav: { title: 'Song A', artist: 'X' } });
       expect((await fetch(`${base}/api/avatar?nick=Ela`)).status).toBe(404);
       const types = (await (await send('GET', '/api/admin/log', undefined, admin)).json()).entries.map((e) => e.type);
       expect(types).toEqual(expect.arrayContaining(['statsLogin', 'profileLook', 'profileSessions', 'profilePassword', 'adminLook']));

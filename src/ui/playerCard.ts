@@ -3,7 +3,8 @@
  * głównego obok skrótów, a po kliknięciu okienko z postępem, osiągnięciami i linkiem do strony gracza na /stats.
  */
 import { ACHIEVEMENTS, type Progress } from '../../server/progress.mjs';
-import { nickTitle } from '../nickLook';
+import { medal } from '../achIcons';
+import { bannerHtml, framed, nickTitle, pageLook } from '../nickLook';
 import { t, type Key } from '../i18n';
 import { ucHtml } from './campaignScreen';
 import { esc, formatScore, nickHtml } from './screens';
@@ -34,10 +35,10 @@ export function playerCardHtml(p: PlayerCard): string {
   const share = pr ? (pr.need ? Math.min(100, Math.round((pr.into / pr.need) * 100)) : 100) : 0;
   const news = pr ? latest(pr.achievements) : [];
   return `<div class="pc-card" role="dialog" aria-label="${esc(t('pc.title'))}">
-    <div class="pc-top">${face(p, 'pc-pic')}<div class="pc-who"><div class="pc-name">${nickHtml(p.nick)}</div>${title ? `<div class="pc-title">${esc(t(`shop.${title}` as Key))}</div>` : ''}</div>${pr ? `<div class="pc-big"><b>${pr.level}</b><span>${esc(t('pc.levelWord'))}</span></div>` : ''}</div>
+    <div class="pc-top${pageLook(p.nick, 'banner') ? ' bn-in' : ''}">${pageLook(p.nick, 'banner') ? bannerHtml(pageLook(p.nick, 'banner')) : ''}${framed(face(p, 'pc-pic'), pageLook(p.nick, 'frame'), false)}<div class="pc-who"><div class="pc-name">${nickHtml(p.nick)}</div>${title ? `<div class="pc-title">${esc(t(`shop.${title}` as Key))}</div>` : ''}</div>${pr ? `<div class="pc-big"><b>${pr.level}</b><span>${esc(t('pc.levelWord'))}</span></div>` : ''}</div>
     ${pr ? `<div class="pc-bar"><i style="width:${share}%"></i></div><div class="pc-xp">${esc(pr.need ? t('pc.xp', { into: formatScore(pr.into), need: formatScore(pr.need), next: pr.level + 1 }) : t('pc.top'))}</div>` : ''}
     <div class="pc-facts">${pr ? `<div><span>${esc(t('pc.ach'))}</span><b>${Object.keys(pr.achievements).length}/${ACHIEVEMENTS.length}</b></div><div><span>${esc(t('pc.songs'))}</span><b>${formatScore(pr.plays)}</b></div>` : ''}<div><span>${esc(t('pc.bank'))}</span>${ucHtml(p.ultcoins ?? 0)}</div></div>
-    ${news.length ? `<div class="pc-news"><span>${esc(t('pc.latest'))}</span>${news.map((id) => `<div>${esc(t(`ach.${id}` as Key))}</div>`).join('')}</div>` : ''}
+    ${news.length ? `<div class="pc-news"><span>${esc(t('pc.latest'))}</span>${news.map((id) => `<div>${medal(id)}${esc(t(`ach.${id}` as Key))}</div>`).join('')}</div>` : ''}
     <a class="pc-link" href="/stats#player=${encodeURIComponent(p.nick)}" target="_blank" rel="noopener noreferrer">${esc(t('pc.open'))}</a>
   </div>`;
 }

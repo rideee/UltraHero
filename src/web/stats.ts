@@ -2,11 +2,12 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { nickTitle, paintNickOf, setNickLooks } from '../nickLook';
+import { medal, tierOf } from '../achIcons';
+import { bannerHtml, framed, nickTitle, pageLook, paintNickOf, setNickLooks } from '../nickLook';
 import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
-import { ACHIEVEMENTS } from '../../server/progress.mjs';
+import { ACHIEVEMENTS, goalOf } from '../../server/progress.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
-import { bindShop, loadShop, mountShop, shopHtml, stopShop, takeShopReturn } from './shop';
+import { bindShop, loadShop, mountShop, shopHtml, stopShop, takeShopReturn, openShopKind } from './shop';
 import { avatarHtml, bindMe, loadMe, loggedIn, me, meHtml } from './myProfile';
 import { ucIcon } from '../ui/icons';
 import { tourIcon } from '../ui/playIcons';
@@ -753,38 +754,77 @@ function playerHtml(): string {
   const pr = d.progress;
   const got = pr.achievements;
   const share = pr.need ? Math.min(100, Math.round((pr.into / pr.need) * 100)) : 100;
-  const ach = ACHIEVEMENTS.map((a) => {
+  const wallet = d.wallet ?? {};
+  const rare = d.rarity;
+  /** Ilu graczy to ma; sam rzadki wynik wyróżniamy. */
+  const share2 = (id: string): string => {
+    if (!rare || rare.players < 2) return '';
+    const n = rare.got[id] ?? 0;
+    return `<span class="ach-r">${tr('ma', 'held by')} ${n}/${rare.players} ${tr('graczy', 'players')}</span>`;
+  };
+  const achCard = (a: (typeof ACHIEVEMENTS)[number]): string => {
     const at = got[a.id];
-    return `<div class="ach${at != null ? ' got' : ''}"><div class="ach-n">${esc(tGame(`ach.${a.id}` as TKey))}</div><div class="ach-d">${esc(tGame(`ach.${a.id}.d` as TKey))}</div>
-      <div class="ach-t">${at != null ? esc(date(at)) : tr('jeszcze nie', 'not yet')}</div></div>`;
-  }).join('');
+    const goal = at == null ? goalOf(a, pr, wallet) : null;
+    return `<div class="ach${at != null ? ' got' : ''} t${tierOf(a.id)}">${medal(a.id)}<div class="ach-b"><div class="ach-n">${esc(tGame(`ach.${a.id}` as TKey))}</div><div class="ach-d">${esc(tGame(`ach.${a.id}.d` as TKey))}</div>
+      ${goal ? `<div class="ach-p" role="img" aria-label="${num(goal[0])} / ${num(goal[1])}"><i style="width:${(goal[0] / goal[1]) * 100}%"></i><span>${num(goal[0])} / ${num(goal[1])}</span></div>` : ''}
+      <div class="ach-t">${at != null ? esc(date(at)) : goal ? '' : tr('jeszcze nie', 'not yet')}${share2(a.id)}</div></div></div>`;
+  };
+  const groups = [...new Set(ACHIEVEMENTS.map((a) => a.group))];
+  const total = Object.keys(got).filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).length;
+  const ach = groups
+    .map((g) => {
+      const list = ACHIEVEMENTS.filter((a) => a.group === g);
+      const n = list.filter((a) => got[a.id] != null).length;
+      return `<div class="ach-h"><h3>${esc(tGame(`ach.g.${g}` as TKey))}</h3><span>${n}/${list.length}</span></div><div class="ach-grid">${list.map(achCard).join('')}</div>`;
+    })
+    .join('');
   const look = d.look;
   const mine = loggedIn() && me.nick.toLowerCase() === d.nick.toLowerCase();
+  // Gablota: wybór gracza, a bez niego najcenniejsze (stopień medalu, potem świeżość).
+  const picked = (look?.showcase ?? []).filter((id) => got[id] != null);
+  const best = picked.length ? picked : Object.keys(got).filter((id) => ACHIEVEMENTS.some((a) => a.id === id)).sort((a, b) => tierOf(b) - tierOf(a) || got[b]! - got[a]!).slice(0, 6);
+  const showcase = best.length
+    ? `<section class="card pl-show"><h2>${tr('Gablota', 'Showcase')}</h2><div class="show-row">${best
+        .map((id) => `<div class="show-i t${tierOf(id)}" title="${esc(tGame(`ach.${id}.d` as TKey))}">${medal(id)}<b>${esc(tGame(`ach.${id}` as TKey))}</b><span>${esc(date(got[id]!))}</span></div>`)
+        .join('')}</div></section>`
+    : '';
+  const c = pr.counts;
+  const facts: [string, string][] = [
+    [num(d.finished), tr('ukończonych gier', 'finished games')],
+    [hours(pr.seconds), tr('czasu gry', 'played')],
+    ...(c ? ([[num(c.songs), tr('różnych utworów', 'different songs')], [num(c.stars), tr('gwiazdek', 'stars')], [num(c.blue), tr('niebieskich gwiazdek', 'blue stars')], [num(c.combo), tr('najlepsze combo', 'best combo')]] as [string, string][]) : []),
+    ...(d.ultcoins?.earned ? ([[ucWeb(d.ultcoins.bank), tr('na koncie', 'balance')]] as [string, string][]) : []),
+    [`${total}/${ACHIEVEMENTS.length}`, tr('osiągnięć', 'achievements')],
+  ];
+  const most = d.artists?.[0]?.plays ?? 1;
+  const artists = d.artists?.length
+    ? `<section class="card"><h2>${tr('Najczęściej grani', 'Most played artists')}</h2><div class="pl-art">${d.artists.map((x) => `<div><span>${esc(x.artist || '–')}</span><i style="width:${(x.plays / most) * 100}%"></i><b>${num(x.plays)}</b></div>`).join('')}</div></section>`
+    : '';
   const about =
     look && (look.bio || look.fav)
-      ? `<section class="card pl-about">${look.bio ? `<p class="pl-bio">${esc(look.bio)}</p>` : ''}${
+      ? `<section class="card pl-about"><h2>${tr('O mnie', 'About me')}</h2>${look.bio ? `<p class="pl-bio">${esc(look.bio)}</p>` : ''}${
           look.fav ? `<p class="pl-fav"><span class="muted">${tr('Ulubiony utwór', 'Favourite song')}:</span> <b>${esc(look.fav.title)}</b>${look.fav.artist ? ` <span class="faint">${esc(look.fav.artist)}</span>` : ''}</p>` : ''
         }</section>`
       : '';
+  const side = [about, artists].filter(Boolean);
   return `<p class="back"><a href="#players" data-tab="players">← ${tr('Gracze', 'Players')}</a>${mine ? ` <a class="btn small" href="#me">${tr('Edytuj swój profil', 'Edit your profile')}</a>` : ''}</p>
-  <section class="card pl-head">
-    <div class="pl-pic">${avatarHtml(d.nick, look?.avatar, 'big')}<div class="pl-lv" title="${tr('Poziom', 'Level')} ${pr.level}"><b>${pr.level}</b></div></div>
-    <div class="pl-main"><h2>${paintNickOf(d.nick, esc(d.nick))}</h2>${nickTitle(d.nick) ? `<p class="pl-title">${esc(tGame(`shop.${nickTitle(d.nick)}` as TKey))}</p>` : ''}
-      <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
-      <p class="hint">${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('łącznie', 'total')} ${num(pr.xp)} XP</p></div>
-    <div class="pl-facts">
-      <div><b>${num(d.finished)}</b><span>${tr('ukończonych gier', 'finished games')}</span></div>
-      <div><b>${hours(pr.seconds)}</b><span>${tr('czasu gry', 'played')}</span></div>
-      <div><b>${Object.keys(got).length}/${ACHIEVEMENTS.length}</b><span>${tr('osiągnięć', 'achievements')}</span></div>
-      ${d.ultcoins?.earned ? `<div title="${esc(`${tr('Zarobek łącznie', 'Earned in total')}: ${num(d.ultcoins.earned)}`)}"><b>${ucWeb(d.ultcoins.bank)}</b><span>${tr('na koncie', 'balance')}</span></div>` : ''}
-      <div><b>${esc(date(d.joined))}</b><span>${tr('dołączył(a)', 'joined')}</span></div>
+  <div class="pl-page${look?.accent ? ` ac-${esc(look.accent)}` : ''}">
+  <section class="card pl-hero">
+    <div class="pl-bn bn-in">${bannerHtml(pageLook(d.nick, 'banner'))}</div>
+    <div class="pl-id">
+      <div class="pl-pic">${framed(avatarHtml(d.nick, look?.avatar, 'big'), pageLook(d.nick, 'frame'))}<div class="pl-lv" title="${tr('Poziom', 'Level')} ${pr.level}"><b>${pr.level}</b></div></div>
+      <div class="pl-main"><h2>${paintNickOf(d.nick, esc(d.nick))}</h2>${nickTitle(d.nick) ? `<p class="pl-title">${esc(tGame(`shop.${nickTitle(d.nick)}` as TKey))}</p>` : ''}
+        <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
+        <p class="hint">${tr('Poziom', 'Level')} ${pr.level} · ${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('w grze od', 'playing since')} ${esc(date(d.joined))}</p></div>
     </div>
+    <div class="pl-facts">${facts.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
   </section>
-  ${about}
+  ${showcase}
+  ${side.length ? `<div class="pl-side n${side.length}">${side.join('')}</div>` : ''}
+  <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')} <span class="count">${total}/${ACHIEVEMENTS.length}</span></h2>${ach}</section>
   ${d.campaigns?.length ? `<section class="card"><h2>${tr('Trasy koncertowe', 'Concert tours')}</h2><p class="hint">${tr('Kampanie gracza; kliknij, żeby zobaczyć szczegóły', "The player's campaigns; click one for details")}</p>${campaignsTable(d.campaigns, false)}</section>` : ''}
-  <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')}</h2><p class="hint">${tr('Ogólne, niezależne od poziomu trudności; data zdobycia', 'General, any difficulty; date unlocked')}</p><div class="ach-grid">${ach}</div></section>
   <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
-  <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section>`;
+  <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section></div>`;
 }
 
 function render(): void {
@@ -963,6 +1003,8 @@ root.addEventListener('click', (e) => {
     });
     return;
   }
+  const sk = el.closest<HTMLElement>('[data-shop-kind]')?.dataset.shopKind;
+  if (sk) openShopKind(sk as 'frame' | 'banner');
   const tb = el.closest<HTMLElement>('[data-tab]');
   if (tb) {
     e.preventDefault();

@@ -5,13 +5,13 @@
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopItem, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { t, type TKey } from '../i18n';
 import { withBadge } from '../nickBadges';
-import { paintNick } from '../nickLook';
+import { bannerHtml, framed, paintNick } from '../nickLook';
 import { ucHtml } from './campaignScreen';
 import { esc, formatScore, Screen, type Nav } from './screens';
 import { ShopPreview } from './shopPreview';
 
 export interface ShopActions {
-  owner(): { nick: string; color: string } | null;
+  owner(): { nick: string; color: string; avatar?: string } | null;
   state(): ShopState & { ultcoins: number };
   /** Świeży stan z serwera (zakupy mogły być na /stats). */
   refresh(): Promise<void>;
@@ -108,6 +108,8 @@ export class ShopScreen extends Screen {
     const own = cur?.id === RANDOM || this.owns(cur, st.owned);
     const worn = { ...st.worn, [this.kind]: cur?.id };
     const track = this.kind === 'track' || this.kind === 'ultra' || this.kind === 'sparks';
+    const face = who?.avatar ? `<img class="shop-face" src="${esc(who.avatar)}" alt="">` : `<b class="shop-face">${esc([...(who?.nick ?? '?')][0]!.toUpperCase())}</b>`;
+    const page = this.kind === 'frame' || this.kind === 'banner' ? `<div class="shop-page bn-in">${bannerHtml(worn.banner)}${framed(face, worn.frame)}</div>` : '';
     const title = worn.title ? `<div class="shop-title">${esc(t(`shop.${worn.title}` as TKey))}</div>` : '';
     const act = !own ? t('shop.doBuy') : cur && st.worn[this.kind] === cur.id ? t('shop.doOff') : t('shop.doWear');
     this.el.innerHTML =
@@ -115,7 +117,7 @@ export class ShopScreen extends Screen {
       `<div class="cmp-top"><div class="cmp-tabs shop-tabs">${SHOP_KINDS.map((k) => `<span data-kind="${k}" class="${k === this.kind ? 'on' : ''}">${esc(t(`shop.k.${k}`))}</span>`).join('')}</div>${ucHtml(st.ultcoins, 'cmp-bank')}</div>` +
       `<div class="shop-earn">${esc(t('shop.earn'))}</div>` +
       `<div class="shop-main"><div class="shop-list" data-of="${this.kind}">${rows}</div>` +
-      `<div class="shop-view">${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick, worn.badge)}</div>${title}`}` +
+      `<div class="shop-view">${page}${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick, worn.badge)}</div>${title}`}` +
       `<div class="shop-desc">${esc(t(cur?.id === RANDOM ? 'shop.d.random' : `shop.d.${this.kind}`))}</div>${this.error ? `<div class="cmp-swerr">${esc(this.error)}</div>` : ''}</div></div></div>` +
       `<div class="screen-hint">${esc(t('shop.hint', { act }))}</div>` +
       this.askHtml(st.ultcoins);

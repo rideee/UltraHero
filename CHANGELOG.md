@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.80
+
+- **New player page in the stats.** A banner with your framed picture, level and numbers at the top, a showcase of chosen achievements, your most played artists, and achievements grouped with medals, progress bars and how many players have each one.
+- **Make the page your own.** In "My profile" pick one of nine colours and up to six achievements for the showcase. Six simple banners and frames are free, 29 more (many of them animated) are in the shop for Ultcoins. The frame and banner also show in the profile box in the main menu.
+- **25 new achievements**, for example for different songs, blue stars, long combos, all four difficulties of one song, 150% tempo, being a guest on someone's tour and shopping. Past scores count, so some may appear at once.
+- Fixed: the achievements for 30 hours of play and for 5 finished campaigns had no name.
+
 ## 0.5.79
 
 - Campaign: three new events: live television (all or pennies), a harsh critic (accuracy decides) and playing in the street (whatever lands in the hat).
@@ -1341,6 +1348,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.80
+
+- **Nowa strona gracza w statystykach.** Na górze baner z grafiką w ramce, poziomem i liczbami, pod nim gablota wybranych osiągnięć i najczęściej grani wykonawcy. Osiągnięcia są w grupach, mają medale, paski postępu i liczbę graczy, którzy je zdobyli.
+- **Własny wygląd strony.** W „Mój profil” wybierasz jeden z dziewięciu kolorów i do sześciu osiągnięć do gabloty. Sześć prostych banerów i ramek jest za darmo, 29 kolejnych (wiele animowanych) kupisz w sklepie za Ultcoiny. Ramkę i baner widać też w okienku profilu w menu głównym.
+- **25 nowych osiągnięć**, np. za różne utwory, niebieskie gwiazdki, długie combo, jeden utwór na wszystkich czterech poziomach, tempo 150%, gościnny występ w cudzej trasie i zakupy. Dawne wyniki się liczą, więc część może pojawić się od razu.
+- Naprawione: osiągnięcia za 30 godzin gry i za 5 ukończonych kampanii nie miały nazwy.
 
 ## 0.5.79
 

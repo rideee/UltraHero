@@ -11,15 +11,16 @@ describe('sklep', () => {
     expect(sparkLook({ sparks: 'sparksBlaze' })).toBe(sparkLook({}));
     expect(sparkLook({ sparks: 'sparksClassic' })).toEqual({ shape: 'dot', size: 1 });
     expect(sparkLook({ sparks: 'sparksFire' }).flame).toBeFalsy();
-    expect(SHOP_ITEMS.filter(x => !x.price).map(x => x.id)).toEqual(['sparksClassic']);
+    expect(SHOP_ITEMS.filter(x => !x.price).map(x => x.id)).toEqual(['sparksClassic', 'frameSteel', 'frameBlue', 'bannerNight', 'bannerSunset', 'bannerBrick', 'bannerSteel']);
   });
   it('każda rzecz ma cenę, nazwę w obu językach i wygląd', () => {
     const css = readFileSync('src/nicks.css', 'utf8');
+    const page = readFileSync('src/looks.css', 'utf8');
     const looks = { track: TRACK_LOOKS, ultra: ULTRA_LOOKS, sparks: SPARK_LOOKS };
     expect(new Set(SHOP_ITEMS.map((x) => x.id)).size).toBe(SHOP_ITEMS.length);
     for (const x of SHOP_ITEMS) {
       expect(SHOP_KINDS).toContain(x.kind);
-      if (x.id !== 'sparksClassic') expect(x.price).toBeGreaterThanOrEqual(1000);
+      if (x.price) expect(x.price).toBeGreaterThanOrEqual(1000);
       for (const lang of ['pl', 'en']) {
         setLanguage(lang);
         expect(t(`shop.${x.id}`)).not.toContain('shop.');
@@ -27,6 +28,7 @@ describe('sklep', () => {
       }
       if (x.kind === 'nick') expect(css).toContain(`.nk-${x.id}`);
       else if (x.kind === 'badge') expect(BADGES).toHaveProperty(x.id);
+      else if (x.kind === 'frame' || x.kind === 'banner') expect(page).toContain(`.${x.kind === 'frame' ? 'fr' : 'bn'}-${x.id} `.trimEnd());
       else if (x.kind !== 'title') expect(looks[x.kind]).toHaveProperty(x.id);
     }
   });

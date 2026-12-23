@@ -24,6 +24,7 @@ export interface ProgressScore {
   mods?: string;
   feats?: ScoreFeats | null;
   timeline?: unknown;
+  maxCombo?: number;
   /** Wynik ma podejście ze zmierzonym czasem (0.4.55). */
   tracked?: boolean;
 }
@@ -57,6 +58,8 @@ export interface Progress {
   seconds: number;
   /** Podział czasu gry w sekundach (0.4.55); `older` = wyniki sprzed pomiaru. */
   time?: { finished: number; failed: number; quit: number; practice: number; older: number };
+  /** Liczniki do pasków postępu osiągnięć (0.5.80; starszy serwer ich nie poda). */
+  counts?: { songs: number; stars: number; blue: number; fcs: number; combo: number; again: number; day: number; levels: number; parts: number };
   /** Id osiągnięcia → data zdobycia (ms). */
   achievements: Record<string, number>;
 }
@@ -68,7 +71,9 @@ export const ACHIEVEMENTS: Achievement[];
 export const CAMPAIGNS_DONE: number[];
 export const ULTCOINS_K: number[];
 export const SPENT_K: number[];
+export const SHOP_N: number[];
 export const TOUR_ULTCOINS: number;
+export function goalOf(a: Achievement, pr: Progress, wallet?: { earned?: number; spent?: number; tours?: number; items?: number }): [number, number] | null;
 export function xpForScore(s: ProgressScore): number;
 export function xpToNext(n: number): number;
 export function levelOf(xp: number): { level: number; into: number; need: number };

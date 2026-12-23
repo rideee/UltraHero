@@ -3,6 +3,7 @@
  * graczy, style są w `nicks.css` (klasa `nk nk-<id>`).
  */
 import './nicks.css';
+import './looks.css';
 import { SHOP_ITEMS } from '../server/shop.mjs';
 import { withBadge } from './nickBadges';
 
@@ -10,6 +11,8 @@ export interface NickLook {
   nick?: string;
   badge?: string;
   title?: string;
+  frame?: string;
+  banner?: string;
 }
 
 let looks = new Map<string, NickLook>();
@@ -27,6 +30,17 @@ export const nickTitle = (nick: string): string | undefined => {
   const id = looks.get(nick.toLowerCase())?.title;
   return id && ids.has(id) ? id : undefined;
 };
+
+/** Ramka i baner strony gracza (0.5.80); nieznane = bez ramki, zwykły baner. */
+export const pageLook = (nick: string, kind: 'frame' | 'banner'): string | undefined => {
+  const id = looks.get(nick.toLowerCase())?.[kind];
+  return id && ids.has(id) ? id : undefined;
+};
+/** Grafika profilu (gotowy HTML) w ramce ze sklepu. */
+export const framed = (html: string, frame: string | undefined, live = true): string => (frame && ids.has(frame) ? `<span class="fr fr-${frame}${live ? ' live' : ''}">${html}</span>` : html);
+
+/** Baner jako tło elementu z klasą `bn-in`; bez zakupu zwykłe tło. */
+export const bannerHtml = (id: string | undefined | null, live = true): string => `<span class="bn">${id && ids.has(id) ? `<i class="bn-${id}${live ? ' live' : ''}"></i>` : ''}</span>`;
 
 /** Te style ruszają każdą literą osobno (`--i` = numer litery). */
 const LETTERS = new Set(['nickWave', 'nickBounce', 'nickSwing', 'nickFlip', 'nickDisco', 'nickJelly']);

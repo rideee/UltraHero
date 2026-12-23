@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'no
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
-import { CAMPAIGNS_DONE, progressOf, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
+import { CAMPAIGNS_DONE, progressOf, SHOP_N, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
 import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
@@ -212,16 +212,20 @@ export class Store {
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'feats')) {
       this.db.exec('ALTER TABLE scores ADD COLUMN feats TEXT');
     }
+    // 0.5.80: kolor strony gracza, gablota osiągnięć.
+    if (!this.db.prepare('PRAGMA table_info(profile_look)').all().some((c) => c.name === 'accent')) {
+      this.db.exec("ALTER TABLE profile_look ADD COLUMN accent TEXT NOT NULL DEFAULT ''; ALTER TABLE profile_look ADD COLUMN showcase TEXT NOT NULL DEFAULT '[]';");
+    }
     // 0.4.69: przegrane utworów oddanych w wymianie (osiągnięcie za trasę bez przegranej); osiągnięcia kampanii wstecz (raz).
     if (!this.db.prepare('PRAGMA table_info(campaigns)').all().some((c) => c.name === 'lost')) {
       this.db.exec('ALTER TABLE campaigns ADD COLUMN lost INTEGER NOT NULL DEFAULT 0');
     }
     this.importOld();
     // Drugi raz po zmianie progów (trasa 40 tys., 5 kampanii) i nowych osiągnięciach za wydatki w sklepie.
-    if (this.meta('campaignAwards') !== '2') {
+    if (this.meta('campaignAwards') !== '3') {
       this.db.exec("DELETE FROM campaign_awards WHERE id = 'camp10'");
       for (const r of this.db.prepare('SELECT DISTINCT profile_id AS id FROM ultcoin_log').all()) this.awardCampaigns(r.id);
-      this.meta('campaignAwards', '2');
+      this.meta('campaignAwards', '3');
     }
   }
 
@@ -438,25 +442,25 @@ export class Store {
 
   // --- Wygląd profilu (autor 2026-12-17/18, 0.4.45: „Mój profil” na /stats; za darmo awatar, opis, ulubiony utwór) ---
 
-  /** Publiczny wygląd profilu: `avatar` = wersja grafiki (0 = brak), `bio`, `fav` {title, artist} albo null. */
+  /** Publiczny wygląd profilu: `avatar` = wersja grafiki (0 = brak), `bio`, `fav` {title, artist} albo null, `accent` = kolor strony, `showcase` = osiągnięcia w gablocie. */
   look(profileId) {
-    const r = this.db.prepare('SELECT avatar_v, bio, fav FROM profile_look WHERE profile_id = ?').get(profileId);
+    const r = this.db.prepare('SELECT avatar_v, bio, fav, accent, showcase FROM profile_look WHERE profile_id = ?').get(profileId);
     let fav = null;
     try {
       fav = r?.fav ? JSON.parse(r.fav) : null;
     } catch {
       fav = null;
     }
-    return { avatar: Number(r?.avatar_v ?? 0), bio: r?.bio ?? '', fav };
+    return { avatar: Number(r?.avatar_v ?? 0), bio: r?.bio ?? '', fav, accent: r?.accent ?? '', showcase: JSON.parse(r?.showcase || '[]') };
   }
 
-  setLook(profileId, { bio, fav }) {
+  setLook(profileId, { bio, fav, accent = '', showcase = [] }) {
     this.db
       .prepare(
-        `INSERT INTO profile_look (profile_id, bio, fav, updated) VALUES (?, ?, ?, ?)
-         ON CONFLICT(profile_id) DO UPDATE SET bio = excluded.bio, fav = excluded.fav, updated = excluded.updated`,
+        `INSERT INTO profile_look (profile_id, bio, fav, accent, showcase, updated) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(profile_id) DO UPDATE SET bio = excluded.bio, fav = excluded.fav, accent = excluded.accent, showcase = excluded.showcase, updated = excluded.updated`,
       )
-      .run(profileId, bio, fav ? JSON.stringify(fav) : null, Date.now());
+      .run(profileId, bio, fav ? JSON.stringify(fav) : null, accent, JSON.stringify(showcase), Date.now());
   }
 
   /** Nowa grafika profilu (`data` = bajty obrazka) albo null = usunięcie; wersja = czas zmiany (adres grafiki się zmienia). */
@@ -527,14 +531,14 @@ export class Store {
    */
   progress(profileId) {
     const scores = this.db
-      .prepare('SELECT key, score, stars, accuracy, date, mods, feats, CASE WHEN timeline IS NULL THEN 0 ELSE json_array_length(timeline) END AS tl, EXISTS (SELECT 1 FROM play_sessions p WHERE p.id = scores.play AND p.profile_id = scores.profile_id) AS tracked FROM scores WHERE profile_id = ?')
+      .prepare('SELECT key, score, stars, accuracy, max_combo, date, mods, feats, CASE WHEN timeline IS NULL THEN 0 ELSE json_array_length(timeline) END AS tl, EXISTS (SELECT 1 FROM play_sessions p WHERE p.id = scores.play AND p.profile_id = scores.profile_id) AS tracked FROM scores WHERE profile_id = ?')
       .all(profileId)
       .map((r) => {
         let feats = null;
         try {
           feats = r.feats ? JSON.parse(r.feats) : null;
         } catch {}
-        return { key: r.key, score: r.score, stars: r.stars, accuracy: r.accuracy, date: r.date, mods: r.mods, feats, timeline: r.tl > 1 ? { length: r.tl } : null, tracked: !!r.tracked };
+        return { key: r.key, score: r.score, stars: r.stars, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, mods: r.mods, feats, timeline: r.tl > 1 ? { length: r.tl } : null, tracked: !!r.tracked };
       });
     const runs = this.db.prepare('SELECT done, total, date FROM setlist_runs WHERE profile_id = ?').all(profileId);
     const sessions = this.db.prepare('SELECT sec, updated AS date, kind, outcome FROM play_sessions WHERE profile_id = ?').all(profileId);
@@ -1335,7 +1339,7 @@ Object.assign(Store.prototype, {
   /** Założone kolory nicków i tytuły wszystkich graczy (publiczne): nick → {nick, badge, title}. */
   nickLooks() {
     const out = {};
-    for (const r of this.db.prepare("SELECT p.nick, w.kind, w.item FROM shop_worn w JOIN profiles p ON p.id = w.profile_id WHERE p.deleted = 0 AND w.kind IN ('nick', 'badge', 'title')").all()) (out[r.nick] ??= {})[r.kind] = r.item;
+    for (const r of this.db.prepare("SELECT p.nick, w.kind, w.item FROM shop_worn w JOIN profiles p ON p.id = w.profile_id WHERE p.deleted = 0 AND w.kind IN ('nick', 'badge', 'title', 'frame', 'banner')").all()) (out[r.nick] ??= {})[r.kind] = r.item;
     return out;
   },
 
@@ -1373,6 +1377,21 @@ Object.assign(Store.prototype, {
       spent -= Number(r.amount);
       for (const n of SPENT_K) if (spent >= n * 1000) give(`spent${n}`, r.t);
     }
+    const items = this.db.prepare('SELECT t FROM shop_items WHERE profile_id = ? AND price > 0 ORDER BY t').all(pid);
+    for (const n of SHOP_N) if (items.length >= n) give(`shop${n}`, items[n - 1].t);
+    const guest = this.db.prepare("SELECT MIN(t) AS t FROM ultcoin_log WHERE profile_id = ? AND reason = 'guest'").get(pid);
+    if (guest?.t) give('guest1', guest.t);
+  },
+
+  /** Liczby z kampanii i sklepu do pasków postępu osiągnięć na stronie gracza. */
+  walletCounts(pid) {
+    const one = (sql, ...p) => Number(this.db.prepare(sql).get(pid, ...p).n ?? 0);
+    return {
+      earned: one(`SELECT SUM(amount) AS n FROM ultcoin_log WHERE profile_id = ? AND reason IN (${EARNINGS.map(() => '?').join(', ')})`, ...EARNINGS),
+      spent: -one("SELECT SUM(amount) AS n FROM ultcoin_log WHERE profile_id = ? AND reason = 'shop'"),
+      tours: one("SELECT COUNT(*) AS n FROM campaign_awards WHERE profile_id = ? AND id LIKE 'done:%'"),
+      items: one('SELECT COUNT(*) AS n FROM shop_items WHERE profile_id = ? AND price > 0'),
+    };
   },
 
   ultcoins(pid) {

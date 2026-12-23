@@ -3581,7 +3581,7 @@ function applyProfile(): void {
 const shopScreen = new ShopScreen(ui.root, {
   owner: () => {
     const s = profiles.sessions[0];
-    return s ? { nick: s.profile.nick, color: playerColor(s.profile.id) } : null;
+    return s ? { nick: s.profile.nick, color: playerColor(s.profile.id), avatar: mainPlayer()?.avatar } : null;
   },
   state: () => ({ ...(profiles.sessions[0]?.shop ?? { owned: [], worn: {} }), ultcoins: profiles.sessions[0]?.ultcoins ?? 0 }),
   refresh: async () => {

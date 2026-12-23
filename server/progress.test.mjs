@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { levelOf, progressDiff, progressOf, xpForScore, xpToNext } from './progress.mjs';
+import { hasMedal } from '../src/achIcons';
+import { setLanguage, t } from '../src/i18n';
+import { ACHIEVEMENTS, goalOf, levelOf, progressDiff, progressOf, xpForScore, xpToNext } from './progress.mjs';
 
 const sc = (o) => ({ key: 's|guitar|expert', score: 1000, stars: 4, accuracy: 0.9, date: 1, ...o });
 
@@ -39,8 +41,39 @@ describe('postęp gracza', () => {
   it('różnica: nowe osiągnięcia i awans', () => {
     const a = progressOf([sc({})]);
     const b = progressOf([sc({}), sc({ date: 3, accuracy: 1 })]);
-    expect(progressDiff(a, b).achievements).toEqual(['acc100', 'fc']);
+    expect(progressDiff(a, b).achievements).toEqual(['acc100', 'fc', 'expertS']);
     expect(progressDiff(a, b).level).toBe(b.level > a.level ? b.level : null);
+  });
+});
+
+describe('nowe osiągnięcia (0.5.80)', () => {
+  it('liczy różne utwory, poziomy, instrumenty, gwiazdki i combo', () => {
+    const p = progressOf([
+      ...['easy', 'medium', 'hard', 'expert'].map((d, i) => sc({ key: `a|guitar|${d}`, date: 10 + i })),
+      sc({ key: 'b|bass|easy', date: 20, stars: 5, accuracy: 0.99, maxCombo: 640 }),
+      sc({ key: 'c|x|keys|easy', date: 30, mods: 'precision+sudden+t150' }),
+    ]);
+    expect(p.achievements).toMatchObject({ allDiff: 13, five1: 20, blue1: 20, combo500: 20, parts3: 30, precision: 30, mods3: 30, tempo150: 30 });
+    expect(p.counts).toMatchObject({ songs: 3, blue: 1, combo: 640, levels: 4, parts: 3, again: 4, stars: 25 });
+    expect(p.achievements).not.toHaveProperty('expertS');
+  });
+
+  it('każde osiągnięcie ma nazwę, opis i medal, a stopnie pokazują, ile brakuje', () => {
+    for (const lang of ['pl', 'en']) {
+      setLanguage(lang);
+      for (const a of ACHIEVEMENTS) {
+        expect(t(`ach.${a.id}`)).not.toBe(`ach.${a.id}`);
+        expect(t(`ach.${a.id}.d`)).not.toBe(`ach.${a.id}.d`);
+        expect(hasMedal(a.id), a.id).toBe(true);
+      }
+    }
+    const p = progressOf([sc({})]);
+    const of = (id) => goalOf(ACHIEVEMENTS.find((a) => a.id === id), p, { earned: 12345, spent: 0, tours: 1, items: 3 });
+    expect(of('plays10')).toEqual([1, 10]);
+    expect(of('uc50')).toEqual([12345, 50000]);
+    expect(of('shop10')).toEqual([3, 10]);
+    expect(of('fc')).toBe(null);
+    for (const a of ACHIEVEMENTS.filter((x) => x.n)) expect(of(a.id), a.id).not.toBe(null);
   });
 });
 
