@@ -11,7 +11,7 @@ import { AUDIENCE, CHECKERED, DANCERS, DetailGuard, loopBeats, MODELS, moment, m
 const PER_BEAT = 7.5;       // baked frames of one beat, the clips are written at 120 beats a minute
 
 interface Clip { row: number; frames: number; beats: number }
-interface Baked { bones: T.DataTexture; clips: Map<string, Clip>; shapes: T.BufferGeometry[]; map: T.Texture; folds: T.Texture; rest: T.Matrix4 }
+interface Baked { bones: T.DataTexture; clips: Map<string, Clip>; shapes: T.BufferGeometry[]; map: T.Texture; folds: T.Texture; rest: T.Matrix4; middle: T.Vector3 }
 
 function bake(gltf: GLTF): Baked {
   const model = gltf.scene;
@@ -57,7 +57,7 @@ function bake(gltf: GLTF): Baked {
   texture.needsUpdate = true;
   const { map, normalMap } = mesh.material as T.MeshStandardMaterial;
   map!.anisotropy = 4;
-  return { bones: texture, clips, shapes, map: map!, folds: normalMap!, rest };
+  return { bones: texture, clips, shapes, map: map!, folds: normalMap!, rest, middle: new T.Vector3().setFromMatrixPosition(boneInverses[0].clone().invert()) };
 }
 
 const vertex = `
@@ -65,6 +65,7 @@ const vertex = `
 #include <fog_pars_vertex>
 uniform sampler2D bones;
 uniform mat4 rest;
+uniform vec3 middle;              // the hips at rest, bone 0
 uniform float beat, clock;
 attribute vec4 skinIndex, skinWeight;
 attribute vec4 now, before;      // row, frames, beats of a loop (negative: on the clock), start
@@ -89,17 +90,33 @@ mat4 skinAt(float row) {
   if (skinWeight.z > .001) m += frameAt(skinIndex.z, row) * skinWeight.z + frameAt(skinIndex.w, row) * skinWeight.w;
   return m / (skinWeight.x + skinWeight.y + (skinWeight.z > .001 ? skinWeight.z + skinWeight.w : 0.));
 }
-mat4 pose(vec4 clip) {
-  float at = fract(((clip.z < 0. ? clock * 2. : beat) + clip.w) / abs(clip.z)) * clip.y;
+float frameOf(vec4 clip) { return clip.x + fract(((clip.z < 0. ? clock * 2. : beat) + clip.w) / abs(clip.z)) * clip.y; }
+mat4 pose(float at) {
   float f = floor(at);
-  mat4 a = skinAt(clip.x + f), b = skinAt(clip.x + f + 1.);
+  mat4 a = skinAt(f), b = skinAt(f + 1.);
   return a + (b - a) * (at - f);
 }
+// Turn about the vertical axis through the hips.
+mat4 turned(float angle, vec3 at) {
+  float s = sin(angle), c = cos(angle);
+  return mat4(c, 0., -s, 0., 0., 1., 0., 0., s, 0., c, 0., at.x - c * at.x - s * at.z, 0., at.z + s * at.x - c * at.z, 1.);
+}
+float facing(mat4 hips) { return atan(hips[2].x, hips[2].z); }
 void main() {
   vUv = uv;
-  mat4 m = pose(now);
-  float u = clamp((clock - since.x) / .8, 0., 1.);
-  if (u < 1.) { mat4 old = pose(before); m = old + (m - old) * (u * u * (3. - 2. * u)); }
+  float at = frameOf(now);
+  mat4 m = pose(at);
+  float u = clamp((clock - since.x) / CHANGE, 0., 1.);
+  if (u < 1.) {
+    // A plain mix of two bodies that face different ways flattens them. So the new one is mixed in facing the
+    // way of the old one, and the whole body then turns.
+    u = u * u * (3. - 2. * u);
+    float was = frameOf(before);
+    mat4 a = frameAt(0., floor(was)), b = frameAt(0., floor(at));
+    float way = mod(facing(b) - facing(a) + 3.14159265, 6.2831853) - 3.14159265;
+    vec3 from = (a * vec4(middle, 1.)).xyz, to = (b * vec4(middle, 1.)).xyz;
+    m = turned(way * u, mix(from, to, u)) * (pose(was) * (1. - u) + turned(-way, to) * m * u);
+  }
   m = modelMatrix * instanceMatrix * m;
   vec4 world = m * vec4(position, 1.);
   vWorld = world.xyz;
@@ -156,15 +173,17 @@ void main() {
   vec3 lamp = vec3(vWorld.x * .85, 5.7, max(11.4, vWorld.z + 1.5)) - vWorld, eye = normalize(cameraPosition - vWorld);
   far = length(lamp); lamp /= far;
   float edge = pow(1. - abs(dot(n, eye)), 2.5) * (.4 + .6 * max(-dot(lamp, eye), 0.));
-  light += lamps * (1. - podium) * (max(dot(n, lamp), 0.) * .7 + edge * 3.2) * 9. / (5. + far * far);
+  light += lamps * (1. - podium) * (max(dot(n, lamp), 0.) * .7 + edge * 1.8) * 9. / (5. + far * far);
   // Coloured spots that wander over the crowd.
   for (int i = 0; i < POOLS; i++) {
     float in_ = 1. - smoothstep(.35, 1., distance(vWorld.xz, pools[i].xy) / pools[i].z);
     light += (i % 2 == 0 ? stage : stage.brg) * in_ * pools[i].w * (.25 + .75 * max(dot(n, normalize(vec3(0., 1., -.55))), 0.));
   }
+  // The audience stands in the dark, cloth and skin give little of the light back (author 2026-12-23).
+  light *= mix(.58, .7, podium);
   // The dancers are the first thing to look at in the hall: a warm lamp in front, a cold edge behind.
   // Matt skin: no bright rim around the body, it looked like plastic.
-  light += podium * ((vec3(1., .86, .75) * .74 + stage * .22) * (.34 + .66 * max(dot(n, normalize(vec3(0., .75, -1.1))), 0.)) + vec3(.6, .5, 1.) * edge * .3);
+  light += podium * ((vec3(1., .88, .78) * .56 + stage * .16) * (.42 + .58 * max(dot(n, normalize(vec3(0., .75, -1.1))), 0.)) + vec3(.6, .5, 1.) * edge * .08);
   gl_FragColor = vec4(c * light, 1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -274,9 +293,9 @@ export class Crowd {
       if (!gltf) return;
       const baked = bake(gltf), { name, shades } = MODELS[model];
       const material = new T.ShaderMaterial({
-        fog: true, side: T.DoubleSide, defines: { TONES: TONES.length, POOLS }, vertexShader: vertex, fragmentShader: fragment,
+        fog: true, side: T.DoubleSide, defines: { TONES: TONES.length, POOLS, CHANGE: '1.1' }, vertexShader: vertex, fragmentShader: fragment,
         uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, {
-          rest: { value: baked.rest }, beat: { value: 0 }, clock: { value: 0 }, hit: { value: 0 }, stage: { value: new T.Color() },
+          rest: { value: baked.rest }, middle: { value: baked.middle }, beat: { value: 0 }, clock: { value: 0 }, hit: { value: 0 }, stage: { value: new T.Color() },
           shades: { value: new T.Vector3(...shades) }, podium: { value: Number(name.startsWith('dancer')) }, checked: { value: Number(CHECKERED.has(name)) }, tones: { value: TONES.map((c) => new T.Vector3(...c)) },
           bones: { value: null }, map: { value: null }, folds: { value: null }, lamps: { value: new T.Color() }, pools: { value: null },
         }]),

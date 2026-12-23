@@ -17,7 +17,7 @@ const WARN = new THREE.Color(0xff3a4c);
 
 const RAIL_X = -(HALF + 0.215);
 const RAIL_LEN = 2.5;
-const DIAL = { x: -(HALF + 0.7), y: 0.16, z: -1.35, r: 0.37 };
+const DIAL = { x: -(HALF + 0.56), y: 0.13, z: -1.1, r: 0.265 };
 
 const vertexShader = `varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 
@@ -27,12 +27,8 @@ const loadDial = () => (model ??= new GLTFLoader().setMeshoptDecoder(MeshoptDeco
   file.scene.updateMatrixWorld(true);
   file.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });
   if (!mesh) throw new Error('Missing model: gauge');
-  const mat = mesh.material as THREE.MeshStandardMaterial;
-  // The model is almost black: its own picture gives it light on a dark stage and in the 2D mode.
-  mat.emissive.set(0xffffff);
-  mat.emissiveMap = mat.map;
-  mat.emissiveIntensity = 1.6;
-  mat.envMapIntensity = 2.2;
+  // Smooth black material (author 2026-12-23): the picture of the model has silver, scratched edges.
+  mesh.material = new THREE.MeshStandardMaterial({ color: 0x0b0c11, metalness: 0.1, roughness: 0.42, envMapIntensity: 0.6, emissive: 0x0a0b10 });
   return mesh;
 }));
 
@@ -48,7 +44,7 @@ function drawNumber(g: CanvasRenderingContext2D, n: number): void {
   g.globalCompositeOperation = 'lighter';
   g.lineCap = 'round';
   const text = String(n);
-  const tall = size * (text.length > 1 ? 0.5 : 0.6), wide = tall * 0.56, gap = size * 0.07, cross = tall * 0.3;
+  const tall = size * (text.length > 1 ? 0.54 : 0.7), wide = tall * 0.56, gap = size * 0.1, cross = tall * 0.26;
   let x = (size - (wide * text.length + gap * text.length + cross)) / 2;
   const top = (size - tall) / 2;
   g.lineWidth = tall * 0.135;
@@ -166,7 +162,7 @@ export class TrackGauge {
     halo.rotation.x = -Math.PI / 2;
     halo.position.set(RAIL_X, 0.003, 0.1 - RAIL_LEN / 2);
     halo.renderOrder = 1.1;
-    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.33), new THREE.ShaderMaterial({
+    const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.21), new THREE.ShaderMaterial({
       transparent: true, uniforms: { glow, joy, picture: { value: (sign ??= crowdSign()) } }, vertexShader,
       fragmentShader: `
         varying vec2 at; uniform vec3 glow; uniform float joy; uniform sampler2D picture;
@@ -175,7 +171,7 @@ export class TrackGauge {
           float light = dot(normalize(p + 1e-4), normalize(vec2(-.6, .8)));
           vec3 rim = vec3(.1,.115,.17) + vec3(.22,.26,.36) * max(0., light) * smoothstep(.76, .96, r);
           vec3 face = vec3(.012,.016,.03) + vec3(.03,.036,.06) * (p.y * .5 + .5) + glow * joy * .12 * (1. - r);
-          float ink = texture2D(picture, p * .66 + .5).r;
+          float ink = texture2D(picture, p * .56 + .5).r;
           face = mix(face, mix(glow * 1.5 + .05, glow + .22, joy), ink);
           vec3 c = mix(face, rim, smoothstep(.8 - soft, .8 + soft, r));
           c += glow * (.25 + joy) * smoothstep(.05, 0., abs(r - .78));
@@ -183,7 +179,7 @@ export class TrackGauge {
           #include <colorspace_fragment>
         }`,
     }));
-    badge.position.set(RAIL_X - 0.02, 0.1, 0.17);
+    badge.position.set(RAIL_X, 0.075, 0.13);
     badge.rotation.x = -0.75;
     badge.renderOrder = 1.5;
     this.rail.add(halo, lean, badge);

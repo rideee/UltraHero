@@ -347,6 +347,8 @@ export class ListMenu extends Screen {
   }
 }
 
+export type MenuPlace = 'root' | 'play' | 'info' | 'profile';
+
 /** Menu główne: logo, „naciśnij dowolny klawisz” przed pierwszym gestem, potem lista. */
 /** Odstęp ramki menu od podpowiedzi i największe zmniejszenie logo (z 146 px), w pikselach sztuki. */
 const LOGO_HINT_GAP = 4;
@@ -359,6 +361,45 @@ export class MainMenu extends ListMenu {
   shortcuts: (() => string) | null = null;
   /** Muzyka w menu (autor 2026-12-10): utwór, który gra, u góry po lewej; null = cisza. */
   nowPlaying: { title: string; artist: string } | null = null;
+
+  /** Podmenu (0.5.63): krótkie menu główne, a reszta w GRAJ, INFORMACJE i PROFILE. */
+  place: MenuPlace = 'root';
+  menus: (() => Record<MenuPlace, MenuItem[]>) | null = null;
+  /** Dźwięk powrotu z podmenu. */
+  onLeave: (() => void) | null = null;
+  private rootSelected = 0;
+
+  /** Pozycje od nowa (profile, serwer); puste podmenu wraca na początek. */
+  refreshItems(): void {
+    const all = this.menus?.();
+    if (!all) return;
+    if (!all[this.place].length) this.place = 'root';
+    this.items = all[this.place];
+    this.selected = Math.max(0, Math.min(this.selected, this.items.length - 1));
+    this.hintKey = this.place === 'root' ? 'menu.hint' : 'menu.hintSub';
+  }
+
+  open(place: MenuPlace): void {
+    if (this.place === 'root') this.rootSelected = this.selected;
+    this.place = place;
+    this.selected = place === 'root' ? this.rootSelected : 0;
+    this.refreshItems();
+    if (this.isOpen) this.render();
+  }
+
+  /** Na początek menu głównego (po utworze, z pauzy). */
+  reset(): void {
+    this.place = 'root';
+    this.selected = this.rootSelected = 0;
+    this.refreshItems();
+  }
+
+  nav(n: Nav): void {
+    if (n === 'back' && this.place !== 'root') {
+      this.onLeave?.();
+      this.open('root');
+    } else super.nav(n);
+  }
 
   /** Odświeża sam napis z utworem (bez przerysowania menu). */
   setNowPlaying(np: { title: string; artist: string } | null): void {

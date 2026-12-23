@@ -1291,7 +1291,7 @@ function toMainMenu(): void {
   player.pause();
   menuAudio.stopPreview();
   mode = 'menu';
-  mainMenu.selected = 0;
+  mainMenu.reset();
   setStack([mainMenu]);
 }
 
@@ -1350,24 +1350,40 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
 const mainMenu = new MainMenu(
   ui.root,
   'mainmenu',
-  () => '',
-  [
-    // Kolejność według autora: GRAJ SOLO (wybór utworu), WIELU GRACZY (wkrótce), NAJLEPSZE WYNIKI, USTAWIENIA,
-    // INFORMACJE, a z serwerem jeszcze PROFILE i WYLOGUJ (dokłada `applyProfile`).
-    { label: () => t('menu.play'), run: () => (sfx('confirm'), (multiMode = false), pushScreen(songSelect)) },
-    { label: () => t('menu.multi'), run: () => (sfx('confirm'), (multiMode = true), pushScreen(songSelect)) },
-    { label: () => t('menu.highScores'), run: () => (sfx('confirm'), openHighScores()) },
-    { label: () => t('menu.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
-    { label: () => t('menu.howto'), run: () => (sfx('confirm'), pushScreen(howTo)) },
-    { label: () => t('menu.credits'), run: () => (sfx('confirm'), pushScreen(credits)) },
-  ],
+  () => (mainMenu.place === 'root' ? '' : t(`menu.${mainMenu.place}` as TKey)),
+  [],
   null,
   () => sfx('move'),
 );
-
-/** WYJDŹ Z GRY: tylko w aplikacji na komputer, zawsze na końcu menu (autor 2026-12-16). */
-const quitItem: MenuItem = { label: () => t('menu.quit'), run: () => (sfx('back'), desktopBridge()?.quit?.()) };
-if (desktopBridge()?.quit) mainMenu.items = [...mainMenu.items, quitItem];
+mainMenu.onLeave = () => sfx('back');
+/**
+ * Menu główne z podmenu (autor 2026-12-23, 0.5.63): GRAJ (kampania, solo, wielu graczy, wyniki), USTAWIENIA,
+ * INFORMACJE (jak grać, o projekcie), PROFILE (sklep, zarządzanie, wylogowanie), a w aplikacji WYJDŹ.
+ */
+mainMenu.menus = () => {
+  const go = (key: TKey, run: () => void): MenuItem => ({ label: () => t(key), run: () => (sfx('confirm'), run()) });
+  const back: MenuItem = { label: () => t('menu.back'), run: () => (sfx('back'), mainMenu.open('root')) };
+  const logged = profiles.available && profiles.sessions.length > 0;
+  return {
+    root: [
+      go('menu.play', () => mainMenu.open('play')),
+      go('menu.options', () => pushScreen(settingsScreen)),
+      go('menu.info', () => mainMenu.open('info')),
+      // Bez zalogowanego gracza podmenu miałoby jedną pozycję, więc od razu profile.
+      ...(profiles.available ? [go('menu.profile', () => (logged ? mainMenu.open('profile') : openProfiles('manage')))] : []),
+      ...(desktopBridge()?.quit ? [{ label: () => t('menu.quit'), run: () => (sfx('back'), desktopBridge()?.quit?.()) }] : []),
+    ],
+    play: [
+      ...(profiles.available ? [go('menu.campaign', () => openCampaigns())] : []),
+      go('menu.solo', () => ((multiMode = false), pushScreen(songSelect))),
+      go('menu.multi', () => ((multiMode = true), pushScreen(songSelect))),
+      go('menu.highScores', () => openHighScores()),
+      back,
+    ],
+    info: [go('menu.howto', () => pushScreen(howTo)), go('menu.credits', () => pushScreen(credits)), back],
+    profile: logged ? [go('menu.shop', () => pushScreen(shopScreen)), go('menu.manage', () => openProfiles('manage')), go('menu.logout', () => openProfiles('logout')), back] : [],
+  };
+};
 
 const PAUSE_ITEMS: MenuItem[] = [
   { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
@@ -3439,16 +3455,12 @@ function applyProfile(): void {
   songSelect.scores = scores;
   songSelect.clearRecords();
   songSelect.recordFor = profiles.available ? (key) => profiles.board(key).then((rows) => rows.find((r) => tableOf(r) === currentTable()) ?? null) : null;
-  const base = mainMenu.items.filter((it) => !profileItems.includes(it) && it !== quitItem && it !== campaignItem && it !== shopMenuItem);
-  // KAMPANIA nad GRAJ SOLO, tylko z serwerem (kampanie należą do profilu).
-  mainMenu.items = [...(profiles.available ? [campaignItem] : []), ...base, ...(profiles.available && profiles.sessions.length ? [shopMenuItem] : []), ...(profiles.available ? profileItems : []), ...(desktopBridge()?.quit ? [quitItem] : [])];
-  mainMenu.selected = Math.min(mainMenu.selected, mainMenu.items.length - 1);
+  mainMenu.refreshItems();
   if (top() === mainMenu) mainMenu.render();
   // Ustawienia gry należą do graczy (0.2.14): po zalogowaniu albo zmianie profilu głównego bierzemy jego.
   if (!mp) applySettings();
 }
 
-const campaignItem: MenuItem = { label: () => t('menu.campaign'), run: () => (sfx('confirm'), openCampaigns()) };
 /** SKLEP (0.4.70): rzeczy profilu głównego za Ultcoiny z kampanii. */
 const shopScreen = new ShopScreen(ui.root, {
   owner: () => {
@@ -3472,11 +3484,6 @@ const shopScreen = new ShopScreen(ui.root, {
   sfx,
   close: () => (sfx('back'), popScreen()),
 });
-const shopMenuItem: MenuItem = { label: () => t('menu.shop'), run: () => (sfx('confirm'), pushScreen(shopScreen)) };
-const profileItems = [
-  { label: () => t('menu.profiles'), run: () => (sfx('confirm'), openProfiles('manage')) },
-  { label: () => t('menu.logout'), run: () => (sfx('confirm'), openProfiles('logout')) },
-];
 // Profil główny pierwszy, nicki oddzielone kropkami.
 // Skróty u góry po prawej (autor 2026-12-10): drobno, z ikonkami zamiast opisu.
 const shortKey = (code: string | undefined) =>
@@ -4190,6 +4197,7 @@ window.addEventListener('drop', (e) => {
   void readDrop(e.dataTransfer).then((files) => importFiles(memoryFiles(files, Date.now())));
 });
 
+mainMenu.reset();
 setStack([mainMenu]);
 rotateHint.textContent = t('rotate');
 

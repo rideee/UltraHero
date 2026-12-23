@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.63 — Menu główne ma najwyżej pięć pozycji: GRAJ, USTAWIENIA, INFORMACJE, PROFILE, WYJDŹ (aplikacja); reszta w podmenu. NAJLEPSZE WYNIKI są w GRAJ, SKLEP w PROFILE. Licznik mnożnika czarny i mały. Publiczność ciemna i matowa.
 - 0.5.62 — Światła na scenie mają mieć źródło, które widać: paski przy ekranie to tuby LED w obudowach, snopy wychodzą z ruchomych lamp. Odsłuchy stoją głośnikiem do muzyków, jak na koncercie. Bez pomarańczowych słupów.
 - 0.5.61 — Mnożnik i pasek publiczności na wzór Stage Tour: po lewej stronie toru, licznik z modelu autora, w Ultra w kolorach Ultra, pasek z ikoną publiczności. Na serwerze domowym utwory dodaje i odświeża administrator, gracze mają te przyciski domyślnie ukryte; aplikacja lokalna bez zmian. Bez ujęć kamery podobnych do zwykłego kadru. Publiczność bez czapek.
 - 0.5.60 — Pierwsze rzędy publiczności i tancerki mają być szczegółowe, dalej mniej, ale bez drastycznych cięć. Publiczność w półcieniu, lampy z sali świecą w stronę sceny. Jedna tancerka zostaje w oryginale. Wokaliści nigdy nie robią naraz tego samego. Lista wykonawców w repo może pokazywać, czyją muzykę ma autor. Klient w Godocie odpada, plan aplikacji w `docs/plan-aplikacja.md`.

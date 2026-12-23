@@ -111,8 +111,9 @@ body .mainmenu .menu-box .menu-item.sel {
   background:linear-gradient(90deg,transparent,#25d8fc40,transparent);
   color:var(--ice); text-shadow:0 0 6px #34eaffb5;box-shadow:none;
 }
-body .mainmenu .menu-box .menu-item.sel::before {content:'❯';color:#73ffff}
-body .mainmenu .menu-box .menu-item.sel::after {content:'❮';color:#73ffff}
+body .screen .menu-item::before,body .screen .menu-item::after {content:'❯';color:#73ffff;text-shadow:0 0 5px #34eaff8c}
+body .screen .menu-item::after {content:'❮'}
+body .mainmenu .menu-box .menu-title {margin-bottom:1px}
 body .mainmenu .menu-footer {font-size:6.4px;letter-spacing:.24px;color:#93a8c0}
 body .mainmenu .menu-press {
   font:700 14px 'Exo 2',sans-serif;letter-spacing:1px;color:#defeff;
@@ -409,3 +410,5 @@ body.inspecting-stage #game { pointer-events:auto; cursor:none !important; }
   font:500 clamp(12px,1vw,17px)/1.6 'Exo 2',sans-serif; font-variant-numeric:tabular-nums;
 }
 #stage-tools::first-line { color:#80eeff; font-weight:800; font-size:1.2em; }
+body .hud-volume input::-webkit-slider-thumb {background:#73ffff;border-color:#e6ffff;box-shadow:0 0 4px #34eaff}
+body .hud-volume input::-moz-range-thumb {background:#73ffff;border-color:#e6ffff;box-shadow:0 0 4px #34eaff}

@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.63
+
+Podmenu w menu głównym, strzałki pauzy, krótsza stopka wyboru utworu, mniejszy czarny licznik, ciemniejsza publiczność i matowe tancerki. Obejrzane w Edge w 1920×1080. Spłaszczanie przy zmianie ruchu policzone dla wszystkich par: najgorsze przejście tancerki zostawiało 7% objętości ciała, teraz 84%. Nie sprawdzone: gitara w podmenu, cały utwór.
+
 ## Gra 0.5.62
 
 Nowe modele autora z Meshy: ruchome lampy (22 sztuki), odsłuchy, barierka i kinkiety, razem ok. 380 kB. Tuby LED zamiast luźnych pasków przy ekranie, bez pomarańczowych słupów. Tylko lokalnie i w repo, bez wydania i bez wdrożenia. Z promptów w `local/prompty/meshy-scena.md` zostały: podest perkusji, podesty tancerek, nagłośnienie sali, drzwi, statyw i skrzynie.

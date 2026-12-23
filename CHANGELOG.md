@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.63
+
+- Shorter main menu: PLAY (campaign, quick play solo, multiplayer, high scores), OPTIONS, INFO (how to play, about) and PROFILES (shop, manage, log out).
+- Pause menu: the selection has the same cyan arrows as the rest of the game.
+- Song select on a server where only the administrator looks after the library: no lines about browser storage and where the song comes from, the list and the details are longer.
+- Smaller multiplier dial in black and a crowd icon as big as the crowd meter.
+- The audience stands in deeper shade and the dancers' skin no longer shines. People no longer flatten when they change from one dance to another.
+
 ## 0.5.62
 
 - New stage equipment: moving head lamps that really turn after their beams, floor monitors in front of the musicians, a metal crowd barrier and wall lamps in the hall.
@@ -1226,6 +1234,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.63
+
+- Krótsze menu główne: GRAJ (kampania, szybka gra solo, wielu graczy, najlepsze wyniki), USTAWIENIA, INFORMACJE (jak grać, o projekcie) i PROFILE (sklep, zarządzanie, wylogowanie).
+- Menu pauzy: zaznaczenie ma te same błękitne strzałki co reszta gry.
+- Wybór utworu na serwerze, gdzie biblioteką zajmuje się tylko administrator: bez informacji o pamięci przeglądarki i pochodzeniu utworu, a lista i szczegóły są dłuższe.
+- Mniejszy, czarny licznik mnożnika i ikona publiczności wielkości paska.
+- Publiczność stoi w głębszym cieniu, a skóra tancerek już nie błyszczy. Postacie nie spłaszczają się przy przejściu z tańca do tańca.
 
 ## 0.5.62
 
