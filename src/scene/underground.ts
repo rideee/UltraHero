@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ConcertDirector, bandMarks, type ConcertCue } from './venueCamera';
+import { warmUp } from './warmUp';
 import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
 import { addHall, HALL } from './clubHall';
@@ -494,6 +495,17 @@ export class Underground {
       }
     }).catch(error=>console.error('Stage models',error))
       .finally(()=>{this.assetsReady=true;});
+  }
+
+  /** Everything goes to the graphics card before the song, seen from the front and from behind the band. */
+  warm(gl:T.WebGLRenderer,width:number,height:number) {
+    const {camera,director}=this;
+    warmUp(gl,this.scene,(function*(){
+      for(const shot of ['back','backSide','drums','wide'] as const){
+        director.frame(camera,0,0,width,height,{playing:false,seconds:0},shot);
+        yield camera;
+      }
+    })());
   }
 
   update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue,view:T.Camera=this.camera) {

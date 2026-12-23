@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.67 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.68 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -99,7 +99,7 @@ The game is developed and tested in Chromium-based browsers (Chrome, Edge, Opera
 
 1. Download `UltraHero-<version>-portable.exe` from [Releases](https://github.com/rideee/UltraHero/releases/latest).
 2. Run it. There is no installer: it is a single file you can keep anywhere. The file is not code-signed, so Windows SmartScreen may warn you on first start: *More info → Run anyway*.
-3. In the game: **Play solo → Link music folder…** and pick your songs folder (for example the `Songs` folder of Clone Hero). The app remembers it.
+3. In the game: **Play solo → Link music folder…** and pick your songs folder (for example the `Songs` folder of Clone Hero). The app remembers it and reads all its subfolders. **Add another folder…** adds more places, the game joins them into one library.
 4. The game asks you to create a profile. The administrator panel (under **Profiles**) asks you to set its password on first use.
 
 - **F11** toggles full screen (also in *Options → Full screen*).

@@ -83,6 +83,14 @@ export class GemLayer {
     });
   }
 
+  /** One of every kind of note, tail and glow, so that nothing is built in the middle of a song. */
+  prepare(){
+    for(const lane of [0,OPEN_LANE]) {
+      for(const star of [false,true]) for(const kind of ['strum','hopo','tap'] as const) this.note(lane,0,-3,kind,star,false,0,0);
+      this.tail(lane,0,0,1,0,false,false,0,null);
+    }
+  }
+
   begin(mirror:boolean,alternative:number[]|null){
     if(alternative) this.accessible.forEach((c,i)=>c.setHex(alternative[i]));
     this.laneColors=alternative?this.accessible:colors;

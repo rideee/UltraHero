@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { BeatPhase, type Mood } from './beatPerformer';
-import { AUDIENCE, CHECKERED, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, shapeAt, TONES, type Moment, type Person } from './crowdPlan';
+import { AUDIENCE, CHECKERED, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, shapeAt, tired, TONES, type Moment, type Person } from './crowdPlan';
 
 /**
  * People in the hall. Every movement is baked once into a small texture of bone matrices, the graphics card then
@@ -200,6 +200,7 @@ class Group {
   private readonly next: number[];
   private readonly turnOf: number[];
   private last?: Moment;
+  private slow = false;
 
   constructor(scene: T.Scene, private baked: Baked, private people: Person[], material: T.ShaderMaterial) {
     const n = people.length;
@@ -251,12 +252,14 @@ class Group {
     this.now.needsUpdate = this.before.needsUpdate = this.since.needsUpdate = true;
   }
 
-  update(view: T.Frustum, eye: T.Vector3, detail: number, clock: number, phase: BeatPhase, state: Moment) {
-    if (state !== this.last) {
+  update(view: T.Frustum, eye: T.Vector3, detail: number, clock: number, phase: BeatPhase, mood: Moment, waiting: boolean) {
+    const slow = tired(this.people[0].kind, mood, waiting), state = slow ? 'calm' : mood;
+    if (state !== this.last || slow !== this.slow) {
       // Not all at once: the change goes through the hall within a second or two.
-      const slow = state === 'still' ? 2.2 : 1.1;
-      this.people.forEach((p, i) => { this.next[i] = Math.min(this.next[i], clock + p.seed % 1 * slow); });
+      const spread = state === 'still' ? 2.2 : 1.1;
+      this.people.forEach((p, i) => { this.next[i] = Math.min(this.next[i], clock + p.seed % 1 * spread); });
       this.last = state;
+      this.slow = slow;
     }
     const seen = view.intersectsBox(this.box);
     const near = Math.min(...this.people.map((p) => Math.hypot(p.x - eye.x, p.y + 1.4 - eye.y, p.z - eye.z)));
@@ -266,7 +269,7 @@ class Group {
       if (clock < this.next[i]) return;
       const moves = movesFor(p.kind, state);
       const name = moves[Math.floor(this.turnOf[i]++) % moves.length];
-      const { beats, rate } = loopBeats(this.baked.clips.get(name)?.beats ?? 8, phase.bpm);
+      const { beats, rate } = loopBeats(this.baked.clips.get(name)?.beats ?? 8, phase.bpm, slow);
       this.set(i, name, clock, phase.pos, rate);
       this.next[i] = clock + (state === 'still' || name === 'talk' ? 14 + p.seed % 1 * 12 : Math.max(beats, 16 + Math.floor(p.seed % 1 * 3) * 8) * 60 / phase.bpm);
     });
@@ -341,6 +344,6 @@ export class Crowd {
       u.hit.value = hit;
       u.stage.value.copy(color);
     }
-    for (const g of this.groups) g.update(this.view, this.eye.setFromMatrixPosition(camera.matrixWorld), this.guard.value, time, this.phase, state);
+    for (const g of this.groups) g.update(this.view, this.eye.setFromMatrixPosition(camera.matrixWorld), this.guard.value, time, this.phase, state, waiting);
   }
 }

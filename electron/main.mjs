@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../server/server.mjs';
 import { compat, mismatch } from '../server/compat.mjs';
+import { addFolder, foldersConfig, foldersOf } from '../server/folders.mjs';
 import { bring, emptyState, keep } from './storage.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,14 +23,18 @@ const configFile = () => join(app.getPath('userData'), 'config.json');
 // play: skąd brać grę przy ustawionym serwerze: 'local' (gra z tego komputera, domyślnie od 0.5.67) albo 'server' (cała strona z serwera).
 // scene: scena na tym komputerze: 'profile' (tło z profilu gracza), '3d' albo 'still' (statyczny obraz, 0.5.66).
 // Ten sam plik czyta i zapisuje launcher (launcher/electron/launcher.mjs), zanim uruchomi grę.
-let config = { songsDir: null, fullscreen: false, server: null, play: 'local', scene: 'profile' };
+let config = { songsDir: null, songsDirs: [], fullscreen: false, server: null, play: 'local', scene: 'profile' };
 // Launcher: GRAJ LOKALNIE. To jedno uruchomienie bez serwera, zapisany adres zostaje.
 let alone = process.argv.includes('--local');
 const serverNow = () => (alone ? null : config.server);
+/** Odłączony dysk nie kasuje wyboru: folder wróci do gry razem z nim. */
+const songFolders = () => {
+  const dirs = foldersOf(config);
+  return dirs.some((d) => existsSync(d)) ? dirs : null;
+};
 function loadConfig() {
   try {
     config = { ...config, ...JSON.parse(readFileSync(configFile(), 'utf8')) };
-    if (config.songsDir && !existsSync(config.songsDir)) config.songsDir = null;
   } catch {
     /* pierwsze uruchomienie */
   }
@@ -113,7 +118,7 @@ app.whenReady().then(async () => {
   loadConfig();
   loadStored();
   Menu.setApplicationMenu(null);
-  const server = await start(PORTS, { mode: 'local', songsDir: () => config.songsDir, dataDir: join(app.getPath('userData'), 'data'), singerLookup: true });
+  const server = await start(PORTS, { mode: 'local', songsDir: songFolders, dataDir: join(app.getPath('userData'), 'data'), singerLookup: true });
   const relay = await start(RELAY_PORTS, { mode: 'home', songsDir: () => null, relayTo: serverNow });
   const win = new BrowserWindow({
     width: 1280,
@@ -237,15 +242,15 @@ app.whenReady().then(async () => {
 
   ipcMain.handle('pick-folder', async (e) => {
     if (!localFrame(e)) return null;
-    const r = await dialog.showOpenDialog(win, { title: 'Folder z utworami (np. Songs z Clone Hero)', properties: ['openDirectory'] });
+    const r = await dialog.showOpenDialog(win, { title: 'Folder z utworami (np. Songs z Clone Hero)', properties: ['openDirectory', 'multiSelections'] });
     if (r.canceled || !r.filePaths[0]) return null;
-    config.songsDir = r.filePaths[0];
+    Object.assign(config, foldersConfig(r.filePaths.reduce(addFolder, foldersOf(config))));
     saveConfig();
     return config.songsDir;
   });
   ipcMain.handle('clear-folder', (e) => {
     if (!localFrame(e)) return;
-    config.songsDir = null;
+    Object.assign(config, foldersConfig([]));
     saveConfig();
   });
 

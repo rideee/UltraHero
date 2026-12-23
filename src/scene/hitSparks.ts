@@ -38,7 +38,8 @@ function flame() {
   }));
   foot.rotation.x = -Math.PI/2;
   foot.renderOrder = 4;
-  return { foot, sprite, map, ctx: c.getContext('2d')!, age: 0, tint: undefined as string | undefined };
+  // Drawn by the processor: on the graphics card the first glow of a song took two pictures of 200 ms.
+  return { foot, sprite, map, ctx: c.getContext('2d', { willReadFrequently: true })!, age: 0, tint: undefined as string | undefined };
 }
 
 const white = new THREE.Color(0xffffff);
@@ -129,16 +130,27 @@ export class HitSparks extends Particles {
     this.setPixelScale(this.scale);
   }
 
+  private flameAt(x: number): ReturnType<typeof flame> {
+    let f = this.flames.get(x);
+    if (!f) {
+      f = flame();
+      this.flames.set(x, f);
+      f.sprite.position.set(x,.04,0);
+      f.foot.visible = f.sprite.visible = false;
+      this.points.add(f.sprite, f.foot);
+    }
+    return f;
+  }
+
+  /** Flames of all buttons, before the first hit. */
+  prepare(xs: number[]): void {
+    for (const x of xs) this.flameAt(x);
+  }
+
   burst(x: number, laneColor: number, perfect: boolean, ultra?: THREE.Color, raised = true): void {
     const height = raised ? .068+3.05*style.travel : .04;
     {
-      let f = this.flames.get(x);
-      if (!f) {
-        f = flame();
-        this.flames.set(x, f);
-        f.sprite.position.set(x,.04,0);
-        this.points.add(f.sprite, f.foot);
-      }
+      const f = this.flameAt(x);
       f.age = 0;
       f.foot.scale.setScalar(1);
       f.sprite.position.set(x,height,0);

@@ -1,5 +1,15 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.68 i launcher 1.2.0 (niewydane)
+
+Przycięcia w trakcie utworu zmierzone w Edge 1920×1080 na czystym profilu, z wymuszonym każdym ujęciem kamery: najdłuższa klatka przy zmianie ujęcia 217 ms przed i 13 ms po, w trakcie utworu nie powstaje już żaden program ani tekstura sceny. Przyczyny były trzy: sala i publiczność wgrywane przy pierwszym ujęciu zza pleców (ok. 90 MB), efekty nut tworzone przy pierwszym użyciu, pierwszy gradient płomienia.
+
+Launcher zbudowany i sprawdzony na udawanym wydaniu: podmiana 1.2.0 → 1.2.1 z zachowaną grą i ustawieniami, uszkodzona paczka, anulowanie. Gra z dwóch folderów naraz, w tym z podfolderów.
+
+Nie sprawdzone: słabsza karta graficzna, cały utwór, prawdziwa gitara, pobieranie z prawdziwego wydania.
+
+**Zostaje:** zgoda autora na wydanie gry z paczką i launchera (ZIP i `.launcher.json`), wdrożenie na końcu.
+
 ## Gra 0.5.67 i launcher 1.1.0 (niewydane)
 
 Poprawki po uwagach autora do 0.5.66. Launcher zbudowany jako folder i sprawdzony na udawanych wydaniach: instalacja, wznowienie, uszkodzona paczka, aktualizacja 0.5.66 → 0.5.67, granie lokalnie i z serwerem, powrót do starszej wersji, usuwanie wersji, skróty, brak sieci, jednorazowe przestawienie na „Z tego komputera”. Obejrzane na obrazkach: menu, okienko profilu, sklep, ustawienia, tor.

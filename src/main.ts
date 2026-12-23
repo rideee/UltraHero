@@ -21,6 +21,8 @@ import './neon.css';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
 import { Underground } from './scene/underground';
+import { loadDial } from './scene/trackGauge';
+import { warmUp } from './scene/warmUp';
 import { musicStarted, vocalAt, type Singer } from './scene/vocalCue';
 import { cast } from './scene/performer';
 import venueUrl from '../assets/ui/venue.webp';
@@ -4255,6 +4257,15 @@ applyAudioAndStatus();
 
 /** Warstwa gładka: tor solo albo tory wszystkich graczy. */
 function drawHighways(gl: THREE.WebGLRenderer): void {
+  if (coldTracks && gemsReady) {
+    for (const h of mp ? mp.lanes.map((L) => L.highway) : [highway]) {
+      h.prepare();
+      warmUp(gl, h.scene, [h.camera]);
+    }
+    coldTracks = false;
+    // Na torze stoją jeszcze wzory nut: ta jedna klatka zostaje pusta.
+    return gl.clear();
+  }
   const rt = gl.getRenderTarget();
   if (!mp?.layout || !rt) return gl.render(highway.scene, highway.camera);
   // Każdy tor przycięty do swojego pasa (dół toru jest szerszy niż odstęp między torami).
@@ -4335,8 +4346,12 @@ const loadMeter = curtain.querySelector('progress')!;
 const phase = curtain.querySelector('span')!;
 let waitingForStage: SongPlayer | undefined;
 let primed = false;
+/** Tory zmieniają się z graczem i wyglądem, więc idą na kartę przed każdym startem (0.5.68). */
+let coldTracks = false;
+/** Pierwsza klatka gotowej sceny pokazuje napis na kurtynie, dopiero następna wgrywa resztę. */
+let stageDrawn = false;
 let gemsReady = false;
-void loadGems().catch(error=>console.warn('Using sprite fallback',error)).finally(()=>{gemsReady=true;});
+void Promise.allSettled([loadGems().catch(error=>console.warn('Using sprite fallback',error)),loadDial()]).then(()=>{gemsReady=true;});
 
 function gameBackground() {
   const owner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
@@ -4344,14 +4359,14 @@ function gameBackground() {
 }
 
 function playWhenReady() {
-  if (gameBackground() === 'underground' && !primed) waitingForStage = player;
-  else player.play();
+  waitingForStage = player;
+  coldTracks = true;
 }
 
 function frame(now: number): void {
   if (waitingForStage) {
     if (mode !== 'play' || waitingForStage !== player) waitingForStage = undefined;
-    else if (primed || gameBackground() !== 'underground') {
+    else if (gemsReady && !coldTracks && (primed || gameBackground() !== 'underground')) {
       waitingForStage = undefined;
       player.play();
     }
@@ -4567,7 +4582,11 @@ function frame(now: number): void {
       : backdrop === 'underground' ? (gl) => {
         if (!underground?.assetsReady) return renderHouse(gl);
         gl.render(underground.scene,underground.camera);
-        if (gemsReady) primed = true;
+        if (!primed && stageDrawn && gemsReady) {
+          underground.warm(gl, pixels.viewport.renderW, pixels.viewport.renderH);
+          primed = true;
+        }
+        stageDrawn = true;
       }
       : backdrop === 'house' ? renderHouse : undefined,
   );

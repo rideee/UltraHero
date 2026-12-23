@@ -946,7 +946,7 @@ export class SongSelect extends Screen {
         // w dolnym rzędzie przycisków.
         folder = plain ? '' : home
           ? `<span class="ss-pix">${esc(t(`lib.from.${this.current?.origin ?? 'linked'}` as TKey))}</span>`
-          : `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
+          : `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} ${lib.server ? `<button data-act="link">${esc(t('lib.more'))}</button> ` : ''}<button data-act="rescan">${esc(t('lib.rescan'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;
         break;
       default:
         folder = `${esc(t('lib.folder', { name: lib.folderName ?? '' }))} <button data-act="restore">${esc(t('lib.restore'))}</button> <button data-act="unlink">${esc(t('lib.unlink'))}</button>`;

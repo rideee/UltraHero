@@ -27,7 +27,7 @@ const DIAL = { x: -(HALF + 0.56), y: 0.13, z: -1.1, r: 0.225 };
 const vertexShader = `varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
 
 let model: Promise<THREE.Mesh> | undefined;
-const loadDial = () => (model ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(gaugeUrl).then((file) => {
+export const loadDial = () => (model ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(gaugeUrl).then((file) => {
   let mesh: THREE.Mesh | undefined;
   file.scene.updateMatrixWorld(true);
   file.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });

@@ -64,8 +64,12 @@ footer {margin-top:auto; width:100%; display:flex; align-items:center; justify-c
 .pick button:first-child {border-radius:4px 0 0 4px}
 .pick button:last-child {border-radius:0 4px 4px 0}
 .pick [aria-pressed=true] {background:var(--focus); border-color:var(--ice); color:white; font-weight:700; position:relative}
-.address,.folder {display:flex; gap:8px; align-items:center}
+.address {display:flex; gap:8px; align-items:center}
 .address input {width:300px; user-select:text}
 .address input:focus {outline:none; border-color:var(--ice)}
-.folder span {max-width:260px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mist); direction:rtl}
+.folders {display:grid; gap:6px; justify-items:end}
+.folders > div {display:flex; gap:8px; align-items:center}
+.folders span {max-width:400px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mist)}
+.folders em {font-style:normal; color:#ffb1a8; margin-left:8px}
+.folders button {padding:6px 12px}
 @media (prefers-reduced-motion:reduce) {progress:indeterminate {animation:none}}

@@ -154,6 +154,9 @@ const MOVES: Record<Kind, Record<Moment, string[]>> = {
     lively: ['danceNight', 'danceArms', 'danceTurn', 'danceCherish'], wild: ['danceArms', 'danceNight', 'danceTurn'],
   },
 };
+/** Dancers work also when the hall is bored, only slower (author 2026-12-23). They rest when there is no music. */
+export const tired = (kind: Kind, state: Moment, waiting: boolean): boolean => kind === 'dancer' && state === 'still' && !waiting;
+
 export const movesFor = (kind: Kind, state: Moment) => MOVES[kind][state];
 
 /** Shape of a person seen from `far` metres: 0 the full one, 1 lighter, 2 the lightest. `detail` is what the graphics card can take. */
@@ -174,8 +177,9 @@ export class DetailGuard {
   }
 }
 
-/** Half time in fast songs, double in very slow ones, so that people keep a human speed. */
-export function loopBeats(beats: number, bpm: number): { beats: number; rate: number } {
-  const rate = bpm > 148 ? .5 : bpm < 62 ? 2 : 1;
+/** Half time in fast songs, double in very slow ones, so that people keep a human speed. `slow`: a tired dancer. */
+export function loopBeats(beats: number, bpm: number, slow = false): { beats: number; rate: number } {
+  let rate = bpm > 148 ? .5 : bpm < 62 ? 2 : 1;
+  if (slow) rate *= bpm * rate >= 80 ? 1 / 2 : 2 / 3;
   return { beats: beats / rate, rate };
 }

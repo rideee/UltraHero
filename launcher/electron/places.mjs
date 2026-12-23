@@ -15,7 +15,7 @@ export const ownDir = () => (test ? join(test, 'launcher') : join(app.getPath('a
 /** Folder z plikiem .exe launchera: paczka położona obok też się liczy. */
 export const besideDir = () => (app.isPackaged ? dirname(process.execPath) : null);
 
-function writable(dir) {
+export function writable(dir) {
   try {
     mkdirSync(dir, { recursive: true });
     const probe = join(dir, '.zapis');

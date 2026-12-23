@@ -6,7 +6,7 @@ import { Singers, singerRole } from './singers.mjs';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync } from 'node:fs';
 import { readdir, stat, readFile } from 'node:fs/promises';
-import { basename, extname, join, resolve, sep } from 'node:path';
+import { basename, extname, join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { Store, UserError, checkPassword, hashPassword, MIN_PASSWORD } from './store.mjs';
 import { ActivityLog } from './activity.mjs';
@@ -16,6 +16,7 @@ import { gzipSync } from 'node:zlib';
 import { rm } from 'node:fs/promises';
 import { BUILTIN_SONGS, emptyTrash, entryArt, entryMeta, groupEntries, hiddenBuiltinIds, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 import { compat } from './compat.mjs';
+import { rootOf, safeJoin, songFile, songRoots, withPrefix } from './folders.mjs';
 import { relay } from './relay.mjs';
 
 /** Pliki, które mogą należeć do utworu (jak `walkFolder` w grze). */
@@ -42,12 +43,7 @@ const MIME = {
   '.zip': 'application/zip',
 };
 
-/** Ścieżka względna wewnątrz `root`, albo null, gdy próbuje z niego wyjść. */
-export function safeJoin(root, rel) {
-  const base = resolve(root);
-  const full = resolve(base, rel.replace(/\\/g, '/').replace(/^\/+/, ''));
-  return full === base || full.startsWith(base + sep) ? full : null;
-}
+export { safeJoin };
 
 /** Rekurencyjna lista plików utworów: ścieżki względne z ukośnikami, rozmiar, czas zmiany (ms). */
 export async function listSongFiles(root) {
@@ -78,6 +74,12 @@ export async function listSongFiles(root) {
   await walk(resolve(root), '');
   out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   return out;
+}
+
+/** Pliki ze wszystkich folderów jako jedna lista (server/folders.mjs). */
+async function listRoots(roots) {
+  const lists = await Promise.all(roots.map(async (root) => (await listSongFiles(root.dir)).map((f) => ({ ...f, path: withPrefix(root, f.path) }))));
+  return lists.flat();
 }
 
 const MAX_BODY = 64 * 1024;
@@ -578,7 +580,7 @@ async function sendFile(req, res, file, cache) {
  * Uruchamia serwer.
  * @param {object} opts
  * @param {'home'|'local'} opts.mode  home = serwer domowy (Docker), local = aplikacja na jednym komputerze
- * @param {() => string|null} opts.songsDir  folder z utworami (funkcja: w aplikacji gracz go zmienia)
+ * @param {() => string|string[]|null} opts.songsDir  folder albo foldery z utworami (funkcja: w aplikacji gracz je zmienia)
  * @param {string} opts.distDir  zbudowana gra (dist/)
  * @param {number} [opts.port]  0 = dowolny wolny
  * @param {string} [opts.host]
@@ -590,10 +592,11 @@ async function sendFile(req, res, file, cache) {
  * @param {() => string|null} [opts.relayTo]  aplikacja: adres serwera gry, któremu podajemy wszystkie /api/…
  */
 export function startServer(opts) {
-  const { mode, songsDir, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword, singerLookup = false, relayTo } = opts;
+  const { mode, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword, singerLookup = false, relayTo } = opts;
   const store = dataDir ? new Store(dataDir) : null;
   const singers = store ? new Singers(store, { version, enabled: singerLookup }) : null;
   const playerTools = () => ({ songs: mode !== 'home' || store?.meta('playerSongs') === '1', rescan: mode !== 'home' || store?.meta('playerRescan') === '1' });
+  const songFolders = () => songRoots(opts.songsDir());
   const artists = () => store.songIndex().map((s) => s.meta?.artist).filter((a) => typeof a === 'string' && a);
   const log = store ? new ActivityLog(store.db) : null;
   const guard = new LoginGuard();
@@ -708,13 +711,13 @@ export function startServer(opts) {
       const p = store.session(bearer(req)) ?? (isAdmin(req) && { nick: 'admin' });
       if (!p) return sendJson(res, 401, { error: 'session' });
       const b = await readJson(req);
-      const dir = songsDir();
+      const roots = songFolders();
       const list = Array.isArray(b.problems) ? b.problems.slice(0, 50) : [];
       let logged = 0;
       for (const it of list) {
         const rel = String(it?.path ?? '').split('::')[0]; // utwór w ZIP-ie: sam plik ZIP
         const msg = String(it?.message ?? '').trim().slice(0, 300);
-        const file = dir && rel && rel.length <= 600 ? safeJoin(dir, rel) : null;
+        const file = rel && rel.length <= 600 ? songFile(roots, rel) : null;
         if (!file || !msg || !existsSync(file)) continue;
         if (store.noteLibraryIssue(rel, msg)) {
           log.add({ type: 'library', path: rel, message: msg, nick: p.nick });
@@ -729,20 +732,20 @@ export function startServer(opts) {
       const p = store.session(bearer(req)) ?? isAdmin(req);
       if (!p) return sendJson(res, 401, { error: 'session' });
       const b = await readJson(req, 8 * 1024 * 1024);
-      const dir = songsDir();
-      if (!dir || !Array.isArray(b.songs)) return sendJson(res, 400, { error: 'index' });
+      const roots = songFolders();
+      if (!roots.length || !Array.isArray(b.songs)) return sendJson(res, 400, { error: 'index' });
       const ok = [];
       for (const s of b.songs.slice(0, 500)) {
         // Utwór z ZIP-a ma klucz `plik.zip::folder`: sprawdzamy sam plik ZIP (od 0.3.30).
         if (!s || typeof s !== 'object' || typeof s.key !== 'string' || s.key.length > 600) continue;
         if (!Number.isFinite(s.mtime) || !Number.isInteger(s.v) || typeof s.meta !== 'object' || !Array.isArray(s.parts) || !Array.isArray(s.audio)) continue;
         if (JSON.stringify(s).length > 64 * 1024) continue;
-        const file = safeJoin(dir, s.key.split('::')[0]);
+        const file = songFile(roots, s.key.split('::')[0]);
         if (file && existsSync(file)) ok.push(s);
       }
       store.putSongIndex(ok);
       // Przy okazji wpisy plików, których już nie ma.
-      store.dropSongIndex(store.songIndex().map((s) => s.key).filter((k) => { const f = safeJoin(dir, k.split('::')[0]); return !f || !existsSync(f); }));
+      store.dropSongIndex(store.songIndex().map((s) => s.key).filter((k) => { const f = songFile(roots, k.split('::')[0]); return !f || !existsSync(f); }));
       singers.fill(artists());
       return sendJson(res, 200, { saved: ok.length });
     }
@@ -1085,8 +1088,7 @@ export function startServer(opts) {
         );
       }
       if (path === '/api/admin/stats' && method === 'GET') {
-        const dir = songsDir();
-        const songs = dir ? (await listSongFiles(dir).catch(() => [])).filter((f) => /\.(sng|zip|chart|mid)$/i.test(f.path)).length : 0;
+        const songs = (await listRoots(songFolders()).catch(() => [])).filter((f) => /\.(sng|zip|chart|mid)$/i.test(f.path)).length;
         const size = async (f) => (await stat(f).catch(() => null))?.size ?? 0;
         return sendJson(
           res,
@@ -1111,7 +1113,7 @@ export function startServer(opts) {
       }
       // --- Biblioteka utworów (autor 2026-12-10): lista, ukrywanie, wgrywanie, kosz ---
       if (path === '/api/admin/songs' && method === 'GET') {
-        const dir = songsDir();
+        const roots = songFolders(), dir = roots[0]?.dir;
         const hidden = hiddenSet();
         // Wbudowane w grę (0.4.51): zawsze na liście, tylko do ukrywania.
         const builtins = BUILTIN_SONGS.map(({ id: _id, ...b }) => ({ ...b, kind: 'builtin', builtin: true, size: 0, mtime: 0, hidden: hidden.includes(b.path), problem: null, plays: 0 }));
@@ -1123,8 +1125,8 @@ export function startServer(opts) {
           plays.set(`${String(r.title).toLowerCase()}|${String(r.artist ?? '').toLowerCase()}`, Number(r.n));
         }
         const songs = [];
-        for (const e of groupEntries(await listSongFiles(dir))) {
-          const m = await entryMeta(dir, e);
+        for (const root of roots) for (const own of groupEntries(await listSongFiles(root.dir))) {
+          const m = await entryMeta(root.dir, own), e = { ...own, path: withPrefix(root, own.path) };
           const problem = [...issues].find(([p]) => p === e.path || p.startsWith(`${e.path}/`))?.[1] ?? null;
           songs.push({ ...e, ...m, hidden: hidden.includes(e.path), problem, plays: plays.get(`${m.title.toLowerCase()}|${m.artist.toLowerCase()}`) ?? 0 });
         }
@@ -1136,11 +1138,11 @@ export function startServer(opts) {
       }
       // Okładka utworu do listy w /admin (autor 2026-12-11).
       if (path === '/api/admin/songs/art' && method === 'GET') {
-        const dir = songsDir();
         const rel = qs.get('path') ?? '';
-        if (!dir || !rel || rel.length > 1000) return sendJson(res, 404, { error: 'not-found' });
-        const e = groupEntries(await listSongFiles(dir)).find((x) => x.path === rel);
-        const art = e ? await entryArt(dir, e).catch(() => null) : null;
+        const at = rel && rel.length <= 1000 ? rootOf(songFolders(), rel) : null;
+        if (!at) return sendJson(res, 404, { error: 'not-found' });
+        const e = groupEntries(await listSongFiles(at.root.dir)).find((x) => x.path === at.rel);
+        const art = e ? await entryArt(at.root.dir, e).catch(() => null) : null;
         if (!art) return sendJson(res, 404, { error: 'not-found' });
         res.writeHead(200, { 'Content-Type': art.type, 'Content-Length': art.data.length, 'Cache-Control': 'private, max-age=3600' });
         return res.end(art.data);
@@ -1155,7 +1157,7 @@ export function startServer(opts) {
         return sendJson(res, 200, { ok: true });
       }
       if (path === '/api/admin/songs/upload' && method === 'POST') {
-        const dir = songsDir();
+        const dir = songFolders()[0]?.dir;
         if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
         const rel = qs.get('path') ?? '';
         const offset = Number(qs.get('offset'));
@@ -1171,13 +1173,13 @@ export function startServer(opts) {
         }
       }
       if (path === '/api/admin/songs/delete' && method === 'POST') {
-        const dir = songsDir();
-        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
         const { path: rel } = await readJson(req);
+        const at = rootOf(songFolders(), rel ?? ''), dir = at?.root.dir;
+        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
         try {
-          const full = join(dir, String(rel ?? ''));
+          const full = join(dir, at.rel);
           const size = await sizeOf(full);
-          const name = await moveToTrash(dir, rel);
+          const name = await moveToTrash(dir, at.rel);
           store.db.prepare('INSERT INTO song_trash (name, path, t, size) VALUES (?, ?, ?, ?)').run(name, String(rel), Date.now(), size);
           store.db.prepare('DELETE FROM hidden_songs WHERE path = ?').run(String(rel));
           log.add({ type: 'adminSongDelete', path: String(rel) });
@@ -1187,13 +1189,13 @@ export function startServer(opts) {
         }
       }
       if (path === '/api/admin/songs/restore' && method === 'POST') {
-        const dir = songsDir();
-        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
         const { name } = await readJson(req);
         const row = store.db.prepare('SELECT * FROM song_trash WHERE name = ?').get(String(name ?? ''));
         if (!row) return sendJson(res, 404, { error: 'missing' });
+        const at = rootOf(songFolders(), row.path), dir = at?.root.dir;
+        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
         try {
-          await restoreFromTrash(dir, row.name, row.path);
+          await restoreFromTrash(dir, row.name, at.rel);
           store.db.prepare('DELETE FROM song_trash WHERE name = ?').run(row.name);
           log.add({ type: 'adminSongRestore', path: row.path });
           return sendJson(res, 200, { ok: true });
@@ -1202,11 +1204,11 @@ export function startServer(opts) {
         }
       }
       if (path === '/api/admin/songs/trash' && method === 'DELETE') {
-        const dir = songsDir();
-        if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
+        const dirs = songFolders().map((r) => r.dir);
+        if (!dirs.length || !(await writable(dirs[0]))) return sendJson(res, 403, { error: 'readonly' });
         const name = qs.get('name');
         const n = name ? 1 : Number(store.db.prepare('SELECT COUNT(*) AS n FROM song_trash').get().n);
-        await emptyTrash(dir, name);
+        for (const dir of dirs) await emptyTrash(dir, name);
         if (name) store.db.prepare('DELETE FROM song_trash WHERE name = ?').run(name);
         else store.db.prepare('DELETE FROM song_trash').run();
         log.add({ type: 'adminTrash', count: n });
@@ -1320,12 +1322,12 @@ export function startServer(opts) {
       if (method !== 'GET' && method !== 'HEAD') return sendJson(res, 405, { error: 'method' });
 
       if (path === '/api/info') {
-        const dir = songsDir();
+        const roots = songFolders();
         return sendJson(res, 200, {
           app: 'ultrahero',
           version,
           mode,
-          folder: dir ? songsName || basename(resolve(dir)) || dir : null,
+          folder: roots.length ? songsName || roots.map((r) => basename(r.dir) || r.dir).join(', ') : null,
           profiles: !!store,
           admin: adminState(),
           // Wbudowane utwory ukryte przez administratora (0.4.51): id wpisów gry.
@@ -1335,22 +1337,19 @@ export function startServer(opts) {
         });
       }
       if (path === '/api/songs') {
-        const dir = songsDir();
         // Utwory ukryte przez administratora (autor 2026-12-10) gra nie dostaje.
         const hidden = store ? hiddenSet() : [];
-        const files = dir ? await listSongFiles(dir) : [];
+        const files = await listRoots(songFolders());
         return sendJson(res, 200, { files: hidden.length ? files.filter((f) => !hiddenBy(f.path, hidden)) : files });
       }
       if (path === '/api/library/index' && method === 'GET') {
-        const dir = songsDir();
         const hidden = store ? hiddenSet() : [];
-        const songs = dir && store ? store.songIndex().filter((s) => !hidden.length || !hiddenBy(s.key.split('::')[0], hidden)) : [];
+        const songs = songFolders().length && store ? store.songIndex().filter((s) => !hidden.length || !hiddenBy(s.key.split('::')[0], hidden)) : [];
         return sendJsonGz(req, res, { songs });
       }
       if (path === '/api/songs/file') {
-        const dir = songsDir();
         const rel = url.searchParams.get('p') ?? '';
-        const file = dir && rel ? safeJoin(dir, rel) : null;
+        const file = songFile(songFolders(), rel);
         if (!file || !RELEVANT.test(basename(file)) || (store && hiddenBy(rel.replace(/\\/g, '/').replace(/^\/+/, ''), hiddenSet()))) {
           return sendJson(res, 404, { error: 'not found' });
         }

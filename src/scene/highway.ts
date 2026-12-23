@@ -323,6 +323,14 @@ export class Highway {
   }
   private lastMiss = -Infinity;
 
+  /** Wszystko, co utwór może pokazać, żeby `warmUp` wgrał to przed startem; następne `update` ustawia tor od nowa. */
+  prepare(): void {
+    this.useMirror();
+    if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
+    this.sparks.prepare(Array.from({ length: LANES }, (_, lane) => laneX(lane)));
+    if (this.useGems) this.gems?.prepare();
+  }
+
   flashHit(mask: number, t: number, perfect = false): void {
     if (this.colorblind !== null) setColorblind(this.colorblind);
     this.useMirror();

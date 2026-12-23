@@ -6,10 +6,12 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mismatch } from '../../server/compat.mjs';
+import { addFolder, foldersConfig, foldersOf } from '../../server/folders.mjs';
 import { ENGINE } from './engine.mjs';
-import { findPack, install, installed, newer, packBeside, remove, sortReleases } from './packs.mjs';
-import { besideDir, dataArgs, dataDir, gamesDir, linkFile, ownDir } from './places.mjs';
+import { findPack, install, installed, launcherPack, newer, packBeside, remove, sortReleases } from './packs.mjs';
+import { besideDir, dataArgs, dataDir, gamesDir, linkFile, ownDir, writable } from './places.mjs';
 import { SHOWN } from './play.mjs';
+import { clean, prepare, updateDir } from './selfupdate.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const version = app.isPackaged ? app.getVersion() : JSON.parse(readFileSync(join(here, '..', 'electron-builder.json'), 'utf8')).extraMetadata.version;
@@ -39,7 +41,7 @@ const writeJson = (file, data) => {
 
 // Ustawienia komputera leżą w pliku gry (electron/main.mjs), więc gra i launcher widzą to samo.
 const gameFile = join(dataDir(), 'config.json');
-const GAME = { songsDir: null, fullscreen: false, server: null, play: 'local', scene: 'profile' };
+const GAME = { songsDir: null, songsDirs: [], fullscreen: false, server: null, play: 'local', scene: 'profile' };
 const ownFile = join(ownDir(), 'launcher.json');
 const own = readJson(ownFile, { language: null, version: null, zoom: null, askedLinks: false, playLocal: false });
 // Gra zapisywała dawne domyślne „Z serwera” razem z resztą ustawień, więc launcher przestawia je raz (autor 2026-12-23).
@@ -64,7 +66,9 @@ const state = {
   /** Dlaczego nie sprawdzono wydań: network, limit. */
   checkError: null,
   progress: null,
-  error: null,
+  /** Co się pobiera: 'game' albo 'launcher'. */
+  task: null,
+  error: process.argv.includes('--update-failed') ? 'swap' : null,
   /** null, 'starting', 'running'. */
   game: null,
   server: null,
@@ -73,10 +77,14 @@ const state = {
   links: { desktop: false, menu: false, ask: false },
 };
 let offered = null;
+let newLauncher = null;
 let win = null;
 let stop = null;
 const push = () => win && !win.isDestroyed() && win.webContents.send('state', view());
-const view = () => ({ ...state, config: readJson(gameFile, GAME) });
+const view = () => {
+  const config = readJson(gameFile, GAME);
+  return { ...state, config, songs: foldersOf(config).map((dir) => ({ dir, missing: !existsSync(dir) })) };
+};
 
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'UltraHero-Launcher' };
 async function fetchJson(url) {
@@ -111,7 +119,10 @@ async function check() {
     const found = await findPack(games, ENGINE, fetchJson);
     online = found.pack;
     state.blocked = found.blocked;
-    state.launcher = launcher && newer(launcher.version, version) > 0 ? launcher : null;
+    const later = launcher && newer(launcher.version, version) > 0 ? launcher : null;
+    // Sam się podmieni tylko w folderze, w którym może pisać; inaczej zostaje strona wydania.
+    newLauncher = later && besideDir() && writable(besideDir()) ? await launcherPack(later, fetchJson).catch(() => null) : null;
+    state.launcher = later && { version: later.version, page: later.page, size: newLauncher?.size ?? null };
   } catch (e) {
     state.checkError = e.code === 'limit' ? 'limit' : 'network';
   }
@@ -207,30 +218,53 @@ function start(local) {
 /** Próby: port narzędzi dla uruchomionej gry. */
 const extra = () => (FAKE && process.env.ULTRAHERO_GAME_ARGS ? process.env.ULTRAHERO_GAME_ARGS.split(' ') : []);
 
-async function update() {
-  if (!offered || state.progress !== null || state.game) return;
-  const pack = offered;
+/** Pobieranie z paskiem postępu: gry albo launchera. */
+async function download(task, run) {
   stop = new AbortController();
   state.progress = 0;
+  state.task = task;
   state.error = null;
   push();
   let sent = 0;
   try {
-    await install(pack, gamesDir(), (p) => {
+    await run((p) => {
       state.progress = p;
       if (Date.now() - sent < 100 && p < 1) return;
       sent = Date.now();
       push();
     }, stop.signal);
-    own.version = null; // po aktualizacji GRAJ uruchamia najnowszą
-    writeJson(ownFile, own);
+    return true;
   } catch (e) {
     if (!stop.signal.aborted) state.error = e.code === 'damaged' || e.code === 'space' ? e.code : 'network';
+    return false;
+  } finally {
+    state.progress = state.task = null;
   }
-  state.progress = null;
+}
+
+async function update() {
+  if (!offered || state.progress !== null || state.game) return;
+  const pack = offered;
+  if (await download('game', (progress, signal) => install(pack, gamesDir(), progress, signal))) {
+    own.version = null; // po aktualizacji GRAJ uruchamia najnowszą
+    writeJson(ownFile, own);
+  }
   await refresh();
   push();
   void checkServer();
+}
+
+/** Nowy launcher podmienia ten i uruchamia się w tym samym folderze (selfupdate.mjs). */
+async function updateLauncher() {
+  if (!newLauncher || state.progress !== null || state.game) return;
+  const pack = newLauncher;
+  let exe = null;
+  const ok = await download('launcher', async (progress, signal) => {
+    exe = await prepare(pack, besideDir(), process.execPath, progress, signal);
+  });
+  if (!ok) return push();
+  spawn(exe, ['--finish-update', process.execPath, String(process.pid), ...dataArgs], { detached: true, stdio: 'ignore' }).unref();
+  app.exit(0);
 }
 
 /** Rozmiar, dla którego narysowano okno; reszta to powiększenie. */
@@ -243,6 +277,7 @@ const SETTABLE = {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  if (besideDir() && (process.argv.includes('--updated') || existsSync(join(updateDir(besideDir()), 'new')))) void clean(besideDir());
   readLinks();
   // Okno i napisy rosną razem z ekranem (ok. 2/3 wysokości) albo z rozmiarem, który gracz sam ustawi.
   const area = screen.getPrimaryDisplay().workAreaSize;
@@ -278,6 +313,7 @@ app.whenReady().then(() => {
   ipcMain.handle('check', () => Promise.all([check(), checkServer()]).then(() => {}));
   ipcMain.handle('play', (_e, local) => start(!!local));
   ipcMain.handle('update', () => update());
+  ipcMain.handle('update-launcher', () => updateLauncher());
   ipcMain.handle('cancel', () => stop?.abort());
   ipcMain.handle('language', (_e, language) => {
     if (language !== 'pl' && language !== 'en') return;
@@ -303,15 +339,17 @@ app.whenReady().then(() => {
     push();
     return { ok: true };
   });
-  ipcMain.handle('songs', async (_e, clear) => {
+  /** Bez argumentu dodaje foldery z okna wyboru, z numerem usuwa jeden z listy. */
+  ipcMain.handle('songs', async (_e, drop) => {
     if (state.game) return;
-    let songsDir = null;
-    if (!clear) {
-      const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
-      if (r.canceled || !r.filePaths[0]) return;
-      songsDir = r.filePaths[0];
+    let picked = [];
+    if (!Number.isInteger(drop)) {
+      const r = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'multiSelections'] });
+      if (r.canceled) return;
+      picked = r.filePaths;
     }
-    writeJson(gameFile, { ...readJson(gameFile, GAME), songsDir });
+    const config = readJson(gameFile, GAME), dirs = foldersOf(config).filter((_d, i) => i !== drop);
+    writeJson(gameFile, { ...config, ...foldersConfig(picked.reduce(addFolder, dirs)) });
     push();
   });
   ipcMain.handle('version', (_e, wanted) => {

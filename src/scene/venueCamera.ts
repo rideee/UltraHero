@@ -58,8 +58,7 @@ export class ConcertDirector {
     return 'wide';
   }
 
-  frame(camera:T.PerspectiveCamera,time:number,beat:number,w:number,h:number,cue:ConcertCue) {
-    const shot=this.shot(cue,beat);
+  frame(camera:T.PerspectiveCamera,time:number,beat:number,w:number,h:number,cue:ConcertCue,shot=this.shot(cue,beat)) {
     const solo=cue.playing && !!cue.solo;
     const band=this.guests.has('prs') || this.guests.has('bass');
     const mark=band && (shot==='lead'||shot==='rhythm'||shot==='singer'||shot==='singer2'||shot==='drums')?bandMarks[shot]:null;

@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.5.67",
+  "version": "0.5.68",
   "private": true,
   "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
@@ -22,7 +22,7 @@
     "dist:forge": "npm run build:forge && electron-builder --config forge/electron-builder.json --win portable",
     "build:launcher": "tsc -p launcher && vite build -c launcher/vite.config.ts",
     "launcher": "npm run build:launcher && electron launcher/electron/main.mjs",
-    "dist:launcher": "npm run build:launcher && electron-builder --config launcher/electron-builder.json --win",
+    "dist:launcher": "npm run build:launcher && electron-builder --config launcher/electron-builder.json --win && node tools/launcher-package.mjs",
     "dist:game": "npm run build && node tools/build-native.mjs && node tools/game-package.mjs"
   },
   "dependencies": {
@@ -60,6 +60,7 @@
       "server/progress.mjs",
       "server/singers.mjs",
       "server/compat.mjs",
+      "server/folders.mjs",
       "server/relay.mjs",
       "server/singers.json",
       "server/campaignRules.mjs",

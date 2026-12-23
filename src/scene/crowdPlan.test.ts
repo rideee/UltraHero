@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIENCE, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, PILLARS, PODIUM, shapeAt, type Kind, type Moment } from './crowdPlan';
+import { AUDIENCE, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, PILLARS, PODIUM, shapeAt, tired, type Kind, type Moment } from './crowdPlan';
 
 const calm = { energy: .5, ultra: false, solo: false };
 
@@ -65,5 +65,11 @@ describe('people in the hall', () => {
     for (const kind of ['fan', 'talker', 'dancer'] as Kind[]) for (const m of ['still', 'calm', 'lively', 'wild'] as Moment[]) expect(movesFor(kind, m).length).toBeGreaterThan(0);
     expect(loopBeats(4, 180)).toEqual({ beats: 8, rate: .5 });
     expect(loopBeats(4, 120)).toEqual({ beats: 4, rate: 1 });
+    // A bored hall slows the dancers down, only a pause stops them.
+    expect(loopBeats(16, 120, true)).toEqual({ beats: 32, rate: .5 });
+    for (const bpm of [70, 100, 120, 150, 200]) expect(loopBeats(16, bpm, true).rate).toBeLessThan(loopBeats(16, bpm).rate);
+    expect(tired('dancer', 'still', false)).toBe(true);
+    expect(tired('dancer', 'still', true)).toBe(false);
+    expect(tired('fan', 'still', false)).toBe(false);
   });
 });

@@ -7,18 +7,18 @@ import './style.css';
 import logo from '../../assets/ui/neon.webp';
 import { translate, type Key, type Lang } from './text';
 
-interface Config { songsDir: string | null; fullscreen: boolean; server: string | null; play: 'server' | 'local'; scene: 'profile' | '3d' | 'still' }
+interface Config { fullscreen: boolean; server: string | null; play: 'server' | 'local'; scene: 'profile' | '3d' | 'still' }
 interface State {
   version: string; language: Lang | null; games: { version: string; size: number }[]; gamesDir: string | null; links: { desktop: boolean; menu: boolean; ask: boolean }; current: string | null;
   offer: { version: string; size: number; page: string | null; beside: boolean } | null;
-  blocked: string | null; launcher: { version: string } | null; checking: boolean; checkError: 'network' | 'limit' | null;
-  progress: number | null; error: 'network' | 'damaged' | 'space' | 'start' | null; game: 'starting' | 'running' | null;
-  server: { url: string; ok: boolean | null; version?: string | null; fits?: boolean | null } | null; config: Config;
+  blocked: string | null; launcher: { version: string; size: number | null } | null; checking: boolean; checkError: 'network' | 'limit' | null;
+  progress: number | null; task: 'game' | 'launcher' | null; error: 'network' | 'damaged' | 'space' | 'start' | 'swap' | null; game: 'starting' | 'running' | null;
+  server: { url: string; ok: boolean | null; version?: string | null; fits?: boolean | null } | null; config: Config; songs: { dir: string; missing: boolean }[];
 }
 interface Bridge {
   state(): Promise<State>; onState(cb: (s: State) => void): void; check(): Promise<void>; play(local: boolean): Promise<void>;
-  update(): Promise<void>; cancel(): Promise<void>; set(key: string, value: string | boolean): Promise<void>;
-  server(url: string): Promise<{ ok: boolean; error?: 'bad-url' | 'no-answer' | 'game' }>; songs(clear: boolean): Promise<void>;
+  update(): Promise<void>; updateLauncher(): Promise<void>; cancel(): Promise<void>; set(key: string, value: string | boolean): Promise<void>;
+  server(url: string): Promise<{ ok: boolean; error?: 'bad-url' | 'no-answer' | 'game' }>; songs(drop?: number): Promise<void>;
   version(v: string): Promise<void>; remove(v: string): Promise<void>; shortcut(where: string, on: boolean): Promise<void>; asked(): Promise<void>; language(l: Lang): Promise<void>; page(which: 'launcher' | 'offer' | 'repo'): Promise<void>; quit(): void;
 }
 const bridge = (window as unknown as { launcher: Bridge }).launcher;
@@ -45,23 +45,24 @@ function serverLine(): string {
 }
 
 function news(): string {
-  if (state.launcher) return `<p class="news">${t('newLauncher', { v: state.launcher.version })} ${button('page:launcher', t('get'), 'link')}</p>`;
-  if (state.blocked) return `<p class="news">${t('blocked', { v: state.blocked })} ${button('page:launcher', t('get'), 'link')}</p>`;
-  return '';
+  if (!state.launcher && !state.blocked) return '';
+  const text = state.blocked ? t('blocked', { v: state.blocked }) : t('newLauncher', { v: state.launcher!.version });
+  const { launcher } = state, busy = state.progress !== null || !!state.game;
+  return `<p class="news">${text} ${launcher?.size ? `${button('launcher', `${t('updateLauncher')} · ${t('size', { n: Math.round(launcher.size / 1e6) })}`, '', busy)} ${button('page:launcher', t('notes'), 'link')}` : button('page:launcher', t('get'), 'link')}</p>`;
 }
 
 function versionBox(): string {
   const { offer } = state;
   const status = state.checking ? t('checking')
-    : offer ? `<b>${t('available', { v: offer.version })}</b> · ${offer.beside ? t('beside') : t('size', { n: Math.round(offer.size / 1e6) })}${offer.page ? ` · ${button('page:offer', t('notes'), 'link')}` : ''}`
+    : offer ? `<b>${t(offer.beside && !state.current ? 'readyVersion' : 'available', { v: offer.version })}</b> · ${offer.beside ? t('beside') : t('size', { n: Math.round(offer.size / 1e6) })}${offer.page ? ` · ${button('page:offer', t('notes'), 'link')}` : ''}`
       : `${state.checkError ? t(state.checkError === 'limit' ? 'limit' : 'offline') : !state.current ? t('nothing') : state.current === state.games[0].version ? t('upToDate') : t('older', { v: state.games[0].version })} ${button('check', t('again'), 'link')}`;
-  return `<section class="version"><div>${state.current ? `${t('installed')} <strong>${state.current}</strong>` : `<strong>${t('none')}</strong>`}</div><div class="status">${status}</div></section>`;
+  return `<section class="version"><div>${state.current ? `${t('installed')} <strong>${state.current}</strong>` : `<strong>${t(offer?.beside ? 'ready' : 'none')}</strong>`}</div><div class="status">${status}</div></section>`;
 }
 
 function actions(): string {
   if (state.progress !== null) {
     const p = Math.floor(state.progress * 100);
-    return `<div class="load"><span>${state.progress >= 1 ? t('checkingPack') : t(state.offer?.beside ? 'installing' : 'downloading', { v: state.offer?.version ?? '', p })}</span><progress max="1" value="${state.progress}"></progress>${button('cancel', t('cancel'))}</div>`;
+    return `<div class="load"><span>${state.progress >= 1 ? t('checkingPack') : t(state.task === 'launcher' ? 'getLauncher' : state.offer?.beside ? 'installing' : 'downloading', { v: (state.task === 'launcher' ? state.launcher : state.offer)?.version ?? '', p })}</span><progress max="1" value="${state.progress}"></progress>${button('cancel', t('cancel'))}</div>`;
   }
   if (state.game) return `<div class="load"><span>${t('starting')}</span><progress></progress></div>`;
   if (!state.current) return `<div class="play">${button('update', t(state.offer?.beside ? 'install' : 'download'), 'main', !state.offer)}</div>`;
@@ -72,7 +73,7 @@ function actions(): string {
   return `<div class="play">${update}${play}</div>`;
 }
 
-const errors: Record<NonNullable<State['error']>, Key> = { network: 'errNetwork', damaged: 'errDamaged', space: 'errSpace', start: 'errStart' };
+const errors: Record<NonNullable<State['error']>, Key> = { network: 'errNetwork', damaged: 'errDamaged', space: 'errSpace', start: 'errStart', swap: 'errSwap' };
 
 /** Pytanie przy pierwszym uruchomieniu (autor 2026-12-23: bez instalatora). */
 function askLinks(): string {
@@ -87,6 +88,8 @@ function home(): string {
     <footer>${button('options', t('settings'), '', !!state.game || state.progress !== null)}<span class="about">Ultra Hero Launcher ${esc(state.version)} · Open Source (GPL-3.0)<br>created by Michał Kątnik · ${button('page:repo', 'github.com/rideee/UltraHero', 'link')}</span>${button('quit', t('quit'))}</footer>`;
 }
 
+/** Koniec ścieżki mówi więcej niż początek. */
+const tail = (dir: string) => (dir.length > 36 ? `…${dir.slice(-35).replace(/^[^\\/]*(?=[\\/])/, '')}` : dir);
 const pick = (key: string, now: string, list: [string, string][]) =>
   `<div class="pick" role="group">${list.map(([v, text]) => `<button data-act="${key}:${v}" aria-pressed="${v === now}">${text}</button>`).join('')}</div>`;
 const row = (label: Key, control: string, sub: Key | '' = '', values?: Record<string, string>) => `<div class="row"><div><b>${t(label)}</b>${sub ? `<small>${t(sub, values)}</small>` : ''}</div>${control}</div>`;
@@ -102,7 +105,7 @@ function settings(): string {
     ${c.server ? row('from', pick('set:play', c.play, [['local', t('fromLocal')], ['server', t('fromServer')]]), 'fromSub') : ''}
     ${row('scene', pick('set:scene', c.scene, [['profile', t('sceneProfile')], ['3d', t('scene3d')], ['still', t('sceneStill')]]), 'sceneSub')}
     ${row('full', pick('set:fullscreen', String(c.fullscreen), [['true', t('on')], ['false', t('off')]]))}
-    ${row('songs', `<div class="folder"><span title="${esc(c.songsDir ?? '')}">${c.songsDir ? esc(c.songsDir) : t('songsNone')}</span>${button('songs', t('choose'))}${c.songsDir ? button('unsongs', t('remove')) : ''}</div>`, 'songsSub')}
+    ${row('songs', `<div class="folders">${state.songs.map((s, i) => `<div><span title="${esc(s.dir)}">${esc(tail(s.dir))}${s.missing ? `<em>${t('songsMissing')}</em>` : ''}</span>${button(`unsongs:${i}`, t('remove'))}</div>`).join('')}${button('songs', t('songsAdd'))}</div>`, 'songsSub')}
     ${state.games.length ? row('version', `<div class="versions">${state.games.map(version).join('')}</div>`, 'versionSub', { dir: esc(state.gamesDir ?? '') }) : ''}
     ${row('links', `<div class="links">${(['desktop', 'menu'] as const).map((w) => `<button data-act="shortcut:${w}" role="checkbox" aria-checked="${state.links[w]}" class="check"><i></i>${t(w)}</button>`).join('')}</div>`, 'linksSub')}
     ${row('lang', pick('lang', lang(), [['pl', 'Polski'], ['en', 'English']]))}</section>
@@ -147,6 +150,7 @@ root.addEventListener('click', (e) => {
   if (act === 'play') void bridge.play(false);
   else if (act === 'local') void bridge.play(true);
   else if (act === 'update') void bridge.update();
+  else if (act === 'launcher') void bridge.updateLauncher();
   else if (act === 'cancel') void bridge.cancel();
   else if (act === 'check') void bridge.check();
   else if (act === 'page') void bridge.page(a as 'launcher' | 'offer' | 'repo');
@@ -167,8 +171,8 @@ root.addEventListener('click', (e) => {
     void bridge.asked();
   } else if (act === 'nolinks') void bridge.asked();
   else if (act === 'lang') void bridge.language(a as Lang);
-  else if (act === 'songs') void bridge.songs(false);
-  else if (act === 'unsongs') void bridge.songs(true);
+  else if (act === 'songs') void bridge.songs();
+  else if (act === 'unsongs') void bridge.songs(Number(a));
   else if (act === 'unserver') void saveServer('');
   else if (act === 'quit') bridge.quit();
   else if (act === 'options' || act === 'home') {

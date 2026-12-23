@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.68
+
+- No more short freezes in a song. The whole hall, the audience, all kinds of notes and the hit effects now go to the graphics card before the song starts, not when the camera first turns to them.
+- The dancers keep dancing when the crowd is unhappy, only slower. They rest during a pause.
+- App: several song folders at once. The game reads them with all their subfolders as one library, and a disconnected drive does not erase the choice.
+- Launcher 1.2.0, not released yet: it updates itself with one button, has a list of song folders and one clear message when the game file is ready to install.
+
 ## 0.5.67
 
 - New stars made from the author's 3D model: gold and grey. Five stars with rank S take the player's Ultra colour everywhere, also while playing.
@@ -1264,6 +1271,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.68
+
+- Koniec krótkich przycięć w trakcie utworu. Cała sala, publiczność, wszystkie rodzaje nut i efekty trafień trafiają na kartę graficzną przed startem utworu, a nie przy pierwszym ujęciu, które je pokazuje.
+- Tancerki tańczą także wtedy, gdy publiczność jest niezadowolona, tylko wolniej. Odpoczywają w pauzie.
+- Aplikacja: kilka folderów z utworami naraz. Gra czyta je razem z podfolderami jako jedną bibliotekę, a odłączony dysk nie kasuje wyboru.
+- Launcher 1.2.0, jeszcze niewydany: aktualizuje sam siebie jednym przyciskiem, ma listę folderów z utworami i jeden jasny napis, gdy plik gry jest gotowy do zainstalowania.
 
 ## 0.5.67
 

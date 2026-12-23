@@ -2,7 +2,7 @@
 
 Zamówienie autora (2026-12-23): mały program, który pobiera i aktualizuje grę z wydań na GitHubie, uruchamia ją lokalnie albo z serwerem i trzyma ustawienia komputera. Decyzje autora: ten sam silnik co gra (Electron), najpierw plan i pierwsza wersja bez publikowania.
 
-Stan (2026-12-23, launcher 1.1.0): **kroki 1–4 zrobione**, zostaje próba autora (5) i wydanie (6).
+Stan (2026-12-23, launcher 1.2.0): **kroki 1–4 zrobione**, zostaje próba autora (5) i wydanie (6).
 
 ## Jak to działa
 
@@ -41,6 +41,16 @@ Przycisk GRAJ uruchamia ten sam program drugi raz, w trybie gry: silnik jest z l
 3. Sprawdza wielkość i SHA-256, dopiero potem podmienia wersję. Zła paczka jest usuwana, a stara gra zostaje.
 4. Zostawia poprzednią wersję. W ustawieniach można do niej wrócić albo ją usunąć.
 
+### Launcher aktualizuje sam siebie
+
+Od 1.2.0. Wydanie `launcher-v…` ma dwa pliki z `npm run dist:launcher`: ZIP i opis `.launcher.json` z wielkością i skrótem SHA-256.
+
+1. Po kliknięciu AKTUALIZUJ LAUNCHER pobiera ZIP do folderu `update` obok siebie, sprawdza go i rozpakowuje.
+2. Uruchamia nową wersję z tego folderu i sam się zamyka.
+3. Nowa wersja kopiuje się na miejsce starej i startuje. Gdy któregoś pliku nie da się podmienić, wraca cała poprzednia wersja.
+
+Pobrane gry, ustawienia i skróty zostają. Gdy launcher leży w folderze, w którym nie może pisać, zostaje przycisk do strony wydania.
+
 Bez internetu launcher działa dalej i uruchamia to, co jest pobrane. Paczka położona obok launchera też się liczy, więc grę da się zainstalować z pendrive'a.
 
 ## Dane gracza
@@ -52,7 +62,7 @@ Gra z launchera używa tego samego folderu danych co dzisiejszy .exe. Profile, w
 | Przy komputerze (launcher i gra) | Przy profilu (gra) |
 |---|---|
 | serwer gry, skąd brać grę | prędkość nut, tor, automatyczne Ultra |
-| folder z utworami | sterowanie, kalibracja sprzętu |
+| foldery z utworami (kilka naraz, z podfolderami) | sterowanie, kalibracja sprzętu |
 | pełny ekran | daltonizm, wyciszanie po pudle |
 | **scena:** według profilu, zawsze 3D albo statyczny obraz | tło wybrane przez gracza |
 
@@ -71,9 +81,9 @@ Nowe jest ustawienie sceny: ten sam profil ma na mocnym komputerze koncert, a na
 3. Okno, pobieranie, aktualizacja, powrót do poprzedniej wersji.
 4. Próba na udawanym wydaniu: pierwsza instalacja, aktualizacja, zerwane pobieranie, zła paczka, brak internetu.
 5. Próba autora na prawdziwym komputerze.
-6. Wydanie: launcher 1.1.0 i gra z paczką. **Tylko po zgodzie autora.**
+6. Wydanie: launcher 1.2.0 i gra z paczką. **Tylko po zgodzie autora.**
 
-Później: launcher aktualizuje sam siebie (na razie otwiera stronę wydania), podpis paczek.
+Później: podpis paczek.
 
 ## Decyzje autora (2026-12-23)
 

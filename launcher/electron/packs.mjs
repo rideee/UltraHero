@@ -28,6 +28,21 @@ export function readManifest(m) {
   return ok ? { version: m.version, engine: m.engine, size: m.size, unpacked: Number(m.unpacked) || 0, sha256: m.sha256, file: m.file, compat: m.compat ?? null } : null;
 }
 
+/** Opis paczki launchera (tools/launcher-package.mjs); null = nie wygląda na nasz. */
+export function readLauncher(m) {
+  const ok = m?.app === 'ultrahero-launcher' && VERSION.test(m.version) && Number.isInteger(m.size) && m.size > 0
+    && /^[0-9a-f]{64}$/.test(m.sha256) && typeof m.file === 'string' && /^[\w.-]+\.zip$/.test(m.file);
+  return ok ? { version: m.version, size: m.size, sha256: m.sha256, file: m.file } : null;
+}
+
+/** Paczka nowego launchera albo null, gdy wydanie jej nie ma (wtedy zostaje strona wydania). */
+export async function launcherPack(release, fetchJson) {
+  const manifest = release.assets?.find((a) => a.name?.endsWith('.launcher.json'))?.browser_download_url;
+  const m = manifest ? readLauncher(await fetchJson(manifest)) : null;
+  const url = m && m.version === release.version ? release.assets.find((a) => a.name === m.file)?.browser_download_url : null;
+  return url ? { ...m, url } : null;
+}
+
 /** Wydania z GitHuba: gry z paczką (od najnowszej) i najnowszy launcher. */
 export function sortReleases(list) {
   const games = [];
@@ -35,7 +50,7 @@ export function sortReleases(list) {
   for (const r of Array.isArray(list) ? list : []) {
     if (r?.draft || r?.prerelease) continue;
     const own = LAUNCHER_TAG.exec(r.tag_name ?? '');
-    if (own && (!launcher || newer(own[1], launcher.version) > 0)) launcher = { version: own[1], page: r.html_url };
+    if (own && (!launcher || newer(own[1], launcher.version) > 0)) launcher = { version: own[1], page: r.html_url, assets: r.assets ?? [] };
     if (!GAME_TAG.test(r.tag_name ?? '')) continue;
     const manifest = r.assets?.find((a) => a.name?.endsWith('.game.json'));
     if (manifest) games.push({ version: r.tag_name.slice(1), page: r.html_url, manifest: manifest.browser_download_url, assets: r.assets });
@@ -125,6 +140,18 @@ async function download(pack, part, progress, signal) {
   }
 }
 
+/** Plik z sieci (`url`) albo z dysku (`path`) w `part`, sprawdzony co do rozmiaru i skrótu; zły znika. */
+export async function fetchChecked(pack, part, progress, signal) {
+  if (pack.path) await copyFile(pack.path, part);
+  else await download(pack, part, progress, signal);
+  progress(1);
+  if ((await stat(part)).size !== pack.size || (await sha256(part)) !== pack.sha256) {
+    await rm(part, { force: true });
+    throw Object.assign(new Error('zły skrót'), { code: 'damaged' });
+  }
+  signal.throwIfAborted();
+}
+
 /**
  * Instaluje paczkę z sieci (`url`) albo z dysku (`path`). Nowa wersja pojawia się dopiero po sprawdzeniu skrótu,
  * więc przerwanie w dowolnej chwili zostawia poprzednią. Błąd ma `code`: network, http, damaged, space.
@@ -134,14 +161,7 @@ export async function install(pack, dir, progress, signal) {
   const part = join(dir, `${pack.version}.part`), temp = join(dir, `${pack.version}.tmp`), target = packFile(dir, pack.version);
   const space = await statfs(dir).then((s) => s.bavail * s.bsize, () => Infinity);
   if (space < pack.size + (pack.unpacked || pack.size * 2)) throw Object.assign(new Error('brak miejsca'), { code: 'space' });
-  if (pack.path) await copyFile(pack.path, part);
-  else await download(pack, part, progress, signal);
-  progress(1);
-  if ((await stat(part)).size !== pack.size || (await sha256(part)) !== pack.sha256) {
-    await rm(part, { force: true });
-    throw Object.assign(new Error('zły skrót'), { code: 'damaged' });
-  }
-  signal.throwIfAborted();
+  await fetchChecked(pack, part, progress, signal);
   await pipeline(createReadStream(part), createGunzip(), createWriteStream(temp));
   await rename(temp, target);
   const { url, path, page, ...own } = pack;
