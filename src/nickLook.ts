@@ -4,9 +4,11 @@
  */
 import './nicks.css';
 import { SHOP_ITEMS } from '../server/shop.mjs';
+import { withBadge } from './nickBadges';
 
 export interface NickLook {
   nick?: string;
+  badge?: string;
   title?: string;
 }
 
@@ -26,8 +28,17 @@ export const nickTitle = (nick: string): string | undefined => {
   return id && ids.has(id) ? id : undefined;
 };
 
-/** Gotowy HTML nicku (już po `esc`) w podanym kolorze ze sklepu; nieznany = bez zmian. */
-export const paintNick = (html: string, item: string | undefined): string => `<span class="player-name${item && ids.has(item) ? ' nk nk-' + item : ''}">${html}</span>`;
+/** Te style ruszają każdą literą osobno (`--i` = numer litery). */
+const LETTERS = new Set(['nickWave', 'nickBounce', 'nickSwing', 'nickFlip', 'nickDisco', 'nickJelly']);
+/** Znaki HTML po `esc` zostają w całości, np. `&amp;`; znaki poza BMP też. */
+const letters = (html: string): string => (html.match(/&[^;\s]+;|[^]/gu) ?? []).map((c, i) => (c === ' ' ? ' ' : `<b style="--i:${i}">${c}</b>`)).join('');
+
+/** Gotowy HTML nicku (już po `esc`) w podanym kolorze i z ozdobą ze sklepu; nieznane = bez zmian. */
+export const paintNick = (html: string, item: string | undefined, badge?: string): string =>
+  withBadge(`<span class="player-name${item && ids.has(item) ? ' nk nk-' + item : ''}">${item && LETTERS.has(item) ? letters(html) : html}</span>`, badge);
 
 /** To samo z koloru założonego przez gracza; bez niego zostaje dotychczasowy kolor. */
-export const paintNickOf = (nick: string, html: string): string => paintNick(html, looks.get(nick.toLowerCase())?.nick);
+export const paintNickOf = (nick: string, html: string): string => {
+  const look = looks.get(nick.toLowerCase());
+  return paintNick(html, look?.nick, look?.badge);
+};

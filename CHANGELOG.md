@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.78
+
+- Shop: 19 new animated nicks: a rainbow wave, bouncing, swinging and flipping letters, a glitch, high voltage, molten lava, aurora, a hologram and more.
+- Shop: a new BADGE tab with 28 drawings that stand beside your nick, in the game and on the statistics page: horns, wings, dragons, skulls, a crown, a cup of coffee and more. Most of them move.
+
 ## 0.5.77
 
 - Shop: every track pattern was redrawn with two colours and raised edges, and there are five new ones: sheet music, skulls and bones, hellfire, peacock feathers and dragon scales.
@@ -1331,6 +1336,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.78
+
+- Sklep: 19 nowych animowanych nicków: tęczowa fala, skaczące, kołyszące się i obracające litery, zakłócenia, wysokie napięcie, płynna lawa, zorza, hologram i inne.
+- Sklep: nowa zakładka OZDOBA z 28 rysunkami, które stoją przy nicku w grze i na stronie statystyk: metalowe rogi, skrzydła, smoki, czaszki, korona, kubek kawy i inne. Większość się rusza.
 
 ## 0.5.77
 

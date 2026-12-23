@@ -4,6 +4,7 @@
  */
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopItem, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { t, type TKey } from '../i18n';
+import { withBadge } from '../nickBadges';
 import { paintNick } from '../nickLook';
 import { ucHtml } from './campaignScreen';
 import { esc, formatScore, Screen, type Nav } from './screens';
@@ -99,7 +100,7 @@ export class ShopScreen extends Screen {
         const on = (st.worn[this.kind] ?? null) === (x?.id ?? null);
         const own = this.owns(x, st.owned);
         const state = x?.id === RANDOM && !on ? `<span class="shop-own">${own ? '' : esc(t('shop.randomNeed'))}</span>` : on ? `<span class="shop-on">✔ ${esc(t('shop.worn'))}</span>` : own ? `<span class="shop-own">${esc(t(x?.price ? 'shop.owned' : 'shop.free'))}</span>` : ucHtml(x!.price, x!.price > st.ultcoins ? 'shop-poor' : '');
-        const label = this.kind === 'nick' && x ? paintNick(esc(name(x)), x.id) : esc(name(x));
+        const label = this.kind === 'nick' && x ? paintNick(esc(name(x)), x.id) : withBadge(esc(name(x)), x?.id);
         return `<div class="cmp-row shop-row${i === this.sel ? ' sel' : ''}" data-i="${i}"><span class="shop-n">${label}</span>${state}</div>`;
       })
       .join('');
@@ -114,7 +115,7 @@ export class ShopScreen extends Screen {
       `<div class="cmp-top"><div class="cmp-tabs shop-tabs">${SHOP_KINDS.map((k) => `<span data-kind="${k}" class="${k === this.kind ? 'on' : ''}">${esc(t(`shop.k.${k}`))}</span>`).join('')}</div>${ucHtml(st.ultcoins, 'cmp-bank')}</div>` +
       `<div class="shop-earn">${esc(t('shop.earn'))}</div>` +
       `<div class="shop-main"><div class="shop-list" data-of="${this.kind}">${rows}</div>` +
-      `<div class="shop-view">${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick)}</div>${title}`}` +
+      `<div class="shop-view">${track ? '' : `<div class="shop-nick" style="color:${who?.color ?? '#fff'}">${paintNick(esc(who?.nick ?? ''), worn.nick, worn.badge)}</div>${title}`}` +
       `<div class="shop-desc">${esc(t(cur?.id === RANDOM ? 'shop.d.random' : `shop.d.${this.kind}`))}</div>${this.error ? `<div class="cmp-swerr">${esc(this.error)}</div>` : ''}</div></div></div>` +
       `<div class="screen-hint">${esc(t('shop.hint', { act }))}</div>` +
       this.askHtml(st.ultcoins);

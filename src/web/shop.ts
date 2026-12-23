@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
+import { withBadge } from '../nickBadges';
 import { paintNick, setNickLook } from '../nickLook';
 import { ucIcon } from '../ui/icons';
 import { ShopPreview } from '../ui/shopPreview';
@@ -57,7 +58,7 @@ export function shopHtml(): string {
       const rnd = id === RANDOM;
       const free = !x || (!rnd && x.price === 0);
       const own = free || (rnd ? many : !!st?.shop.owned.includes(x.id));
-      const label = kind === 'nick' && x ? paintNick(esc(name(id)), x.id) : esc(name(id));
+      const label = kind === 'nick' && x ? paintNick(esc(name(id)), x.id) : withBadge(esc(name(id)), id ?? undefined);
       const dis = busy ? ' disabled' : '';
       const poor = !!st && !!x && x.price > st.ultcoins;
       const act = !st || (rnd && !many)
@@ -70,7 +71,7 @@ export function shopHtml(): string {
       return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}"><b>${label}</b><span>${free ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame(many ? 'shop.d.random' : 'shop.randomNeed'))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
     })
     .join('');
-  const flat = kind === 'nick' || kind === 'title';
+  const flat = kind === 'nick' || kind === 'badge' || kind === 'title';
   const shown = { ...worn, [kind]: sel ?? undefined };
   const nick = loggedIn() && me.nick ? me.nick : tr('Twój nick', 'Your nick');
   const who = st
@@ -78,16 +79,16 @@ export function shopHtml(): string {
     : loggedIn()
       ? tr('Wczytywanie…', 'Loading…')
       : `<button class="btn primary" data-shop="login">${tr('Zaloguj się, żeby kupować', 'Log in to buy')}</button>`;
-  return `<section class="card"><div class="card-top"><div><h2>${tr('Sklep', 'Shop')}</h2><p class="hint">${tr('Wygląd za Ultcoiny (UC), które zarabiasz tylko w kampanii. Nie da się ich kupić za prawdziwe pieniądze. Niczego nie ułatwia, zwrotów nie ma.', 'Looks for Ultcoins (UC), which you earn only in the campaign. They cannot be bought with real money. Nothing here makes the game easier, and there are no refunds.')}</p></div><div class="toolbar">${who}</div></div>
+  return `<section class="card"><div class="card-top"><div><h2>${tr('Sklep', 'Shop')}</h2><p class="hint">${tr('Wygląd za Ultcoiny (UC), które zarabiasz w kampanii i po trochu za zwykłe utwory. Nie da się ich kupić za prawdziwe pieniądze. Niczego nie ułatwia, zwrotów nie ma.', 'Looks for Ultcoins (UC), which you earn in the campaign, and a little for other songs. They cannot be bought with real money. Nothing here makes the game easier, and there are no refunds.')}</p></div><div class="toolbar">${who}</div></div>
     <div class="shop-kinds">${SHOP_KINDS.map((k) => `<button class="btn${k === kind ? ' primary' : ''}" data-kind="${k}">${esc(tGame(`shop.k.${k}`))}</button>`).join('')}</div>
     ${note ? `<p class="me-note">${esc(note)}</p>` : ''}
     <div class="shop-w"><div class="shop-grid">${cards}</div>
-      <div class="shop-prev" id="shop-prev">${flat ? `<div class="big">${paintNick(esc(nick), shown.nick)}</div>${shown.title ? `<p class="pl-title">${esc(name(shown.title))}</p>` : ''}` : ''}<p class="hint">${esc(tGame(`shop.d.${kind}`))}</p></div></div></section>`;
+      <div class="shop-prev" id="shop-prev">${flat ? `<div class="big">${paintNick(esc(nick), shown.nick, shown.badge)}</div>${shown.title ? `<p class="pl-title">${esc(name(shown.title))}</p>` : ''}` : ''}<p class="hint">${esc(tGame(`shop.d.${kind}`))}</p></div></div></section>`;
 }
 
 /** Po narysowaniu strony: podgląd toru na canvasie. */
 export function mountShop(root: HTMLElement): void {
-  if (kind === 'nick' || kind === 'title') return;
+  if (kind === 'nick' || kind === 'badge' || kind === 'title') return;
   root.querySelector('#shop-prev')?.prepend(preview.canvas);
   preview.show({ ...(loggedIn() ? mine?.shop.worn : {}), [kind]: sel ?? undefined }, kind === 'ultra', loggedIn() ? mine?.shop.owned : [], kind === 'sparks');
 }

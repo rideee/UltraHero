@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SHOP_ITEMS, SHOP_KINDS } from './shop.mjs';
 import { rollWorn, sparkLook, SPARK_LOOKS, TRACK_LOOKS, ULTRA_LOOKS } from '../src/game/shopLook';
+import { BADGES } from '../src/nickBadges';
 import { setLanguage, t } from '../src/i18n';
 
 describe('sklep', () => {
@@ -25,6 +26,7 @@ describe('sklep', () => {
         expect(t(`shop.${x.id}`)).toBeTruthy();
       }
       if (x.kind === 'nick') expect(css).toContain(`.nk-${x.id}`);
+      else if (x.kind === 'badge') expect(BADGES).toHaveProperty(x.id);
       else if (x.kind !== 'title') expect(looks[x.kind]).toHaveProperty(x.id);
     }
   });

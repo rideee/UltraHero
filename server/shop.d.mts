@@ -1,5 +1,5 @@
 // Typy do `shop.mjs` (gra importuje wspólny moduł z serwera).
-export type ShopKind = 'nick' | 'track' | 'ultra' | 'sparks' | 'title';
+export type ShopKind = 'nick' | 'badge' | 'track' | 'ultra' | 'sparks' | 'title';
 export interface ShopItem {
   id: string;
   kind: ShopKind;

@@ -1332,10 +1332,10 @@ Object.assign(Store.prototype, {
     return true;
   },
 
-  /** Założone kolory nicków i tytuły wszystkich graczy (publiczne): nick → {nick, title}. */
+  /** Założone kolory nicków i tytuły wszystkich graczy (publiczne): nick → {nick, badge, title}. */
   nickLooks() {
     const out = {};
-    for (const r of this.db.prepare("SELECT p.nick, w.kind, w.item FROM shop_worn w JOIN profiles p ON p.id = w.profile_id WHERE p.deleted = 0 AND w.kind IN ('nick', 'title')").all()) (out[r.nick] ??= {})[r.kind] = r.item;
+    for (const r of this.db.prepare("SELECT p.nick, w.kind, w.item FROM shop_worn w JOIN profiles p ON p.id = w.profile_id WHERE p.deleted = 0 AND w.kind IN ('nick', 'badge', 'title')").all()) (out[r.nick] ??= {})[r.kind] = r.item;
     return out;
   },
 

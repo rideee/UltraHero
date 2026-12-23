@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.78 — w repo, nie wydana
+
+Sklep: animowane nicki i ozdoby przy nicku. Obejrzane na arkuszu ze wszystkimi stylami; w trakcie gry nicki nad torami stoją, żeby nie zabierać czasu nutom.
+
 ## Gra 0.5.77 — w repo, nie wydana
 
 Sklep: nowe tory, animowane iskry i kolory Ultra. Obejrzane: wszystkie wzory i efekty na osobnych klatkach, trzy zestawy w grze. Rysowanie iskier 0,1–0,2 ms na klatkę jednego progu. 385 testów przechodzi. Nie sprawdzone: cały utwór z nowymi iskrami w pomiarze klatek.
