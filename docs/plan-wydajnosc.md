@@ -72,6 +72,18 @@ Największa oszczędność, której gracz nie powinien zauważyć, ale wymaga pr
 
 Przy ostrości poniżej 100% scena jest dziś zwyczajnie rozciągana. AMD FSR 1 robi to z wyostrzeniem krawędzi, ma otwarty kod i istnieją przeróbki dla WebGL. Wtedy 70% ostrości wyglądałoby bliżej pełnej. Dodatkowe przejście też kosztuje, więc decyduje pomiar na laptopie. Napisy i nuty zostają w pełnej rozdzielczości ekranu.
 
+### 6. Scena rzadziej niż nuty (najciekawszy pomysł, 2026-12-23)
+
+Scena i tor rysują się dziś do osobnych obrazów, ale oba w każdej klatce. Tor jest tani, scena droga. Gdyby scena odświeżała się co drugą klatkę, a nuty zawsze, to:
+
+- przy 240 Hz scena miałaby 120 kl./s, czego przy ruchu muzyków nie widać, a nuty dalej 240,
+- przy 60 Hz scena zostaje w każdej klatce, więc nic się nie zmienia,
+- na słabym komputerze scena mogłaby mieć 30 kl./s, a nuty 60, zamiast wszystkiego po 40.
+
+Obraz sceny już leży w osobnej teksturze (`backTarget`), więc pominięta klatka to samo naklejenie poprzedniej. Ruch postaci i publiczności też liczyłby się rzadziej, więc odpoczywa również procesor.
+
+**Ryzyko:** klatki byłyby na przemian ciężkie i lekkie. Jeśli ciężka nie zmieści się w czasie jednego odświeżenia monitora, zysk będzie mniejszy. Dlatego najpierw próba z pomiarem zgubionych klatek w 5120×1440 przy 240 Hz, a dopiero potem opcja dla graczy. Przejazdy kamery i rozbłyski Ultra trzeba obejrzeć osobno.
+
 ## Natywna rozdzielczość
 
 Już tak jest: nuty, tor i napisy rysują się w pełnej rozdzielczości monitora, a scena w tej samej pomnożonej przez OSTROŚĆ SCENY. Obniżanie rozdzielczości całej gry pogorszyłoby nuty, a tor jest tani. Na bardzo słabym komputerze można dodać do niskiej jakości tor w 75%, jeśli liczby z laptopa to uzasadnią.
@@ -88,6 +100,8 @@ Już tak jest: nuty, tor i napisy rysują się w pełnej rozdzielczości monitor
 2. Opcje sceny (punkt 2), potem JAKOŚĆ (punkt 1), bo z nich korzysta.
 3. Światło (punkt 3) i procesor (punkt 4), każde z pomiarem i zrzutami przed i po.
 4. FSR tylko wtedy, gdy laptop dalej potrzebuje niskiej ostrości.
+
+**Po testach autora (2026-12-23)** wydajność nie jest pilna: 120 kl./s trzyma równo, 4K na średniej 60, laptop w niskiej ok. 40. Gdy wrócimy do tematu, zacząć od punktu 6, bo daje najwięcej bez zmiany wyglądu, potem punkt 4 i 3.
 
 Cel: równe 60 kl./s na zwykłym laptopie z ostatnich lat w jakości średniej, a na starym w niskiej. Na monitorze 240 Hz pełna ostrość także w Ultra.
 

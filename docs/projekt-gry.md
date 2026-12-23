@@ -298,3 +298,14 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - **Co zapisuje**: `song_length` w milisekundach. W folderze: `song.ini` (zmiana albo dopisanie jednej linii, reszta bez zmian); w `.sng`: metadane w nagłówku, reszta pliku bajt w bajt. Wspólny zapis metadanych z zakładką TRUDNOŚĆ.
 - **Lista**: błędne na górze, kolumny: w pliku, z nagrania, z nut, różnica; podgląd „stara → nowa” i odznaczanie pojedynczych utworów przed zapisem.
 - **Zapis, formaty i testy** jak w zakładce TRUDNOŚĆ (kopia albo podmiana z `.bak`, ZIP pomijany z notką, testy tylko na kopiach).
+
+## Decyzje autora z 2026-12-23 (0.5.76–0.5.81)
+
+- **Kampania ze znajomymi:** do czterech graczy. Liczy się wynik właściciela, każdy profil dostaje wypłatę za własny wynik i poziom.
+- **Szybka gra:** płaci mniej niż kampania (do 200 UC na ekspercie, drugie tyle za niebieskie gwiazdki), powtórka za połowę.
+- **Sklep:** tory i iskry mają dorównać domyślnym, więcej przejść kolorów Ultra, animowane nicki i ozdoby obok nicku, bo na krótkim nicku efektów nie widać.
+- **Strona gracza:** podstawowy wygląd za darmo, reszta za UC. Lepiej pokazane osiągnięcia i więcej ich.
+- **Kampania:** więcej tekstów, zdarzeń i sponsorów.
+- **Scena jest gotowa:** bez nowych modeli i geometrii.
+- **Skreślone:** dźwięki i pasek publiczności w sklepie, perkusja, bitwa, wyzwanie dnia, nowe sceny, bar, klient w Godocie, granie bez serwera z dosyłaniem wyników.
+- **Odłożone:** Mac i Linux (zapytać po testach), wydajność (przypomnieć przy pytaniu „co dalej”). Dalsze propozycje: `plan-rozwoju.md`.

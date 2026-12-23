@@ -153,7 +153,7 @@ Niezależnie od kampanii: **logowanie na /stats i „Mój profil”** (sekcja ni
   Gracz zakłada jeden kupiony kolor (zapis w profilu na serwerze, `PlayerPrefs.cosmetics.nickColor`) i **ten wybrany kolor widać zawsze i wszędzie**: w grze (menu główne, „Kto gra?”, lobby, HUD i tory w grze wieloosobowej, wyniki, najlepsze wyniki, setlisty, dymki na żywo, kampania) i na /stats (każde miejsce z nickiem, przez wspólną funkcję `nickLink`). Bez kupionego koloru zostaje dzisiejsze zachowanie (`playerColor`: kolory nut, potem losowe odcienie). W grze wieloosobowej, gdy dwóch graczy ma ten sam kolor, gra rozróżnia ich tylko na czas meczu (np. obwódka), nie zmieniając koloru. Serwer podaje założony kolor przy nicku w publicznych danych (jak wersję grafiki profilu), więc /stats i gra rysują go bez dodatkowych zapytań. Kupionych kolorów nie traci się; można je przełączać w SKLEP → PROFIL i na /stats w „Moim profilu”.
 - **Ramka nicku i odznaka przy nicku** (np. czaszka, płomień, korona, kostka gitarowa) w tabelach wyników, lobby i na /stats.
 - **Tytuł gracza** pod nickiem („Garażowy Bandyta”, „Pogromca Akordów”, „Legenda Remizy”); część tytułów tylko z osiągnięć (krok 6 planu 0.5), część do kupienia.
-- **Pasek publiczności**: inne kolory i wypełnienie (ogień, błyskawica).
+- ~~Pasek publiczności: inne kolory i wypełnienie~~ (skreślone przez autora 2026-12-23).
 
 **Z nowymi grafikami autora (Gemini jak przy scenie KLUB):**
 - **Krążki progów i nuty**: inne zestawy arkuszy (`frets.webp`, `notes*.webp`) w tym samym układzie (metal, kryształ, cukierki, czaszki); gra ma już podmianę arkuszy.
@@ -173,7 +173,7 @@ Niezależnie od kampanii: **logowanie na /stats i „Mój profil”** (sekcja ni
 - **Licznik Ultcoinów na profilu**: zawsze widoczny (za darmo), ze złotym wyglądem dla najbogatszych.
 - Ustawienia profilu zmienia się w grze (ekran SKLEP → zakładka PROFIL, podgląd na żywo) **albo na /stats po zalogowaniu** (sekcja niżej); serwer sprawdza, czy rzecz jest kupiona. Kupuje się zawsze za Ultcoiny zarobione w grze.
 
-**Dźwięk:**
+**Dźwięk (skreślone przez autora 2026-12-23):**
 - **Dźwięk pudła** (kilka wariantów: stłumiona struna, zgrzyt, „buczenie” publiczności), dźwięki menu w innym stylu, okrzyk publiczności przy pełnym combo.
 
 **Do kampanii (bez wpływu na wynik):**

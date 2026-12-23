@@ -85,6 +85,11 @@ Nowe jest ustawienie sceny: ten sam profil ma na mocnym komputerze koncert, a na
 
 Później: podpis paczek.
 
+**Co daje podpis.** Dziś launcher sprawdza skrót SHA-256, który leży w tym samym wydaniu na GitHubie. Chroni to przed uszkodzonym plikiem, ale nie przed kimś, kto przejąłby konto i podmienił oba pliki.
+
+- **Podpis paczki gry** (za darmo): prywatny klucz zostaje u autora, a launcher ma w sobie klucz publiczny i przyjmuje tylko paczki podpisane. Zgubiony klucz oznacza, że trzeba wydać nowy launcher.
+- **Podpis programu dla Windows** (płatny co roku): Windows pokazuje wydawcę zamiast „nieznany”, a ostrzeżenie SmartScreen z czasem znika.
+
 ## Decyzje autora (2026-12-23)
 
 - **Bez instalatora.** Folder z ZIP-a uruchamia się szybciej niż jeden plik, a skróty robi sam launcher.

@@ -67,7 +67,7 @@ Później, jeśli będzie potrzeba:
 
 - **Utwory na dysku aplikacji**: ostatnio grane zostają lokalnie do ustawionego limitu, więc drugie granie nie pobiera nic.
 - **Aktualizacja bez nowego .exe**: aplikacja pobiera w tle nowe pliki gry z serwera. Wymaga sprawdzania skrótów plików i powrotu do poprzedniej wersji.
-- **Gra bez serwera**: utwory z dysku i wyniki dosyłane po powrocie połączenia. Trudniejsze przez rozstrzyganie, który wynik jest ważny.
+- ~~Gra bez serwera z dosyłaniem wyników~~: skreślone przez autora 2026-12-23, bo gracz nie miałby tej samej biblioteki utworów.
 
 ## Decyzje
 
