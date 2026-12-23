@@ -2,7 +2,7 @@
 
 ## Gra 0.5.60
 
-Publiczność z 12 modeli i dwie tancerki z większą liczbą szczegółów, lampy z głębi sali, różne ruchy obojga wokalistów, lista startowa „kto śpiewa” (164 wykonawców). Plan aplikacji z lokalną kopią gry czeka na decyzję autora.
+Publiczność z 12 modeli i dwie tancerki z większą liczbą szczegółów, lampy z głębi sali, różne ruchy obojga wokalistów, lista startowa „kto śpiewa” (164 wykonawców). Plan aplikacji z lokalną kopią gry czeka na decyzję autora. Wdrożone 2026-12-23, bez wydania na GitHubie.
 
 Obejrzane w Edge na RTX 4070 w 2560×1440: cała sala z publicznością kosztuje ok. 1 ms na klatkę w zwykłym kadrze i ok. 2 ms w ujęciu na salę (0,5 i 1,4 ms przy obniżonych szczegółach). Modele publiczności ważą ok. 19 MB (poprzednio 6,4 MB). Nie sprawdzone: słabsza karta graficzna, prawdziwa gitara, cały utwór.
 
