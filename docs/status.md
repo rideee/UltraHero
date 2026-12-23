@@ -1,6 +1,8 @@
-# Stan prac — 2026-12-20
+# Stan prac — 2026-12-23
 
 ## Gra 0.5.57 (wydanie)
+
+Wydana na GitHubie i wdrożona 2026-12-23. Świeża kopia repo daje ten sam build co lokalny. Gdy Edge bez okna działa przy zablokowanym ekranie Windows, karta bywa uznana za ukrytą (gra słusznie pauzuje), a karta graficzna zwalnia: w testach włączyć `Emulation.setFocusEmulationEnabled`, a wydajność mierzyć bez limitu klatek (0.5.57: mediana ok. 540 kl./s w 1600×900).
 
 Edge: całe utwory „Wishmaster” (16:9), „Immigrant Song” (4:3) i wbudowany (32:9) bez błędów, oba pożegnania na zmianę. Firefox 162: wczytanie i start utworu z zespołem. Obraz Dockera ze zwykłego repo ma ten sam zespół co lokalny build. Aplikacja .exe na świeżym profilu: menu, utwór z zespołem, nowa ikona. Nie sprawdzone: prawdziwa gitara, kampania od początku do końca, ruch oceniony w całości na żywo przez autora.
 
