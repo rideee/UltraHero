@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { Performer, type Deck, type Act, type Artist } from './performer';
 import { BASS_BEATS, GUITAR_BEATS, BeatPerformer, type Mood } from './beatPerformer';
-import { VocalPerformer } from './vocalPerformer';
+import { AfterSinging, VocalPerformer } from './vocalPerformer';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -276,7 +276,7 @@ function addVocalist(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationCl
   const vocals=takes('sing'),dances=takes('dance');
   const idle3=second?undefined:takes('idle')[2];
   const rest=second?{name:'dance7',time:6.924}:{name:'dance5',time:15.52};
-  const deck=decks[role]=new Performer(mixer,[...vocals,...dances,...takes('idle'),...takes('wave')],.37,rest,second?1.02:1.18);
+  const deck=decks[role]=new Performer(mixer,[...vocals,...dances,...takes('idle'),...takes('wave')],.7,rest,second?1.02:1.18);
   let last=0;
   const bone=(name:string)=>model.getObjectByName('mixamorig'+name)!;
   const joints=['Hips','LeftFoot','RightFoot','RightHandIndex1','RightHandIndex3','Head'].map(bone);
@@ -400,6 +400,7 @@ export class Underground {
   private fixtures:ReturnType<typeof fixture>[]=[];
   readonly performers:Decks={};
   private sung=false;
+  private afterSinging=[new AfterSinging(),new AfterSinging()];
   private animateDrums?: ReturnType<typeof addDrummer>;
   private vocalists: ((time:number,mode:Act,beat:number,mood:Mood)=>void)[]=[];
   get hasVocals(){return this.vocalists.length===2;}
@@ -692,8 +693,10 @@ export class Underground {
       if(!cue || waiting) this.sung=false;
       else if(vocal && vocal!=='dance') this.sung=true;
       const idle=cue && !this.sung;
-      this.vocalists[0](time,cue?.farewell?'wave':idle?'wait':vocal==='singer' || vocal==='both'?'sing':'dance',beat,mood);
-      this.vocalists[1](time,cue?.farewell?'wave':idle?'wait':vocal==='singer2' || vocal==='both'?'sing':'dance',beat,mood);
+      (['singer','singer2'] as const).forEach((role,i)=>{
+        const act=cue?.farewell?'wave':idle?'wait':vocal===role || vocal==='both'?'sing':'dance';
+        this.vocalists[i](time,this.afterSinging[i].next(act,time),beat,mood);
+      });
     }
     swing.rotation.set(0,0,0);
     for(let i=0;i<80;i++){

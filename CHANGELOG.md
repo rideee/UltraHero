@@ -4,6 +4,13 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.55
+
+- Vocalists: after singing they hold for a moment, then wait, and only then start to dance.
+- Female vocalist: softer passes between animations, longer when she has to turn or move further.
+- Her long dance no longer slides across the floor: she walks in steps, one foot after the other.
+- Her legs bend in the groin, and the waistband of her shorts keeps its place and shape.
+
 ## 0.5.54
 
 - Female vocalist: the belly and chest keep their shape while dancing.
@@ -1158,6 +1165,13 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.55
+
+- Wokaliści: po śpiewie chwilę zostają w pozie, potem czekają i dopiero wtedy zaczynają tańczyć.
+- Wokalistka: łagodniejsze przejścia między animacjami, dłuższe, gdy musi się obrócić albo dalej przejść.
+- W długim tańcu nie ślizga się już po podłodze: idzie krokami, noga za nogą.
+- Nogi zginają się w pachwinie, a pas szortów trzyma miejsce i kształt.
 
 ## 0.5.54
 

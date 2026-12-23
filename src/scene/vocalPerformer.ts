@@ -1,4 +1,4 @@
-import type { AnimationAction, AnimationMixer } from 'three';
+import { Quaternion, Vector3, type AnimationAction, type AnimationMixer } from 'three';
 import { BAR, BeatPhase, type Mood } from './beatPerformer';
 import type { Act, Deck } from './performer';
 
@@ -28,10 +28,48 @@ export function vocalTime(part: Part, bpm: number, own?: number): number {
   return bpm > (part === 'sing' ? 184 : 160) ? .5 : bpm < 62 ? 2 : 1;
 }
 
+/** After the last word: the pose is held for a breath, then waiting, and only then dancing. In seconds. */
+export const SING_HOLD = 1.1, SING_REST = 5;
+
+/** Puts waiting between singing and dancing, so that a short break in the vocals does not start a dance. */
+export class AfterSinging {
+  private sang = -Infinity;
+  private last = 0;
+
+  next(act: Act, time: number): Act {
+    if (time < this.last || time - this.last > 1 || act === 'wait' || act === 'wave') this.sang = -Infinity;
+    this.last = time;
+    if (act === 'sing') this.sang = time;
+    if (act !== 'dance') return act;
+    const rest = time - this.sang;
+    return rest < SING_HOLD ? 'sing' : rest < SING_HOLD + SING_REST ? 'wait' : 'dance';
+  }
+}
+
+/** Where a clip has the hips and how they are turned at a time. */
+function hipsAt(a: AnimationAction, time: number) {
+  const at = (end: string, rest: number[]) => {
+    const track = a.getClip().tracks.find((t) => t.name.endsWith(end));
+    return track ? Array.from((track as unknown as { createInterpolant(): { evaluate(t: number): ArrayLike<number> } }).createInterpolant().evaluate(time)) : rest;
+  };
+  return { place: new Vector3().fromArray(at('Hips.position', [0, 0, 0])), turn: new Quaternion().fromArray(at('Hips.quaternion', [0, 0, 0, 1])).normalize() };
+}
+
+/** Seconds to pass from one clip to the next: more when the body has to turn or move further. */
+export function passTime(from: AnimationAction, fromTime: number, to: AnimationAction, toTime: number): number {
+  const a = hipsAt(from, fromTime), b = hipsAt(to, toTime);
+  return Math.min(1.9, .8 + a.turn.angleTo(b.turn) * .55 + a.place.distanceTo(b.place) * 1.6);
+}
+
 /** Singing and dancing on the beat of the song, waiting and the goodbye in seconds. */
 export class VocalPerformer implements Deck {
   private readonly weights: number[];
   private readonly times: number[];
+  private readonly speeds: number[];
+  private before: number[];
+  private shown: number;
+  private passed = 1;
+  private pass = 1;
   private readonly used: Record<string, number> = {};
   private phase = new BeatPhase();
   private current = 0;
@@ -49,6 +87,9 @@ export class VocalPerformer implements Deck {
     this.current = Math.max(0, actions.findIndex((a) => a.getClip().name.startsWith('idle')));
     this.weights = actions.map((_, i) => Number(i === this.current));
     this.times = actions.map(() => 0);
+    this.speeds = actions.map(() => 1);
+    this.before = [...this.weights];
+    this.shown = this.current;
     for (const a of actions) a.play();
   }
 
@@ -136,19 +177,37 @@ export class VocalPerformer implements Deck {
       this.step = false;
     }
     const shown = this.manual ?? this.current;
-    const blend = this.manual !== undefined ? 1 : 1 - Math.exp(-dt * 5.5);
+    const { pos, bpm } = this.phase;
+    this.actions.forEach((a, i) => {
+      const { duration, name } = a.getClip();
+      const part = this.kind(i);
+      if (i !== this.current) {
+        // A clip that fades out moves on, so that she does not stop for a moment in the middle of a step.
+        if (this.weights[i] > 0) this.times[i] += dt * this.speeds[i];
+      } else if (part === 'sing' || part === 'dance') {
+        this.times[i] = (pos - this.from) * this.rate / beatsOf(part, name) * duration;
+        this.speeds[i] = bpm / 60 * this.rate / beatsOf(part, name) * duration;
+      }
+    });
+    if (shown !== this.shown) {
+      const old = this.actions[this.shown], next = this.actions[shown];
+      const wrap = (i: number) => this.times[i] % this.actions[i].getClip().duration;
+      this.pass = this.manual !== undefined ? 0 : passTime(old, wrap(this.shown), next, wrap(shown));
+      this.passed = 0;
+      this.before = [...this.weights];
+      this.shown = shown;
+    }
+    this.passed += dt;
+    const u = this.pass ? Math.min(1, this.passed / this.pass) : 1;
+    const blend = u * u * (3 - 2 * u);
     let sum = 0;
     this.actions.forEach((_, i) => {
-      const w = this.weights[i] + (Number(i === shown) - this.weights[i]) * blend;
-      this.weights[i] = w < .004 ? 0 : w;
+      const w = this.before[i] + (Number(i === shown) - this.before[i]) * blend;
+      this.weights[i] = w < .001 ? 0 : w;
       sum += this.weights[i];
     });
-    const { pos } = this.phase;
     this.actions.forEach((a, i) => {
       const { duration } = a.getClip();
-      const part = this.kind(i);
-      // A clip that fades out keeps its place and stops there: its turn may already have started again.
-      if (i === this.current && (part === 'sing' || part === 'dance')) this.times[i] = (pos - this.from) * this.rate / beatsOf(part, a.getClip().name) * duration;
       const at = (i === this.manual ? this.manualTime : this.times[i]) / duration;
       a.enabled = true;
       a.setEffectiveWeight(this.weights[i] / sum);

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D } from 'three';
-import { VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
+import { AnimationClip, AnimationMixer, NumberKeyframeTrack, Object3D, QuaternionKeyframeTrack } from 'three';
+import { AfterSinging, passTime, SING_HOLD, SING_REST, VocalPerformer, vocalClips, vocalTime } from './vocalPerformer';
 
 const calm = { energy: .5, ultra: false, solo: false };
 const names = ['idle2', 'idle3', 'idle4', 'sing1', 'sing2', 'sing3', 'sing4', 'dance1', 'dance4', 'danceStage', 'danceNight', 'wave', 'waveBow'];
@@ -36,6 +36,38 @@ it('sings and dances on the beat of the song, starting each clip from its first 
   expect(off - Math.round(off / 4) * 4).toBeCloseTo(0, 3);
   expect(run(60, 'dance').length).toBeGreaterThanOrEqual(4);
   expect(run(1, 'sing')).toEqual(['sing2']);
+});
+
+it('waits between singing and dancing', () => {
+  const rest = new AfterSinging();
+  const at = (from: number, to: number, act: 'sing' | 'dance') => {
+    const seen: string[] = [];
+    for (let t = from; t < to; t += .1) { const now = rest.next(act, t); if (seen.at(-1) !== now) seen.push(now); }
+    return seen;
+  };
+  expect(at(0, 3, 'dance')).toEqual(['dance']);
+  expect(at(3, 6, 'sing')).toEqual(['sing']);
+  // A breath between two lines changes nothing.
+  expect(at(6, 6 + SING_HOLD - .2, 'dance')).toEqual(['sing']);
+  expect(at(7, 9, 'sing')).toEqual(['sing']);
+  expect(at(9, 9 + SING_HOLD + SING_REST + 2, 'dance')).toEqual(['sing', 'wait', 'dance']);
+  // A jump in the song starts afresh.
+  expect(rest.next('sing', 40)).toBe('sing');
+  expect(rest.next('dance', 5)).toBe('dance');
+});
+
+it('passes slowly between clips and moves the old one on', () => {
+  const { actions, run } = singer();
+  run(6, 'sing');
+  const old = actions.findIndex((a) => a.getEffectiveWeight() > .99);
+  const time = actions[old].time;
+  run(.3, 'dance');
+  expect(actions[old].getEffectiveWeight()).toBeGreaterThan(.5);
+  expect(actions[old].time).toBeGreaterThan(time);
+  run(1.7, 'dance');
+  expect(actions[old].getEffectiveWeight()).toBe(0);
+  const near = passTime(actions[0], 0, actions[1], 0), clip = new AnimationClip('far', 1, [new QuaternionKeyframeTrack('Hips.quaternion', [0, 1], [0, 1, 0, 0, 0, 1, 0, 0])]);
+  expect(passTime(actions[0], 0, new AnimationMixer(new Object3D()).clipAction(clip), 0)).toBeGreaterThan(near + .5);
 });
 
 it('says goodbye once and waits again', () => {

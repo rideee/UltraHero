@@ -146,6 +146,7 @@ for s, n in SIDES:
     for f, js in chain[n].items():
         for i in range(3):
             bone(f'{f}{i + 1}{n}', js[i], js[i + 1], f'{f}{i}{n}' if i else 'Hand' + n)
+    j['UpLeg'] = j['UpLeg'] + V((0, 0, getattr(cfg, 'HIP_UP', 0)))
     bone('Thigh' + n, j['UpLeg'], j['Leg'], 'Hips')
     bone('Shin' + n, j['Leg'], j['Foot'], 'Thigh' + n)
     bone('Foot' + n, j['Foot'], j['ToeBase'], 'Shin' + n)
@@ -320,7 +321,20 @@ if getattr(cfg, 'TRUNK', None):
     spine_ = [col[b] for b in ('Hips', 'Spine', 'Spine1', 'Spine2')]
     zone = z > hips_[0] - .10
     before_ = W.copy()
-    W[np.ix_(zone, legs)] *= 1 - ramp((z[zone] - hips_[0] + .07) / .06)[:, None]
+    if getattr(cfg, 'GROIN', None):
+        # The leg bends along the groin: low between the legs, high at the side. The waistband stays on the pelvis.
+        low_, side_, soft_ = cfg.GROIN
+        zone = z > low_ - .16
+        crease = low_ + (side_ - low_) * np.clip(x_ / .17, 0, 1)
+        leg_ = ramp((crease + soft_ - z) / (2 * soft_))
+        mass = W[:, legs + spine_].sum(1)
+        left, right = (W[:, [col[b + s] for b in ('Thigh', 'Shin')]].sum(1) for s in 'LR')
+        part = np.where(left + right > .05, left / np.maximum(left + right, 1e-6), ramp(co[:, 0] / .06 + .5))
+        W[np.ix_(zone, legs + spine_)] = 0
+        for s, k_ in (('L', part), ('R', 1 - part)):
+            W[zone, col['Thigh' + s]] = (mass * leg_ * k_)[zone]
+    else:
+        W[np.ix_(zone, legs)] *= 1 - ramp((z[zone] - hips_[0] + .07) / .06)[:, None]
     W[np.ix_(zone, girdle_)] *= (ramp((z[zone] - ribs_[1]) / .07) * ramp((x_[zone] - .04) / .06))[:, None]
     other = np.ones(len(names), bool)
     other[spine_] = False
@@ -329,7 +343,7 @@ if getattr(cfg, 'TRUNK', None):
     by_height = np.stack([1 - up1, up1 * (1 - up2), up1 * up2 * (1 - up3), up1 * up2 * up3], 1) * rest_[:, None]
     W[np.ix_(zone, spine_)] = by_height[zone]
     W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
-    start = ramp((z - hips_[0] + .10) / .06)[:, None]
+    start = ramp((z - z[zone].min()) / .06)[:, None]
     W = W * start + before_ * (1 - start)
 
 if getattr(cfg, 'JAW', None):

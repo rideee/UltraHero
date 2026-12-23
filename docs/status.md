@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-20
 
+## Gra 0.5.55
+
+Wokalistka: staw biodrowy wyżej, pas szortów sztywny, kroki zamiast ślizgu w `danceStage`, dłuższe przejścia. Oboje wokaliści: śpiew, czekanie, taniec (sprawdzone w wolnej kamerze). Ruch stóp zmierzony, zbliżenia szortów obejrzane w sześciu klipach. Nie sprawdzone: cały utwór. W `danceTurn` stopy przy obrocie jeszcze lekko się przesuwają, a dłoń w `danceArms` na chwilę dotyka klatki.
+
 ## Gra 0.5.54
 
 Wokalistka: wagi tułowia według wysokości, zgięcie w talii ograniczone, pętle nagrań bez skoku pozycji, żywsze `idle2` i `idle3`, bez `idle1` i `danceBass` (14 klipów). Zmierzone rozciąganie skóry brzucha i klatki, zbliżenia obejrzane. Nie sprawdzone: cały utwór. W `danceArms` i `danceNight` dłoń na chwilę dotyka klatki za głęboko (do ok. 4 cm).

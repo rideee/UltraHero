@@ -23,7 +23,8 @@ sys.modules['player'] = types.SimpleNamespace(
     # Middle of the left arm from the shoulder to the elbow, and how far out the notch of the armpit lies.
     ARM_LINE=((.178, .049, .556), (.2006, .0475, .48), (.2125, .0475, .44), (.230, .041, .40), (.250, .040, .37), (.281, .035, .335)),
     NOTCH=.155,
-    TRUNK=((.200, .390), (.330, .470), (.490, .570)),  # heights where hips, ribs and shoulders take over
+    HIP_UP=.036, GROIN=(.015, .125, .045),     # hip joint higher than in the Meshy rig; the groin in the middle, at the side, softness
+    TRUNK=((.205, .390), (.330, .470), (.490, .570)),  # heights where hips, ribs and shoulders take over
     ARMPIT_SKIN=(.415, .54, -.006, .100),  # bottom, top, front and back of the bare skin under the arm
     JAW=(-.070, .683, .35, .060),  # chin (y, z), rise of the jaw towards the ears, width of the transition on the neck
     # Back view of the right hand, joints in its pixels.
@@ -634,7 +635,7 @@ def cut(rec, name, sigma, least, mix, yaw, calm=0):
     return q, h, (a, b, joint)
 
 
-def on_beat(P, choices):
+def on_beat(D, P, choices):
     """Number of beats in the loop and the frame of the first one: the body stops for a moment on the beat."""
     x = np.array([[*p['HandL'], *p['HandR'], *(p['Hips'] * 2), *p['FootL'], *p['FootR'], *p['Head']] for p in P])
     v = np.linalg.norm(np.roll(x, -1, 0) - np.roll(x, 1, 0), axis=1)
@@ -642,11 +643,15 @@ def on_beat(P, choices):
     n, t = len(v), np.arange(len(v))
     wave_ = {b: (v * np.exp(-2j * math.pi * b * t / n)).mean() for b in choices}
     b = max(wave_, key=lambda k: abs(wave_[k]))
-    # The slowest moment is half a turn from the peak.
-    return b, round(((-np.angle(wave_[b]) + math.pi) / (2 * math.pi) % 1) * n / b), {k: round(abs(v_), 3) for k, v_ in wave_.items()}
+    # The slowest moment is half a turn from the peak. Of the bars, the one that begins nearest to the middle and to the
+    # crowd: clips follow each other there, and she does not have to turn or cross the stage between them.
+    first = ((-np.angle(wave_[b]) + math.pi) / (2 * math.pi) % 1) * n / b
+    hips = np.array([p['Hips'][:2] for p in P])
+    away = [math.degrees((d['Hips'] @ V((0, -1, 0))).angle(V((0, -1, 0)))) / 45 + np.linalg.norm(h - hips.mean(0)) / .15 for d, h in zip(D, hips)]
+    return b, min((round(first + m * n / b) % n for m in range(0, b, 4)), key=lambda i: away[i]), {k: round(abs(v_), 3) for k, v_ in wave_.items()}
 
 
-def hold_feet(D, P, reach_x, apart=0, tall=0):
+def hold_feet(D, P, reach_x, apart=0, tall=0, one_by_one=False):
     """Feet stand where they are put down: every stay gets one place on the floor, the legs follow."""
     n = len(P)
     ring = lambda i: i % n
@@ -661,7 +666,7 @@ def hold_feet(D, P, reach_x, apart=0, tall=0):
     floor = blur(three[:, None], 7)[n:2 * n, 0]
     moved = np.array([[(middle[0] - p['Hips'][0]) * (1 - keep_) - middle[0], (middle[1] - p['Hips'][1]) * (1 - keep_) - middle[1], -f] for p, f in zip(P, floor)])
     slide = 0
-    goal, stay = {}, {}
+    goal, stay, went = {}, {}, []
     for s in 'LR':
         t = toes[s] + moved
         # Film shows the legs closer together than they were.
@@ -696,9 +701,58 @@ def hold_feet(D, P, reach_x, apart=0, tall=0):
                 b = next(j for j in range(1, n + 1) if weight[ring(i + j)])
                 u = smooth(a / (a + b))
                 fix[i] = fix[ring(i - a)] * (1 - u) + fix[ring(i + b)] * u
-        fix = np.nan_to_num(fix)
-        fix = blur(np.concatenate([fix] * 3), 1.0)[n:2 * n]
-        goal[s] = t + fix
+        g = t + np.nan_to_num(fix)
+        # A foot goes to its next place in a step: up, and not faster than a foot can.
+        gone = []
+        runs_ = [i for i in range(n) if weight[i] and not weight[ring(i + 1)]] if known else []
+        for a in runs_:
+            b = a + next(j for j in range(1, n + 1) if weight[ring(a + j)])
+            far = float(np.linalg.norm(g[ring(b), :2] - g[ring(a), :2]))
+            need, quick = math.ceil(5 + 24 * far), False
+            while far > .02 and b - a - 1 < need:
+                back = weight[[ring(a - j) for j in range(4)]].all()
+                ahead = weight[[ring(b + j) for j in range(4)]].all()
+                if not back and not ahead:
+                    break
+                quick = True
+                if ahead:
+                    b += 1
+                if back and b - a - 1 < need:
+                    a -= 1
+            pa, pb = g[ring(a)].copy(), g[ring(b)].copy()
+            # One foot after the other: both at once is a slide of the whole body.
+            for a_, b_ in went if one_by_one and far > .04 else ():
+                move = next((m for m in (-n, 0, n) if min(b, b_ + m) - max(a, a_ + m) > .3 * (b - a)), None)
+                if move is None:
+                    continue
+                late, soon = b_ + move - 1, a_ + move + 1
+                # Time enough inside the step itself: it only ends sooner or starts later.
+                if soon - a > need:
+                    new = a, soon
+                elif b - late > need:
+                    new = late, b
+                elif late + need + 1 >= b and all(weight[ring(i)] for i in range(b, late + need + 4)):
+                    new = late, late + need + 1
+                elif soon - need - 1 <= a and all(weight[ring(i)] for i in range(soon - need - 3, a + 1)):
+                    new = soon - need - 1, soon
+                else:
+                    continue
+                for i in range(min(a, new[0]), max(b, new[1]) + 1):
+                    weight[ring(i)] = 1
+                    g[ring(i)] = pa if i <= new[0] else pb
+                (a, b), quick = new, True
+                break
+            if far > .04:
+                gone.append((a, b))
+            up = min(.055, .012 + .25 * far) if far > .02 else 0
+            for i in range(a + 1, b):
+                u = (i - a) / (b - a)
+                weight[ring(i)] = 0
+                if quick:
+                    g[ring(i), :2] = (pa + (pb - pa) * smooth(u))[:2]
+                g[ring(i), 2] = max(g[ring(i), 2], FEET[s].z + up * math.sin(math.pi * u))
+        went = gone
+        goal[s] = blur(np.concatenate([g] * 3), 1.0)[n:2 * n]
         goal[s][:, 2] = np.maximum(goal[s][:, 2], FEET[s].z)
         stay[s] = blur(np.concatenate([weight[:, None]] * 3), 1.5)[n:2 * n, 0]
         v = np.linalg.norm(np.diff(goal[s][:, :2], axis=0), axis=1) * FPS
@@ -847,11 +901,11 @@ def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=
         q, h, cut_ = cut(REC, part, sigma, least or max(30, len(REC['z'][part + '.hips']) - 8), mix, yaw, calm)
         pairs = [replay(REC, q, h, k, free) for k in range(len(h))]
         d, p = [x[0] for x in pairs], [x[1] for x in pairs]
-        note += [(part, *cut_[:2], round(float(cut_[2]), 2)), *(round(float(x), 3) for x in hold_feet(d, p, reach_x, apart, tall)), round(max(clear_hands(d, p), clear_hands(d, p)), 3)]
+        note += [(part, *cut_[:2], round(float(cut_[2]), 2)), *(round(float(x), 3) for x in hold_feet(d, p, reach_x, apart, tall, bool(calm))), round(max(clear_hands(d, p), clear_hands(d, p)), 3)]
         D += d
         P += p
     if beats:
-        count, first, all_ = on_beat(P, beats)
+        count, first, all_ = on_beat(D, P, beats)
         D, P = D[first:] + D[:first], P[first:] + P[:first]
         note.append(all_)
     action = bpy.data.actions.new(name)
@@ -901,7 +955,7 @@ actions = [
          [(0, 'ease', 'open'), *waving(1.0, 4.9, .55), (6.2, 'kiss', 'open'), (6.9, 'kiss', 'open'), (7.9, 'reach', 'open'), (8.6, 'wide', 'open'), (10, 'heart', 'soft'), (11.6, 'heart', 'soft'), *waving(13, 15.3, .55)],
          [(0, 'hang'), (3, 'hang'), (8.6, 'side'), (10.4, 'hang'), (12, 'hang'), (13.4, 'high'), (15.2, 'high')], stand()),
     # The author's own Meshy animations (danceStage comes from the author's film).
-    recorded_clip('danceStage', ['Sensual_Stage_Dance_Motion'], (36, 40, 44, 48), sigma=1.7, least=780, mix=20, apart=.04, tall=.5),
+    recorded_clip('danceStage', ['Sensual_Stage_Dance_Motion'], (36, 40, 44, 48), sigma=1.7, least=780, mix=20, apart=.04, tall=.5, reach_x=.15, calm=8),
     recorded_clip('danceNight', ['All_Night_Dance'], (12, 16), reach_x=.40),
     recorded_clip('danceTurn', ['Not_Your_Mom'], (12, 16), reach_x=.24, calm=7),
     recorded_clip('danceArms', ['Pop_Dance_LSA2'], (16, 20, 24)),
