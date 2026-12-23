@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.70 — Płynność ważniejsza niż ostrość tła: gdy karta nie nadąża, scena traci trochę ostrości, a nuty nigdy. Limit klatek tylko w wartościach, które monitor pokaże równo. F3 to licznik klatek dla gracza.
 - 0.5.69 — Pierwsze wydanie dla launchera: gra jako paczka, launcher 1.2.1 jako ZIP. „Latest” na GitHubie to zawsze wydanie launchera, bo od niego zaczyna gracz.
 - 0.5.68 — W trakcie utworu nic się nie doczytuje: scena i tory są gotowe przed startem. Tancerki tańczą zawsze, najwyżej wolniej. W aplikacji można mieć kilka folderów z utworami. Launcher aktualizuje sam siebie i podbija własną wersję przy każdej zmianie.
 - 0.5.67 — Wydajemy tylko launcher (folder w ZIP-ie, bez instalatora) i paczkę gry, bez osobnego .exe gry. Gra leży w folderze launchera i domyślnie wczytuje się z komputera. Pięć gwiazdek z rangą S w kolorze Ultra gracza.

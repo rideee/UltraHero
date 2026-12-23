@@ -1,5 +1,6 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
 import { BACKGROUNDS, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
+import { divisor, limits, SCENE_DETAILS } from '../render/pace';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -36,6 +37,8 @@ export interface SettingsActions {
   /** Czeka na jeden klawisz (code null = przycisk pada); done null przerywa czekanie. */
   captureKey(done: ((code: string | null) => void) | null): void;
   back(): void;
+  /** Zmierzone odświeżanie monitora (Hz). */
+  refreshRate(): number;
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
 }
 
@@ -100,6 +103,13 @@ export class SettingsScreen extends Screen {
   private waiting: number | null = null;
   /** Wpisywanie adresu serwera gry (aplikacja na komputer): komunikat pod polem albo null = zamknięte. */
   private serverEdit: { note: string; busy: boolean; draft?: string } | null = null;
+
+  private limits = () => limits(this.actions.refreshRate());
+  /** Zapisany limit na tym monitorze, np. 120 na ekranie 144 Hz to 72. */
+  private limitNow(): number {
+    const hz = this.actions.refreshRate(), d = divisor(hz, this.settings.frameLimit);
+    return d === 1 ? 0 : this.limits()[Math.min(d, this.limits().length) - 1];
+  }
 
   constructor(
     parent: HTMLElement,
@@ -436,6 +446,28 @@ export class SettingsScreen extends Screen {
         value: () => choice(SCENES_HERE, sceneHere(), (v) => t(`set.scene.${v}` as TKey)),
         adjust: (st) => setSceneHere(cycle(SCENES_HERE, sceneHere(), st)),
         reset: () => setSceneHere(d.scene),
+      },
+      {
+        label: 'set.detail',
+        desc: 'set.desc.detail',
+        value: () => choice(SCENE_DETAILS, s.sceneDetail, (v) => t(`set.detail.${v}` as TKey)),
+        adjust: (st) => (s.sceneDetail = cycle(SCENE_DETAILS, s.sceneDetail, st)),
+        reset: () => (s.sceneDetail = d.sceneDetail),
+      },
+      {
+        // Tylko to, co monitor pokaże równo: 240 Hz → 240, 120, 80, 60… (0.5.70).
+        label: 'set.limit',
+        desc: 'set.desc.limit',
+        value: () => choice(this.limits(), this.limitNow(), (v) => v ? `${v} FPS` : t('set.limit.monitor', { hz: actions.refreshRate() })),
+        adjust: (st) => (s.frameLimit = cycle(this.limits(), this.limitNow(), st)),
+        reset: () => (s.frameLimit = d.frameLimit),
+      },
+      {
+        label: 'set.fps',
+        desc: 'set.desc.fps',
+        value: () => onOff(s.showFps),
+        adjust: () => (s.showFps = !s.showFps),
+        reset: () => (s.showFps = d.showFps),
       },
       {
         label: 'set.models3D',

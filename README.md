@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.69 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.70 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -199,7 +199,7 @@ npm run dev          # http://localhost:5173
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Development server with hot reload; the debug overlay is on (F3 toggles it) |
+| `npm run dev` | Development server with hot reload; the debug overlay is on (Shift+F3 toggles it) |
 | `npm test` | Unit tests (Vitest): chart parsers, timing, scoring, library, server |
 | `npm run typecheck` | TypeScript check |
 | `npm run build` | Production build into `dist/` |
@@ -286,7 +286,8 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 | `F8` | Mute / unmute everything |
 | `Num +` / `=`, `Num −` / `-` | Master volume up / down (keys can be changed in Settings; during play a key bound to a player stays with the game) |
 | `F11` | Full screen |
-| `F3` | Debug overlay (frame time, audio clock, resolution) |
+| `F3` | Frame counter |
+| `Shift` + `F3` | Debug overlay (frame time, audio clock, resolution) |
 | `Backspace` / right mouse button | Back |
 
 ## Profiles, scores and the administrator

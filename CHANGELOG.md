@@ -4,6 +4,15 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.70
+
+- The game stays smooth when a lot is going on. On a 5120×1440 monitor at 240 Hz it used to fall to about 195 frames a second in Ultra, now it holds 240.
+- People in the hall are drawn one by one: only those in the picture, and as finely as their distance needs. Up close they look the same.
+- New setting STAGE SHARPNESS: automatic, full, medium or low. Automatic gives way a little when the graphics card cannot keep up with the monitor. Notes and text are always fully sharp.
+- New setting FRAME LIMIT. It offers only rates your monitor can show evenly, for example 240, 120, 80, 60 and 48 at 240 Hz.
+- New frame counter, `F3` or the FRAME COUNTER setting. The old debug overlay is now `Shift` + `F3`.
+- Desktop app: on a laptop with two graphics cards the game asks for the faster one.
+
 ## 0.5.69
 
 - First public release for Ultra Hero Launcher 1.2.1: download the launcher once, and it downloads and updates the game and itself. The game itself is the same as 0.5.68.
@@ -1276,6 +1285,15 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.70
+
+- Gra zostaje płynna, gdy dużo się dzieje. Na monitorze 5120×1440 przy 240 Hz spadała w Ultra do ok. 195 klatek na sekundę, teraz trzyma 240.
+- Ludzie na sali są rysowani osobno: tylko ci w kadrze i tak szczegółowo, jak wymaga odległość. Z bliska wyglądają tak samo.
+- Nowe ustawienie OSTROŚĆ SCENY: automatyczna, pełna, średnia albo niska. Automatyczna trochę ustępuje, gdy karta graficzna nie nadąża za monitorem. Nuty i napisy są zawsze w pełni ostre.
+- Nowe ustawienie LIMIT KLATEK. Do wyboru są tylko wartości, które monitor pokaże równo, np. 240, 120, 80, 60 i 48 przy 240 Hz.
+- Nowy licznik klatek: `F3` albo ustawienie LICZNIK KLATEK. Dawna nakładka debugowa jest pod `Shift` + `F3`.
+- Aplikacja na komputer: na laptopie z dwiema kartami graficznymi gra prosi o tę szybszą.
 
 ## 0.5.69
 

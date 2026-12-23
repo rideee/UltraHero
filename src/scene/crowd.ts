@@ -190,53 +190,78 @@ void main() {
   #include <fog_fragment>
 }`;
 
-/** All people of one model in one part of the hall. */
+/** One value of every person: how many numbers it takes. */
+const SIZES = { matrix: 16, now: 4, before: 4, since: 2, shirt: 4, trousers: 4, hair: 3 } as const;
+type Field = keyof typeof SIZES;
+const FIELDS = Object.keys(SIZES) as Field[];
+
+/** One shape of a model and the people it is drawn for in this picture, packed at the front. */
+class Shape {
+  readonly mesh: T.InstancedMesh;
+  private readonly own: Record<Field, T.InstancedBufferAttribute>;
+  private shown: number[] = [];
+
+  constructor(scene: T.Scene, from: T.BufferGeometry, material: T.Material, people: number) {
+    const geometry = new T.BufferGeometry();
+    geometry.index = from.index;
+    for (const name of ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight']) geometry.setAttribute(name, from.getAttribute(name));
+    this.mesh = new T.InstancedMesh(geometry, material, people);
+    this.own = Object.fromEntries(FIELDS.map((f) => [f, f === 'matrix' ? this.mesh.instanceMatrix : new T.InstancedBufferAttribute(new Float32Array(people * SIZES[f]), SIZES[f])])) as Record<Field, T.InstancedBufferAttribute>;
+    for (const f of FIELDS) {
+      this.own[f].setUsage(T.DynamicDrawUsage);
+      if (f !== 'matrix') geometry.setAttribute(f, this.own[f]);
+    }
+    // Bounds of the geometry know nothing about the people, `Group` picks them one by one.
+    this.mesh.frustumCulled = false;
+    this.mesh.count = 0;
+    scene.add(this.mesh);
+  }
+
+  show(who: number[], all: Record<Field, Float32Array>, changed: boolean) {
+    if (!changed && who.length === this.shown.length && who.every((p, i) => p === this.shown[i])) return;
+    this.shown = who;
+    this.mesh.count = who.length;
+    this.mesh.visible = who.length > 0;
+    for (const f of FIELDS) {
+      const size = SIZES[f], to = this.own[f];
+      who.forEach((p, i) => (to.array as Float32Array).set(all[f].subarray(p * size, (p + 1) * size), i * size));
+      to.needsUpdate = true;
+    }
+  }
+}
+
+/** All people of one model. Each is drawn only when in the picture, and as finely as the distance asks for (0.5.70). */
 class Group {
-  private readonly shapes: T.InstancedMesh[];
-  private readonly box = new T.Box3();
-  private readonly now: T.InstancedBufferAttribute;
-  private readonly before: T.InstancedBufferAttribute;
-  private readonly since: T.InstancedBufferAttribute;
+  private readonly shapes: Shape[];
+  private readonly all: Record<Field, Float32Array>;
+  private readonly around: T.Sphere[];
   private readonly next: number[];
   private readonly turnOf: number[];
+  private changed = true;
   private last?: Moment;
   private slow = false;
 
   constructor(scene: T.Scene, private baked: Baked, private people: Person[], material: T.ShaderMaterial) {
     const n = people.length;
-    const per = (size: number) => new T.InstancedBufferAttribute(new Float32Array(n * size), size);
-    this.now = per(4); this.before = per(4); this.since = per(2);
-    const shirt = per(4), trousers = per(4), hair = per(3);
-    const own = { now: this.now, before: this.before, since: this.since, shirt, trousers, hair };
-    const shape = (from: T.BufferGeometry) => {
-      const geometry = new T.BufferGeometry();
-      geometry.index = from.index;
-      for (const name of ['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight']) geometry.setAttribute(name, from.getAttribute(name));
-      for (const [name, values] of Object.entries(own)) geometry.setAttribute(name, values);
-      const mesh = new T.InstancedMesh(geometry, material, n);
-      // Bounds of the geometry know nothing about the people, the box of the group does.
-      mesh.frustumCulled = false;
-      scene.add(mesh);
-      return mesh;
-    };
-    this.shapes = baked.shapes.map(shape);
-    const [first, ...others] = this.shapes;
-    for (const o of others) o.instanceMatrix = first.instanceMatrix;
+    this.all = Object.fromEntries(FIELDS.map((f) => [f, new Float32Array(n * SIZES[f])])) as Record<Field, Float32Array>;
+    this.shapes = baked.shapes.map((from) => new Shape(scene, from, material, n));
+    const { matrix, shirt, trousers, hair, since, now, before } = this.all;
     const color = new T.Color(), turn = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
     people.forEach((p, i) => {
-      first.setMatrixAt(i, new T.Matrix4().compose(new T.Vector3(p.x, p.y, p.z), turn.setFromAxisAngle(up, p.turn), new T.Vector3(p.size * p.wide, p.size, p.size * p.wide)));
-      color.set(p.shirt).toArray(shirt.array, i * 4);
-      shirt.setW(i, p.print);
-      color.set(p.trousers).toArray(trousers.array, i * 4);
-      trousers.setW(i, p.dye);
-      if (p.hair === undefined) hair.setXYZ(i, -1, -1, -1);
-      else color.set(p.hair).toArray(hair.array, i * 3);
-      this.since.setY(i, p.tone);
-      this.box.expandByPoint(new T.Vector3(p.x - 1, p.y, p.z - 1)).expandByPoint(new T.Vector3(p.x + 1, p.y + 2.7, p.z + 1));
+      new T.Matrix4().compose(new T.Vector3(p.x, p.y, p.z), turn.setFromAxisAngle(up, p.turn), new T.Vector3(p.size * p.wide, p.size, p.size * p.wide)).toArray(matrix, i * 16);
+      color.set(p.shirt).toArray(shirt, i * 4);
+      shirt[i * 4 + 3] = p.print;
+      color.set(p.trousers).toArray(trousers, i * 4);
+      trousers[i * 4 + 3] = p.dye;
+      if (p.hair === undefined) hair.fill(-1, i * 3, i * 3 + 3);
+      else color.set(p.hair).toArray(hair, i * 3);
+      since[i * 2 + 1] = p.tone;
       this.set(i, 'wait', 0, 0, 1);
-      this.before.copyAt(i, this.now, i);
-      this.since.setX(i, -10);
+      before.set(now.subarray(i * 4, i * 4 + 4), i * 4);
+      since[i * 2] = -10;
     });
+    // Arms above the head, a jump and a step aside fit in.
+    this.around = people.map((p) => new T.Sphere(new T.Vector3(p.x, p.y + 1.2 * p.size, p.z), 1.6 * p.size));
     this.next = people.map(() => 0);
     this.turnOf = people.map((p) => p.seed);
   }
@@ -246,10 +271,11 @@ class Group {
     const still = name === 'wait' || name === 'talk';
     // Dances begin at their first step, short movements only have to meet the beat, nearly.
     const from = still ? p.seed * 7.3 : clip.beats > 8 ? -Math.floor(pos * rate) / rate : p.late;
-    this.before.copyAt(i, this.now, i);
-    this.now.setXYZW(i, clip.row, clip.frames, still ? -clip.beats : clip.beats / rate, from);
-    this.since.setX(i, clock);
-    this.now.needsUpdate = this.before.needsUpdate = this.since.needsUpdate = true;
+    const { now, before, since } = this.all;
+    before.set(now.subarray(i * 4, i * 4 + 4), i * 4);
+    now.set([clip.row, clip.frames, still ? -clip.beats : clip.beats / rate, from], i * 4);
+    since[i * 2] = clock;
+    this.changed = true;
   }
 
   update(view: T.Frustum, eye: T.Vector3, detail: number, clock: number, phase: BeatPhase, mood: Moment, waiting: boolean) {
@@ -261,10 +287,6 @@ class Group {
       this.last = state;
       this.slow = slow;
     }
-    const seen = view.intersectsBox(this.box);
-    const near = Math.min(...this.people.map((p) => Math.hypot(p.x - eye.x, p.y + 1.4 - eye.y, p.z - eye.z)));
-    const which = shapeAt(near, detail, this.people[0].kind === 'dancer');
-    this.shapes.forEach((s, i) => { s.visible = seen && i === which; });
     this.people.forEach((p, i) => {
       if (clock < this.next[i]) return;
       const moves = movesFor(p.kind, state);
@@ -273,6 +295,12 @@ class Group {
       this.set(i, name, clock, phase.pos, rate);
       this.next[i] = clock + (state === 'still' || name === 'talk' ? 14 + p.seed % 1 * 12 : Math.max(beats, 16 + Math.floor(p.seed % 1 * 3) * 8) * 60 / phase.bpm);
     });
+    const who: number[][] = this.shapes.map(() => []);
+    this.people.forEach((p, i) => {
+      if (view.intersectsSphere(this.around[i])) who[Math.min(who.length - 1, shapeAt(this.around[i].center.distanceTo(eye), detail, p.kind === 'dancer'))].push(i);
+    });
+    this.shapes.forEach((s, i) => s.show(who[i], this.all, this.changed));
+    this.changed = false;
   }
 }
 
@@ -309,13 +337,8 @@ export class Crowd {
       material.uniforms.folds.value = baked.folds;
       material.uniforms.pools.value = this.pools;
       this.materials.push(material);
-      // Near the stage, in the middle and at the back, left and right: what the camera does not see is not drawn.
-      const parts = new Map<number, Person[]>();
-      for (const p of [...AUDIENCE, ...DANCERS]) {
-        if (p.model !== model) continue;
-        const part = (p.z < 8 ? 0 : p.z < 13 ? 1 : 2) + (p.x < 0 ? 0 : 3);
-        parts.set(part, [...parts.get(part) ?? [], p]);
-      }
+      const parts = new Map<string, Person[]>();
+      for (const p of [...AUDIENCE, ...DANCERS]) if (p.model === model) parts.set(p.kind, [...parts.get(p.kind) ?? [], p]);
       for (const people of parts.values()) this.groups.push(new Group(scene, baked, people, material));
     });
   }

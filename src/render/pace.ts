@@ -1,0 +1,137 @@
+/**
+ * Płynność (0.5.70): odświeżanie monitora, limit klatek i ostrość sceny dobierana do tego, ile karta ma czasu.
+ * Same obliczenia, bez karty graficznej, żeby dało się je sprawdzić testem.
+ */
+
+/** Ostrość sceny 3D na tym komputerze. Nuty i napisy są zawsze w pełnej rozdzielczości. */
+export type SceneDetail = 'auto' | 'full' | 'medium' | 'low';
+export const SCENE_DETAILS: SceneDetail[] = ['auto', 'full', 'medium', 'low'];
+const FIXED: Record<Exclude<SceneDetail, 'auto'>, number> = { full: 1, medium: 0.75, low: 0.5 };
+export const MIN_SCALE = 0.5;
+
+/** Zwykłe odświeżania monitorów: zegar klatek drga, więc 243 to 240. */
+const COMMON = [60, 75, 90, 100, 120, 144, 165, 170, 175, 180, 200, 240, 280, 300, 360, 480, 500];
+
+/** Odstęp między odświeżeniami monitora (ms), zmierzony z zegara klatek. */
+export class Refresh {
+  /** 60 Hz, dopóki nie wiadomo więcej. */
+  interval = 1000 / 60;
+  private gaps: number[] = [];
+  private known = false;
+
+  tick(gap: number): void {
+    if (gap <= 1 || gap > 100) return;
+    this.gaps.push(gap);
+    if (this.gaps.length < 90) return;
+    // Zgubione klatki trwają dwa razy dłużej i nie wchodzą do średniej.
+    const short = this.gaps.sort((a, b) => a - b)[Math.floor(this.gaps.length * 0.3)];
+    const even = this.gaps.filter((g) => g < short * 1.4);
+    const hz = (1000 * even.length) / even.reduce((a, b) => a + b, 0);
+    const low = 1000 / (COMMON.find((c) => Math.abs(hz / c - 1) < 0.025) ?? hz);
+    this.gaps = [];
+    // Przeciążona karta gubi klatki, więc odstępy rosną, a monitor zostaje ten sam: liczy się najkrótszy.
+    if (!this.known || low < this.interval * 0.97) this.interval = low;
+    this.known = true;
+  }
+
+  /** Okno trafiło na inny monitor albo zmieniło rozmiar: mierzymy od nowa. */
+  reset(): void {
+    this.gaps = [];
+    this.known = false;
+  }
+
+  get hz(): number {
+    return Math.round(1000 / this.interval);
+  }
+}
+
+/** Co które odświeżenie rysować, żeby nie przekroczyć limitu; równe odstępy zamiast nierównych (0 = bez limitu). */
+export function divisor(hz: number, limit: number): number {
+  return limit > 0 ? Math.max(1, Math.ceil(hz / limit - 0.05)) : 1;
+}
+
+/** Limity, które ten monitor pokaże równo: cały, połowa, jedna trzecia… nie mniej niż 48 (rzadziej źle się gra). */
+export function limits(hz: number): number[] {
+  const out = [0];
+  for (let d = 2; hz / d >= 47.5; d++) out.push(Math.round(hz / d));
+  return out;
+}
+
+/** Czy to odświeżenie pominąć: minęło mniej niż `div` odświeżeń od narysowanej klatki. */
+export function skips(sinceDrawn: number, interval: number, div: number): boolean {
+  return div > 1 && sinceDrawn < (div - 0.5) * interval;
+}
+
+/**
+ * Ostrość sceny 0,5–1. Rządzą zgubione klatki, bo to je widać; zegar karty bywa zawyżony (liczy też czekanie
+ * na polecenia), więc tylko podpowiada: czy zgubiła je karta i czy jest zapas na powrót.
+ */
+export class SceneScale {
+  value = 1;
+  /** Średni czas karty na klatkę (ms); null, gdy przeglądarka go nie podaje. */
+  gpu: number | null = null;
+  private frames = 0;
+  private lost = 0;
+  private span = 0;
+  private calm = 0;
+  /** Ile sekund bez zguby przed podniesieniem; rośnie, gdy podniesienie okazało się za wysokie. */
+  private patience = 2;
+  /** Po zmianie i na początku utworu chwila bez oceniania (s): zgubione klatki są wtedy z czego innego. */
+  private settle = 0;
+  private sinceUp = Infinity;
+  /** Dwa okna ze zgubionymi klatkami z rzędu: jedno potrafi wypaść przez sam system. */
+  private bad = 0;
+  /** Pojedyncze klatki gubione co chwilę, liczone przez trzy sekundy. */
+  private drip = { lost: 0, frames: 0, span: 0 };
+
+  constructor(private mode: SceneDetail = 'auto') {
+    this.set(mode);
+  }
+
+  set(mode: SceneDetail): void {
+    if (mode !== this.mode) this.value = 1;
+    this.mode = mode;
+    if (mode !== 'auto') this.value = FIXED[mode];
+  }
+
+  /**
+   * `gap`: czas od poprzedniej klatki, `budget`: ile powinna trwać, `gpu`: nowy pomiar karty (albo null),
+   * `playing`: utwór leci; menu i wczytywanie nic nie mówią o tym, czy karta nadąża ze sceną.
+   */
+  frame(gap: number, budget: number, gpu: number | null, playing = true): void {
+    if (gpu !== null) this.gpu = this.gpu === null ? gpu : this.gpu + (gpu - this.gpu) * 0.08;
+    if (this.mode !== 'auto' || gap <= 0 || gap > 200) return; // wczytywanie, inna karta przeglądarki
+    if (!playing) this.settle = 1;
+    if (this.settle > 0) {
+      this.settle -= gap / 1000;
+      this.frames = this.lost = this.span = this.bad = 0;
+      return;
+    }
+    this.frames++;
+    this.span += gap / 1000;
+    this.sinceUp += gap / 1000;
+    if (gap > budget * 1.5) this.lost++;
+    if (this.span < 0.2 || this.frames < 8) return;
+    const share = this.lost / this.frames, span = this.span, load = this.gpu === null ? null : this.gpu / budget;
+    const d = this.drip;
+    d.lost += this.lost;
+    d.frames += this.frames;
+    d.span += span;
+    const dripping = d.span >= 3 && d.lost >= 3 && d.lost > d.frames * 0.006;
+    if (d.span >= 3) this.drip = { lost: 0, frames: 0, span: 0 };
+    this.frames = this.lost = this.span = 0;
+    this.calm = share > 0 ? 0 : this.calm + span;
+    // Karta ma połowę klatki wolną, więc klatki giną gdzie indziej i mniej pikseli nic nie da.
+    const card = load === null || load > 0.5;
+    this.bad = share > 0.04 && card ? this.bad + 1 : 0;
+    if (this.value > MIN_SCALE && (this.bad > 1 || (this.bad && share > 0.25) || (dripping && card))) {
+      if (this.sinceUp < 8) this.patience = Math.min(120, this.patience * 3);
+      this.value = Math.max(MIN_SCALE, Math.round((this.value - (share > 0.25 ? 0.2 : share > 0.04 ? 0.1 : 0.05)) * 20) / 20);
+      this.bad = this.calm = 0;
+      this.settle = 0.15;
+    } else if (this.value < 1 && this.calm > (load !== null && load < 0.6 ? 2 : this.patience)) {
+      this.value = Math.min(1, Math.round((this.value + 0.05) * 20) / 20);
+      this.calm = this.sinceUp = 0;
+    }
+  }
+}

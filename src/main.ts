@@ -28,6 +28,8 @@ import { cast } from './scene/performer';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
+import { divisor, Refresh, SceneScale, skips } from './render/pace';
+import { FpsCounter } from './ui/fpsCounter';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
 import { ClubStage } from './scene/club';
 import { SongVideo } from './scene/songVideo';
@@ -147,6 +149,10 @@ laneLayer.visible = false;
 const ui = new UiLayer(app);
 const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
+const fpsCounter = new FpsCounter(document.body);
+/** Płynność (0.5.70): odświeżanie monitora i ostrość sceny dobierana do czasu karty. */
+const refresh = new Refresh();
+const sceneScale = new SceneScale();
 
 const settings = loadSettings();
 highway.setModels(settings.models3D, pixels.gl);
@@ -1450,6 +1456,7 @@ const settingsScreen = new SettingsScreen(ui.root, settings, {
   controls: () => pushScreen(controlsScreen),
   captureKey: (done) => input.captureNext(done && ((device, code) => done(device === 'keyboard' ? (code as string) : null))),
   back: () => popScreen(),
+  refreshRate: () => refresh.hz,
   sfx,
 }, prefs);
 const controlsScreen = new ControlsScreen(
@@ -4036,8 +4043,14 @@ window.addEventListener(
     }
     if (e.code === 'F3') {
       e.preventDefault();
-      debugOn = !debugOn;
-      applyDebug();
+      if (e.repeat) return;
+      if (e.shiftKey) {
+        debugOn = !debugOn;
+        applyDebug();
+      } else {
+        settings.showFps = !settings.showFps;
+        saveSettings(settings);
+      }
       return;
     }
     // Przeglądarka i przycisk menu korzystają z tego samego trybu. Electron obsługuje F11 w procesie głównym.
@@ -4363,7 +4376,26 @@ function playWhenReady() {
   coldTracks = true;
 }
 
+let lastRefresh = start;
+let screenShown = '';
 function frame(now: number): void {
+  // Inny monitor może mieć inne odświeżanie.
+  const at = `${screen.width}×${screen.height} ${window.innerWidth}×${window.innerHeight}`;
+  if (at !== screenShown) {
+    screenShown = at;
+    refresh.reset();
+  }
+  refresh.tick(now - lastRefresh);
+  lastRefresh = now;
+  const every = divisor(refresh.hz, settings.frameLimit);
+  if (skips(now - last, refresh.interval, every)) {
+    requestAnimationFrame(frame);
+    return;
+  }
+  sceneScale.set(settings.sceneDetail);
+  sceneScale.frame(now - last, refresh.interval * every, pixels.gpuTime(), mode === 'play' && player.playing);
+  pixels.sceneScale = sceneScale.value;
+  fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value);
   if (waitingForStage) {
     if (mode !== 'play' || waitingForStage !== player) waitingForStage = undefined;
     else if (gemsReady && !coldTracks && (primed || gameBackground() !== 'underground')) {
@@ -4387,7 +4419,7 @@ function frame(now: number): void {
     view.update(dt, renderW/renderH);
     stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH, undefined, view.camera);
     showStageTools(stage);
-    pixels.render(() => {}, undefined, gl => gl.render(stage.scene, view.camera));
+    pixels.render(undefined, undefined, gl => gl.render(stage.scene, view.camera));
     requestAnimationFrame(frame);
     return;
   }
@@ -4569,8 +4601,10 @@ function frame(now: number): void {
   songVideo.setSource(withVideo);
   songVideo.update(songTime, player.playing && mode !== 'paused', player.rate);
   if (clubOn) club.setVideo(songVideo.showing ? songVideo.texture : null, songVideo.aspect);
+  // Warstwa pikselowa tylko wtedy, gdy coś na niej jest: przezroczysta na cały ekran też kosztuje kartę.
+  const pixelLayer = overlay.visible || backdrop === 'dark' || backdrop === 'black' || backdrop === 'stage';
   pixels.render(
-    (gl) => {
+    !pixelLayer ? undefined : (gl) => {
       if (backdrop === 'dark') gl.render(darkScene, stage.camera);
       else if (backdrop === 'black') gl.render(blackScene, stage.camera);
       else if (backdrop === 'stage') gl.render(stage.scene, stage.camera);
@@ -4601,6 +4635,8 @@ requestAnimationFrame(frame);
   get underground() { return underground; },
   get inspection() { return inspection; },
   pixels,
+  refresh,
+  sceneScale,
   stage,
   club,
   songVideo,

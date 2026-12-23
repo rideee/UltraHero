@@ -7301,3 +7301,29 @@ body.calib-video .banner-title {
   line-height: 1.35;
   color: #a99de0;
 }
+
+.fps-counter {
+  position: fixed;
+  left: 50%;
+  top: 6px;
+  z-index: 999;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 12px;
+  transform: translateX(-50%);
+  font: clamp(11px, 1.25vh, 28px)/1.4 'Exo 2', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #b9d6ea;
+  background: rgba(6, 8, 22, 0.82);
+  border: 1px solid rgba(120, 200, 255, 0.3);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.fps-counter[hidden] {
+  display: none;
+}
+.fps-counter b {
+  color: #fff;
+  font-size: 1.25em;
+}

@@ -112,6 +112,9 @@ const GI_BUTTONS = 0x4;
 const GI_GAMEPAD = 0x40000;
 const isGuitarLike = (d) => (d.kinds & GI_BUTTONS) !== 0 && (d.kinds & GI_GAMEPAD) === 0;
 
+// Laptop z dwiema kartami: gra ma iść na mocniejszej, bo Windows sam wybiera oszczędną (0.5.70).
+app.commandLine.appendSwitch('force_high_performance_gpu');
+
 if (!app.requestSingleInstanceLock()) app.quit();
 
 app.whenReady().then(async () => {

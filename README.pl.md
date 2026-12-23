@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.69 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.70 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -199,7 +199,7 @@ npm run dev          # http://localhost:5173
 
 | Polecenie | Co robi |
 |---|---|
-| `npm run dev` | Serwer deweloperski z przeładowaniem na żywo; nakładka debugowa włączona (F3 przełącza) |
+| `npm run dev` | Serwer deweloperski z przeładowaniem na żywo; nakładka debugowa włączona (Shift+F3 przełącza) |
 | `npm test` | Testy (Vitest): parsery chartów, rytm, punktacja, biblioteka, serwer |
 | `npm run typecheck` | Sprawdzenie typów TypeScript |
 | `npm run build` | Wersja produkcyjna w `dist/` |
@@ -286,7 +286,8 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 | `F8` | Wyciszenie / włączenie dźwięku |
 | `Num +` / `=`, `Num −` / `-` | Głośność ogólna w górę / w dół (klawisze do zmiany w ustawieniach; w czasie gry klawisz przypisany graczowi zostaje dla gry) |
 | `F11` | Pełny ekran |
-| `F3` | Nakładka debugowa (czas klatki, zegar dźwięku, rozdzielczość) |
+| `F3` | Licznik klatek |
+| `Shift` + `F3` | Nakładka debugowa (czas klatki, zegar dźwięku, rozdzielczość) |
 | `Backspace` / prawy przycisk myszy | Wstecz |
 
 ## Profile, wyniki i administrator

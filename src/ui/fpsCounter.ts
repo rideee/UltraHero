@@ -1,0 +1,36 @@
+import { t } from '../i18n';
+
+/** Mały licznik klatek dla gracza (0.5.70, F3): nakładki sterownika karty nie widzą gry w przeglądarce ani w aplikacji. */
+export class FpsCounter {
+  readonly el = document.createElement('div');
+  private big = document.createElement('b');
+  private small = document.createElement('span');
+  private frames = 0;
+  private longest = 0;
+  private since = 0;
+
+  constructor(parent: HTMLElement) {
+    this.el.className = 'fps-counter';
+    this.el.hidden = true;
+    this.el.append(this.big, this.small);
+    parent.append(this.el);
+  }
+
+  /** `gap`: czas od poprzedniej klatki (ms); `gpu`: średni czas karty albo null; `scale`: ostrość sceny. */
+  tick(on: boolean, gap: number, gpu: number | null, scale: number): void {
+    if (this.el.hidden === on) this.el.hidden = !on;
+    this.frames++;
+    this.since += gap;
+    this.longest = Math.max(this.longest, gap);
+    if (this.since < 500) return;
+    if (on) {
+      this.big.textContent = `${Math.round((this.frames * 1000) / this.since)} FPS`;
+      this.small.textContent = [
+        t('fps.longest', { ms: this.longest.toFixed(1) }),
+        ...(gpu === null ? [] : [t('fps.card', { ms: gpu.toFixed(1) })]),
+        t('fps.stage', { p: Math.round(scale * 100) }),
+      ].join(' · ');
+    }
+    this.frames = this.longest = this.since = 0;
+  }
+}

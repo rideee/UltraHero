@@ -28,9 +28,19 @@ export class PixelRenderer {
   }
   private hiScene = new THREE.Scene();
   private hiMaterial: THREE.ShaderMaterial;
+  /**
+   * Bufor sceny (0.5.70): w pełnej rozdzielczości ekranu, z wygładzaniem krawędzi, ale scena może zająć tylko
+   * jego część (`sceneScale`), gdy karcie brakuje czasu. Bufor zostaje ten sam, więc zmiana nie zatrzymuje gry.
+   */
+  private backTarget: THREE.WebGLRenderTarget;
+  private backScene = new THREE.Scene();
+  private backMaterial: THREE.ShaderMaterial;
+  /** Ostrość sceny 0,5–1 (`SceneScale`). */
+  sceneScale = 1;
+  private clock: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; running: WebGLQuery[] } | null;
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.gl = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.gl.setPixelRatio(1);
     this.gl.autoClear = false;
 
@@ -110,6 +120,41 @@ export class PixelRenderer {
       blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     });
     this.hiScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.hiMaterial));
+
+    this.backTarget = new THREE.WebGLRenderTarget(1, 1, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: true,
+      generateMipmaps: false,
+      samples: 4,
+    });
+    // Kolory jak przy rysowaniu prosto na ekran (sRGB także przy dodawaniu świateł): three robi tak tylko z buforem XR.
+    this.backTarget.texture.colorSpace = THREE.SRGBColorSpace;
+    // Jeden format obrazu i wygładzania: inaczej karta odrzuca przeniesienie i scena jest czarna.
+    this.backTarget.texture.internalFormat = 'RGBA8';
+    (this.backTarget as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
+    this.backMaterial = new THREE.ShaderMaterial({
+      uniforms: { tSrc: { value: this.backTarget.texture }, part: { value: new THREE.Vector2(1, 1) }, edge: { value: new THREE.Vector2(1, 1) } },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D tSrc;
+        uniform vec2 part;
+        uniform vec2 edge;
+        varying vec2 vUv;
+        void main() {
+          gl_FragColor = vec4(texture2D(tSrc, min(vUv * part, edge)).rgb, 1.0);
+        }`,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.backScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.backMaterial));
+    const ext = this.gl.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
+    this.clock = ext ? { ext, running: [] } : null;
     this.resize();
   }
 
@@ -130,25 +175,71 @@ export class PixelRenderer {
     this.blitMaterial.uniforms.scale.value = scale;
     this.hiScale = Math.max(1, Math.min(3, scale));
     this.hiTarget.setSize(Math.round(renderW * this.hiScale), Math.round(renderH * this.hiScale));
+    this.backTarget.setSize(Math.max(1, Math.round(this.viewport.displayW)), Math.max(1, Math.round(this.viewport.displayH)));
     return true;
+  }
+
+  /** Czas karty (ms) na jedną z ostatnich klatek; null, gdy nie ma nowego pomiaru albo przeglądarka go nie daje. */
+  gpuTime(): number | null {
+    if (!this.clock) return null;
+    const gl = this.gl.getContext() as WebGL2RenderingContext;
+    const { ext, running } = this.clock;
+    let ms: number | null = null;
+    while (running.length && gl.getQueryParameter(running[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = running.shift()!;
+      if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+      gl.deleteQuery(q);
+    }
+    return ms;
+  }
+
+  /** Rysuje klatkę i mierzy jej czas na karcie. */
+  render(...layers: Parameters<PixelRenderer['draw']>): void {
+    const gl = this.gl.getContext() as WebGL2RenderingContext;
+    const query = this.clock && this.clock.running.length < 6 ? gl.createQuery() : null;
+    if (query) gl.beginQuery(this.clock!.ext.TIME_ELAPSED_EXT, query);
+    try {
+      this.draw(...layers);
+    } finally {
+      if (query) {
+        gl.endQuery(this.clock!.ext.TIME_ELAPSED_EXT);
+        this.clock!.running.push(query);
+      }
+    }
   }
 
   /**
    * Rysuje jedną klatkę: `draw` renderuje sceny w pikselach sztuki, potem powiększenie na ekran;
    * `drawSmooth` (opcjonalnie) rysuje warstwę gładką w wyższej rozdzielczości na wierzchu.
-   * `drawBackdrop` (opcjonalnie, scena KLUB) rysuje tło prosto na ekran w pełnej rozdzielczości,
+   * `drawBackdrop` (opcjonalnie, sceny 3D) rysuje tło w rozdzielczości ekranu × `sceneScale`,
    * pod warstwą pikselową (która wtedy jest przezroczysta tam, gdzie nic nie narysowano).
+   * Bez `draw` warstwy pikselowej nie ma wcale.
    */
-  render(
-    draw: (gl: THREE.WebGLRenderer) => void,
+  private draw(
+    draw: ((gl: THREE.WebGLRenderer) => void) | undefined,
     drawSmooth?: (gl: THREE.WebGLRenderer) => void,
     drawBackdrop?: (gl: THREE.WebGLRenderer) => void,
   ): void {
     const gl = this.gl;
-    gl.setRenderTarget(this.target);
-    gl.setClearColor(0x000000, drawBackdrop ? 0 : 1);
-    gl.clear();
-    draw(gl);
+    if (draw) {
+      gl.setRenderTarget(this.target);
+      gl.setClearColor(0x000000, drawBackdrop ? 0 : 1);
+      gl.clear();
+      draw(gl);
+    }
+    if (drawBackdrop) {
+      const t = this.backTarget;
+      const w = Math.max(1, Math.round(t.width * this.sceneScale)), h = Math.max(1, Math.round(t.height * this.sceneScale));
+      t.viewport.set(0, 0, w, h);
+      t.scissor.set(0, 0, w, h);
+      t.scissorTest = true;
+      this.backMaterial.uniforms.part.value.set(w / t.width, h / t.height);
+      this.backMaterial.uniforms.edge.value.set((w - 0.5) / t.width, (h - 0.5) / t.height);
+      gl.setRenderTarget(t);
+      gl.setClearColor(0x000000, 1);
+      gl.clear();
+      drawBackdrop(gl);
+    }
 
     gl.setRenderTarget(null);
     gl.setViewport(0, 0, this.canvasW, this.canvasH);
@@ -156,11 +247,8 @@ export class PixelRenderer {
     gl.clear();
     const { offsetX, offsetY, displayW, displayH } = this.viewport;
     gl.setViewport(offsetX, this.canvasH - offsetY - displayH, displayW, displayH);
-    if (drawBackdrop) {
-      drawBackdrop(gl);
-      gl.setViewport(offsetX, this.canvasH - offsetY - displayH, displayW, displayH);
-    }
-    gl.render(this.blitScene, this.blitCamera);
+    if (drawBackdrop) gl.render(this.backScene, this.blitCamera);
+    if (draw) gl.render(this.blitScene, this.blitCamera);
 
     if (!drawSmooth) return;
     gl.setRenderTarget(this.hiTarget);

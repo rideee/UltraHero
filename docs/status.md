@@ -1,5 +1,19 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.70 (niewydana)
+
+Płynność na dużych monitorach, ostrość sceny, limit klatek i licznik F3. Pomiar w aplikacji, pełny ekran 5120×1440, 240 Hz, RTX 4070, ta sama scena (zgubione = klatki dłuższe niż jedno odświeżenie):
+
+| | 0.5.69 | 0.5.70 |
+|---|---|---|
+| Zwykła gra | 211 kl./s, 12,3% zgubionych | 238, 0,7% |
+| Ultra | 195–214, 11–21% | 237–240, 0–0,7% |
+| Ultra, ujęcie zza zespołu | 225, 6,2% | 240, 0% |
+
+Przyczyna: karta zajęta w 100% (pełne taktowanie, akceleracja działa), czyli za dużo pikseli i trójkątów, nie Electron.
+
+Nie sprawdzone: słabsza karta i laptop (autor sprawdzi), monitor 60 i 144 Hz, cały utwór, prawdziwa gitara, gra wieloosobowa.
+
 ## Gra 0.5.69 i launcher 1.2.1 — wydane
 
 Pierwsze publiczne wydania dla launchera: gra `v0.5.69` (paczka), launcher `launcher-v1.2.1` (ZIP, oznaczony „Latest”). Kod gry i launchera taki sam jak w 0.5.68 i 1.2.0; numery podbite, żeby sprawdzić wykrywanie. Nowe zrzuty i opis launchera w obu README.

@@ -3,6 +3,7 @@ import type { Mods } from './game/modifiers';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
+import { SCENE_DETAILS, type SceneDetail } from './render/pace';
 import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
@@ -83,6 +84,10 @@ export interface Settings {
   videoBg: boolean;
   /** Scena na tym komputerze (0.5.66); aplikacja trzyma ją u siebie (`DesktopBridge.getScene`), bo ustawia ją też launcher. */
   scene: SceneHere;
+  /** Płynność na tym komputerze (0.5.70): ostrość sceny, limit klatek (0 = jak monitor) i licznik klatek (F3). */
+  sceneDetail: SceneDetail;
+  frameLimit: number;
+  showFps: boolean;
   /** 1 = zapis po 0.3.47 (Klub domyślny, tor domyślnie 0,8 dla wszystkich). */
   defaultsV: number;
   /**
@@ -169,6 +174,9 @@ function defaults(): Settings {
     karaoke: true,
     videoBg: true,
     scene: 'profile',
+    sceneDetail: 'auto',
+    frameLimit: 0,
+    showFps: false,
     defaultsV: 3,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
@@ -201,6 +209,8 @@ export function loadSettings(): Settings {
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = defaults().background;
       if (!SCENES_HERE.includes(s.scene)) s.scene = 'profile';
+      if (!SCENE_DETAILS.includes(s.sceneDetail)) s.sceneDetail = 'auto';
+      if (!(s.frameLimit >= 30 && s.frameLimit <= 1000)) s.frameLimit = 0;
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       if (!TRACK_ANGLES.includes(s.trackAngle)) s.trackAngle = DEFAULT_ANGLE;
       if (!TRACK_LENGTHS.includes(s.trackLength)) s.trackLength = 1;
