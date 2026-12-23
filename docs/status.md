@@ -1,6 +1,12 @@
 # Stan prac — 2026-12-23
 
-## Gra 0.5.73 (niewydana)
+## Gra 0.5.74 i launcher 1.2.4 — wydane
+
+Niska jakość ma nuty 3D, także na komputerach z wcześniejszym zapisem. Autor potwierdził na swoim monitorze równe 120 klatek przy limicie 120 (0.5.73), a na starym laptopie ok. 40 w najniższej jakości.
+
+Nie sprawdzone: cały utwór i prawdziwa gitara w tej wersji.
+
+## Gra 0.5.73 (wydana razem z 0.5.74)
 
 Test wydajności z wynikiem, zakładki ustawień, średnia i minimum w liczniku oraz mniej zgubionych klatek. Launcher bez zmian.
 

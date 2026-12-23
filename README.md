@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.73 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.74 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -106,6 +106,7 @@ The game is developed and tested in Chromium-based browsers (Chrome, Edge, Opera
 
 - **Updates:** the launcher shows new versions of the game and of itself, one button installs them. The previous version of the game stays, you can go back to it in the launcher's options.
 - The launcher's options also hold the settings of this computer: the game server, the song folders, the 3D stage or a still picture, full screen, shortcuts on the desktop and in the Start menu.
+- **Slow computer or a fast monitor?** **Options → GRAPHICS** has the picture quality (automatic, high, medium, low), every part of the stage, stage sharpness and a frame limit. **PERFORMANCE TEST** plays several seconds of a concert, shows the average and the lowest frame rate and suggests a quality. `F3` shows the frame counter. The launcher has the same options, without the test.
 - Older `UltraHero-<version>-portable.exe` files use the same data folder, so profiles and scores stay when you switch to the launcher.
 - **F11** toggles full screen (also in *Options → Full screen*).
 - The app keeps its settings, profiles and scores in `%APPDATA%\ultra-hero` (`config.json` and the `data` folder). Back up that folder to keep your scores.

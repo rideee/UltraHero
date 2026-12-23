@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseLevel, LEVELS, lower, PRESETS, qualityOf, sceneFor, SongFlow } from './quality';
+import { chooseLevel, LEVELS, lower, PRESETS, qualityOf, sceneFor, settled, SongFlow } from './quality';
 
 describe('picture quality', () => {
   it('names a level again when all its options are back', () => {
@@ -9,6 +9,13 @@ describe('picture quality', () => {
     expect(qualityOf(PRESETS.high, 'still')).toBe('own');
     expect(qualityOf(PRESETS.low, 'profile')).toBe('own');
     expect([sceneFor('low', '3d'), sceneFor('medium', 'still'), sceneFor('high', '3d')]).toEqual(['still', 'profile', '3d']);
+  });
+  it('gives a saved level its options of today and leaves own choices alone', () => {
+    const old = { ...PRESETS.low, models3D: false };
+    for (const [quality, tested] of [['low', ''], ['auto', 'low']] as const) expect(settled({ ...old, quality, tested }, 'still')).toEqual({ ...PRESETS.low, quality, tested });
+    expect(settled({ ...old, quality: 'own', tested: '' }, 'still')).toEqual({ ...old, quality: 'own', tested: '' });
+    expect(settled({ ...PRESETS.low, quality: 'own', tested: '' }, 'still').quality).toBe('low');
+    expect(settled({ ...PRESETS.high, dancers: false, quality: 'auto', tested: '' }, 'profile').dancers).toBe(false);
   });
   it('picks a level by the time of a frame and tries the middle one only when it may help', () => {
     const tried: string[] = [];

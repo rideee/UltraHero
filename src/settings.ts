@@ -4,7 +4,7 @@ import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
 import { MIN_LIMIT, SCENE_DETAILS, type SceneDetail } from './render/pace';
-import { CROWD_SIZES, PRESETS, sceneFor, SMOOTHINGS, STAGE_LIGHTS, type Graphics, type Level, type Quality } from './render/quality';
+import { CROWD_SIZES, PRESETS, sceneFor, settled, SMOOTHINGS, STAGE_LIGHTS, type Graphics, type Level, type Quality } from './render/quality';
 import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
@@ -232,6 +232,8 @@ export function applyDisplay(s: Settings, from: Partial<Display>): void {
   s.smoothing = SMOOTHINGS.includes(d.smoothing) ? d.smoothing : 4;
   s.quality = d.quality === 'auto' || d.quality === 'own' || d.quality in PRESETS ? d.quality : 'own';
   s.tested = d.tested in PRESETS ? d.tested : '';
+  const { quality, ...rest } = settled({ quality: s.quality, tested: s.tested, ...graphicsOf(s) }, s.scene);
+  Object.assign(s, graphicsOf(rest), { quality });
 }
 
 /** Ustawia cały poziom; zwraca tło dla tego komputera (aplikacja trzyma je osobno). */

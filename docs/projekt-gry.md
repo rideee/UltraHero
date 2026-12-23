@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.74 — Niska jakość to statyczny obraz, ale nuty zostają 3D: na starym laptopie 2D nie dodało klatek (ok. 40 w obu).
 - 0.5.73 — Dobór jakości ma być widoczny: TEST WYDAJNOŚCI z wynikiem zamiast cichej próby. Ustawienia dzielą się na GRA I DŹWIĘK oraz GRAFIKA. Średnia i najniższa liczba klatek liczą się dla jednego utworu.
 - 0.5.72 — Jakość obrazu jest ustawieniem komputera, nie profilu: automatyczna (domyślna), wysoka, średnia, niska, a po ręcznej zmianie własna. Bardzo słabego sprzętu nie gonimy kosztem wyglądu: dostaje statyczny obraz i nuty 2D.
 - 0.5.71 — Limit klatek: dowolna liczba od 30, wartości równe dla monitora są tylko podpowiedzią. Licznik domyślnie na dole po prawej stronie toru. Mnożnik płaski, bez modelu 3D. Ustawienia obrazu wspólne dla gry i launchera.

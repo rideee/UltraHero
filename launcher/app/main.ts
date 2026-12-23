@@ -7,7 +7,7 @@ import './style.css';
 import logo from '../../assets/ui/neon.webp';
 import { translate, type Key, type Lang } from './text';
 import { limits, MIN_LIMIT } from '../../src/render/pace';
-import { PRESETS, qualityOf, sceneFor, type Graphics, type Level, type Quality } from '../../src/render/quality';
+import { PRESETS, qualityOf, sceneFor, settled, type Graphics, type Level, type Quality } from '../../src/render/quality';
 
 interface Display extends Graphics { quality: Quality; tested: Level | ''; sceneDetail: 'auto' | 'full' | 'medium' | 'low'; frameLimit: number; showFps: boolean; fpsPlace: string }
 const DISPLAY: Display = { sceneDetail: 'auto', frameLimit: 0, showFps: false, fpsPlace: 'track', ...PRESETS.high, quality: 'auto', tested: '' };
@@ -108,7 +108,7 @@ const PLACES: [string, Key][] = [['track', 'atTrack'], ['tl', 'atTl'], ['top', '
 /** Zapis sprzed 0.5.72 nie ma jakości: kto wybrał obraz albo nuty 2D, ma własną (jak w `src/main.ts`). */
 function display(): Display {
   const { display: saved, scene } = state.config;
-  return { ...DISPLAY, ...(saved?.models3D === false || scene === 'still' ? { quality: 'own' as const } : {}), ...saved };
+  return settled({ ...DISPLAY, ...(saved?.models3D === false || scene === 'still' ? { quality: 'own' as const } : {}), ...saved }, scene);
 }
 
 const GRAPHICS = Object.keys(PRESETS.high);

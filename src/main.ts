@@ -4451,7 +4451,7 @@ function tryQuality(): void {
     return run(250);
   });
   setLevel(level);
-  // Nuty mogły zmienić się na 2D.
+  // Poziom ustawia też rodzaj nut.
   coldTracks = true;
   hud.toast(t('quality.chosen', { level: t(`set.quality.${level}`) }), 6000);
 }

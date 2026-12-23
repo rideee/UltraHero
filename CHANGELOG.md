@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.74
+
+- Low picture quality keeps 3D notes. On an old laptop 2D notes did not add any frames. A computer that already has low quality gets 3D notes by itself; a choice made by hand (CUSTOM) stays.
+- Launcher 1.2.4 has the same change.
+
 ## 0.5.73
 
 - New PERFORMANCE TEST in the settings: several seconds of the concert in Ultra, in high and medium quality and in two shots. At the end it shows the average and the lowest frame rate, the best quality for this computer and the frame limit it should hold. Choosing AUTOMATIC quality from the list starts it too.
@@ -1310,6 +1315,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.74
+
+- Niska jakość obrazu zostawia nuty 3D. Na starym laptopie nuty 2D nie dodały żadnych klatek. Komputer, który ma już niską jakość, sam dostanie nuty 3D, a ręczny wybór (WŁASNA) zostaje.
+- Launcher 1.2.4 ma tę samą zmianę.
 
 ## 0.5.73
 

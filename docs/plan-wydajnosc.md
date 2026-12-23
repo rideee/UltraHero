@@ -20,7 +20,7 @@ Inne porównania w tych samych warunkach:
 
 - Ostrość sceny „Niska”: klatka krótsza o ok. jedną trzecią.
 - Statyczny obraz zamiast koncertu: klatka krótsza o ok. dwie trzecie.
-- Nuty 2D zamiast 3D: na tej karcie bez zauważalnej różnicy, na słabszym procesorze mniej pracy.
+- Nuty 2D zamiast 3D: bez zauważalnej różnicy na tej karcie i na starym laptopie autora (ok. 40 kl./s w niskiej jakości w obu wersjach).
 - **Procesor sztucznie spowolniony 6 razy:** koncert 72 kl./s, statyczny obraz 240 kl./s. Na starym laptopie koncert hamuje więc też procesor, a nie tylko karta. Niższa rozdzielczość tego nie naprawi, mniej ruchomych postaci tak.
 
 To pomiar na mocnej karcie. Na zintegrowanej proporcje mogą być inne, dlatego krok 1 zaczyna się od zebrania liczb z laptopa.
@@ -34,7 +34,7 @@ Dziś słaby komputer startuje z pełnym koncertem i gracz sam musi znaleźć w�
 | | Niska | Średnia | Wysoka (jak dziś) |
 |---|---|---|---|
 | Tło | statyczny obraz | koncert | koncert |
-| Nuty | 2D | 3D | 3D |
+| Nuty | 3D (od 0.5.74) | 3D | 3D |
 | Publiczność | – | połowa | pełna |
 | Tancerki | – | tak | tak |
 | Reflektory | – | 2 | 5 |

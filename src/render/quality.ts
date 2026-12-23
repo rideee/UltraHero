@@ -19,11 +19,11 @@ export interface Graphics {
 export type Level = 'high' | 'medium' | 'low';
 export type Quality = 'auto' | Level | 'own';
 export const LEVELS: Level[] = ['high', 'medium', 'low'];
-/** Niski poziom to statyczny obraz; opcje sceny zostają najlżejsze, gdyby ktoś mimo to włączył koncert. */
+/** Nuty są wszędzie 3D: na starym laptopie autora 2D nie dodało klatek (0.5.74). Niski poziom to statyczny obraz; opcje sceny zostają najlżejsze, gdyby ktoś mimo to włączył koncert. */
 export const PRESETS: Record<Level, Graphics> = {
   high: { crowd: 'full', dancers: true, backShots: true, stageLights: 'all', smoothing: 4, models3D: true },
   medium: { crowd: 'half', dancers: true, backShots: true, stageLights: 'few', smoothing: 2, models3D: true },
-  low: { crowd: 'none', dancers: false, backShots: false, stageLights: 'few', smoothing: 0, models3D: false },
+  low: { crowd: 'none', dancers: false, backShots: false, stageLights: 'few', smoothing: 0, models3D: true },
 };
 type Scene = 'profile' | '3d' | 'still';
 /** Tło dla poziomu: niski wyłącza koncert, wyższy oddaje go z powrotem. */
@@ -32,6 +32,16 @@ export const sceneFor = (level: Level, now: Scene): Scene => (level === 'low' ? 
 /** Nazwa poziomu po ręcznej zmianie jednej z opcji. */
 export function qualityOf(g: Graphics, scene: Scene): Level | 'own' {
   return LEVELS.find((l) => sceneFor(l, scene) === scene && (Object.keys(PRESETS[l]) as (keyof Graphics)[]).every((k) => PRESETS[l][k] === g[k])) ?? 'own';
+}
+
+/**
+ * Zapisany obraz według dzisiejszych poziomów: nazwany poziom ma zawsze swoje opcje, także gdy poziom się zmienił
+ * w nowej wersji, a „własna” z opcjami równymi poziomowi dostaje jego nazwę.
+ */
+export function settled<T extends Graphics & { quality: Quality; tested: string }>(d: T, scene: Scene): T {
+  if (d.quality === 'own') return { ...d, quality: qualityOf(d, scene) };
+  const level = d.quality === 'auto' ? d.tested : d.quality;
+  return { ...d, ...PRESETS[level as Level] };
 }
 
 /**
