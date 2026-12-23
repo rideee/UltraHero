@@ -1,6 +1,6 @@
 # Stan prac — 2026-12-23
 
-## Gra 0.5.72 i launcher 1.2.3
+## Gra 0.5.72 i launcher 1.2.3 — wydane
 
 Jakość obrazu z trzema poziomami, doborem do komputera i osobnymi opcjami sceny, w grze i w launcherze (punkty 1 i 2 z `docs/plan-wydajnosc.md`). Czas klatki w Ultra, RTX 4070, 1920×1080:
 
@@ -12,6 +12,8 @@ Jakość obrazu z trzema poziomami, doborem do komputera i osobnymi opcjami scen
 | Bez publiczności i wygładzania | 0,97 ms | 1,01 ms |
 
 Sprawdzone: przeglądarka z kartą wybrała „wysoką”, a z rysowaniem na procesorze „niską” i zapamiętała ją po odświeżeniu. Aplikacja zapisała wynik do pliku wspólnego z launcherem, a launcher zapisuje każdy poziom i pokazuje „Własna”. Zrzuty wszystkich poziomów obejrzane.
+
+Na prawdziwym GitHubie launcher 1.2.1 zaktualizował się do 1.2.3 i pobrał grę 0.5.72, a pobrana gra zagrała początek utworu.
 
 Nie sprawdzone: laptop autora, komputer, który dostałby „średnią”, zejście o poziom po prawdziwym wolnym utworze (jest tylko test liczenia), cały utwór, prawdziwa gitara.
 
