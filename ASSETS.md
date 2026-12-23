@@ -17,6 +17,8 @@ Dawny lokalny kwartet (poza repozytorium, gra go już nie używa). Adaptations i
 
 Opcjonalna paczka testowa z 0.5.11 pozostaje poza repozytorium i standardowym buildem. Autorów i linki do źródeł zawiera lokalny plik `stage/credits.md` dołączany do wariantu testowego. Część wpisów w serwisie Sketchfab wskazuje na pochodzenie z innych gier. Sama deklaracja [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en) nie potwierdza praw publikującego do tych zasobów.
 
+`assets/stage/posters.webp` — plakaty zespołu, Michał Kątnik (rideee), zrobione z modeli zespołu przez `tools/posters.html`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) jak modele.
+
 `assets/stage/female.glb` i `assets/stage/male.glb` — adaptacje Superhero Female i Male z [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html), Quaternius, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Kopia źródłowych glTF Standard](https://github.com/olccamy/CanvasPro/tree/master/assets/characters/quaternius/universal-base). Licencja sprawdzona 2026-12-19. Skrypt `tools/venue.py` łączy elementy postaci, dodaje kolorystykę strojów i eksportuje szkielety z geometrią. Gra dodaje fryzury, instrumenty i pozy.
 
 ## Muzyka

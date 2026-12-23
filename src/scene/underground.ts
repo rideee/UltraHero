@@ -10,6 +10,9 @@ import { ultraBeam } from '../game/shopLook';
 import type { StageState } from './stage';
 import { addHall, HALL } from './clubHall';
 import { SCREEN_RATIO, StageScreen } from './stageScreen';
+import { WallClock } from './wallClock';
+import { Crowd } from './crowd';
+import { BAR_AT, PODIUM } from './crowdPlan';
 
 const white = new T.Color(0xffffff);
 const up = new T.Vector3(0,1,0);
@@ -233,7 +236,11 @@ function addSinger(decks:Decks,scene:T.Scene,model:T.Group,clips:T.AnimationClip
 
 // The whole band is part of every build (assets/band/README.md).
 const files=import.meta.glob<string>('../../assets/band/live/*.glb',{query:'?url',import:'default',eager:true});
-const roles=['rockstar','guitarist','drummer','kit','singer','singer2','amp'];
+const roles=['rockstar','guitarist','drummer','kit','singer','singer2','amp','clock','bar','fan1','fan2','dancer'];
+
+const SCREEN_WIDTH=4.36;
+/** The clock hangs on the back wall, above the lights left of the screen. */
+const CLOCK_SCALE=1.38, CLOCK_AT=[-4.13,4.4,-4.68];
 
 // Amplifier stacks: x, z and turn. The last pair stands in the back corners of the hall.
 const AMP_SCALE=1.5;
@@ -261,7 +268,11 @@ export class Underground {
   private swing=new T.Object3D();
   private fills=[new T.PointLight(),new T.PointLight()];
   private spots:T.SpotLight[]=[];
-  private screen=new StageScreen();
+  private screen=new StageScreen(SCREEN_WIDTH);
+  private clock=new WallClock(1.56*CLOCK_SCALE,.34*CLOCK_SCALE);
+  private crowd?: Crowd;
+  private podiums:ReturnType<typeof fixture>[]=[];
+  private hall=new T.Color();
   private accent=new T.Color();
   private bars=new T.InstancedMesh(boxGeo,new T.MeshBasicMaterial(),80);
   constructor(){
@@ -307,8 +318,9 @@ export class Underground {
       if(side>0) light.position.set(6.32,3.98,-.52);
       else light.position.set(side*5.4,2.6,-1.1);
       light.distance=7;scene.add(light);
-      for(const u of [2.28,5.73,9.2,12.67]){
-        const x=u*side, z=-2.6;
+      // The legs stand under the rear truss, in the gaps between the amplifiers.
+      for(const u of [2.3,5.35,8.9,12.67]){
+        const x=u*side, z=-3.6;
         for(const dx of [-.18,.18]) bar(steel,[x+dx,.85,z],[x+dx,5.74,z],.042);
         for(let i=0;i<12;i++){
           const dx=i%2?.18:-.18;
@@ -326,8 +338,8 @@ export class Underground {
         for (let i=0;i<6;i++) box(0x3c4353,x,.92+i*.045,1.64,.72,.01,.006);
         ball(-0x4eeeea,x+.36,1.155,1.64,.012,.012,.01);
       }
-      // Suspended light strips on both wings extend past the ultrawide frame.
-      for(let j=0;j<20;j++){
+      // Suspended light strips behind the last amplifier extend past the ultrawide frame.
+      for(let j=4;j<20;j++){
         const x=side*(9.7+j*.55);
         box(dark,x,3.15,-3.9,.26,4.35,.17);
         const h=1.5+1.6*Math.abs(Math.sin(j*.36));
@@ -357,9 +369,7 @@ export class Underground {
       catch(error){ console.warn('Stage asset',url,error); }
       finally { this.completed++; }
     };
-    const height=4.36/SCREEN_RATIO;
-    const sign=new T.Mesh(new T.PlaneGeometry(4.36,height),new T.MeshBasicMaterial({map:this.screen.texture}));
-    sign.position.set(0,4.93-height/2,-4.57);scene.add(sign);
+    this.screen.mesh.position.set(0,4.93-SCREEN_WIDTH/SCREEN_RATIO/2,-4.57);scene.add(this.screen.mesh);
     scene.add(this.bars);
     for(const side of [-1,1]){
       const pool=new T.Mesh(new T.PlaneGeometry(5.2,3.1),new T.MeshBasicMaterial({
@@ -370,6 +380,8 @@ export class Underground {
     }
     for(const x of [-10,-8,-6,-4.8,-3.3,-1.5,1.5,3.3,4.8,6,8,10])
       this.fixtures.push(fixture(scene,x,5.19,Math.abs(x)>4?-1.42:.18,halo));
+    // The lamps are tilted, so they hang a little in front of the podiums.
+    for(const x of [-PODIUM.x,PODIUM.x]) this.podiums.push(fixture(scene,x,6.1,PODIUM.z-1.62,halo));
 
     const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const models=roles.map(role=>{
@@ -390,6 +402,34 @@ export class Underground {
           new T.Quaternion().setFromAxisAngle(up,turn),new T.Vector3().setScalar(AMP_SCALE)).multiply(box.matrixWorld)));
         scene.add(row);
       }
+      // Their own colours glow a little: hardly any light reaches these places.
+      const own=(name:string,glow:number)=>{
+        const thing=asset(name)?.scene;
+        thing?.traverse(node=>{
+          if(!(node instanceof T.Mesh)) return;
+          const mat=node.material as T.MeshStandardMaterial;
+          mat.emissive.setScalar(glow);
+          mat.emissiveMap=mat.map;
+        });
+        return thing;
+      };
+      const wallClock=own('clock',.85);
+      if(wallClock){
+        const [x,y,z]=CLOCK_AT;
+        wallClock.scale.setScalar(CLOCK_SCALE);
+        wallClock.position.set(x,y-.255*CLOCK_SCALE,z);
+        this.clock.mesh.position.set(x,y,z+.124*CLOCK_SCALE);
+        scene.add(wallClock,this.clock.mesh);
+      }
+      const counter=own('bar',.62);
+      if(counter){
+        counter.scale.setScalar(BAR_AT.scale);
+        counter.position.set(0,0,BAR_AT.z);
+        counter.rotation.y=Math.PI;
+        scene.add(counter);
+      }
+      const fans=['fan1','fan2'].map(asset).filter(a=>a!==undefined);
+      if(fans.length) this.crowd=new Crowd(scene,{fans,dancer:asset('dancer')});
       // FBX defaults differ by exporter, including a metallic singer and
       // doubled specular tint. Preserve authored roughness and normal maps.
       for(const actor of [player,guitarist,drummer,singer,singer2]){
@@ -465,9 +505,15 @@ export class Underground {
       light.intensity=12+energy*7+hit*5+(ultra?16:0);
     });
     this.fixtures.forEach((set,i)=>set(sweep(i),color(i),.48+hit*.18+(ultra?.23:0)));
-    this.screen.show(cue?.song);
     const waiting=cue?.waiting ?? false;
     const mood={energy,ultra,solo:Boolean(cue?.solo)};
+    this.screen.show(cue?.song,beat,waiting?.12:.34+energy*.5+(ultra?.25:0),accent);
+    this.clock.show();
+    this.podiums.forEach((set,i)=>set(0,ultra?accent:i?violet:cyan,.2+hit*.08+(ultra?.12:0)));
+    // The hall sees the lamps of the stage: the two colours in turns, in Ultra the bought one.
+    this.hall.copy(cyan).lerp(violet,.5+.5*Math.sin(time*.45)).lerp(white,.25);
+    if(ultra) this.hall.copy(accent).multiplyScalar(1.25);
+    this.crowd?.update(time,beat,waiting || Boolean(cue?.farewell && !cue.playing),mood,this.hall,camera);
     const resting=waiting || Boolean(cue?.farewell && !cue.playing);
     this.animateBass?.(time,beat,resting,mood);
     this.animateLead?.(time,beat,resting,mood);

@@ -23,6 +23,8 @@ Keep each .gltf file beside its matching .bin and numbered images. Open the .glt
 
 `live/singer2.glb` (female) and `live/singer.glb` (male) are the vocalists with their microphones, made by [tools/vocalist.py](../../tools/vocalist.py) and [tools/frontman.py](../../tools/frontman.py) on top of [tools/singer.py](../../tools/singer.py). The `-rig.npz` files hold the joints and skin weights of the author's Meshy rigs. The `-motion.npz` files hold the movement of the author's own Meshy animations (one of them made from the author's film), taken out by [tools/meshy_motion.py](../../tools/meshy_motion.py).
 
-`live/kit.glb` is the compressed drum kit. `live/amp.glb` is the author's Meshy amplifier stack, reduced by [tools/amp.py](../../tools/amp.py).
+`live/kit.glb` is the compressed drum kit. `live/amp.glb` is the author's Meshy amplifier stack, reduced by [tools/amp.py](../../tools/amp.py). `live/clock.glb` and `live/bar.glb` are the author's Meshy clock and bar, made the same way.
+
+`live/fan1.glb`, `live/fan2.glb` (audience, bartender) and `live/dancer.glb` are the author's Meshy figures with a skeleton and movements from [tools/audience.py](../../tools/audience.py). `live/hall-motion.npz` holds dances taken from the finished clips of the two vocalists by [tools/clip_motion.py](../../tools/clip_motion.py). Same licence and attribution.
 
 The game loads only the files in `live/`. The other exports are the sources of these scripts and reference assets for reuse, with game-specific mesh, pose and material adjustments. Nothing in this directory contains Mixamo data. The licence here covers the models, textures, rigs and clips in this directory. It grants no trademark rights.

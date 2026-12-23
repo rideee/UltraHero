@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.57 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.5.58 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -36,7 +36,7 @@
 
 ## Co potrafi
 
-- **The Underground.** Każdy profil zaczyna od tej sceny i zapamiętuje Twój wybór. W grze wieloosobowej tło wybiera pierwszy gracz. W klubie 3D gra pięcioosobowy zespół: muzycy trzymają tempo utworu, wokaliści śpiewają, gdy jest wokal, a bez niego tańczą. Ekran za nimi pokazuje godzinę, tytuł i wykonawcę, a kamery zaglądają na salę także zza pleców zespołu. W **Ustawienia → Tło** możesz też wybrać stałą panoramę, czerń lub klub Legacy z teledyskami.
+- **The Underground.** Każdy profil zaczyna od tej sceny i zapamiętuje Twój wybór. W grze wieloosobowej tło wybiera pierwszy gracz. W klubie 3D gra pięcioosobowy zespół: muzycy trzymają tempo utworu, wokaliści śpiewają, gdy jest wokal, a bez niego tańczą. Ekran za nimi pokazuje czas do końca, tytuł i wykonawcę, a kamery zaglądają zza pleców zespołu także na publiczność, tancerki i bar. W **Ustawienia → Tło** możesz też wybrać stałą panoramę, czerń lub klub Legacy z teledyskami.
 - **Tor 3D.** Progi pozostają wysunięte i podświetlone podczas trzymania nuty. Białe światło wyróżnia HOPO, faktura na czubku oznacza tap, a brzegi toru świecą w wybranym kolorze Ultra.
 - **Kampania i sklep.** Wyrusz w trasę z utworami ze swojej biblioteki. Zdobywaj gwiazdki, żeby odblokować kolejne etapy. Za Ultcoiny kupisz motywy toru, kolory Ultra, efekty trafień, style nicku i tytuły. Wygląd nie wpływa na punktację.
 - **Setlisty i rywale.** Ułóż kolejkę utworów na grę solo lub ze znajomymi. Zmierz się z zapisanym występem i śledź różnicę punktów podczas gry.

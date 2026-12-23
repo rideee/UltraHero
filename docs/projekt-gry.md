@@ -2,6 +2,7 @@
 
 ## Styl 0.5
 
+- 0.5.58 — Publiczność rozsiana grupkami, w ciemności, tancerki na podestach w sali, barman z przerobionego modelu widza. W zwykłym kadrze tylko ciemne sylwetki po bokach toru. Godzina na zegarze na ścianie, na ekranie czas do końca utworu. Drzwi tylko z prawej strony sali.
 - 0.5.56 — Cały zespół publiczny w repo (cel autora: gra z repo wygląda tak samo jak na jego serwerze). Klub ma salę, widownia dojdzie później i ma stać w ciemności. Ekran sceny: godzina, tytuł, wykonawca. Kto śpiewa: MusicBrainz domyślnie włączone. Utwór bez wokalu = oboje tańczą.
 - 0.5.37 — Zamknięto otwory pod pachami wokalistki. Wydzielenie samych klipów to rozważany pomysł, bez zmian w budowaniu gry.
 - 0.5.36 — Wyższa oś kolan wokalistki Bustier, zachowane trajektorie stóp. Zmiana tylko w prywatnym pakiecie i jego manifeście.

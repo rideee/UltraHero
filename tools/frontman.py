@@ -17,6 +17,7 @@ sys.modules['player'] = types.SimpleNamespace(
     NAME='Frontman', BODY='singer', RIG='singer-rig.npz', EXTRA=(('Mic', 'HandR'),),
     ARM_LINE=((.205, .051, .535), (.225, .054, .490), (.246, .056, .440), (.268, .058, .385), (.283, .060, .345), (.300, .061, .310)),
     NOTCH=.205, ARM_WIDE=.080, ARM_LOW=-.20,
+    ARMPIT_CUT=(.2060, .456, .36),   # crease between the arm and the chest: x, up to z, from z
     HIP_UP=.050, GROIN=(-.085, .030, .050),
     TRUNK=((.140, .320), (.300, .450), (.480, .570)),
     MOUTH=(.003, -.107, .722), MOTION=('singer-motion.npz', 'singer2-motion.npz'), MIC=.135,
@@ -100,7 +101,6 @@ finish([
     recorded_clip('danceShuffle', ['Arm_Circle_Shuffle'], (12, 16, 20, 24), reach_x=.40, calm=7),
     recorded_clip('danceDisco', ['Fast_Lightning'], (16, 20, 24), yaw=75),
     recorded_clip('danceHip', ['Hip_Hop_Dance_2'], (8,), mix=26, reach_x=.40, calm=7),
-    recorded_clip('danceGroove', ['You_Groove'], (16, 20, 24, 28, 32), reach_x=.40, calm=7),
     recorded_clip('idle4', ['Talk_Passionately'], None),
     recorded_clip('waveBow', ['Gentlemans_Bow', 'Big_Wave_Hello'], None, mix=8),
 ])

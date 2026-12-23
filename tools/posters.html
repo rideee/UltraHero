@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Posters of the hall (assets/stage/posters.webp) from the models of the band. Open /tools/posters.html on `npm run dev`:
+     the picture is 2048 x 768, saved as webp. -->
+<meta charset=utf8><style>body{margin:0;background:#222}canvas{height:100vh}</style><script type=module>
+import '@fontsource/exo-2/latin-400.css'; import '@fontsource/exo-2/latin-ext-400.css'; import '@fontsource/exo-2/latin-700.css'; import '@fontsource/exo-2/latin-ext-700.css'; import '@fontsource/vt323/latin-400.css'; import '@fontsource/vt323/latin-ext-400.css'; import '@fontsource/jersey-10/latin-400.css'; import '@fontsource/new-rocker/latin-400.css'; import '@fontsource/new-rocker/latin-ext-400.css'; import '@fontsource/jersey-10/latin-ext-400.css'; 
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const W=1024,H=1536, L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); const gl=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); gl.setSize(W,H,false);
+const load=n=>L.loadAsync(`/assets/band/live/${n}.glb`); const names=['rockstar','guitarist','drummer','kit','singer','singer2']; const M=Object.fromEntries(await Promise.all(names.map(async n=>[n,await load(n)])));
+const img=u=>new Promise(r=>{const i=new Image; i.onload=()=>r(i); i.src=u;}); const logo=await img('/assets/ui/neon.webp');
+await document.fonts.load('80px "New Rocker"'); await document.fonts.load('900 80px "Exo 2"');
+for(const n of names) M[n].scene.traverse(o=>{o.frustumCulled=false; if(o.isMesh&&!['kit'].includes(n)){for(const m of [].concat(o.material)) if(m.name!=='VocalistBustier'&&m.name!=='GothicBassist'){m.metalness=0;m.roughness=m.roughnessMap?1:.65}}});
+const ctx=(w=W,h=H)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return [c,c.getContext('2d')]};
+const poster=(p)=>{
+  const s=new T.Scene(); const add=(c,i,x,y,z)=>{const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);s.add(l)};
+  s.add(new T.HemisphereLight(0xffffff,p.floor??0x554466,p.amb??1.1)); add(0xfff0e0,2.6,-1.5,3,4); add(p.rim[0],6,-4,2.5,-2.5); add(p.rim[1],6,4,2.5,-2.5);
+  for(const [n,clip,t,x,z,turn,k=1.14,y=0] of p.cast){const g=new T.Group(); g.add(M[n].scene); g.position.set(x,y,z); g.rotation.y=turn; g.scale.setScalar(k); s.add(g); if(clip){const mx=new T.AnimationMixer(M[n].scene); mx.clipAction(M[n].animations.find(a=>a.name===clip)).play(); mx.setTime(t);} }
+  const c=new T.PerspectiveCamera(p.cam[6],W/H,.05,50); c.position.set(...p.cam.slice(0,3)); c.lookAt(...p.cam.slice(3,6)); gl.setClearColor(0,0); gl.render(s,c);
+  const [o,g]=ctx(); const bg=g.createRadialGradient(W/2,H*.45,60,W/2,H*.5,H*.72); p.bg.forEach((x,i)=>bg.addColorStop(i/(p.bg.length-1),x)); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  g.save(); g.translate(W/2,H*.47); g.globalAlpha=.16; g.fillStyle=p.ray; for(let i=0;i<28;i++){g.rotate(Math.PI*2/28); g.beginPath(); g.moveTo(0,0); g.lineTo(-90,-H); g.lineTo(90,-H); g.fill();} g.restore();
+  // halftone
+  g.fillStyle=p.dot; for(let y=0;y<H;y+=14) for(let x=(y/14%2)*7;x<W;x+=14){const d=Math.hypot((x-W/2)/W,(y-H/2)/H); const r=Math.max(0,(d-.28)*11); if(r>.4){g.globalAlpha=.55;g.beginPath();g.arc(x,y,Math.min(r,6),0,7);g.fill();}} g.globalAlpha=1;
+  // coloured shadow of the figures, then the figures with more contrast
+  const [q,h]=ctx(); h.drawImage(gl.domElement,0,0); h.globalCompositeOperation='source-in'; h.fillStyle=p.shadow; h.fillRect(0,0,W,H);
+  g.globalAlpha=.85; g.drawImage(q,-26,10); g.globalAlpha=1; g.filter='contrast(1.18) saturate(1.2) brightness(1.12)'; g.drawImage(gl.domElement,0,0); g.filter='none';
+  const f=g.createLinearGradient(0,H*.68,0,H*.93); f.addColorStop(0,'#0000'); f.addColorStop(1,p.foot); g.fillStyle=f; g.fillRect(0,H*.68,W,H*.32);
+  const lw=p.logo??560, lh=lw*logo.height/logo.width; g.shadowColor='#000'; g.shadowBlur=30; g.drawImage(logo,(W-lw)/2,p.logoY??20,lw,lh); 
+  g.textAlign='center'; g.fillStyle=p.ink; g.font='150px "New Rocker"'; g.fillText(p.big,W/2,H-172); g.shadowBlur=0; g.font='900 46px "Exo 2"'; g.fillText(p.small,W/2,H-84); g.fillRect(150,H-60,W-300,5);
+  // paper: grain, folds, border
+  const d=g.getImageData(0,0,W,H),a=d.data; let r=7; for(let i=0;i<a.length;i+=4){r=r*16807%2147483647; const k=(r/2147483647-.5)*26; a[i]+=k;a[i+1]+=k;a[i+2]+=k;} g.putImageData(d,0,0);
+  g.strokeStyle='#e9e2d6'; g.lineWidth=26; g.strokeRect(13,13,W-26,H-26); g.globalAlpha=.10; g.fillStyle='#fff'; g.fillRect(0,H/2-1,W,3); g.fillRect(W/2-1,0,3,H); g.fillStyle='#000'; g.fillRect(0,H/2+2,W,5); g.globalAlpha=1;
+  for(const [n] of p.cast) M[n].scene.removeFromParent();
+  return o; };
+const LIST=[
+{cast:[['singer2','sing2',3.2,.46,.5,-.2,1.06],['singer','sing2',2,-.48,.45,.15],['guitarist','fast',3,1.25,-.35,-.35],['rockstar','fast',4,-1.3,-.35,.35],['drummer','fast',2,.02,-1.5,Math.PI,1.16,.62],['kit',null,0,.02,-1.5,Math.PI,1.16,.62]],cam:[0,1.25,6.2,0,1.25,0,38],rim:[0x35d0ff,0xc050ff],bg:['#7a3fd0','#3a1a78','#0d0722'],ray:'#e6b8ff',dot:'#0a0418',shadow:'#27d3ff',foot:'#0a0418',ink:'#ffffff',big:'Live Tonight',small:'THE UNDERGROUND'},
+{cast:[['singer2','sing3',4,.36,.1,.5,1.06],['singer','sing4',3,-.42,0,-.5]],cam:[0,1.55,3.4,0,1.5,0,38],rim:[0xff2f7a,0x2fb8ff],bg:['#ff4f8a','#8f1450','#1c0414'],ray:'#ffd0df',dot:'#1c0414',shadow:'#1fd0ff',foot:'#1c0414',ink:'#ffe9f2',big:'Loud & Live',small:'ULTRA HERO WORLD TOUR'},
+{cast:[['guitarist','solo',5,.5,0,.35],['rockstar','headbang',2,-.55,0,-.35]],cam:[0,.75,3.9,0,1.3,0,40],rim:[0xffa030,0xff4020],bg:['#ffb02e','#c2380e','#1d0703'],ray:'#ffe9a8',dot:'#1d0703',shadow:'#5a0a00',foot:'#1d0703',ink:'#ffe7b0',big:'Six & Four',small:'STRINGS ON FIRE'},
+{cast:[['drummer','headbang',3.3,0,0,Math.PI,1.16],['kit',null,0,0,0,Math.PI,1.16]],cam:[.55,1.75,4.3,.05,.93,0,38],rim:[0x30ffc0,0x30a0ff],bg:['#2fd6b0','#0b5a66','#02151c'],ray:'#c8fff0',dot:'#02151c',shadow:'#0a2f50',foot:'#02151c',ink:'#dffff4',big:'Hit Harder',small:'ULTRA HERO WORLD TOUR'}
+];
+const [out,g]=ctx(2048,768); g.imageSmoothingQuality='high'; LIST.forEach((p,i)=>g.drawImage(poster(p),i*512,0,512,768)); out.style='width:2048px;height:768px'; document.body.replaceChildren(out);
+</script>

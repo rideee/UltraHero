@@ -16,10 +16,10 @@ export const HER_STYLE: VocalStyle = {
 };
 /** The same lengths as in tools/frontman.py. */
 export const HIS_STYLE: VocalStyle = {
-  beats: { danceNight: 16, danceShuffle: 20, danceDisco: 16, danceHip: 8, danceGroove: 24 },
-  calm: ['danceGroove', 'dance1', 'danceNight', 'danceShuffle', 'danceDisco', 'danceHip', 'dance4'],
-  lively: ['danceShuffle', 'dance4', 'danceNight', 'danceGroove', 'dance1', 'danceDisco', 'danceHip'],
-  slow: ['dance1', 'danceGroove', 'danceNight', 'danceDisco'],
+  beats: { danceNight: 16, danceShuffle: 20, danceDisco: 16, danceHip: 8 },
+  calm: ['dance1', 'danceNight', 'danceShuffle', 'danceDisco', 'danceHip', 'dance4'],
+  lively: ['danceShuffle', 'dance4', 'danceNight', 'dance1', 'danceDisco', 'danceHip'],
+  slow: ['dance1', 'danceNight', 'danceDisco'],
 };
 const LENGTH = { sing: 32, dance: 16 };
 

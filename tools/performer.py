@@ -72,12 +72,141 @@ def turn(x0, y0, x1, y1):
 
 
 girl = load(cfg.BODY)
+
+
+def open_armpits(o, at, top, floor, front=-1, back=1):
+    """Meshy joined the arm with the side of the chest a few centimetres below the real armpit, so a raised arm pulled a
+    web out of the body. Here the two are cut apart along the crease (the plane x = at, up to `top`) and both sides of
+    the cut are closed with skin of their own, its texture taken from the surface just below."""
+    import bmesh
+    from mathutils.geometry import delaunay_2d_cdt
+    tree = BVHTree.FromObject(o, bpy.context.evaluated_depsgraph_get())
+    old_uv = o.data.uv_layers.active.data
+    old_faces = [(list(p_.vertices), [old_uv[i].uv.copy() for i in p_.loop_indices]) for p_ in o.data.polygons]
+    old_co = [v.co.copy() for v in o.data.vertices]
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    lay = bm.loops.layers.uv.active
+    round_ = []
+    for s in (-1, 1):
+        mine = [f for f in bm.faces if all(abs(v.co.x * s - at) < .06 and floor < v.co.z < top + .03 and front < v.co.y < back for v in f.verts)]
+        cut_ = bmesh.ops.bisect_plane(bm, geom=mine + list({e for f in mine for e in f.edges}) + list({v for f in mine for v in f.verts}),
+                                      dist=1e-5, plane_co=(at * s, 0, 0), plane_no=(1, 0, 0))['geom_cut']
+        seam = [e for e in cut_ if isinstance(e, bmesh.types.BMEdge) and all(abs(v.co.x * s - at) < 1e-4 for v in e.verts) and min(v.co.z for v in e.verts) < top]
+        # The outline of the joint in the plane of the cut: down the front, up the back. UV seams double its points.
+        spot = lambda v: (round(v.co.y, 5), round(v.co.z, 5))
+        joined = {}
+        for e in seam:
+            a, b = map(spot, e.verts)
+            if a != b:
+                joined.setdefault(a, set()).add(b)
+                joined.setdefault(b, set()).add(a)
+        # Besides the main line there may be small bridges under it: every one is cut and closed on its own.
+        parts, left = [], set(joined)
+        while left:
+            group, stack = set(), [left.pop()]
+            while stack:
+                k = stack.pop()
+                group.add(k)
+                stack += [m for m in joined[k] if m in left]
+                left -= joined[k]
+            parts.append(group)
+        bmesh.ops.split_edges(bm, edges=seam)
+        rims = {}
+        for v in bm.verts:
+            if abs(v.co.x * s - at) < 1e-4 and spot(v) in joined and v.link_faces:
+                rims.setdefault(spot(v), []).append(v)
+        for joint in sorted(parts, key=len, reverse=True):
+            ends = [k for k in joint if len(joined[k]) == 1]
+            low = min(joint, key=lambda k: k[1])
+            outline, seen = [low], {low}
+            for grow in (lambda k: outline.append(k), lambda k: outline.insert(0, k)):
+                here = low
+                while True:
+                    ahead = [k for k in joined[here] if k not in seen]
+                    if not ahead:
+                        break
+                    here = max(ahead, key=lambda k: k[1])
+                    seen.add(here)
+                    grow(here)
+            open_ = set(ends)
+            for v in [v for k in joint - open_ for v in rims.get(k, ())]:
+                out = sum(f.calc_center_median().x * s for f in v.link_faces) / len(v.link_faces) > at
+                v.co.x += s * (.0004 if out else -.0004)
+            if len(outline) < 4:
+                continue
+            ys, zs = [k[0] for k in outline], [k[1] for k in outline]
+            inner = [V((y, z)) for y in np.arange(min(ys), max(ys), .006) for z in np.arange(min(zs), max(zs), .006)]
+            n = len(outline)
+            flat = [V(k) for k in outline]
+            verts2, _, tris, *_ = delaunay_2d_cdt(flat + inner, [(i, (i + 1) % n) for i in range(n)], [list(range(n))], 1, 1e-6)
+            for way in (1, -1):
+                # way 1 closes the arm (it looks at the body), -1 closes the side of the chest.
+                made = [bm.verts.new((s * (at + (0 if (round(y, 5), round(z, 5)) in open_ else way * .0004)), y, z)) for y, z in verts2]
+                # Slightly domed: a flat lid would shine all at once.
+                deep = [min((V((y, z)) - k).length for k in flat) for y, z in verts2]
+                round_ += [(v, -way * s * .011 * (1 - math.exp(-d / .012))) for v, d in zip(made, deep)]
+
+                def texture(t, down, slim):
+                    """Texture of the same side a little lower, None where it has a seam."""
+                    marks = []
+                    for i in t:
+                        y, z = verts2[i]
+                        hit = tree.ray_cast(V((s * (at + (.003 if way > 0 else .02)), (y - .045) * slim + .045, z - down)), V((s * way, 0, 0)), .12)
+                        if hit[0] is None:
+                            return None
+                        ids, uvs = old_faces[hit[2]]
+                        a, b, c = (old_co[i_] for i_ in ids[:3])
+                        n_ = (b - a).cross(c - a)
+                        wa, wb = (c - b).cross(hit[0] - b).dot(n_) / n_.length_squared, (a - c).cross(hit[0] - c).dot(n_) / n_.length_squared
+                        marks.append(uvs[0] * wa + uvs[1] * wb + uvs[2] * (1 - wa - wb))
+                    return marks if max((m - marks[0]).length for m in marks) < .03 else None
+                options = [[texture(t, down, slim) for t in tris] for down in (.06, .075, .09, .105, .12, .135) for slim in (.8, .6, .4, .25)]
+                best = min(options, key=lambda o_: sum(m is None for m in o_))
+                holes = sum(m is None for m in best)
+                middle_ = [sum((verts2[i] for i in t), V((0, 0))) / 3 for t in tris]
+                for k, t in enumerate(tris):
+                    marks = best[k]
+                    if marks is None:
+                        near_ = min((j for j in range(len(tris)) if best[j]), key=lambda j: (middle_[j] - middle_[k]).length)
+                        marks = [best[near_][0]] * 3
+                    turn_ = (verts2[t[1]] - verts2[t[0]]).cross(verts2[t[2]] - verts2[t[0]]) * way * s
+                    order = (0, 1, 2) if turn_ < 0 else (2, 1, 0)
+                    f = bm.faces.new([made[t[i]] for i in order])
+                    f.smooth = True
+                    for l, i in zip(f.loops, order):
+                        l[lay].uv = marks[i]
+                print('  side', way, 'faces', len(tris), 'at a texture seam', holes)
+            print('armpit opened', s, 'from', round(low[1], 3), 'to', [round(k[1], 3) for k in (outline[0], outline[-1])], len(outline), 'of', len(joint), 'points', len(ends), 'ends')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bm.verts.index_update()
+    round_ = [(v.index, dx) for v, dx in round_ if v.is_valid]
+    bm.to_mesh(o.data)
+    bm.free()
+    o.data.update()
+    # Where every vertex took its weights from: the nearest old one on its own side of the cut.
+    from mathutils.kdtree import KDTree
+    trees = {}
+    for k in (False, True):
+        ids = [i for i, p_ in enumerate(old_co) if (abs(p_.x) > at) == k]
+        trees[k] = KDTree(len(ids))
+        for i in ids:
+            trees[k].insert(old_co[i], i)
+        trees[k].balance()
+    taken = np.array([trees[abs(v.co.x) > at].find(v.co)[1] for v in o.data.vertices])
+    for i, dx in round_:
+        o.data.vertices[i].co.x += dx
+    return taken
+
+
+taken = open_armpits(girl, *cfg.ARMPIT_CUT) if getattr(cfg, 'ARMPIT_CUT', None) else np.arange(len(girl.data.vertices))
 points = [v.co.copy() for v in girl.data.vertices]
 co = np.array(points)
 
 # ---------------------------------------------------------------- skeleton
 # The model faces -Y in an A pose, its right hand is on -X. Joints come from the Meshy rig.
-data = np.load(BAND / 'live' / cfg.RIG)
+data = dict(np.load(BAND / 'live' / cfg.RIG))
+data['index'], data['weight'] = data['index'][taken], data['weight'][taken]
 meshy = [str(n) for n in data['names']]
 J = {n: V(map(float, p)) for n, p in zip(meshy, data['joints'])}
 
@@ -269,6 +398,24 @@ if getattr(cfg, 'ARM_LINE', None):
             np.add.at(total, links[:, 0], W[links[:, 1]])
             W[soft_] = .5 * W[soft_] + .5 * (total / count)[soft_]
 
+    # Loose locks of hair beside the body are not a part of the arm that hangs next to them.
+    left, loose = set(range(len(points))), 0
+    while left:
+        lock, stack = [], [left.pop()]
+        while stack:
+            k = stack.pop()
+            lock.append(k)
+            fresh_ = near[k] & left
+            left -= fresh_
+            stack += fresh_
+        if len(lock) < 4000 and abs(co[lock, 0]).mean() < .23 and co[lock, 2].mean() < .60:
+            limbs = [col[b + n] for b in ('UpperArm', 'UpperTwist', 'Forearm', 'ForeTwist', 'Hand') for n in 'LR']
+            gone_ = W[np.ix_(lock, limbs)].sum(1)
+            W[np.ix_(lock, limbs)] = 0
+            W[lock, col['Spine1']] += gone_
+            loose += int((gone_ > .1).sum())
+    print('loose hair taken off the arms', loose)
+
 hand_verts = []
 for s, n in SIDES:
     h = col['Hand' + n]
@@ -335,7 +482,7 @@ if getattr(cfg, 'TRUNK', None):
             W[zone, col['Thigh' + s]] = (mass * leg_ * k_)[zone]
     else:
         W[np.ix_(zone, legs)] *= 1 - ramp((z[zone] - hips_[0] + .07) / .06)[:, None]
-    W[np.ix_(zone, girdle_)] *= (ramp((z[zone] - ribs_[1]) / .07) * ramp((x_[zone] - .04) / .06))[:, None]
+    W[np.ix_(zone, girdle_)] *= (ramp((z[zone] - getattr(cfg, 'GIRDLE', ribs_[1])) / .07) * ramp((x_[zone] - .04) / .06))[:, None]
     other = np.ones(len(names), bool)
     other[spine_] = False
     rest_ = np.clip(1 - W[:, other].sum(1), 0, 1)
@@ -346,12 +493,52 @@ if getattr(cfg, 'TRUNK', None):
     start = ramp((z - z[zone].min()) / .06)[:, None]
     W = W * start + before_ * (1 - start)
 
+def colours(o):
+    """Colour of the texture under every vertex."""
+    link = next(l for m in o.data.materials for l in m.node_tree.links if l.to_socket.name == 'Base Color')
+    wide, high = link.from_node.image.size
+    px = np.empty(wide * high * 4, np.float32)
+    link.from_node.image.pixels.foreach_get(px)
+    uv = np.empty(len(o.data.loops) * 2)
+    o.data.uv_layers.active.data.foreach_get('uv', uv)
+    at = (uv.reshape(-1, 2) * (wide, high)).astype(int) % (wide, high)
+    verts = np.empty(len(o.data.loops), int)
+    o.data.loops.foreach_get('vertex_index', verts)
+    out = np.zeros((len(o.data.vertices), 3))
+    out[verts] = px.reshape(high, wide, 4)[at[:, 1], at[:, 0], :3]
+    return out
+
+
 if getattr(cfg, 'JAW', None):
     # The whole face belongs to the head: the rig hung the chin and the lips partly on the neck, so they were pulled.
     chin_y, chin_z, slope, soft_ = cfg.JAW
     # Long hair beside the neck passes from the head to the shoulders over a longer way than the skin.
     away = np.hypot(co[:, 0], co[:, 1] - bones['Neck'][0].y)
-    soft_ = soft_ + .20 * ramp((away - .060) / .045)
+    # The body does not: followed from the belly up to the shoulders it stays off the head. The hair grows together with
+    # it in the mesh, so above the bust only what has the colour of skin belongs to the body.
+    if getattr(cfg, 'BUST', None):
+        tone_ = colours(girl)
+        bare = (tone_[:, 0] > .45) & (tone_[:, 0] - tone_[:, 2] > .08)
+        strap = (tone_.max(1) < .24) & (np.ptp(tone_, axis=1) < .035) & (co[:, 1] < 0)      # black without the red of the hair
+        low_ = (co[:, 2] < .60) & (bare | strap | ((co[:, 2] < cfg.BUST) & (co[:, 1] < .04)))
+    else:
+        low_ = co[:, 2] < .60
+    first = int(np.argmin(np.linalg.norm(co - (0, co[(abs(co[:, 0]) < .03) & (abs(co[:, 2] - .25) < .03), 1].min(), .25), axis=1)))
+    skin, stack = np.zeros(len(points)), [first]
+    skin[first] = 1
+    while stack:
+        for k in near[stack.pop()]:
+            if low_[k] and not skin[k]:
+                skin[k] = 1
+                stack.append(k)
+    pairs = np.array([(i, k) for i, group in enumerate(near) for k in group])
+    many = np.maximum(np.bincount(pairs[:, 0], minlength=len(points)), 1)
+    for _ in range(18):
+        skin = .5 * skin + .5 * np.bincount(pairs[:, 0], skin[pairs[:, 1]], len(points)) / many
+    if getattr(cfg, 'BUST', None):
+        skin *= np.maximum(1 - ramp((np.abs(co[:, 0]) - .095) / .04), 1 - ramp((co[:, 2] - cfg.BUST + .03) / .03))      # the shoulders keep their hair
+    print('skin of the body', int((skin > .5).sum()), 'of', len(points))
+    soft_ = soft_ + .20 * ramp((away - .060) / .045) * (1 - skin)
     face = ramp((co[:, 2] - chin_z - slope * (co[:, 1] - chin_y)) / soft_ + 1)[:, None]
     W[:] = W * (1 - face) + np.eye(len(names))[col['Head']] * face
 

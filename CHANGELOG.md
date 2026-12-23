@@ -4,6 +4,17 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.58
+
+- The club has an audience: about 80 people in groups all over the hall, two dancers on lit podiums and a bartender. They move with the tempo and the mood of the song.
+- New digital clock with the current time on the brick wall of the stage.
+- The stage screen shows the time left in the song, a bar that gets shorter, title and artist close together, and digital columns in the colour of your Ultra.
+- New bar under the Ultra Hero sign. The mixing desk and the door in that wall are gone, the side door is dark and its exit sign is easy to see.
+- Four posters of the band on the side walls. The speakers on stage are no longer covered by the truss.
+- During a pause the whole band goes over to waiting.
+- Vocalists: raised arms no longer pull the body along, no gaps under the arms, a steadier chest and a straight right wrist. One dance of the male vocalist is gone.
+- Free camera: 2 is the male vocalist, 3 the female one, counted from the left.
+
 ## 0.5.57
 
 - A synth or guitar lead is less often taken for singing. In the built-in instrumental song both singers dance.
@@ -1183,6 +1194,17 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.58
+
+- W klubie jest publiczność: ok. 80 osób w grupkach po całej sali, dwie tancerki na podświetlonych podestach i barman. Ruszają się w tempie i nastroju utworu.
+- Nowy zegar cyfrowy z aktualną godziną na ceglanej ścianie sceny.
+- Ekran sceny pokazuje czas do końca utworu, skracający się pasek, tytuł i wykonawcę blisko siebie oraz cyfrowe słupki w kolorze Twojego Ultra.
+- Nowy bar pod logo Ultra Hero. Stół dźwiękowca i drzwi w tej ścianie zniknęły, boczne drzwi są ciemne, a znak wyjścia dobrze widać.
+- Cztery plakaty zespołu na bocznych ścianach. Kratownica nie zasłania już głośników na scenie.
+- W pauzie cały zespół przechodzi do czekania.
+- Wokaliści: uniesione ręce nie ciągną ciała, nie ma dziur pod pachami, klatka piersiowa jest stabilniejsza, a prawy nadgarstek prosty. Wokalista ma o jeden taniec mniej.
+- Wolna kamera: 2 to wokalista, 3 wokalistka, licząc od lewej.
 
 ## 0.5.57
 

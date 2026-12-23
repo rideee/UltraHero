@@ -8,8 +8,11 @@ Każdy build bierze zespół z `assets/band/live/*.glb` (rockstar, guitarist, dr
 - Głośniki: `tools/amp.py <plik z Meshy>`; ustawienie w `stacks` w `underground.ts`.
 - Zestaw perkusyjny: `kit.glb` to skompresowany `assets/band/kit.gltf`.
 - Kompresja wszystkich: polecenie `@gltf-transform/cli` z opisu 0.5.42, przy modelach bez animacji tak samo.
-- Sala klubu: `src/scene/clubHall.ts` (sama geometria z kodu, światła malowane). Publiczność stanie między barierką (z = 3,1) a stołem dźwiękowca (z = 13), ma tam być ciemno.
-- Ekran z godziną, tytułem i wykonawcą: `src/scene/stageScreen.ts`.
+- Sala klubu: `src/scene/clubHall.ts` (sama geometria z kodu, światła malowane). Bar `bar.glb` i jego miejsce: `BAR_AT` w `crowdPlan.ts`.
+- Ekran z czasem do końca, tytułem, wykonawcą i słupkami: `src/scene/stageScreen.ts`. Zegar na ścianie: `src/scene/wallClock.ts` (cyfry) i `clock.glb` (obudowa).
+- Publiczność, tancerki i barman: modele `fan1`, `fan2`, `dancer` z `tools/audience.py` (szkielet i ruchy), tańce z klipów wokalistów przez `tools/clip_motion.py` → `hall-motion.npz`. Miejsca w `src/scene/crowdPlan.ts`, rysowanie w `src/scene/crowd.ts`. Kompresja jak u zespołu, ale z `--simplify true --simplify-ratio .2 --simplify-error .02 --texture-size 1024` (tancerka `.11` / `.01`).
+- Zegar i bar: `tools/amp.py`, potem `--simplify-ratio .25` (zegar) i `.35` (bar), `--simplify-error .002`.
+- Plakaty `assets/stage/posters.webp` (cztery obok siebie, każdy 2:3): `tools/posters.html` w `npm run dev`.
 
 ## Od 0.5.37 (historyczne)
 

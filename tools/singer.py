@@ -314,9 +314,13 @@ def walk(moves, beats, n, quick=.62):
 
 
 report = {}
+# For a quick look: UH_CLIPS=danceStage,waveBow makes only these clips.
+ONLY = [c for c in os.environ.get('UH_CLIPS', '').split(',') if c]
 
 
 def clip(name, bpm, beats, per_beat, body, left, right, feet, quick=.62):
+    if ONLY and name not in ONLY:
+        return None
     dance = name.startswith('dance')
     arms = {'L': line('L', left, beats, dance), 'R': line('R', right, beats, dance)}
     foot = {n: walk(feet[n], beats, n, quick) for n in 'LR'}
@@ -527,9 +531,10 @@ def replay(rec, turned, hips, k, free='soft'):
         # The wrist bends and turns only as far as a wrist can.
         bent_ = (fore @ rf).rotation_difference(hd @ rf)
         level = bent_.inverted() @ hd
-        roll = limit(held_twist(fore, level, rf), 60)
+        # Around the microphone the wrist stays nearly straight, the recordings have an empty hand there.
+        roll = limit(held_twist(fore, level, rf), 40 if n == 'R' else 60)
         angle = min(bent_.angle, 2 * math.pi - bent_.angle)
-        less = Q().slerp(bent_, math.radians(abs(limit(math.degrees(angle), 66))) / angle) if angle > 1e-4 else Q()
+        less = Q().slerp(bent_, math.radians(abs(limit(math.degrees(angle), 26 if n == 'R' else 58))) / angle) if angle > 1e-4 else Q()
         put('Forearm' + n, spin(fore, rf, roll * .2))
         put('ForeTwist' + n, spin(fore, rf, roll * .8))
         hd = less @ spin(fore, rf, roll)
@@ -903,8 +908,6 @@ def recorded_clip(name, parts, beats, sigma=.8, least=0, mix=14, yaw=0, reach_x=
     return action
 
 
-# For a quick look: UH_CLIPS=danceStage,waveBow makes only these recorded clips.
-ONLY = [c for c in os.environ.get('UH_CLIPS', '').split(',') if c]
 RECS = [recorded(BAND / 'live' / f) for f in cfg.MOTION]
 
 

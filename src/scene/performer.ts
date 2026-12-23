@@ -1,5 +1,6 @@
 export type Act = 'play' | 'sing' | 'dance' | 'wait' | 'wave';
-export const cast = ['rhythm','singer2','singer','drums','lead'] as const;
+/** From left to right on the stage, as numbered in the free camera. */
+export const cast = ['rhythm','singer','singer2','drums','lead'] as const;
 export type Artist = typeof cast[number];
 
 /** What the free camera panel needs from a performer. */

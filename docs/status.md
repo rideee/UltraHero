@@ -1,5 +1,11 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.58
+
+Publiczność (ok. 80 osób), dwie tancerki, barman, zegar na ścianie, nowy bar, plakaty, ekran z czasem do końca i słupkami, czekanie w pauzie, poprawione barki i pachy obojga wokalistów. Tylko lokalnie i w repo, bez wydania i bez wdrożenia.
+
+Sprawdzone w Edge: gra w 16:9, 32:9 i 4:3, pauza i wznowienie, ujęcia zza pleców, bez błędów. Publiczność z nowymi modelami kosztuje na RTX 4070 w 2560×1440 ok. 0,15 ms na klatkę w zwykłym kadrze i 0,35 ms w ujęciu na salę, wypalenie ruchów przy wczytaniu ok. 30 ms. Nie sprawdzone: słabsza karta graficzna, cały utwór, prawdziwa gitara.
+
 ## Gra 0.5.57 (wydanie)
 
 Wydana na GitHubie i wdrożona 2026-12-23. Świeża kopia repo daje ten sam build co lokalny. Gdy Edge bez okna działa przy zablokowanym ekranie Windows, karta bywa uznana za ukrytą (gra słusznie pauzuje), a karta graficzna zwalnia: w testach włączyć `Emulation.setFocusEmulationEnabled`, a wydajność mierzyć bez limitu klatek (0.5.57: mediana ok. 540 kl./s w 1600×900).

@@ -185,7 +185,7 @@ darkScene.background = new THREE.Color(0x0b0a1a);
 let underground: Underground | undefined;
 let inspection: FreeCamera | undefined;
 let captured = false;
-let selectedArtist=2;
+let selectedArtist=1;
 const stageTools=document.createElement('aside');
 stageTools.id='stage-tools';
 stageTools.hidden=true;
@@ -201,8 +201,8 @@ function controlArtist(code:string){
 function showStageTools(stage:Underground){
   if(stageTools.hidden) return;
   const pl=language()==='pl';
-  const names=pl?['Basistka','Wokalistka','Wokalista','Perkusista','Gitarzysta']
-    :['Bass','Vocals R','Vocals L','Drums','Guitar'];
+  const names=pl?['Basistka','Wokalista','Wokalistka','Perkusista','Gitarzysta']
+    :['Bass','Vocals L','Vocals R','Drums','Guitar'];
   const labels=pl?{play:'Gra',sing:'Śpiew',dance:'Taniec',wait:'Czekanie',wave:'Pożegnanie'}:{play:'Play',sing:'Sing',dance:'Dance',wait:'Idle',wave:'Wave'};
   const info=stage.performers[cast[selectedArtist]]?.status;
   const mode=info?.paused?'Ⅱ':info?.manual?'↻':'AUTO';
@@ -4426,7 +4426,8 @@ function frame(now: number): void {
     };
     if (backdrop === 'underground') {
       underground ??= new Underground();
-      const waiting=mode==='play' && (!playing || !musicStarted(player,songTime));
+      // Pauza: cały zespół czeka (autor 2026-12-23).
+      const waiting=mode==='paused' || (mode==='play' && (!playing || !musicStarted(player,songTime)));
       const concert=mode==='play' && playing && !mp && !waiting;
       const vocal=playing && !waiting && underground.hasVocals
         ? vocalNow(songTime) : 'dance';
@@ -4435,7 +4436,7 @@ function frame(now: number): void {
         farewell:!practice && failedAt===null && (mode==='results' ||
           (mode==='play' && playing && vocal==='dance' && resultAt!==null && songTime>=resultAt-3.5)),
         vocal,
-        song:{title:currentEntry.title,artist:currentEntry.artist},
+        song:{title:currentEntry.title,artist:currentEntry.artist,left:player.duration-songTime,length:player.duration},
         solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
       });
     } else if (isClub(backdrop)) {

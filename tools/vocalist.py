@@ -21,7 +21,7 @@ sys.modules['player'] = types.SimpleNamespace(
     ARM_LINE=((.178, .049, .556), (.2006, .0475, .48), (.2125, .0475, .44), (.230, .041, .40), (.250, .040, .37), (.281, .035, .335)),
     NOTCH=.155,
     HIP_UP=.036, GROIN=(.015, .125, .045),     # hip joint higher than in the Meshy rig; the groin in the middle, at the side, softness
-    TRUNK=((.205, .390), (.330, .470), (.490, .570)),  # heights where hips, ribs and shoulders take over
+    TRUNK=((.190, .340), (.280, .400), (.515, .590)), GIRDLE=.485, BUST=.505,  # heights where hips, ribs and shoulders take over: nothing bends across the bust
     ARMPIT_SKIN=(.415, .54, -.006, .100),  # bottom, top, front and back of the bare skin under the arm
     MOUTH=(0, -.100, .697), MOTION=('singer2-motion.npz',),
     JAW=(-.070, .683, .35, .060),  # chin (y, z), rise of the jaw towards the ears, width of the transition on the neck
