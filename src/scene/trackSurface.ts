@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TRACK_DEFAULT, trackLook, trackTile, ultraAt, ultraBeam, type TrackPattern, type UltraLook, type Worn } from '../game/shopLook';
+import { TRACK_DEFAULT, trackLook, trackTile, ultraAt, ultraBeam, ultraNext, type TrackPattern, type UltraLook, type Worn } from '../game/shopLook';
 
 export const LANE_W = 0.5;
 export const LANES = 5;
@@ -11,13 +11,15 @@ export const FAR_Z = -10;
 
 const EDGE_COLOR = TRACK_DEFAULT.edge;
 const WIDTH = HALF * 2 + .2;
+const WHITE = new THREE.Color(1, 1, 1);
 
 // World coordinates keep the inlay continuous on the multiplayer extension.
 function deckMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
       mask: { value: null as THREE.Texture | null }, scroll: { value: 0 },
-      base: { value: new THREE.Color() }, accent: { value: new THREE.Color() },
+      base: { value: new THREE.Color() }, accent: { value: new THREE.Color() }, second: { value: new THREE.Color() },
+      gain: { value: 1 },
       charge: { value: 0 }, power: { value: 0 }, flash: { value: 0 },
       pulse: { value: 0 }, seconds: { value: 0 }, outOfPlay: { value: false },
     },
@@ -30,24 +32,30 @@ function deckMaterial() {
     fragmentShader: `
       varying vec2 deck;
       uniform sampler2D mask;
-      uniform vec3 base, accent;
-      uniform float scroll, charge, power, flash, pulse, seconds;
+      uniform vec3 base, accent, second;
+      uniform float gain, scroll, charge, power, flash, pulse, seconds;
       uniform bool outOfPlay;
       void main() {
         vec2 st = vec2(.5,scroll) + vec2(deck.x,${NEAR_Z}-deck.y)/${WIDTH};
-        float relief = texture2D(mask,st).r;
+        vec3 inlay = texture2D(mask,st).rgb;
+        float relief = inlay.r;
+        float bevel = inlay.g*2.-1.;
         float along = smoothstep(-5.4-power*2.7,.28,deck.y);
         float focus = exp(-abs(deck.y-.16)*1.12);
         float side = smoothstep(.15,1.34,abs(deck.x));
         float shimmer = .5+.5*cos(deck.y*4.+abs(deck.x)*3.-seconds*4.);
         float highlight = pow(.5+.5*cos(9.*length(vec2(deck.x,fract(st.y)*2.7-1.35))-seconds*3.),4.);
-        relief *= 1.+along*highlight*(.16+.21*charge+.25*power);
+        float lit = (1.+along*highlight*(.16+.21*charge+.25*power))*(1.+.8*bevel);
+        relief *= lit;
         float intensity = .11 + along*(.09+charge*(.27+.055*pulse));
         intensity += power*along*(.31+.16*shimmer+.14*flash);
+        // Bright inlays stay darker than the notes while Ultra is on.
+        intensity *= mix(gain,.8+.2/gain,power);
         vec3 rgb = vec3(.024,.022,.032) + base*(.28+.28*along);
-        rgb += accent*(relief*intensity*(.77+.23*side)
-          + focus*(.055*charge+.13*power+.1*flash) + side*along*power*.075);
-        if(outOfPlay) rgb = vec3(.08+.06*relief);
+        rgb += (accent*relief + second*inlay.b*lit)*intensity*(.77+.23*side);
+        rgb += vec3(.5)*max(bevel,0.)*intensity*along;
+        rgb += accent*(focus*(.055*charge+.13*power+.1*flash) + side*along*power*.075);
+        if(outOfPlay) rgb = vec3(.08+.06*max(relief,inlay.b));
         gl_FragColor = vec4(pow(clamp(rgb,0.,1.),vec3(2.2)),1.);
         #include <colorspace_fragment>
       }`,
@@ -92,7 +100,7 @@ export function beatLine(scene: THREE.Scene) {
 /** Two narrow strips. The sparks travel in track space, independently of note speed. */
 function ultraRails(scene: THREE.Scene) {
   const material = new THREE.ShaderMaterial({
-    uniforms: { seconds: { value: 0 }, ink: { value: new THREE.Color() } },
+    uniforms: { seconds: { value: 0 }, ink: { value: new THREE.Color() }, next: { value: new THREE.Color() } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `
       varying vec2 coord;
@@ -103,7 +111,7 @@ function ultraRails(scene: THREE.Scene) {
     fragmentShader: `
       varying vec2 coord;
       uniform float seconds;
-      uniform vec3 ink;
+      uniform vec3 ink, next;
       void main() {
         float z = coord.y;
         float x = coord.x;
@@ -121,7 +129,9 @@ function ultraRails(scene: THREE.Scene) {
           streaks += exp(-abs(x-dx)/width)*smoothstep(.72,.98,p)*(1.-smoothstep(.97,1.,p));
         }
         float energy = glow*(.65+pulse) + bolt + streaks;
-        gl_FragColor = vec4(ink*energy*1.8 + vec3(.63)*(bolt+streaks), min(1.,energy*3.) * (.62+.38*smoothstep(-5.45,4.55,-z)));
+        // A flowing colour runs along the neck with its next one.
+        vec3 tone = mix(ink,next,.5-.5*cos(z*.9+seconds*2.2));
+        gl_FragColor = vec4(tone*energy*1.8 + vec3(.63)*(bolt+streaks), min(1.,energy*3.) * (.62+.38*smoothstep(-5.45,4.55,-z)));
         #include <colorspace_fragment>
       }`,
   });
@@ -145,6 +155,7 @@ export class TrackSurface {
   private lastMs = -1;
   private active = false;
   private powerColor = new THREE.Color();
+  private powerLight = new THREE.Color();
   readonly deck = deckMaterial();
   readonly board: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   readonly edges: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[];
@@ -211,6 +222,8 @@ export class TrackSurface {
     this.preset = worn.track;
     this.track = trackLook(worn);
     this.strings.material.uniforms.ink.value.setHex(this.track.lines);
+    // Wzory ze sklepu są jaśniejsze od darmowego, ale nadal ciemniejsze od nut.
+    this.deck.uniforms.gain.value = this.track === TRACK_DEFAULT ? 1 : 1.5;
     this.deck.uniforms.mask.value = this.patternTexture(this.track.pattern);
     const base = this.deck.uniforms.base.value.setHex(this.track.board).convertLinearToSRGB();
     base.multiplyScalar(Math.min(.55, .13/Math.max(base.r,base.g,base.b)));
@@ -231,11 +244,20 @@ export class TrackSurface {
     this.active = !!glow;
     u.accent.value.setHex(this.track.edge).convertLinearToSRGB();
     if (ultra && glow) this.powerColor.setRGB(...ultraBeam(ultra,ms));
+    u.second.value.setHex(this.track.second ?? this.track.edge).convertLinearToSRGB();
     u.accent.value.lerp(this.powerColor, u.power.value);
+    // W Ultra drugi kolor to jaśniejszy odcień Ultra, więc wzór zostaje dwubarwny.
+    if (u.power.value > 0.001) {
+      if (ultra?.cycle && glow) this.powerLight.setRGB(...ultraNext(ultra, ms));
+      else if (!ultra?.cycle) this.powerLight.copy(this.powerColor).lerp(WHITE, .22);
+      u.second.value.lerp(this.powerLight, u.power.value);
+    }
     this.rails.group.visible = !!glow;
     if (ultra && glow) {
       this.rails.uniforms.seconds.value = ms / 1000;
       this.rails.uniforms.ink.value.setRGB(...ultraBeam(ultra,ms), THREE.SRGBColorSpace);
+      if (ultra.cycle) this.rails.uniforms.next.value.setRGB(...ultraNext(ultra,ms), THREE.SRGBColorSpace);
+      else this.rails.uniforms.next.value.copy(this.rails.uniforms.ink.value);
     }
     for (const edge of this.edges) {
       if (glow) edge.material.color.setRGB(...glow, THREE.SRGBColorSpace);

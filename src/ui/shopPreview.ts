@@ -1,6 +1,7 @@
 /** Podgląd toru w sklepie (0.4.70): mały tor rysowany na canvasie z nutami, trafieniami i przełączaniem Ultra. */
-import { cssHex, cycleWorn, drawSpark, sparkLook, trackLook, trackTile, ultraAt, ultraBeam, ultraLook, type Worn } from '../game/shopLook';
+import { cssHex, cycleWorn, drawSpark, sparkLook, trackLook, trackTile, ultraAt, ultraBeam, ultraLook, ultraNext, type Worn } from '../game/shopLook';
 import { BLAZE_LIFE, drawBlaze } from '../game/blaze';
+import { drawHitFx, FX_LIFE } from '../game/hitFx';
 
 const LANES = ['#3ddc5a', '#ff4a4a', '#ffd23f', '#3fa9ff', '#ff9a2e'];
 /** Nuty w pętli: [chwila w s, próg, fraza Ultra]. */
@@ -10,6 +11,7 @@ const NOTES: [number, number, boolean][] = [
 const LOOP = 3.2;
 const AHEAD = 1.6;
 const PREVIEW_TILES = 3;
+const rgbOf = (n: number): number[] => [16, 8, 0].map((s) => ((n >> s) & 255) / 255);
 
 interface Spark {
   x: number;
@@ -73,7 +75,7 @@ export class ShopPreview {
     const tr = trackLook(worn);
     const ul = ultraLook(worn);
     const sp = sparkLook(worn);
-    const power = this.ultraOnly || (this.showFlameColors && sp.flame && this.time % 4 >= 2);
+    const power = this.ultraOnly || (this.showFlameColors && (sp.flame || sp.fx) && this.time % 4 >= 2);
     const beam = 'rgb(' + ultraBeam(ul, now).map(v => Math.round(v*255)).join(' ') + ')';
     const light = `rgb(${ultraAt(ul, now).map((v) => Math.round(v * 255)).join(' ')})`;
     const hitY = H - 46;
@@ -102,13 +104,22 @@ export class ShopPreview {
       const tint = power ? beam : cssHex(tr.edge);
       if (this.tileKey !== tr.pattern+tint) {
         this.tileKey = tr.pattern+tint;
+        // Dwa kolory i wypukłość z kanałów kafla, jak w materiale deski (`trackSurface.ts`).
         const mask = trackTile(tr.pattern);
-        tile.width = tile.height = mask.width;
-        const ctx = tile.getContext('2d')!;
-        ctx.drawImage(mask,0,0);
-        ctx.globalCompositeOperation = 'multiply';
-        ctx.fillStyle = tint;
-        ctx.fillRect(0,0,tile.width,tile.height);
+        const half = mask.width / 2;
+        tile.width = tile.height = half;
+        const ctx = tile.getContext('2d', { willReadFrequently: true })!;
+        ctx.drawImage(mask,0,0,half,half);
+        const image = ctx.getImageData(0,0,half,half);
+        const px = image.data;
+        const first = power ? ultraBeam(ul, now) : rgbOf(tr.edge);
+        const second = power ? (ul.cycle ? ultraNext(ul, now) : first.map((v) => v + (1 - v) * 0.3)) : rgbOf(tr.second ?? tr.edge);
+        for (let i = 0; i < px.length; i += 4) {
+          const [r, bevel, b] = [px[i]!, (px[i + 1]! - 128) / 128, px[i + 2]!];
+          const lit = 1 + 0.8 * bevel;
+          for (let k = 0; k < 3; k++) px[i + k] = (r * first[k]! + b * second[k]!) * lit + Math.max(0, bevel) * 90;
+        }
+        ctx.putImageData(image,0,0);
       }
       const S = tile.width;
       g.globalCompositeOperation = 'screen';
@@ -164,6 +175,7 @@ export class ShopPreview {
       g.ellipse(laneX(lane, 1), hitY, 28, 13, 0, 0, Math.PI * 2);
       g.stroke();
     });
+    const hits: [number, number, number][] = [];
     for (const [t0, lane, phrase] of [...NOTES].reverse()) {
       const wait = (((t0 - this.time) % LOOP) + LOOP) % LOOP;
       if (wait < AHEAD) {
@@ -180,7 +192,7 @@ export class ShopPreview {
         g.globalAlpha = 1;
       }
       const flash = (this.time-t0+LOOP)%LOOP;
-      if (!sp.flame && flash < .21) {
+      if (!sp.flame && !sp.fx && flash < .21) {
         g.save();
         g.translate(laneX(lane,1),hitY);
         g.scale(1,.66);
@@ -193,7 +205,9 @@ export class ShopPreview {
         g.fillRect(-62,-62,124,124);
         g.restore();
       }
-      if (sp.flame) {
+      if (sp.fx) {
+        if (flash < FX_LIFE) hits.push([lane, flash, t0 + Math.floor((this.time - t0) / LOOP) * 1.7]);
+      } else if (sp.flame) {
         const age = (this.time - t0 + LOOP) % LOOP;
         if (age < BLAZE_LIFE) {
           g.save();
@@ -211,6 +225,16 @@ export class ShopPreview {
           this.sparks.push({ x: laneX(lane, 1), y: hitY, vx: Math.cos(a) * v * 0.7, vy: -Math.sin(a) * v, life: 0.35 + Math.random() * 0.35, color });
         }
       }
+    }
+    // Efekty na wierzchu nut, w kolejności trafień.
+    for (const [lane, age, seed] of hits.sort((a, b) => b[1] - a[1])) {
+      const [r, gr, b] = ultraAt(ul, now);
+      g.save();
+      g.translate(laneX(lane, 1), hitY);
+      g.scale(0.86, 0.86);
+      const color = power ? (Math.round(r * 255) << 16) | (Math.round(gr * 255) << 8) | Math.round(b * 255) : parseInt(LANES[lane]!.slice(1), 16);
+      drawHitFx(g, sp.fx!, age, color, seed);
+      g.restore();
     }
     this.sparks = this.sparks.filter((s) => (s.life -= dt) > 0);
     for (const s of this.sparks) {

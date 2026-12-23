@@ -327,7 +327,7 @@ export class Highway {
   prepare(): void {
     this.useMirror();
     if (!this.sparks.points.parent) this.scene.add(this.sparks.points);
-    this.sparks.prepare(Array.from({ length: LANES }, (_, lane) => laneX(lane)));
+    this.sparks.prepare(Array.from({ length: LANES }, (_, lane) => laneX(lane)), LANE_COLORS);
     if (this.useGems) this.gems?.prepare();
   }
 

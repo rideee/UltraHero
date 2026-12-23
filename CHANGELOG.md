@@ -4,6 +4,12 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.77
+
+- Shop: every track pattern was redrawn with two colours and raised edges, and there are five new ones: sheet music, skulls and bones, hellfire, peacock feathers and dragon scales.
+- Shop: every hit effect is now a full animation above the fret, like the default fire: spinning coins, real lightning, a rising skull, streamers and more. New: water splash, cherry petals, fireworks, plasma ball and phoenix.
+- Shop: 18 new Ultra colours, most of them flowing; two colours of the flow run along the track at the same time.
+
 ## 0.5.76
 
 - Campaign with friends: before a campaign song choose ADD PLAYERS and up to three more players join in the lobby, each with their own part and level. The tour and its stars belong to the owner; every player with a profile earns Ultcoins for their own result and level, guests play without pay. A better replay of the same song pays the difference.
@@ -1325,6 +1331,12 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.77
+
+- Sklep: każdy wzór toru jest narysowany od nowa, w dwóch kolorach i z wypukłymi krawędziami. Jest też pięć nowych: partytura, czaszki i kości, piekielny ogień, pawie pióra i smocze łuski.
+- Sklep: każde iskry to teraz pełna animacja nad progiem, jak domyślny ogień: wirujące monety, prawdziwe błyskawice, wynurzająca się czaszka, serpentyny i inne. Nowe: plusk wody, płatki wiśni, fajerwerki, kula plazmy i feniks.
+- Sklep: 18 nowych kolorów Ultra, większość płynna; dwa kolory przejścia biegną wzdłuż toru jednocześnie.
 
 ## 0.5.76
 

@@ -1,17 +1,29 @@
 import * as THREE from 'three';
-import { drawSpark, SPARK_DEFAULT, type SparkLook, type SparkShape } from '../game/shopLook';
+import { SPARK_DEFAULT, type SparkLook } from '../game/shopLook';
+import { drawHitFx, FX_H, FX_LIFE, FX_W, FX_X, FX_Y, warmHitFx } from '../game/hitFx';
 import { Particles } from './particles';
 import style from '../../tools/gems/style.json';
 import { BLAZE_LIFE, drawBlaze } from '../game/blaze';
 
-function flame() {
+/** Drawn by the processor: on the graphics card the first glow of a song took two pictures of 200 ms. */
+function drawing(w: number, h: number) {
   const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 192;
+  c.width = w;
+  c.height = h;
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.generateMipmaps = false;
   map.minFilter = THREE.LinearFilter;
+  return { map, ctx: c.getContext('2d', { willReadFrequently: true })! };
+}
+/** World width of one canvas pixel of the shop effects. */
+const FX_SCALE = .0042;
+
+function flame() {
+  // Two canvases of one sprite: the flame (and the plain flash), and the larger shop effect.
+  const fire = drawing(128, 192);
+  const fx = drawing(FX_W, FX_H);
+  const { map } = fire;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthWrite: false, depthTest: false }));
   sprite.scale.set(.49, .744, 1);
   sprite.center.set(.5,.25);
@@ -38,28 +50,10 @@ function flame() {
   }));
   foot.rotation.x = -Math.PI/2;
   foot.renderOrder = 4;
-  // Drawn by the processor: on the graphics card the first glow of a song took two pictures of 200 ms.
-  return { foot, sprite, map, ctx: c.getContext('2d', { willReadFrequently: true })!, age: 0, tint: undefined as string | undefined };
+  return { foot, sprite, fire, fx, age: 0, seed: 0, color: 0xffffff, tint: undefined as string | undefined };
 }
 
 const white = new THREE.Color(0xffffff);
-const textures = new Map<SparkShape, THREE.Texture>();
-
-function texture(shape: SparkShape): THREE.Texture | null {
-  if (shape === 'dot' || shape === 'square') return null;
-  let tex = textures.get(shape);
-  if (!tex) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 32;
-    const g = canvas.getContext('2d')!;
-    g.fillStyle = '#fff';
-    drawSpark(g, shape, 16, 16, 30);
-    tex = new THREE.CanvasTexture(canvas);
-    textures.set(shape, tex);
-  }
-  return tex;
-}
-
 /** Wspólny efekt trafienia dla toru gry i podglądu modeli. */
 export class HitSparks extends Particles {
   private color = new THREE.Color();
@@ -87,25 +81,37 @@ export class HitSparks extends Particles {
     for (const f of this.flames.values()) {
       if (!f.sprite.visible) continue;
       f.age += dt;
-      f.foot.visible = f.sprite.visible = f.age < (this.style.flame ? BLAZE_LIFE : .21);
+      f.foot.visible = f.sprite.visible = f.age < (this.style.fx ? FX_LIFE : this.style.flame ? BLAZE_LIFE : .21);
       if (!f.sprite.visible) continue;
-      f.ctx.clearRect(0,0,128,192);
-      if (this.style.flame) drawBlaze(f.ctx, f.age, f.tint, f.sprite.position.x * 7, false);
+      if (this.style.fx) {
+        const { ctx, map } = f.fx;
+        ctx.clearRect(0,0,FX_W,FX_H);
+        ctx.save();
+        ctx.translate(FX_X,FX_Y);
+        drawHitFx(ctx, this.style.fx, f.age, f.color, f.seed);
+        ctx.restore();
+        map.needsUpdate = true;
+        f.foot.material.uniforms.strength.value = .9*(1-f.age/FX_LIFE)**2;
+        continue;
+      }
+      const { ctx, map } = f.fire;
+      ctx.clearRect(0,0,128,192);
+      if (this.style.flame) drawBlaze(ctx, f.age, f.tint, f.sprite.position.x * 7, false);
       f.foot.material.uniforms.strength.value = .98*Math.min(1, (1-f.age/BLAZE_LIFE)*2);
       if (!this.style.flame) {
         const p = f.age/.21;
         f.foot.scale.setScalar(.85+1.5*Math.sqrt(p));
         f.foot.material.uniforms.strength.value = 1-p*p;
-        const glow = f.ctx.createRadialGradient(64,144,0,64,144,56);
+        const glow = ctx.createRadialGradient(64,144,0,64,144,56);
         glow.addColorStop(0,'white');
         glow.addColorStop(.4,f.tint!);
         glow.addColorStop(1,'transparent');
-        f.ctx.globalAlpha = (1-p)**2;
-        f.ctx.fillStyle = glow;
-        f.ctx.fillRect(0,0,128,192);
-        f.ctx.globalAlpha = 1;
+        ctx.globalAlpha = (1-p)**2;
+        ctx.fillStyle = glow;
+        ctx.fillRect(0,0,128,192);
+        ctx.globalAlpha = 1;
       }
-      f.map.needsUpdate = true;
+      map.needsUpdate = true;
     }
   }
 
@@ -122,18 +128,24 @@ export class HitSparks extends Particles {
     this.style = style;
     for (const f of this.flames.values()) f.foot.visible = f.sprite.visible = false;
     const pts = this.points.material as THREE.PointsMaterial;
-    const map = texture(style.shape);
-    if (pts.map !== map) {
-      pts.map = map;
-      pts.needsUpdate = true;
-    }
+    pts.map = null;
+    for (const f of this.flames.values()) this.dress(f);
     this.setPixelScale(this.scale);
+  }
+
+  /** The canvas and size of the sprite for the chosen effect. Both canvases exist, so nothing is compiled again. */
+  private dress(f: ReturnType<typeof flame>): void {
+    const { fx } = this.style;
+    f.sprite.material.map = (fx ? f.fx : f.fire).map;
+    f.sprite.scale.set(fx ? FX_W*FX_SCALE : .49, fx ? FX_H*FX_SCALE : .744, 1);
+    f.sprite.center.set(.5, fx ? 1-FX_Y/FX_H : .25);
   }
 
   private flameAt(x: number): ReturnType<typeof flame> {
     let f = this.flames.get(x);
     if (!f) {
       f = flame();
+      this.dress(f);
       this.flames.set(x, f);
       f.sprite.position.set(x,.04,0);
       f.foot.visible = f.sprite.visible = false;
@@ -143,8 +155,9 @@ export class HitSparks extends Particles {
   }
 
   /** Flames of all buttons, before the first hit. */
-  prepare(xs: number[]): void {
+  prepare(xs: number[], colors: number[] = []): void {
     for (const x of xs) this.flameAt(x);
+    if (this.style.fx) warmHitFx(this.style.fx, colors);
   }
 
   burst(x: number, laneColor: number, perfect: boolean, ultra?: THREE.Color, raised = true): void {
@@ -152,6 +165,8 @@ export class HitSparks extends Particles {
     {
       const f = this.flameAt(x);
       f.age = 0;
+      f.seed = Math.random()*100;
+      f.color = ultra ? ultra.getHex(THREE.SRGBColorSpace) : laneColor;
       f.foot.scale.setScalar(1);
       f.sprite.position.set(x,height,0);
       f.foot.position.copy(f.sprite.position);
@@ -160,7 +175,7 @@ export class HitSparks extends Particles {
       f.foot.material.uniforms.tint.value.set(f.tint ?? '#ffb411');
       f.foot.visible = f.sprite.visible = true;
     }
-    const n = (this.style.flame ? 5 : perfect ? 22 : 13) * (ultra ? 2 : 1);
+    const n = (this.style.flame || this.style.fx ? 5 : perfect ? 22 : 13) * (ultra ? 2 : 1);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI;
       const v = 1.5 + Math.random() * 2.5;

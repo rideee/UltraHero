@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.77 — w repo, nie wydana
+
+Sklep: nowe tory, animowane iskry i kolory Ultra. Obejrzane: wszystkie wzory i efekty na osobnych klatkach, trzy zestawy w grze. Rysowanie iskier 0,1–0,2 ms na klatkę jednego progu. 385 testów przechodzi. Nie sprawdzone: cały utwór z nowymi iskrami w pomiarze klatek.
+
 ## Gra 0.5.76 — w repo, nie wydana
 
 Zarobek w szybkiej grze i kampania dla 1–4 graczy. Sprawdzone w przeglądarce na serwerze próbnym: nowa kampania, trzech graczy (właściciel, profil, gość), wyniki z zarobkiem, powrót do trasy, szybka gra. 385 testów przechodzi. Nie sprawdzone: występ specjalny ze znajomymi, prawdziwe pady i pełne utwory.

@@ -38,7 +38,7 @@ export function spiderTile(theme: SpiderTheme): HTMLCanvasElement {
     g.strokeStyle = '#141414';
     g.stroke(path);
     g.lineWidth = 3;
-    g.strokeStyle = '#888';
+    g.strokeStyle = '#a8a8a8';
     g.stroke(path);
     g.fillStyle = color;
     g.fill(path);
@@ -74,7 +74,7 @@ export function spiderTile(theme: SpiderTheme): HTMLCanvasElement {
     }
     shell(43, 49, 55);
     shell(-51, widow ? 85 : 72, 94);
-    g.fillStyle = '#c2c2c2';
+    g.fillStyle = '#0000f0';
     g.fill(new Path2D(widow ? 'M-39 -105 L39 -105 L-31 0 L31 0 Z'
       : venom ? 'M0 -105 L46 -65 L0 4 L-46 -65 Z M0 -80 L-20 -61 L0 -29 L20 -61 Z'
       : 'M0 -118 L15 -62 L40 -53 L15 -44 L0 7 L-15 -44 L-40 -53 L-15 -62 Z'));
@@ -99,12 +99,12 @@ export function spiderTile(theme: SpiderTheme): HTMLCanvasElement {
   for (const side of [-1,1]) {
     g.save();
     g.scale(side,1);
-    g.strokeStyle = '#aaa';
-    g.lineWidth = 5;
+    g.strokeStyle = '#0000c8';
+    g.lineWidth = 6;
     g.stroke(new Path2D('M244 -256 C237 -156 96 -210 135 -125 C162 -79 226 -143 171 -152 M244 256 C237 156 96 210 135 125 C162 79 226 143 171 152'));
     for (let j=0;j<12;j++) {
       g.rotate(Math.PI/6);
-      g.fillStyle = '#ddd';
+      g.fillStyle = '#0000e0';
       g.beginPath();
       g.arc(j%2?184:213,0,4,0,Math.PI*2);
       g.fill();
@@ -116,7 +116,9 @@ export function spiderTile(theme: SpiderTheme): HTMLCanvasElement {
   for (let i=0; i<pixels.data.length; i+=4) {
     seed = (seed * 16807) % 2147483647;
     const value = pixels.data[i] + (seed / 2147483647 - .5) * 13;
-    pixels.data[i] = pixels.data[i+1] = pixels.data[i+2] = value;
+    // Blue above red stays: that is the second colour of the track.
+    pixels.data[i+2] = value + Math.max(0, pixels.data[i+2] - pixels.data[i]);
+    pixels.data[i] = pixels.data[i+1] = value;
   }
   g.putImageData(pixels,0,0);
   return tile;

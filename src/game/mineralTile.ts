@@ -39,16 +39,20 @@ export function mineralTile(lava: boolean): HTMLCanvasElement {
       const heat=Math.exp(-gap*(35+32*clouds));
       const ember=Math.exp(-gap*6)*(.35+clouds);
       const stone=7+16*plate+16*grain+7*noise(u,v,64);
-      out[k]=stone+38*ember+165*heat;
+      out[k]=stone+58*ember;
+      out[k+1]=230*heat;
     }else{
       const crack=Math.exp(-gap*67);
       const facet=Math.exp(-gap*13)*(plate-.35);
       const frost=15+36*clouds+15*grain+23*plate+37*facet;
       const vein=Math.exp(-Math.abs(noise(u,v,8)-.5)*75)*clouds;
       const shine=crack*115+vein*54;
-      out[k]=frost*.47+shine*1.45;
+      out[k]=frost*1.05;
+      out[k+1]=shine*1.75;
     }
-    out[k+1]=out[k+2]=out[k];
+    // Blue above red = the second colour (glowing cracks).
+    out[k+2]=Math.min(255,out[k]+out[k+1]);
+    out[k+1]=out[k];
     out[k+3]=255;
   }
   ctx.putImageData(image,0,0);
