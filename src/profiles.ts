@@ -588,7 +588,7 @@ export class ProfileClient {
     return (await this.call<{ rivals: CampaignRival[] }>('GET', `/api/campaigns/${encodeURIComponent(id)}/rivals`, undefined, this.campaignToken(profileId))).rivals;
   }
   /** Występ po etapie: `song` = propozycja, `accept` = odpowiedź. */
-  async campaignGig(profileId: string, id: string, body: { stage: number; song?: CampaignSongRef; table?: string; lengthMs?: number; accept?: boolean }): Promise<CampaignState> {
+  async campaignGig(profileId: string, id: string, body: { stage: number; song?: CampaignSongRef; table?: string; lengthMs?: number; accept?: boolean; more?: boolean }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('POST', `/api/campaigns/${encodeURIComponent(id)}/gig`, body, this.campaignToken(profileId))).campaign;
   }
   async deleteCampaign(profileId: string, id: string): Promise<void> {

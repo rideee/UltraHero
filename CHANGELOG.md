@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.79
+
+- Campaign: three new events: live television (all or pennies), a harsh critic (accuracy decides) and playing in the street (whatever lands in the hat).
+- Campaign: about 130 new texts (what happened at the venue, adventures on the road, newspaper headlines after a show, the small print in contracts), 40 new sponsors and 30 new tour names. Events and most texts no longer repeat within one tour.
+
 ## 0.5.78
 
 - Shop: 19 new animated nicks: a rainbow wave, bouncing, swinging and flipping letters, a glitch, high voltage, molten lava, aurora, a hologram and more.
@@ -1336,6 +1341,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.79
+
+- Kampania: trzy nowe zdarzenia: telewizja na żywo (wszystko albo grosze), surowy krytyk (decyduje celność) i granie na ulicy (ile wpadnie do kapelusza).
+- Kampania: ok. 130 nowych tekstów (co się działo na koncercie, przygody w drodze, nagłówki gazet po występie, drobny druk w umowach), 40 nowych sponsorów i 30 nowych nazw tras. Zdarzenia i większość tekstów nie powtarzają się w jednej trasie.
 
 ## 0.5.78
 

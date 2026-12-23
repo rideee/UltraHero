@@ -2578,14 +2578,14 @@ async function offerGig(c: CampaignState, after: number): Promise<CampaignState 
     let pick: TourCandidate | null;
     if (after >= c.stages) pick = pickFinaleSong(campaignPool(c.instrument, harderLevel(c.difficulty as Difficulty)), c.difficulty === 'expert', used);
     else {
-      const bet = eventKind(c.seed, after, c.stages) === 'bet';
+      const bet = eventKind(c.seed, after, c.stages, c.events.flatMap((e) => (e.type === 'gig' ? [e.kind] : []))) === 'bet';
       const rivals = bet ? new Set((await profiles.campaignRivals(who.profile.id, c.id)).filter((r) => r.table === table).map((r) => r.id)) : null;
       pick = pickEventSong(campaignPool(c.instrument, c.difficulty), c.stages, after, used, rivals);
     }
     if (!pick) return null;
     const id = pick.id;
     const lengthMs = library.entries.find((e) => e.id === id)?.lengthMs;
-    return await profiles.campaignGig(who.profile.id, c.id, { stage: after, song: { id, title: pick.title, artist: pick.artist }, table, lengthMs });
+    return await profiles.campaignGig(who.profile.id, c.id, { stage: after, song: { id, title: pick.title, artist: pick.artist }, table, lengthMs, more: true });
   } catch {
     return null;
   }

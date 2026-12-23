@@ -71,6 +71,17 @@ export function sponsorAdvance(stage, grade, fame = 1) {
 
 /** Zdarzenia między etapami (0.4.63): prośba publiczności, płatny utwór sponsora, radio, zakład, awaria, koncert charytatywny. */
 export const EVENT_KINDS = ['crowd', 'sponsor', 'radio', 'bet', 'sound', 'charity'];
+/** Dalsze rodzaje (0.5.79); starsza gra ich nie zna, więc serwer losuje je tylko, gdy gra o nie prosi. */
+export const MORE_KINDS = ['tv', 'critic', 'street'];
+/** Telewizja: 5★ płaci tyle razy więcej, mniej gwiazdek tylko tę część. */
+export const TV_WIN = 2.5;
+export const TV_MISS = 0.5;
+/** Krytyk: mnożnik od progu celności, poniżej najniższego `CRITIC_LOW`. */
+export const CRITIC_STEPS = [[0.97, 2], [0.93, 1.5]];
+export const CRITIC_LOW = 0.75;
+/** Ulica: od połowy wypłaty przy pustym pasku publiczności do dwukrotnej przy pełnym. */
+export const STREET_BASE = 0.5;
+export const STREET_CROWD = 1.5;
 /** Publiczność: premia do tylu wypłaty utworu przy pełnym pasku przez cały utwór. */
 export const CROWD_BONUS = 0.5;
 /** Radio: premia do tylu wypłaty utworu przy celności 100%. */
@@ -83,14 +94,21 @@ export const BET_LOSS = 0.5;
 /** Koncert charytatywny: o tyle za gwiazdkę rośnie następna przedpłata sponsora. */
 export const CHARITY_FAME = 0.2;
 
-/** Rodzaj zdarzenia po etapie `stage` (od 1): kolejność z ziarna kampanii, bez powtórek, póki starczy. */
-export function eventKind(seed, stage, stages) {
-  const kinds = [...EVENT_KINDS];
+/**
+ * Rodzaj zdarzenia po etapie `stage` (od 1): kolejność z ziarna kampanii, bez powtórek, póki starczy.
+ * `used` = rodzaje, które już były na tej trasie; podaje je gra znająca `MORE_KINDS`, wtedy losujemy ze wszystkich.
+ */
+export function eventKind(seed, stage, stages, used = null) {
+  const kinds = used ? [...EVENT_KINDS, ...MORE_KINDS] : [...EVENT_KINDS];
   let a = (Number(seed) ^ 0x5bd1e995) >>> 0;
   for (let i = kinds.length - 1; i > 0; i--) {
     a = (Math.imul(a, 1664525) + 1013904223) >>> 0;
     const j = Math.floor((a / 4294967296) * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+  }
+  if (used) {
+    const fit = kinds.filter((k) => k !== 'charity' || stage < stages - 1);
+    return fit.find((k) => !used.includes(k)) ?? fit[(stage - 1) % fit.length];
   }
   const kind = kinds[(stage - 1) % kinds.length];
   // Przed ostatnim etapem nie ma już sponsora, któremu można zaimponować.
@@ -129,6 +147,12 @@ export function gigPay(gig, r, stage, lengthMs = 0) {
       return base + songPay(SOUND_STARS, gig.difficulty, stage, lengthMs);
     case 'bet':
       return r.won ? base + gig.stake * BET_WIN : round5(gig.stake * BET_LOSS);
+    case 'tv':
+      return round5(base * (r.stars >= 5 ? TV_WIN : TV_MISS));
+    case 'critic':
+      return round5(base * (CRITIC_STEPS.find(([from]) => (r.accuracy ?? 0) >= from)?.[1] ?? CRITIC_LOW));
+    case 'street':
+      return round5(base * (STREET_BASE + STREET_CROWD * Math.max(0, Math.min(1, r.crowd ?? 0))));
     case 'finale':
       return base * FINALE_MULT;
     default:

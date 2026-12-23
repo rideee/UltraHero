@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.79 — w repo, nie wydana
+
+Kampania: więcej tekstów i sponsorów, trzy nowe zdarzenia. Ekrany historii obejrzane w grze, wypłaty sprawdzone testami; żadnego nowego zdarzenia nie zagrano do końca.
+
 ## Gra 0.5.78 — w repo, nie wydana
 
 Sklep: animowane nicki i ozdoby przy nicku. Obejrzane na arkuszu ze wszystkimi stylami; w trakcie gry nicki nad torami stoją, żeby nie zabierać czasu nutom.

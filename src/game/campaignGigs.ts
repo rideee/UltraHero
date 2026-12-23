@@ -2,15 +2,16 @@
 // i propozycji na koniec trasy, modyfikatory i wybór utworu. Rodzaj, stawkę i wypłatę ustala serwer (`campaignRules.mjs`).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { rng, stageSlice, type GigKind, type TourCandidate } from './campaign';
+import { EVENT_KINDS, MORE_KINDS, rng, stageSlice, type GigKind, type TourCandidate } from './campaign';
 import type { Bilingual } from './campaignContent';
+import { MORE_GIG } from './campaignStoryMore';
 import type { Lang } from './campaignStory';
 import type { Mods } from './modifiers';
 
 const n = (pl: string, en: string): Bilingual => ({ pl, en });
 
 /** {venue} = miejsce następnego koncertu, {song} = utwór, {nick} = rywal. */
-export const GIG_TEXT: Record<GigKind, readonly Bilingual[]> = {
+const BASE_TEXT: Partial<Record<GigKind, readonly Bilingual[]>> = {
   crowd: [
     n('Pod sceną ktoś zaczyna skandować „{song}”. Po minucie skandują wszyscy, łącznie z ochroną. Nie ma tego w programie, ale kto by się przejmował programem?', 'Somebody by the stage starts chanting “{song}”. A minute later everybody does, security included. It is not on the setlist, but who cares about a setlist?'),
     n('Fani przynieśli transparent z prześcieradła: „{song}” albo nie wychodzimy. Prześcieradło jest duże, a fani wyglądają na wytrwałych.', 'The fans brought a bedsheet banner: “{song}” or we are not leaving. The sheet is big and the fans look patient.'),
@@ -40,6 +41,9 @@ export const GIG_TEXT: Record<GigKind, readonly Bilingual[]> = {
     n('Trasa skończona, bus spakowany, a telefon dzwoni jeszcze raz. Ktoś chce „{song}”, dziś, w wersji, której rozsądni ludzie nie grają. Suma brzmi nierozsądnie.', 'The tour is over, the van is packed, and the phone rings once more. Somebody wants “{song}”, tonight, in the version sensible people do not play. The sum is not sensible either.'),
   ],
 };
+
+const KINDS: GigKind[] = [...EVENT_KINDS, ...MORE_KINDS, 'finale'];
+export const GIG_TEXT = Object.fromEntries(KINDS.map((k) => [k, [...(BASE_TEXT[k] ?? []), ...(MORE_GIG[k] ?? [])]])) as unknown as Record<GigKind, readonly Bilingual[]>;
 
 export function gigText(seed: number, stage: number, kind: GigKind, lang: Lang, vars: { song: string; nick: string }): string {
   const list = GIG_TEXT[kind];

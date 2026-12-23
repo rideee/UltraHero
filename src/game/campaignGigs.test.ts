@@ -17,6 +17,25 @@ describe('występy między etapami', () => {
     expect(last.size).toBe(5);
   });
 
+  it('gra znająca nowe rodzaje dostaje je bez powtórek na trasie', () => {
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const used: string[] = [];
+      for (let i = 1; i <= 7; i++) used.push(eventKind(seed, i, 8, used));
+      expect(new Set(used).size).toBe(7);
+      expect(used[6]).not.toBe('charity');
+      used.forEach((k) => seen.add(k));
+    }
+    expect(seen.size).toBe(9);
+    const g = { difficulty: 'expert' as const };
+    const base = songPay(4, 'expert', 2);
+    expect(gigPay({ ...g, kind: 'tv' }, { stars: 4 }, 2)).toBe(base / 2);
+    expect(gigPay({ ...g, kind: 'tv' }, { stars: 5 }, 2)).toBeGreaterThan(songPay(5, 'expert', 2) * 2.4);
+    expect(gigPay({ ...g, kind: 'critic' }, { stars: 4, accuracy: 0.97 }, 2)).toBe(base * 2);
+    expect(gigPay({ ...g, kind: 'critic' }, { stars: 4, accuracy: 0.9 }, 2)).toBe(705);
+    expect(gigPay({ ...g, kind: 'street' }, { stars: 4, crowd: 1 }, 2)).toBe(base * 2);
+  });
+
   it('wypłaty', () => {
     const g = { difficulty: 'expert' as const };
     const r = { stars: 4, accuracy: 0.9, crowd: 0.5 };

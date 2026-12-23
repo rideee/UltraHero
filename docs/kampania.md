@@ -205,8 +205,13 @@ Gracz loguje się na /stats tym samym nickiem i hasłem co w grze i zarządza **
 - **Nick zawsze prowadzi do profilu** (autor 2026-12-18): każde miejsce na /stats, które pokazuje nazwę gracza (Wyniki, Najlepsze wyniki, Ostatnio grane, Teraz gra, Kooperacja, Setlisty i ich przebiegi, okno szczegółów wyniku, później kampanie i rankingi Ultcoinów), ma nick jako link do strony gracza `#player=<nick>`. Wyjątki: goście bez profilu i profile usunięte (zwykły tekst). Jedna funkcja w `src/web/stats.ts` (np. `nickLink(nick)`) używana wszędzie, żeby nowe widoki dostawały link same; w /admin nick prowadzi do szczegółów profilu w panelu.
 - **Kolejność**: najpierw logowanie, awatar, opis i ulubiony utwór (osobna wersja 0.4.x, może być przed kampanią), potem płatne style razem ze sklepem. Linki nicków do profilu można zrobić od razu (strona gracza już jest od 0.4.43).
 
+## Znajomi, szybka gra i nowe zdarzenia (autor 2026-12-23, 0.5.76–0.5.79)
+
+- **Kampania dla 2–4 graczy**: kampania należy do jednego gracza, ale przed utworem może dodać do trzech znajomych. Do kampanii liczy się tylko jego wynik, a każdy zalogowany gracz dostaje wypłatę za własny wynik i poziom.
+- **Zarobek w szybkiej grze**: 50 / 100 / 150 / 200 UC za ukończony utwór (łatwy / średni / trudny / ekspert), za niebieskie gwiazdki drugie tyle. Powtórka tego samego utworu w tym samym dniu płaci połowę.
+- **Zdarzenia**: telewizja (5★ ×2,5, mniej ×0,5), krytyk (celność od 97% ×2, od 93% ×1,5, niżej ×0,75), ulica (od ×0,5 do ×2 za zadowoloną publiczność). Rodzaje nie powtarzają się w jednej trasie.
+- **Teksty**: przygody w drodze, nagłówki gazet i drobny druk w umowach.
+
 ## Otwarte pytania (na później)
 
-- Które pomysły ze sklepu na pierwszy ogień i czy sklep przed kampanią, czy po niej.
-- Kampania w kooperacji.
 - Czy przy bardzo dużej bibliotece pozwolić wybrać gatunek / ulubione jako pulę kampanii.

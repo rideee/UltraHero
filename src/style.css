@@ -7382,3 +7382,19 @@ body.calib-video .banner-title {
   opacity: 0.72;
   cursor: inherit;
 }
+/* Nagłówek z gazety i drobny druk w historii kampanii (0.5.79). */
+.st-press {
+  margin-top: 7px;
+  padding: 4px 8px;
+  border-left: 2px solid #8fd8ff88;
+  font-size: 8.4px;
+  font-style: italic;
+  line-height: 1.35;
+  color: #cfe6ff;
+}
+.st-deal {
+  margin: 5px 0 6px;
+  font-size: 7.6px;
+  line-height: 1.35;
+  color: #a9b6d2;
+}

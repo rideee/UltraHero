@@ -1047,7 +1047,7 @@ Object.assign(Store.prototype, {
    * Występ po ostatnio zaliczonym etapie (0.4.63): zdarzenie albo propozycja na koniec trasy. Utwór losuje gra
    * (zna bibliotekę), rodzaj, rywala, stawkę i mnożnik ustala serwer. Jeden na etap; powtórka nic nie zmienia.
    */
-  offerGig(pid, id, { stage, song, table, lengthMs }) {
+  offerGig(pid, id, { stage, song, table, lengthMs, more }) {
     return this.tx(() => {
       const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
       if (!c) return null;
@@ -1055,7 +1055,7 @@ Object.assign(Store.prototype, {
       const stages = Number(c.stages);
       if (stage < 1 || stage !== (c.finished == null ? Number(c.stage) : stages) || events.some((e) => e.type === 'gig' && e.stage === stage)) return 'state';
       if (this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return 'song';
-      const gig = { type: 'gig', stage, kind: stage >= stages ? 'finale' : eventKind(Number(c.seed), stage, stages), state: 'offer', song, difficulty: c.difficulty, t: Date.now(), paid: 0, stars: 0, score: 0, plays: 0 };
+      const gig = { type: 'gig', stage, kind: stage >= stages ? 'finale' : eventKind(Number(c.seed), stage, stages, more ? events.filter((e) => e.type === 'gig').map((e) => e.kind) : null), state: 'offer', song, difficulty: c.difficulty, t: Date.now(), paid: 0, stars: 0, score: 0, plays: 0 };
       if (gig.kind === 'finale') gig.difficulty = harderLevel(c.difficulty);
       if (gig.kind === 'sponsor') gig.mult = sponsorMult(Number(c.seed), stage);
       if (gig.kind === 'bet') {

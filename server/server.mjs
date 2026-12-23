@@ -953,7 +953,7 @@ export function startServer(opts) {
         if (body.song !== undefined && !song) return sendJson(res, 400, { error: 'song' });
         if (!song && typeof body.accept !== 'boolean') return sendJson(res, 400, { error: 'gig' });
         const g = song
-          ? store.offerGig(p.id, id, { stage: body.stage, song, table: body.table === 'strum' ? 'strum' : 'pad', lengthMs: num(body.lengthMs, 0, 3 * 3600e3) ? body.lengthMs : 0 })
+          ? store.offerGig(p.id, id, { stage: body.stage, song, table: body.table === 'strum' ? 'strum' : 'pad', lengthMs: num(body.lengthMs, 0, 3 * 3600e3) ? body.lengthMs : 0, more: body.more === true })
           : store.answerGig(p.id, id, body.stage, body.accept);
         if (!g || typeof g === 'string') return sendJson(res, g === 'song' ? 400 : 409, { error: g ?? 'missing' });
         if (!song) log.add({ type: 'campaignEvent', nick: p.nick, name: c.name, stage: g.stage, kind: g.kind, state: g.state, title: g.song.title, artist: g.song.artist, uc: 0 });

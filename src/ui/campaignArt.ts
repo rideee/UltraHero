@@ -73,11 +73,14 @@ export function contractArt(seed: number): string {
     <path stroke="#ffdb9a" stroke-width="5" d="m233 218 8 8 13-16" fill="none"/></g>`);
 }
 
-export function gigArt(kind: 'radio' | 'bet' | 'sound' | 'charity', seed: number): string {
+export function gigArt(kind: 'radio' | 'bet' | 'sound' | 'charity' | 'tv' | 'critic' | 'street', seed: number): string {
   const paths = {
     radio: 'M165 142a35 35 0 0 0 70 0V98a35 35 0 0 0-70 0ZM143 145a57 57 0 0 0 114 0M200 205v28m-32 0h64M166 114h21m-21 22h21',
     bet: 'M142 92h116v116H142ZM170 121h1m58 0h1m-30 29h1m-30 29h1m58 0h1',
     sound: 'M218 65 143 163h49l-12 72 77-103h-54Z',
+    tv: 'M130 105h140v98H130ZM170 70l30 35 32-35M160 222h80M188 132l30 22-30 22Z',
+    critic: 'M150 78h78v144h-78ZM166 108h46m-46 26h46m-46 26h28M262 92l-44 92-6 24 20-14 44-92Z',
+    street: 'M112 186c44 26 132 26 176 0M146 194c0-46 8-82 26-82 11 0 16 9 28 9s17-9 28-9c18 0 26 36 26 82M149 164c32 11 70 11 102 0M200 58a15 15 0 1 0 .1 0',
     charity: 'M200 221 129 149C88 93 164 54 200 110 236 54 312 93 271 149Z',
   };
   return postcard(seed,()=>`<circle cx="200" cy="150" r="112" fill="#0b1533" stroke="#5fe4ff" stroke-width="3"/>

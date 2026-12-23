@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import { rng, type StageGrade } from './campaign';
+import { MORE_FINALE, MORE_GRADE, MORE_INTRO, MORE_NEXT, MORE_SCENE, STORY_DEAL, STORY_PRESS, STORY_ROAD } from './campaignStoryMore';
 import { SPONSORS, VENUES, type Bilingual, type Sponsor } from './campaignContent';
 
 const n = (pl: string, en: string): Bilingual => ({ pl, en });
@@ -122,7 +123,29 @@ export function tourVenue(c: { seed: number; stages: number }, stage: number, la
   return tier[Math.floor(rng(c.seed + stage * 7919)() * tier.length)]![lang];
 }
 
+const byGrade = (a: Record<StageGrade, readonly Bilingual[]>, b: Record<StageGrade, readonly Bilingual[]>): Record<StageGrade, readonly Bilingual[]> => ({
+  great: [...a.great, ...b.great],
+  good: [...a.good, ...b.good],
+  barely: [...a.barely, ...b.barely],
+});
+const INTRO = [...STORY_INTRO, ...MORE_INTRO];
+const SCENE = STORY_SCENE.map((list, i) => [...list, ...(MORE_SCENE[i] ?? [])]);
+const GRADE = byGrade(STORY_GRADE, MORE_GRADE);
+const NEXT = [...STORY_NEXT, ...MORE_NEXT];
+const FINALE = byGrade(STORY_FINALE, MORE_FINALE);
+
 const pick = <T>(list: readonly T[], seed: number, salt: number): T => list[Math.floor(rng((seed ^ Math.imul(salt + 1, 0x9e3779b1)) >>> 0)() * list.length)]!;
+
+/** Kolejny z potasowanej listy: w jednej trasie bez powtórek, dopóki lista starczy. */
+function nth<T>(list: readonly T[], seed: number, salt: number, i: number): T {
+  const rand = rng((seed ^ Math.imul(salt + 1, 0x85ebca6b)) >>> 0);
+  const left = [...list];
+  for (let k = left.length - 1; k > 0; k--) {
+    const j = Math.floor(rand() * (k + 1));
+    [left[k], left[j]] = [left[j]!, left[k]!];
+  }
+  return left[i % left.length]!;
+}
 
 /** Sponsor kontraktu po etapie (od 0): w jednej kampanii bez powtórzeń. */
 export function sponsorOf(seed: number, stage: number): Sponsor {
@@ -136,10 +159,16 @@ export function sponsorOf(seed: number, stage: number): Sponsor {
 export type Lang = 'pl' | 'en';
 const fill = (b: Bilingual, lang: Lang, vars: Record<string, string>): string => b[lang].replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 
-export const introText = (seed: number, lang: Lang, vars: { name: string; venue: string }): string => fill(pick(STORY_INTRO, seed, 100), lang, vars);
+export const introText = (seed: number, lang: Lang, vars: { name: string; venue: string }): string => fill(pick(INTRO, seed, 100), lang, vars);
 export function stageText(seed: number, stage: number, stages: number, grade: StageGrade, lang: Lang, vars: { venue: string; best: string }): string[] {
-  return [fill(pick(STORY_SCENE[venueTier(stage, stages)]!, seed, 200 + stage), lang, vars), fill(pick(STORY_GRADE[grade], seed, 300 + stage), lang, vars)];
+  return [fill(pick(SCENE[venueTier(stage, stages)]!, seed, 200 + stage), lang, vars), fill(nth(GRADE[grade], seed, 300, stage), lang, vars)];
 }
 /** Kolejne etapy po kolei, żeby ten sam tekst nie wracał od razu. */
-export const nextText = (seed: number, stage: number, lang: Lang): string => (stage <= 0 ? STORY_FIRST : STORY_NEXT[(seed + stage) % STORY_NEXT.length]!)[lang];
-export const finaleText = (seed: number, grade: StageGrade, lang: Lang, vars: { name: string }): string => fill(pick(STORY_FINALE[grade], seed, 400), lang, vars);
+export const nextText = (seed: number, stage: number, lang: Lang): string => (stage <= 0 ? STORY_FIRST : nth(NEXT, seed, 350, stage))[lang];
+export const finaleText = (seed: number, grade: StageGrade, lang: Lang, vars: { name: string }): string => fill(pick(FINALE[grade], seed, 400), lang, vars);
+/** Przygoda w drodze na etap `stage` (od 1). */
+export const roadText = (seed: number, stage: number, lang: Lang): string => nth(STORY_ROAD, seed, 500, stage)[lang];
+/** Nagłówek z gazety po etapie `stage` (od 0). */
+export const pressText = (seed: number, stage: number, grade: StageGrade, lang: Lang): string => nth(STORY_PRESS[grade], seed, 600, stage)[lang];
+/** Drobny druk w umowie ze sponsorem. */
+export const dealText = (seed: number, stage: number, lang: Lang, sponsor: string): string => fill(nth(STORY_DEAL, seed, 700, stage), lang, { sponsor });

@@ -6,7 +6,7 @@ import { t, type TKey } from '../i18n';
 import { gigAfter, stageEvent, type CampaignGig, type CampaignState } from '../profiles';
 import { BET_WIN, CHARITY_FAME, FINALE_MULT, GREAT_STARS, STAGE_STARS, gigPay, gigStage, stageGrade, stageStars, sponsorAdvance, type StageGrade } from '../game/campaign';
 import { gigText } from '../game/campaignGigs';
-import { finaleText, introText, nextText, sponsorOf, stageText, venueTier, type Lang } from '../game/campaignStory';
+import { dealText, finaleText, introText, nextText, pressText, roadText, sponsorOf, stageText, venueTier, type Lang } from '../game/campaignStory';
 import { contractArt, gigArt, vanArt, venueArt } from './campaignArt';
 import { ucHtml } from './campaignScreen';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
@@ -27,7 +27,7 @@ export interface StoryActions {
 }
 
 interface Page {
-  id: 'story' | 'contract' | 'gig' | 'venue' | 'finale' | 'stats';
+  id: 'story' | 'contract' | 'road' | 'gig' | 'venue' | 'finale' | 'stats';
   title: string;
   art: string;
   body: string;
@@ -152,7 +152,7 @@ export class CampaignStoryScreen extends Screen {
       return t('gig.doneText', { stars: g.stars, uc: formatScore(g.paid) });
     };
     const terms = open
-      ? (g.kind === 'charity' ? '' : row(t(g.kind === 'crowd' || g.kind === 'radio' ? 'gig.payMax' : 'gig.pay'), `${formatScore(pay(3))} / ${ucHtml(pay(5))}`)) +
+      ? (g.kind === 'charity' ? '' : row(t(['crowd', 'radio', 'critic', 'street'].includes(g.kind) ? 'gig.payMax' : 'gig.pay'), `${formatScore(pay(3))} / ${ucHtml(pay(5))}`)) +
         (g.rival ? row(t('gig.rivalScore', { nick: g.rival.nick }), formatScore(g.rival.score)) + row(t('gig.stake'), ucHtml(g.stake ?? 0)) : '') +
         (g.state === 'accepted' ? `<div class="st-gigst">${esc(t('gig.acceptedText'))}</div>` : '')
       : `<div class="st-gigst">${esc(result())}</div>`;
@@ -228,7 +228,7 @@ export class CampaignStoryScreen extends Screen {
         id: 'story',
         title: t('story.cleared', { n: after }),
         art: venueArt(venueTier(stage, c.stages), c.seed + stage, grade === 'great'),
-        body: `<div class="st-grade ${grade}"><b>${esc(t(`story.grade.${grade}` as TKey))}</b><span>★ ${ev?.stars ?? stageStars(songs)}/${songs.length * 5}</span></div>${texts.map(par).join('')}`,
+        body: `<div class="st-grade ${grade}"><b>${esc(t(`story.grade.${grade}` as TKey))}</b><span>★ ${ev?.stars ?? stageStars(songs)}/${songs.length * 5}</span></div>${texts.map(par).join('')}<div class="st-press">${esc(pressText(c.seed, stage, grade, lang))}</div>`,
       },
     ];
     const gig = gigAfter(c, after);
@@ -241,9 +241,10 @@ export class CampaignStoryScreen extends Screen {
         body:
           `<div class="st-venue">${esc(sp.name)}</div><div class="st-desc">${esc(sp[lang])}</div>` +
           par(t(`story.offer.${grade}` as TKey, { sponsor: sp.name, venue: this.actions.venue(c, after) })) +
-          `<div class="st-pay"><span>${esc(t('story.advance'))}</span>${ucHtml(ev?.sponsor ?? sponsorAdvance(after, grade))}</div>`,
+          `<div class="st-deal">${esc(dealText(c.seed, stage, lang, sp.name))}</div><div class="st-pay"><span>${esc(t('story.advance'))}</span>${ucHtml(ev?.sponsor ?? sponsorAdvance(after, grade))}</div>`,
       });
       if (gig) pages.push(this.gigPage(c, gig));
+      pages.push({ id: 'road', title: t('story.road'), art: vanArt(c.seed + after * 13), body: par(roadText(c.seed, after, lang)) });
       pages.push(this.venuePage(c, after));
       return pages;
     }
