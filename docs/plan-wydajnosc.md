@@ -1,0 +1,99 @@
+# Plan: płynniejsza gra bez utraty jakości
+
+Stan (2026-12-23, 0.5.71): **propozycja, czeka na decyzję autora.** Zrobione wcześniej: automatyczna ostrość sceny, limit klatek i oszczędniejsza publiczność (0.5.70), dowolny limit, płaski mnożnik i te same ustawienia w launcherze (0.5.71).
+
+## Co ile kosztuje
+
+RTX 4070, 1920×1080, zwykły kadr, Ultra włączone. Ta sama klatka rysowana wiele razy pod pełnym obciążeniem karty, cała trwa 1,66 ms. Udziały nie sumują się do 100%, bo elementy się zasłaniają, a światła liczą się na wszystkich powierzchniach.
+
+| Element | Ile klatki zabiera | Uwagi |
+|---|---|---|
+| Podłoga, ściana, wzmacniacze, perkusja, kratownice | ok. 36% | drogie, bo każdy piksel liczy wszystkie lampy |
+| Dziewięć świateł (w tym pięć reflektorów) | ok. 25% | trzy reflektory mniej = ok. 13% |
+| Wygładzanie krawędzi sceny (MSAA ×4) | ok. 26% | ×2 zamiast ×4 oddaje ok. 11% |
+| Zespół | ok. 17% | pięć szczegółowych postaci |
+| Publiczność i tancerki | ok. 13% | **w ujęciu zza zespołu ok. 53%** |
+| Snopy światła i poświaty | ok. 3% | nie ma co ruszać |
+| Ściany sali | ok. 0% | w zwykłym kadrze prawie ich nie widać |
+
+Inne porównania w tych samych warunkach:
+
+- Ostrość sceny „Niska”: klatka krótsza o ok. jedną trzecią.
+- Statyczny obraz zamiast koncertu: klatka krótsza o ok. dwie trzecie.
+- Nuty 2D zamiast 3D: na tej karcie bez zauważalnej różnicy, na słabszym procesorze mniej pracy.
+- **Procesor sztucznie spowolniony 6 razy:** koncert 72 kl./s, statyczny obraz 240 kl./s. Na starym laptopie koncert hamuje więc też procesor, a nie tylko karta. Niższa rozdzielczość tego nie naprawi, mniej ruchomych postaci tak.
+
+To pomiar na mocnej karcie. Na zintegrowanej proporcje mogą być inne, dlatego krok 1 zaczyna się od zebrania liczb z laptopa.
+
+## Propozycja, od najlepszego stosunku zysku do pracy
+
+### 1. Jedno ustawienie JAKOŚĆ i próba przy pierwszym uruchomieniu
+
+Dziś słaby komputer startuje z pełnym koncertem i gracz sam musi znaleźć właściwe opcje.
+
+| | Niska | Średnia | Wysoka (jak dziś) |
+|---|---|---|---|
+| Tło | statyczny obraz | koncert | koncert |
+| Nuty | 2D | 3D | 3D |
+| Publiczność | – | połowa | pełna |
+| Tancerki | – | tak | tak |
+| Reflektory | – | 2 | 5 |
+| Wygładzanie sceny | – | ×2 | ×4 |
+
+- Gra przy pierwszym uruchomieniu przez parę sekund mierzy koncert i proponuje poziom. Wybór zostaje do zmiany w ustawieniach i w launcherze.
+- Zmiana pojedynczej opcji pokazuje „Własna”.
+- Gdy klatki giną mimo najniższej ostrości, gra po utworze proponuje niższy poziom, zamiast tylko rozmazywać scenę.
+
+### 2. Osobne opcje sceny
+
+- **PUBLICZNOŚĆ:** pełna, połowa, tylko pierwsze rzędy, brak.
+- **TANCERKI:** włączone, wyłączone.
+- **UJĘCIA KAMERY:** wszystkie albo tylko od strony widowni. Najdroższe jest ujęcie zza zespołu (ok. 1,6 raza więcej niż zwykłe), więc to tani sposób na równe klatki.
+- **WYGŁADZANIE KRAWĘDZI:** ×4, ×2, brak.
+
+Wszystko na komputer, nie na profil, w jednym miejscu z ostrością i limitem.
+
+### 3. Lżejsze światło bez zmiany wyglądu
+
+Największa oszczędność, której gracz nie powinien zauważyć, ale wymaga pracy i porównania zrzutów.
+
+- **Podłoga, ściana, kratownice i wzmacniacze** mają światło stałe wypalone w teksturze, a na żywo liczą tylko kolor lamp. Zysk najwyżej ok. 25% klatki.
+- **Reflektor tylko dla swojego muzyka.** Dziś każdy z pięciu liczy się dla każdego piksela sceny.
+- **Prostszy materiał** tam, gdzie nie widać połysku (three.js: `MeshLambertMaterial` zamiast `MeshStandardMaterial`).
+
+### 4. Mniej pracy procesora
+
+- Ruch postaci na scenie liczony co drugą klatkę powyżej 120 kl./s, a na poziomie średnim zawsze. Nuty dalej w każdej klatce.
+- Muzycy poza kadrem bez liczenia kości.
+- Łączenie nieruchomych części sceny w mniej obiektów (dziś jest ich ponad sto).
+- Lżejsze wersje wokalistów do zwykłego kadru: ich pliki mają 6,7 i 7,7 MB, reszta zespołu 1–4 MB.
+
+### 5. Lepsze powiększanie obrazu sceny
+
+Przy ostrości poniżej 100% scena jest dziś zwyczajnie rozciągana. AMD FSR 1 robi to z wyostrzeniem krawędzi, ma otwarty kod i istnieją przeróbki dla WebGL. Wtedy 70% ostrości wyglądałoby bliżej pełnej. Dodatkowe przejście też kosztuje, więc decyduje pomiar na laptopie. Napisy i nuty zostają w pełnej rozdzielczości ekranu.
+
+## Natywna rozdzielczość
+
+Już tak jest: nuty, tor i napisy rysują się w pełnej rozdzielczości monitora, a scena w tej samej pomnożonej przez OSTROŚĆ SCENY. Obniżanie rozdzielczości całej gry pogorszyłoby nuty, a tor jest tani. Na bardzo słabym komputerze można dodać do niskiej jakości tor w 75%, jeśli liczby z laptopa to uzasadnią.
+
+## Czego nie proponuję
+
+- **WebGPU:** testy na forum three.js pokazują dziś wolniejszy procesor i pierwszą klatkę przy wielu obiektach.
+- **Cienie w czasie rzeczywistym:** nie ma ich i nie dokładamy.
+- **Mniej snopów światła:** kosztują ok. 3%, a robią klimat.
+
+## Kolejność i sprawdzenie
+
+1. Liczby z laptopa (F3 w trzech ustawieniach): koncert, statyczny obraz, statyczny obraz z nutami 2D. Do tego nazwa karty.
+2. Opcje sceny (punkt 2), potem JAKOŚĆ (punkt 1), bo z nich korzysta.
+3. Światło (punkt 3) i procesor (punkt 4), każde z pomiarem i zrzutami przed i po.
+4. FSR tylko wtedy, gdy laptop dalej potrzebuje niskiej ostrości.
+
+Cel: równe 60 kl./s na zwykłym laptopie z ostatnich lat w jakości średniej, a na starym w niskiej. Na monitorze 240 Hz pełna ostrość także w Ultra.
+
+## Źródła
+
+- [MDN: dobre praktyki WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) (mniejszy bufor, poziomy jakości)
+- [forum three.js: światła a wydajność](https://discourse.threejs.org/t/point-lights-and-performance-revisited/49316)
+- [forum three.js: WebGPU przy wielu obiektach](https://discourse.threejs.org/t/webgpurenderer-2x-slower-cpu-and-5-10x-slower-first-frame-than-webglrenderer-on-many-mesh-scenes-r183-same-on-both-backends/91904)
+- [AMD FSR 1](https://gpuopen.com/manuals/fidelityfx_sdk/techniques/super-resolution-spatial/), [FSR w three.js](https://discourse.threejs.org/t/integrating-fsr-support-into-three-js-using-postprocess/66689)

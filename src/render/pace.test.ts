@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { divisor, limits, MIN_SCALE, Refresh, SceneScale, skips } from './pace';
+import { Limiter, limits, MIN_SCALE, Refresh, SceneScale, stepLimit } from './pace';
 
 /** A card that needs `cost` ms: the picture waits for the next refresh when it is late. */
 const run = (s: SceneScale, seconds: number, hz: number, cost: (scale: number) => number, clock = true) => {
@@ -30,21 +30,29 @@ describe('refresh and frame limit', () => {
     for (let i = 0; i < 90; i++) r.tick(1000 / 60);
     expect(r.hz).toBe(60);
   });
-  it('offers only rates the monitor shows evenly', () => {
+  it('knows the rates the monitor shows evenly', () => {
     expect(limits(240)).toEqual([0, 120, 80, 60, 48]);
     expect(limits(60)).toEqual([0]);
     expect(limits(144)).toEqual([0, 72, 48]);
   });
-  it('draws every n-th refresh', () => {
-    expect([divisor(240, 0), divisor(240, 240), divisor(240, 120), divisor(240, 80), divisor(60, 120), divisor(144, 72)]).toEqual([1, 1, 2, 3, 1, 2]);
-    for (const div of [1, 2, 3]) {
-      let last = 0, drawn = 0;
-      for (let i = 1; i <= 240; i++) {
-        const now = i * 1000 / 240 + (i % 2 ? 0.4 : -0.4);
-        if (!skips(now - last, 1000 / 240, div)) (last = now), drawn++;
-      }
-      expect(drawn).toBe(240 / div);
+  it('steps through any limit by five', () => {
+    expect([stepLimit(240, 0, -1), stepLimit(240, 235, 1), stepLimit(240, 0, 1), stepLimit(240, 97, -1), stepLimit(240, 97, 1), stepLimit(240, 30, -1), stepLimit(60, 120, -1)]).toEqual([235, 0, 0, 95, 100, 30, 55]);
+  });
+  it.each([[240, 0], [240, 240], [240, 120], [240, 80], [240, 100], [240, 200], [240, 37], [144, 72], [144, 120], [60, 120], [60, 45], [59.94, 60]])('%d Hz keeps the limit %d', (hz, limit) => {
+    const pace = new Limiter(), interval = 1000 / hz, gaps: number[] = [];
+    let last = 0;
+    for (let i = 1; i <= hz * 10; i++) {
+      const now = i * interval + (i % 2 ? 0.4 : -0.4);
+      if (pace.skip(now, now - last, interval, limit)) continue;
+      gaps.push(Math.round((now - last) / interval));
+      last = now;
     }
+    const want = limit ? Math.min(hz, limit) : hz;
+    expect(Math.abs(gaps.length / 10 / want - 1)).toBeLessThan(0.02);
+    // Never more than one refresh of difference, and none for the even limits.
+    const spread = Math.max(...gaps.slice(1)) - Math.min(...gaps.slice(1));
+    expect(spread).toBeLessThanOrEqual(Math.abs(hz / want - Math.round(hz / want)) < 0.02 ? 0 : 1);
+    expect(Limiter.budget(interval, limit)).toBeCloseTo(Math.max(...gaps.slice(1)) * interval);
   });
 });
 

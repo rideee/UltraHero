@@ -83,7 +83,7 @@ let stop = null;
 const push = () => win && !win.isDestroyed() && win.webContents.send('state', view());
 const view = () => {
   const config = readJson(gameFile, GAME);
-  return { ...state, config, songs: foldersOf(config).map((dir) => ({ dir, missing: !existsSync(dir) })) };
+  return { ...state, config, hz: Math.round(screen.getPrimaryDisplay().displayFrequency) || 60, songs: foldersOf(config).map((dir) => ({ dir, missing: !existsSync(dir) })) };
 };
 
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'UltraHero-Launcher' };
@@ -274,6 +274,14 @@ const SETTABLE = {
   scene: (v) => ['profile', '3d', 'still'].includes(v),
   fullscreen: (v) => typeof v === 'boolean',
 };
+/** Obraz na tym komputerze: `Display` w src/settings.ts, w pliku gry pod `display`. Gra uzupełnia to, czego tu brak. */
+const DISPLAY = {
+  sceneDetail: (v) => ['auto', 'full', 'medium', 'low'].includes(v),
+  frameLimit: (v) => v === 0 || (Number.isInteger(v) && v >= 30 && v <= 1000),
+  showFps: (v) => typeof v === 'boolean',
+  fpsPlace: (v) => ['track', 'tl', 'top', 'tr', 'bl', 'bottom', 'br'].includes(v),
+  models3D: (v) => typeof v === 'boolean',
+};
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
@@ -322,8 +330,12 @@ app.whenReady().then(() => {
     push();
   });
   ipcMain.handle('set', (_e, key, value) => {
-    if (state.game || !SETTABLE[key]?.(value)) return;
-    writeJson(gameFile, { ...readJson(gameFile, GAME), [key]: value });
+    if (state.game) return;
+    const now = readJson(gameFile, GAME);
+    if (DISPLAY[key]?.(value)) now.display = { ...now.display, [key]: value };
+    else if (SETTABLE[key]?.(value)) now[key] = value;
+    else return;
+    writeJson(gameFile, now);
     push();
   });
   ipcMain.handle('server', async (_e, raw) => {

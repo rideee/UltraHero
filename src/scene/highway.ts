@@ -388,6 +388,13 @@ export class Highway {
     return (1 - new THREE.Vector3(0, 0, this.far).project(this.camera).y) / 2;
   }
 
+  /** Prawy brzeg toru przy dolnej krawędzi ekranu (ułamek szerokości obrazu), po `place`. */
+  bottomRight(): number {
+    const a = new THREE.Vector3(HALF + 0.1, 0, -1).project(this.camera);
+    const b = new THREE.Vector3(HALF + 0.1, 0, 0).project(this.camera);
+    return (1 + a.x + ((b.x - a.x) * (-1 - a.y)) / (b.y - a.y)) / 2;
+  }
+
   /** Wysokość linii krążków na obrazie (0 = góra, 1 = dół) w pełnym rozmiarze. */
   strikeY(): number {
     return (1 - this.projectPlain(0, 0).y) / 2;
@@ -781,8 +788,8 @@ export class Highway {
   }
 
   /** The legacy sheet uses the same dark chevrons, in local cell coordinates. */
-  private static noteMaterial(): THREE.MeshBasicMaterial {
-    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false });
+  private static noteMaterial(map: THREE.Texture): THREE.MeshBasicMaterial {
+    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, depthTest: false });
     const tap = mat.userData.tap = { value: false };
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTap = tap;
@@ -818,13 +825,14 @@ export class Highway {
     cells(Highway.sheet(notesHopoUrl), this.noteHopoTex);
     const geo = new THREE.PlaneGeometry(NOTE_SPRITE_W, NOTE_SPRITE_W * (NOTE_SHEET.cellH / NOTE_SHEET.cellW));
     for (let i = 0; i < NOTE_POOL; i++) {
-      const m = new THREE.Mesh(geo, Highway.noteMaterial());
+      // Grafika od razu: `warmUp` rysuje też nieużyte nuty, a program ułożony bez niej zostaje biały (0.5.68–0.5.70).
+      const m = new THREE.Mesh(geo, Highway.noteMaterial(this.noteTex[0][0]));
       m.visible = false;
       m.matrixAutoUpdate = false;
       m.renderOrder = 2.5;
       this.scene.add(m);
       this.noteSprites.push(m);
-      const star = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false }));
+      const star = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.noteTex[0][1], transparent: true, depthWrite: false, depthTest: false }));
       star.visible = false;
       star.matrixAutoUpdate = false;
       star.renderOrder = 2.6;

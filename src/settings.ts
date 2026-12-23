@@ -3,7 +3,7 @@ import type { Mods } from './game/modifiers';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 import { defaultLanguage, LANGUAGES, type Language } from './i18n';
 import { normalizeBindings, type Bindings } from './input/input';
-import { SCENE_DETAILS, type SceneDetail } from './render/pace';
+import { MIN_LIMIT, SCENE_DETAILS, type SceneDetail } from './render/pace';
 import type { LobbyMemory } from './ui/lobby';
 import { defaultControlProfiles, normalizeControlProfiles, templateBindings, type ControlProfile } from './input/controlProfiles';
 
@@ -17,6 +17,9 @@ export const SCENES_HERE: SceneHere[] = ['profile', '3d', 'still'];
 export function backgroundHere(chosen: Background, here: SceneHere): Background {
   return here === '3d' ? 'underground' : here === 'still' ? 'house' : chosen;
 }
+/** Gdzie stoi licznik klatek: przy dolnym prawym rogu toru albo przy brzegu ekranu. */
+export type FpsPlace = 'track' | 'tl' | 'top' | 'tr' | 'bl' | 'bottom' | 'br';
+export const FPS_PLACES: FpsPlace[] = ['track', 'tl', 'top', 'tr', 'bl', 'bottom', 'br'];
 export const BACKGROUNDS: Background[] = ['house', 'underground', 'black', 'clubLive', 'clubEmpty', 'club', 'stage', 'dark'];
 /**
  * Tła rysowane sceną KLUB (`ClubStage`): `clubEmpty` = pusta sala z samym gitarzystą (0.3.52), `club` = pełna sala,
@@ -88,6 +91,7 @@ export interface Settings {
   sceneDetail: SceneDetail;
   frameLimit: number;
   showFps: boolean;
+  fpsPlace: FpsPlace;
   /** 1 = zapis po 0.3.47 (Klub domyślny, tor domyślnie 0,8 dla wszystkich). */
   defaultsV: number;
   /**
@@ -177,6 +181,7 @@ function defaults(): Settings {
     sceneDetail: 'auto',
     frameLimit: 0,
     showFps: false,
+    fpsPlace: 'track',
     defaultsV: 3,
     controlProfiles: defaultControlProfiles(),
     controlProfile: 'kb1',
@@ -200,6 +205,20 @@ export function defaultSettings(): Settings {
   return defaults();
 }
 
+/** Obraz na tym komputerze (0.5.71): w aplikacji leży w jej pliku, bo te same ustawienia zmienia launcher. */
+export type Display = Pick<Settings, 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'models3D'>;
+export const displayOf = ({ sceneDetail, frameLimit, showFps, fpsPlace, models3D }: Settings): Display => ({ sceneDetail, frameLimit, showFps, fpsPlace, models3D });
+
+/** Przepisuje znane ustawienia; brakujące zostają, a złe wartości wracają do domyślnych. */
+export function applyDisplay(s: Settings, from: Partial<Display>): void {
+  const d = { ...displayOf(s), ...from };
+  s.sceneDetail = SCENE_DETAILS.includes(d.sceneDetail) ? d.sceneDetail : 'auto';
+  s.frameLimit = d.frameLimit >= MIN_LIMIT && d.frameLimit <= 1000 ? Math.round(d.frameLimit) : 0;
+  s.showFps = d.showFps === true;
+  s.fpsPlace = FPS_PLACES.includes(d.fpsPlace) ? d.fpsPlace : 'track';
+  s.models3D = d.models3D !== false;
+}
+
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
@@ -209,8 +228,7 @@ export function loadSettings(): Settings {
       if (!LANGUAGES.includes(s.language)) s.language = defaultLanguage();
       if (!BACKGROUNDS.includes(s.background)) s.background = defaults().background;
       if (!SCENES_HERE.includes(s.scene)) s.scene = 'profile';
-      if (!SCENE_DETAILS.includes(s.sceneDetail)) s.sceneDetail = 'auto';
-      if (!(s.frameLimit >= 30 && s.frameLimit <= 1000)) s.frameLimit = 0;
+      applyDisplay(s, s);
       if (!HIGHWAY_SCALES.includes(s.highwayScale)) s.highwayScale = DEFAULT_HIGHWAY_SCALE;
       if (!TRACK_ANGLES.includes(s.trackAngle)) s.trackAngle = DEFAULT_ANGLE;
       if (!TRACK_LENGTHS.includes(s.trackLength)) s.trackLength = 1;

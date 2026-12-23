@@ -410,8 +410,9 @@ body .hud .hud-ultra,body .lh-ultra {
   border:.7px solid #3b4666; border-top-color:#7484ad; border-radius:3px;
   background:linear-gradient(#151a28,#05070d 45%,#0b0e18); box-shadow:0 1.5px 4px #000a,inset 0 0 1.5px #000;
 }
-body .hud .hud-ultra {width:140px; left:247.9px; bottom:23px}
-body .lh-ultra {--cell:6px; width:90px; height:5.5px}
+/* Całe kratki bez przerwy po ostatniej: po obu stronach zostaje tyle samo obudowy. */
+body .hud .hud-ultra {width:138.9px; left:248.45px; bottom:23px}
+body .lh-ultra {--cell:6px; width:88.9px; height:5.5px}
 body :is(.hud-ultra,.lh-ultra)::before,body :is(.hud-ultra-fill,.lh-ultra-fill) {
   -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(var(--cell) - 1.1px),transparent calc(var(--cell) - 1.1px) var(--cell));
   mask:repeating-linear-gradient(90deg,#000 0 calc(var(--cell) - 1.1px),transparent calc(var(--cell) - 1.1px) var(--cell));
@@ -421,7 +422,7 @@ body .hud .hud-ultra .hud-ultra-fill,body .lh-ultra .lh-ultra-fill {
   position:relative; border-radius:0;
   background:linear-gradient(#ffffff8c,#ffffff1f 38%,transparent 55%,#0000004d),linear-gradient(90deg,var(--ultra-d,#5864ef),var(--ultra,#6bf4ff));
 }
-body :is(.hud-ultra,.lh-ultra) :is(.hud-ultra-half,.lh-ultra-half) {top:-1.6px;bottom:-1.6px;margin-left:-.95px;width:.8px;background:#dcecff;box-shadow:0 0 2px #dcecff}
+body :is(.hud-ultra,.lh-ultra) :is(.hud-ultra-half,.lh-ultra-half) {top:-1.6px;bottom:-1.6px;margin-left:-.4px;width:.8px;background:#dcecff;box-shadow:0 0 2px #dcecff}
 body :is(.hud-ultra,.lh-ultra).ready {border-color:var(--ultra,#8ff0ff);box-shadow:0 0 7px var(--ultra-d,#3fa9ff),0 1.5px 4px #000a}
 body :is(.hud-ultra,.lh-ultra).active {border-color:#fff;box-shadow:0 0 10px var(--ultra,#8ff0ff),0 0 3px #fff}
 body .hud .hud-ultra.active .hud-ultra-fill,body .lh-ultra.active .lh-ultra-fill {background:linear-gradient(#fff,var(--ultra,#8ff0ff) 60%,var(--ultra-d,#3fa9ff))}

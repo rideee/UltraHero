@@ -1,3 +1,4 @@
+import type { FpsPlace } from '../settings';
 import { t } from '../i18n';
 
 /** Mały licznik klatek dla gracza (0.5.70, F3): nakładki sterownika karty nie widzą gry w przeglądarce ani w aplikacji. */
@@ -8,6 +9,7 @@ export class FpsCounter {
   private frames = 0;
   private longest = 0;
   private since = 0;
+  private placed = '';
 
   constructor(parent: HTMLElement) {
     this.el.className = 'fps-counter';
@@ -29,8 +31,22 @@ export class FpsCounter {
         t('fps.longest', { ms: this.longest.toFixed(1) }),
         ...(gpu === null ? [] : [t('fps.card', { ms: gpu.toFixed(1) })]),
         t('fps.stage', { p: Math.round(scale * 100) }),
-      ].join(' · ');
+      ].join('\n');
     }
     this.frames = this.longest = this.since = 0;
+  }
+
+  /** `track`: prawy brzeg toru przy dole ekranu (px); null poza grą, wtedy licznik stoi w lewym dolnym rogu. */
+  place(place: FpsPlace, track: () => number | null): void {
+    if (this.el.hidden) return;
+    const edge = place === 'track' ? track() : null;
+    const at = place !== 'track' ? place : edge === null ? 'bl' : 'track';
+    // Gdy obok toru nie ma miejsca (kilka torów, kwadratowy ekran), licznik dosuwa się do brzegu.
+    const left = edge === null ? 0 : Math.round(Math.min(edge + 14, window.innerWidth - this.el.offsetWidth - 8));
+    const key = `${at} ${left}`;
+    if (key === this.placed) return;
+    this.placed = key;
+    this.el.dataset.at = at;
+    this.el.style.left = at === 'track' ? `${left}px` : '';
   }
 }

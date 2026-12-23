@@ -49,5 +49,3 @@ Lista „Tor” pozwala porównać motywy sklepu na tym samym zatrzymanym ujęci
 „Test trafienia” włącza autogrę i zatrzymuje kadr 130 ms po trafieniu akordu. Zmieniaj iskry bez wznawiania odtwarzania. Podgląd symuluje ocenę Perfect i korzysta z tej samej klasy HitSparks co gra. Po wznowieniu środkowy ogon akordu gaśnie w 22,15 s. Wyłącz autogrę, by zobaczyć pudła i ciemnoszare ogony za progami.
 
 Eksport z generatora po zmianie parametrów wykonuje `& $blender --background --factory-startup --python-exit-code 1 --python tools/gems/studio.py -- --export`. Nadpisuje dwa pliki GLB obok skryptu. Ręczne edycje scen .blend nie są źródłem eksportu. Współdzielone szablony obejmują zielone nuty, próg i gwiazdy oraz wszystkie belki. Paletę pozostałych torów nadaje Three.js. Ruch przycisku sterowany jest węzłem Press w lokalnej osi Y.
-
-`gauge.glb` to tarcza licznika mnożnika z modelu autora z Meshy, zmniejszona przez `tools/gauge.py`. Lampki, cyfry i pasek publiczności rysuje `src/scene/trackGauge.ts`.

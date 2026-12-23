@@ -1,6 +1,6 @@
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
-import { divisor, limits, SCENE_DETAILS } from '../render/pace';
+import { BACKGROUNDS, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, defaultSettings, highwayScaleLabel, type Settings } from '../settings';
+import { limits, MIN_LIMIT, SCENE_DETAILS, stepLimit } from '../render/pace';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -54,6 +54,10 @@ interface Row {
   open?(): void;
   /** Wiersz z listą wartości: Enter pokazuje je wszystkie (autor 2026-12-17, wygląd jak menu sortowania). */
   list?(): { labels: string[]; cur: number; apply(i: number): void };
+  /** Kliknięcie w sam środek wartości też otwiera listę (brzegi zmieniają o krok). */
+  clickList?: boolean;
+  /** Wartości do wstawienia w opis. */
+  vars?(): Record<string, string | number>;
   /** Wiersz otwiera kalibrator (inna podpowiedź i przycisk). */
   calibrator?: boolean;
   /** Del na pozycji otwartej listy (np. usunięcie zestawu sprzętu) i podpowiedź listy. */
@@ -104,12 +108,11 @@ export class SettingsScreen extends Screen {
   /** Wpisywanie adresu serwera gry (aplikacja na komputer): komunikat pod polem albo null = zamknięte. */
   private serverEdit: { note: string; busy: boolean; draft?: string } | null = null;
 
-  private limits = () => limits(this.actions.refreshRate());
-  /** Zapisany limit na tym monitorze, np. 120 na ekranie 144 Hz to 72. */
-  private limitNow(): number {
-    const hz = this.actions.refreshRate(), d = divisor(hz, this.settings.frameLimit);
-    return d === 1 ? 0 : this.limits()[Math.min(d, this.limits().length) - 1];
-  }
+  /** Wpisywanie własnego limitu klatek. */
+  private limitEdit = false;
+  /** Limit na tym monitorze; równy jego odświeżaniu albo wyższy nic nie ogranicza. */
+  private limitNow = () => (this.settings.frameLimit < this.actions.refreshRate() ? this.settings.frameLimit : 0);
+  private limitText = (v: number) => (v ? `${v} FPS` : t('set.limit.monitor', { hz: this.actions.refreshRate() }));
 
   constructor(
     parent: HTMLElement,
@@ -455,11 +458,21 @@ export class SettingsScreen extends Screen {
         reset: () => (s.sceneDetail = d.sceneDetail),
       },
       {
-        // Tylko to, co monitor pokaże równo: 240 Hz → 240, 120, 80, 60… (0.5.70).
+        // ← → co 5 FPS, Enter: lista tego, co monitor pokaże równo, i dowolna liczba (autor 2026-12-23).
         label: 'set.limit',
         desc: 'set.desc.limit',
-        value: () => choice(this.limits(), this.limitNow(), (v) => v ? `${v} FPS` : t('set.limit.monitor', { hz: actions.refreshRate() })),
-        adjust: (st) => (s.frameLimit = cycle(this.limits(), this.limitNow(), st)),
+        vars: () => ({ even: [actions.refreshRate(), ...limits(actions.refreshRate()).slice(1)].join(', ') }),
+        value: () => esc(this.limitText(this.limitNow())),
+        adjust: (st) => (s.frameLimit = stepLimit(actions.refreshRate(), this.limitNow(), st)),
+        clickList: true,
+        list: () => {
+          const even = limits(actions.refreshRate());
+          return {
+            labels: [...even.map(this.limitText), t('set.limit.own')],
+            cur: even.indexOf(this.limitNow()),
+            apply: (i) => (even[i] === undefined ? (this.limitEdit = true) : (s.frameLimit = even[i]!)),
+          };
+        },
         reset: () => (s.frameLimit = d.frameLimit),
       },
       {
@@ -468,6 +481,19 @@ export class SettingsScreen extends Screen {
         value: () => onOff(s.showFps),
         adjust: () => (s.showFps = !s.showFps),
         reset: () => (s.showFps = d.showFps),
+      },
+      {
+        label: 'set.fpsPlace',
+        desc: 'set.desc.fpsPlace',
+        visible: () => s.showFps,
+        value: () => choice(FPS_PLACES, s.fpsPlace, (v) => t(`set.fpsPlace.${v}` as TKey)),
+        adjust: (st) => (s.fpsPlace = cycle(FPS_PLACES, s.fpsPlace, st)),
+        list: () => ({
+          labels: FPS_PLACES.map((v) => t(`set.fpsPlace.${v}` as TKey)),
+          cur: FPS_PLACES.indexOf(s.fpsPlace),
+          apply: (i) => (s.fpsPlace = FPS_PLACES[i]!),
+        }),
+        reset: () => (s.fpsPlace = d.fpsPlace),
       },
       {
         label: 'set.models3D',
@@ -519,7 +545,7 @@ export class SettingsScreen extends Screen {
       const at = `${e.clientX},${e.clientY}`;
       if (at === mouse) return;
       mouse = at;
-      if (this.nameEdit || this.serverEdit || this.pick !== null || this.waiting !== null) return;
+      if (this.nameEdit || this.limitEdit || this.serverEdit || this.pick !== null || this.waiting !== null) return;
       const row = (e.target as HTMLElement).closest<HTMLElement>('.set-row[data-i]');
       const i = Number(row?.dataset.i);
       if (!row || i === this.selected) return;
@@ -530,7 +556,7 @@ export class SettingsScreen extends Screen {
       this.el.querySelector('.screen-hint > span')!.textContent = this.hintText(this.rows[i]);
     });
     this.el.addEventListener('click', (e) => {
-      if (this.nameEdit || this.serverEdit) return;
+      if (this.nameEdit || this.limitEdit || this.serverEdit) return;
       if (this.pick !== null) {
         const item = (e.target as HTMLElement).closest<HTMLElement>('[data-pick]');
         if (item) this.applyPick(Number(item.dataset.pick));
@@ -546,7 +572,9 @@ export class SettingsScreen extends Screen {
         else if (r.adjust) {
           // Kliknięcie w lewą połowę okienka wartości zmniejsza, w prawą zwiększa; w podpis = zwiększa.
           const rect = (row.querySelector('.set-value') ?? row).getBoundingClientRect();
-          this.change(r, (e as MouseEvent).clientX < rect.left + rect.width / 2 ? -1 : 1);
+          const at = ((e as MouseEvent).clientX - rect.left) / rect.width;
+          if (r.clickList && at > 0.25 && at < 0.75) this.nav('confirm');
+          else this.change(r, at < 0.5 ? -1 : 1);
         }
         return;
       }
@@ -632,6 +660,25 @@ export class SettingsScreen extends Screen {
 
   /** Klawiatura w polu adresu serwera: Enter łączy, Esc zamyka, reszta to pisanie. */
   key(e: KeyboardEvent): boolean {
+    if (this.limitEdit) {
+      if (e.type !== 'keydown') return true;
+      const ok = e.key === 'Enter' || e.key === 'NumpadEnter';
+      if (!ok && e.key !== 'Escape') return true;
+      e.preventDefault();
+      const n = Math.round(Number(this.el.querySelector<HTMLInputElement>('.set-name-input')?.value));
+      if (ok && !(n === 0 || (n >= MIN_LIMIT && n <= 1000))) {
+        this.actions.sfx('error');
+        return true;
+      }
+      this.limitEdit = false;
+      if (ok) {
+        this.settings.frameLimit = n;
+        this.actions.changed();
+      }
+      this.actions.sfx(ok ? 'confirm' : 'back');
+      this.render();
+      return true;
+    }
     if (this.nameEdit) {
       if (e.type !== 'keydown') return true;
       if (e.key === 'Escape') {
@@ -681,6 +728,7 @@ export class SettingsScreen extends Screen {
     this.serverEdit = null;
     this.pick = null;
     this.nameEdit = null;
+    this.limitEdit = false;
     if (this.waiting !== null) {
       this.waiting = null;
       this.actions.captureKey(null);
@@ -735,6 +783,19 @@ export class SettingsScreen extends Screen {
       f.focus({ preventScroll: true });
       f.select();
     }
+    if (this.limitEdit) {
+      const box = document.createElement('div');
+      box.className = 'ctl-wait set-server-box';
+      box.innerHTML =
+        `<div>${esc(t('set.limit'))}</div>` +
+        `<input class="set-name-input ss-search" type="number" min="${MIN_LIMIT}" max="1000" autocomplete="off">` +
+        `<div class="set-server-note">${esc(t('set.limit.hint', { min: MIN_LIMIT }))}</div>`;
+      this.el.appendChild(box);
+      const f = box.querySelector<HTMLInputElement>('.set-name-input')!;
+      f.value = String(this.limitNow() || this.actions.refreshRate());
+      f.focus({ preventScroll: true });
+      f.select();
+    }
     if (this.nameEdit) {
       const box = document.createElement('div');
       box.className = 'ctl-wait set-server-box';
@@ -751,7 +812,7 @@ export class SettingsScreen extends Screen {
   }
 
   private descHtml(r: Row): string {
-    return `<div class="set-desc-title">${esc(t(r.label))}</div><div class="set-desc-text">${esc(t(r.desc))}</div>${this.ownerNote(r)}`;
+    return `<div class="set-desc-title">${esc(t(r.label))}</div><div class="set-desc-text">${esc(t(r.desc, r.vars?.()))}</div>${this.ownerNote(r)}`;
   }
 
   private hintText(r: Row): string {

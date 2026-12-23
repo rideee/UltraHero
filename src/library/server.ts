@@ -1,5 +1,5 @@
 import type { Singer } from '../scene/vocalCue';
-import type { SceneHere } from '../settings';
+import type { Display, SceneHere } from '../settings';
 import type { ScanFile, SongSummary } from './scan';
 
 /**
@@ -40,6 +40,9 @@ export interface DesktopBridge {
   /** Scena na tym komputerze (0.5.66), wspólna z launcherem. */
   getScene?(): SceneHere;
   setScene?(scene: SceneHere): Promise<void>;
+  /** Obraz na tym komputerze (0.5.71), wspólny z launcherem; tylko to, co już ktoś ustawił. */
+  getDisplay?(): Partial<Display> | null;
+  setDisplay?(display: Display): Promise<void>;
   /** Zamyka aplikację (menu WYJDŹ). */
   quit?(): void;
 }

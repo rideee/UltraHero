@@ -6,7 +6,7 @@ body {height:100vh; overflow:hidden; font:400 16px/1.4 'Exo 2',sans-serif; color
 #app {height:100%; display:flex; flex-direction:column; align-items:center; padding:22px 32px 18px}
 .logo {height:212px; filter:drop-shadow(0 0 22px #6b4dff55)}
 .is-home > .logo {margin-bottom:4px}
-button,input {font:inherit; color:#e7f6ff; background:#192b41e0; border:1px solid var(--rim); border-radius:4px; padding:8px 16px}
+button,input,select {font:inherit; color:#e7f6ff; background:#192b41e0; border:1px solid var(--rim); border-radius:4px; padding:8px 16px}
 button {cursor:pointer; font-weight:700; letter-spacing:.4px}
 button:is(:hover,:focus-visible) {background:#233e58; border-color:var(--ice); outline:none}
 button:focus-visible {box-shadow:0 0 0 2px #72f5ff66}
@@ -67,6 +67,9 @@ footer {margin-top:auto; width:100%; display:flex; align-items:center; justify-c
 .address {display:flex; gap:8px; align-items:center}
 .address input {width:300px; user-select:text}
 .address input:focus {outline:none; border-color:var(--ice)}
+.limit {display:flex; gap:8px; align-items:center}
+.limit input {width:84px; user-select:text}
+.limit :is(input,select):focus {outline:none; border-color:var(--ice)}
 .folders {display:grid; gap:6px; justify-items:end}
 .folders > div {display:flex; gap:8px; align-items:center}
 .folders span {max-width:400px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--mist)}

@@ -6,9 +6,14 @@ import '@fontsource/exo-2/latin-ext-700.css';
 import './style.css';
 import logo from '../../assets/ui/neon.webp';
 import { translate, type Key, type Lang } from './text';
+import { limits, MIN_LIMIT } from '../../src/render/pace';
 
-interface Config { fullscreen: boolean; server: string | null; play: 'server' | 'local'; scene: 'profile' | '3d' | 'still' }
+interface Display { sceneDetail: 'auto' | 'full' | 'medium' | 'low'; frameLimit: number; showFps: boolean; fpsPlace: string; models3D: boolean }
+const DISPLAY: Display = { sceneDetail: 'auto', frameLimit: 0, showFps: false, fpsPlace: 'track', models3D: true };
+
+interface Config { fullscreen: boolean; server: string | null; play: 'server' | 'local'; scene: 'profile' | '3d' | 'still'; display?: Partial<Display> }
 interface State {
+  hz: number;
   version: string; language: Lang | null; games: { version: string; size: number }[]; gamesDir: string | null; links: { desktop: boolean; menu: boolean; ask: boolean }; current: string | null;
   offer: { version: string; size: number; page: string | null; beside: boolean } | null;
   blocked: string | null; launcher: { version: string; size: number | null } | null; checking: boolean; checkError: 'network' | 'limit' | null;
@@ -17,7 +22,7 @@ interface State {
 }
 interface Bridge {
   state(): Promise<State>; onState(cb: (s: State) => void): void; check(): Promise<void>; play(local: boolean): Promise<void>;
-  update(): Promise<void>; updateLauncher(): Promise<void>; cancel(): Promise<void>; set(key: string, value: string | boolean): Promise<void>;
+  update(): Promise<void>; updateLauncher(): Promise<void>; cancel(): Promise<void>; set(key: string, value: string | boolean | number): Promise<void>;
   server(url: string): Promise<{ ok: boolean; error?: 'bad-url' | 'no-answer' | 'game' }>; songs(drop?: number): Promise<void>;
   version(v: string): Promise<void>; remove(v: string): Promise<void>; shortcut(where: string, on: boolean): Promise<void>; asked(): Promise<void>; language(l: Lang): Promise<void>; page(which: 'launcher' | 'offer' | 'repo'): Promise<void>; quit(): void;
 }
@@ -97,6 +102,19 @@ const row = (label: Key, control: string, sub: Key | '' = '', values?: Record<st
 const version = (g: { version: string; size: number }) =>
   `<div><b>${g.version}</b><span>${g.size ? t('size', { n: Math.round(g.size / 1e6) }) : ''}</span>${g.version === state.current ? `<em>${t('used')}</em>` : button(`version:${g.version}`, t('use'))}${button(`remove:${g.version}`, t(sure === g.version ? 'sure' : 'remove'), sure === g.version ? 'danger' : '')}</div>`;
 
+const PLACES: [string, Key][] = [['track', 'atTrack'], ['tl', 'atTl'], ['top', 'atTop'], ['tr', 'atTr'], ['bl', 'atBl'], ['bottom', 'atBottom'], ['br', 'atBr']];
+
+/** Obraz na tym komputerze: to samo, co w ustawieniach gry. */
+function picture(): string {
+  const d = { ...DISPLAY, ...state.config.display };
+  const limit = d.frameLimit < state.hz ? d.frameLimit : 0;
+  const onOff: [string, string][] = [['true', t('on')], ['false', t('off')]];
+  return `${row('detail', pick('set:sceneDetail', d.sceneDetail, [['auto', t('auto')], ['full', t('sharp')], ['medium', t('medium')], ['low', t('low')]]), 'detailSub')}
+    ${row('notes3d', pick('set:models3D', String(d.models3D), [['true', '3D'], ['false', '2D']]), 'notes3dSub')}
+    ${row('limitFps', `<div class="limit">${pick('set:frameLimit', String(limit), limits(state.hz).map((v) => [String(v), v ? String(v) : t('monitor', { hz: state.hz })]))}<input name="limit" type="number" min="${MIN_LIMIT}" max="1000" aria-label="${t('ownLimit')}" value="${limit || ''}" placeholder="FPS" /></div>`, 'limitSub')}
+    ${row('counter', `<div class="limit">${d.showFps ? `<select name="place" aria-label="${t('place')}">${PLACES.map(([v, key]) => `<option value="${v}"${v === d.fpsPlace ? ' selected' : ''}>${t(key)}</option>`).join('')}</select>` : ''}${pick('set:showFps', String(d.showFps), onOff)}</div>`, 'counterSub')}`;
+}
+
 function settings(): string {
   const c = state.config;
   return `<section class="options"><header><h1>${t('computer')}</h1><p>${t('computerSub')}</p></header>
@@ -105,6 +123,7 @@ function settings(): string {
     ${c.server ? row('from', pick('set:play', c.play, [['local', t('fromLocal')], ['server', t('fromServer')]]), 'fromSub') : ''}
     ${row('scene', pick('set:scene', c.scene, [['profile', t('sceneProfile')], ['3d', t('scene3d')], ['still', t('sceneStill')]]), 'sceneSub')}
     ${row('full', pick('set:fullscreen', String(c.fullscreen), [['true', t('on')], ['false', t('off')]]))}
+    ${picture()}
     ${row('songs', `<div class="folders">${state.songs.map((s, i) => `<div><span title="${esc(s.dir)}">${esc(tail(s.dir))}${s.missing ? `<em>${t('songsMissing')}</em>` : ''}</span>${button(`unsongs:${i}`, t('remove'))}</div>`).join('')}${button('songs', t('songsAdd'))}</div>`, 'songsSub')}
     ${state.games.length ? row('version', `<div class="versions">${state.games.map(version).join('')}</div>`, 'versionSub', { dir: esc(state.gamesDir ?? '') }) : ''}
     ${row('links', `<div class="links">${(['desktop', 'menu'] as const).map((w) => `<button data-act="shortcut:${w}" role="checkbox" aria-checked="${state.links[w]}" class="check"><i></i>${t(w)}</button>`).join('')}</div>`, 'linksSub')}
@@ -115,18 +134,19 @@ function settings(): string {
 function render(): void {
   // Rysowanie od nowa nie może zabrać fokusu z klawiatury ani tekstu z pola adresu.
   const active = document.activeElement as HTMLElement | null;
-  const act = active?.dataset.act, input = active instanceof HTMLInputElement ? [active.selectionStart, active.selectionEnd] : null;
+  const act = active?.dataset.act, name = active?.getAttribute('name');
+  const input = active instanceof HTMLInputElement && name === 'server' ? [active.selectionStart, active.selectionEnd] : null;
   const top = root.querySelector('.options')?.scrollTop ?? 0;
   document.documentElement.lang = lang();
   root.className = options ? 'is-options' : 'is-home';
   root.innerHTML = options ? settings() : home();
   const list = root.querySelector('.options');
   if (list) list.scrollTop = top;
-  const field = root.querySelector<HTMLInputElement>('input');
+  const field = root.querySelector<HTMLInputElement>('input[name=server]');
   if (input && field) {
     field.focus();
     field.setSelectionRange(input[0], input[1]);
-  } else (act ? root.querySelector<HTMLElement>(`[data-act="${act}"]`) : null)?.focus();
+  } else (act ? root.querySelector<HTMLElement>(`[data-act="${act}"]`) : name ? root.querySelector<HTMLElement>(`[name="${name}"]`) : null)?.focus();
 }
 
 async function saveServer(url: string): Promise<void> {
@@ -136,10 +156,18 @@ async function saveServer(url: string): Promise<void> {
   render();
 }
 
-root.addEventListener('input', (e) => (address = (e.target as HTMLInputElement).value));
+root.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.name === 'server') address = el.value;
+});
+root.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement | HTMLSelectElement;
+  if (el.name === 'place') void bridge.set('fpsPlace', el.value);
+  if (el.name === 'limit') void bridge.set('frameLimit', el.value ? Math.min(1000, Math.max(MIN_LIMIT, Math.round(Number(el.value)))) : 0);
+});
 root.addEventListener('submit', (e) => {
   e.preventDefault();
-  void saveServer(root.querySelector<HTMLInputElement>('input')!.value);
+  void saveServer(root.querySelector<HTMLInputElement>('input[name=server]')!.value);
 });
 root.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
@@ -154,7 +182,7 @@ root.addEventListener('click', (e) => {
   else if (act === 'cancel') void bridge.cancel();
   else if (act === 'check') void bridge.check();
   else if (act === 'page') void bridge.page(a as 'launcher' | 'offer' | 'repo');
-  else if (act === 'set') void bridge.set(a, a === 'fullscreen' ? b === 'true' : b);
+  else if (act === 'set') void bridge.set(a, b === 'true' || b === 'false' ? b === 'true' : a === 'frameLimit' ? Number(b) : b);
   else if (act === 'version') void bridge.version(a);
   else if (act === 'remove') {
     if (asked === a) void bridge.remove(a);

@@ -21,14 +21,13 @@ import './neon.css';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
 import { Underground } from './scene/underground';
-import { loadDial } from './scene/trackGauge';
 import { warmUp } from './scene/warmUp';
 import { musicStarted, vocalAt, type Singer } from './scene/vocalCue';
 import { cast } from './scene/performer';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
-import { divisor, Refresh, SceneScale, skips } from './render/pace';
+import { Limiter, Refresh, SceneScale } from './render/pace';
 import { FpsCounter } from './ui/fpsCounter';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
 import { ClubStage } from './scene/club';
@@ -49,7 +48,7 @@ import { claimMissHint } from './game/firstMiss';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
-import { activeControls, backgroundHere, isClub, loadSettings, saveSettings } from './settings';
+import { activeControls, applyDisplay, backgroundHere, displayOf, isClub, loadSettings, saveSettings as store, type Settings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
@@ -153,8 +152,19 @@ const fpsCounter = new FpsCounter(document.body);
 /** Płynność (0.5.70): odświeżanie monitora i ostrość sceny dobierana do czasu karty. */
 const refresh = new Refresh();
 const sceneScale = new SceneScale();
+const limiter = new Limiter();
 
 const settings = loadSettings();
+// Aplikacja: obraz na tym komputerze ustawia też launcher (0.5.71).
+applyDisplay(settings, desktopBridge()?.getDisplay?.() ?? {});
+let displaySent = '';
+function saveSettings(s: Settings): void {
+  store(s);
+  const display = displayOf(s), text = JSON.stringify(display);
+  if (text !== displaySent) void desktopBridge()?.setDisplay?.(display);
+  displaySent = text;
+}
+saveSettings(settings);
 highway.setModels(settings.models3D, pixels.gl);
 // Kto gra bieżący utwór solo (okienko „Kto gra?” przed każdą grą); null = profil główny / bez profili.
 let playerId: string | null = null;
@@ -4364,7 +4374,7 @@ let coldTracks = false;
 /** Pierwsza klatka gotowej sceny pokazuje napis na kurtynie, dopiero następna wgrywa resztę. */
 let stageDrawn = false;
 let gemsReady = false;
-void Promise.allSettled([loadGems().catch(error=>console.warn('Using sprite fallback',error)),loadDial()]).then(()=>{gemsReady=true;});
+void loadGems().catch(error=>console.warn('Using sprite fallback',error)).then(()=>{gemsReady=true;});
 
 function gameBackground() {
   const owner = mp ? mp.lanes[0]?.owner ?? null : soloOwner();
@@ -4374,6 +4384,13 @@ function gameBackground() {
 function playWhenReady() {
   waitingForStage = player;
   coldTracks = true;
+}
+
+/** Prawy brzeg (ostatniego) toru przy dole ekranu, w pikselach strony; null, gdy toru nie widać. */
+function trackEdge(): number | null {
+  if (mode !== 'play' && mode !== 'paused' && mode !== 'calibrate') return null;
+  const v = pixels.viewport, last = mp?.lanes.at(-1)?.highway ?? highway;
+  return (v.offsetX + last.bottomRight() * v.renderW * v.scale) / (window.devicePixelRatio || 1);
 }
 
 let lastRefresh = start;
@@ -4387,15 +4404,15 @@ function frame(now: number): void {
   }
   refresh.tick(now - lastRefresh);
   lastRefresh = now;
-  const every = divisor(refresh.hz, settings.frameLimit);
-  if (skips(now - last, refresh.interval, every)) {
+  if (limiter.skip(now, now - last, refresh.interval, settings.frameLimit)) {
     requestAnimationFrame(frame);
     return;
   }
   sceneScale.set(settings.sceneDetail);
-  sceneScale.frame(now - last, refresh.interval * every, pixels.gpuTime(), mode === 'play' && player.playing);
+  sceneScale.frame(now - last, Limiter.budget(refresh.interval, settings.frameLimit), pixels.gpuTime(), mode === 'play' && player.playing);
   pixels.sceneScale = sceneScale.value;
   fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value);
+  fpsCounter.place(settings.fpsPlace, trackEdge);
   if (waitingForStage) {
     if (mode !== 'play' || waitingForStage !== player) waitingForStage = undefined;
     else if (gemsReady && !coldTracks && (primed || gameBackground() !== 'underground')) {

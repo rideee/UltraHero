@@ -1,5 +1,13 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.71 i launcher 1.2.2 (niewydane)
+
+Białe kwadraty przy nutach 2D: od 0.5.68 cała pula nut rysuje się raz przed utworem, a nieużyte nuty nie miały jeszcze grafiki, więc karta dostawała dla nich program bez grafiki. Odtworzone i sprawdzone po poprawce na tym samym utworze.
+
+Licznik klatek obejrzany w 16:9, 32:9 i 4:3 oraz przy dwóch torach. Ustawienia zapisane w pliku wspólnym z launcherem gra odczytała w aplikacji, a zmiana w grze (F3) wróciła do pliku. Koszt elementów sceny i propozycje: `docs/plan-wydajnosc.md`, czeka na decyzję autora.
+
+Nie sprawdzone: laptop autora po poprawce, monitor 60 i 144 Hz, cały utwór, prawdziwa gitara.
+
 ## Gra 0.5.70 (niewydana)
 
 Płynność na dużych monitorach, ostrość sceny, limit klatek i licznik F3. Pomiar w aplikacji, pełny ekran 5120×1440, 240 Hz, RTX 4070, ta sama scena (zgubione = klatki dłuższe niż jedno odświeżenie):

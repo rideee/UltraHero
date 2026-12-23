@@ -22,6 +22,7 @@ const configFile = () => join(app.getPath('userData'), 'config.json');
 // server: adres serwera gry (np. domowego) albo null = serwer na tym komputerze (autor 2026-12-13).
 // play: skąd brać grę przy ustawionym serwerze: 'local' (gra z tego komputera, domyślnie od 0.5.67) albo 'server' (cała strona z serwera).
 // scene: scena na tym komputerze: 'profile' (tło z profilu gracza), '3d' albo 'still' (statyczny obraz, 0.5.66).
+// display: obraz na tym komputerze (0.5.71, `Display` w src/settings.ts); brak = gra jeszcze go nie zapisała.
 // Ten sam plik czyta i zapisuje launcher (launcher/electron/launcher.mjs), zanim uruchomi grę.
 let config = { songsDir: null, songsDirs: [], fullscreen: false, server: null, play: 'local', scene: 'profile' };
 // Launcher: GRAJ LOKALNIE. To jedno uruchomienie bez serwera, zapisany adres zostaje.
@@ -203,6 +204,15 @@ app.whenReady().then(async () => {
   ipcMain.handle('set-scene', (_e, scene) => {
     if (!['profile', '3d', 'still'].includes(scene)) return;
     config.scene = scene;
+    saveConfig();
+  });
+  // Strona może być z serwera, więc do pliku trafiają tylko znane nazwy i proste wartości; resztę sprawdza gra.
+  const DISPLAY = { sceneDetail: 'string', frameLimit: 'number', showFps: 'boolean', fpsPlace: 'string', models3D: 'boolean' };
+  ipcMain.on('get-display', (e) => (e.returnValue = config.display ?? null));
+  ipcMain.handle('set-display', (_e, display) => {
+    config.display = Object.fromEntries(
+      Object.entries(DISPLAY).filter(([key, type]) => typeof display?.[key] === type && String(display[key]).length < 20).map(([key]) => [key, display[key]]),
+    );
     saveConfig();
   });
 

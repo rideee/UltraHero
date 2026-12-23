@@ -4,6 +4,16 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.71
+
+- Fixed: with 2D notes the notes were drawn as white squares (since 0.5.68).
+- FRAME LIMIT takes any value: ← → changes it by 5, Enter shows the rates your monitor can show evenly and a field for your own number.
+- New setting COUNTER POSITION. By default the frame counter now stands at the bottom, to the right of the track, where it covers nothing.
+- The multiplier beside the track is a flat black disc with lamps and digits instead of a 3D model.
+- The cells of the Ultra bar are centred.
+- Launcher 1.2.2, not released yet: stage sharpness, 2D or 3D notes, the frame limit and the frame counter can be set before the game starts. The game and the launcher share them.
+- A plan for further speed-ups, with measurements: `docs/plan-wydajnosc.md` (in Polish).
+
 ## 0.5.70
 
 - The game stays smooth when a lot is going on. On a 5120×1440 monitor at 240 Hz it used to fall to about 195 frames a second in Ultra, now it holds 240.
@@ -1285,6 +1295,16 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.71
+
+- Poprawka: przy nutach 2D zamiast nut rysowały się białe kwadraty (od 0.5.68).
+- LIMIT KLATEK przyjmuje dowolną wartość: ← → zmienia go co 5, a Enter pokazuje wartości, które monitor wyświetli równo, i pole na własną liczbę.
+- Nowe ustawienie MIEJSCE LICZNIKA. Domyślnie licznik klatek stoi teraz na dole, po prawej stronie toru, gdzie niczego nie zasłania.
+- Mnożnik obok toru to płaski czarny krąg z lampkami i cyfrą zamiast modelu 3D.
+- Kratki paska Ultra są wyśrodkowane.
+- Launcher 1.2.2, jeszcze niewydany: ostrość sceny, nuty 2D albo 3D, limit klatek i licznik ustawisz przed startem gry. Gra i launcher mają te ustawienia wspólne.
+- Plan dalszego przyspieszania gry z pomiarami: `docs/plan-wydajnosc.md`.
 
 ## 0.5.70
 

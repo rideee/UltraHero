@@ -1,13 +1,10 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import gaugeUrl from '../../tools/gems/gauge.glb?url';
 import { gaugeFill } from '../game/scoring';
 import { HALF } from './trackSurface';
 
 /**
  * Instruments on the left edge of the highway (author 2026-12-23): the crowd meter as a rail with lamps and
- * the multiplier dial beside it. They belong to the scene of the highway, so they follow it in every layout.
+ * the multiplier dial beside it, both flat: no models. They belong to the scene of the highway, so they follow it in every layout.
  */
 
 /** Colour of the dial for the multipliers ×1–×4; in Ultra it takes the player's Ultra colour. */
@@ -25,17 +22,6 @@ const BADGE_AT = new THREE.Vector3(RAIL_X, 0.045, 0.03);
 const DIAL = { x: -(HALF + 0.56), y: 0.13, z: -1.1, r: 0.225 };
 
 const vertexShader = `varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`;
-
-let model: Promise<THREE.Mesh> | undefined;
-export const loadDial = () => (model ??= new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(gaugeUrl).then((file) => {
-  let mesh: THREE.Mesh | undefined;
-  file.scene.updateMatrixWorld(true);
-  file.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh; });
-  if (!mesh) throw new Error('Missing model: gauge');
-  // Smooth black material (author 2026-12-23): the picture of the model has silver, scratched edges.
-  mesh.material = new THREE.MeshStandardMaterial({ color: 0x0b0c11, metalness: 0.1, roughness: 0.42, envMapIntensity: 0.6, emissive: 0x0a0b10 });
-  return mesh;
-}));
 
 // Segments of a digit: top, upper right, lower right, bottom, lower left, upper left, middle.
 const DIGITS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
@@ -108,7 +94,7 @@ export class TrackGauge {
   private readonly joy = { value: 0 };
   private readonly seconds = { value: 0 };
   private readonly level = { value: 0.7 };
-  private readonly ring = { fill: { value: 0 }, ink: { value: new THREE.Color() }, ultra: { value: 0 }, bare: { value: 1 }, digits: { value: null as THREE.Texture | null } };
+  private readonly ring = { fill: { value: 0 }, ink: { value: new THREE.Color() }, ultra: { value: 0 }, digits: { value: null as THREE.Texture | null } };
   private readonly number: CanvasRenderingContext2D;
   private readonly numberMap: THREE.CanvasTexture;
   private shown = 0;
@@ -198,7 +184,7 @@ export class TrackGauge {
     const lights = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { ...this.ring, seconds }, vertexShader,
       fragmentShader: `
-        varying vec2 at; uniform vec3 ink; uniform float fill, ultra, bare, seconds; uniform sampler2D digits;
+        varying vec2 at; uniform vec3 ink; uniform float fill, ultra, seconds; uniform sampler2D digits;
         void main() {
           vec2 p = (at * 2. - 1.) * 1.3; float r = length(p), soft = fwidth(r);
           float turn = fract(atan(p.x, p.y) / 6.2831853 + 1.) * 12., i = floor(turn), f = abs(fract(turn) - .5) * 2.;
@@ -207,7 +193,9 @@ export class TrackGauge {
           float on = clamp(fill * 12. - i, 0., 1.);
           float chase = pow(.5 + .5 * cos((turn / 12. - seconds * .7) * 6.2831853), 5.) * ultra;
           float dome = 1. - pow(abs(r - .766) / .11, 2.);
-          vec3 c = vec3(.006,.009,.016); float a = max(bare * smoothstep(1., 1. - soft, r), smoothstep(.58, .55, r));
+          // Black disc, a little lighter from above, with a thin rim.
+          vec3 c = vec3(.006,.009,.016) + vec3(.012,.015,.026) * smoothstep(-1., 1., p.y); float a = smoothstep(1., 1. - soft, r);
+          c += vec3(.1,.12,.18) * smoothstep(.035 + soft, .012, abs(r - .965)) * (.5 + .5 * p.y);
           vec3 lamp = ink * (.42 + .75 * dome + .8 * chase) + vec3(.22) * dome * dome * (.6 + ultra);
           c = mix(c, mix(ink * .05 + vec3(.01,.012,.02), lamp, on), seg); a = max(a, seg);
           float line = smoothstep(.013 + soft, .013, abs(r - .615));
@@ -230,13 +218,6 @@ export class TrackGauge {
     this.dial.add(lights);
     this.rail.visible = this.dial.visible = false;
     this.root.add(this.rail, this.dial);
-    loadDial().then((mesh) => {
-      const disc = mesh.clone();
-      mesh.matrixWorld.decompose(disc.position, disc.quaternion, disc.scale);
-      disc.renderOrder = 1.55;
-      this.dial.add(disc);
-      this.ring.bare.value = 0;
-    }).catch((error) => console.warn('Ultra Hero: the dial has no 3D frame', error));
   }
 
   /**

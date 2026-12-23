@@ -45,21 +45,52 @@ export class Refresh {
   }
 }
 
-/** Co które odświeżenie rysować, żeby nie przekroczyć limitu; równe odstępy zamiast nierównych (0 = bez limitu). */
-export function divisor(hz: number, limit: number): number {
-  return limit > 0 ? Math.max(1, Math.ceil(hz / limit - 0.05)) : 1;
-}
+/** Najniższy limit klatek, który można wpisać (rzadziej nie da się grać). */
+export const MIN_LIMIT = 30;
 
-/** Limity, które ten monitor pokaże równo: cały, połowa, jedna trzecia… nie mniej niż 48 (rzadziej źle się gra). */
+/** Limity, które ten monitor pokaże równo: cały (0), połowa, jedna trzecia… nie mniej niż 48. */
 export function limits(hz: number): number[] {
   const out = [0];
   for (let d = 2; hz / d >= 47.5; d++) out.push(Math.round(hz / d));
   return out;
 }
 
-/** Czy to odświeżenie pominąć: minęło mniej niż `div` odświeżeń od narysowanej klatki. */
-export function skips(sinceDrawn: number, interval: number, div: number): boolean {
-  return div > 1 && sinceDrawn < (div - 0.5) * interval;
+/** Limit po przesunięciu o jeden krok (5 FPS); 0 = jak monitor. */
+export function stepLimit(hz: number, limit: number, step: number): number {
+  const now = limit > 0 && limit < hz ? limit : hz;
+  const next = step < 0 ? Math.ceil(now / 5 - 1) * 5 : Math.floor(now / 5 + 1) * 5;
+  return next >= hz ? 0 : Math.max(MIN_LIMIT, next);
+}
+
+/**
+ * Które odświeżenia monitora rysować. Limit, w którym mieści się całkowita liczba odświeżeń, daje równe odstępy;
+ * każdy inny (autor 2026-12-23: dowolna wartość) trzyma średnią, więc odstępy różnią się o jedno odświeżenie.
+ */
+export class Limiter {
+  private due = 0;
+
+  /** Ile odświeżeń trwa klatka, jeśli dzieli się równo; 1 = bez limitu, null = nierówno. */
+  private static even(interval: number, limit: number): number | null {
+    const d = limit > 0 ? 1000 / interval / limit : 1;
+    const n = Math.max(1, Math.round(d));
+    return d < 1.03 || Math.abs(d / n - 1) < 0.02 ? n : null;
+  }
+
+  /** Najdłuższa klatka, która jeszcze mieści się w limicie (ms). */
+  static budget(interval: number, limit: number): number {
+    return interval * (Limiter.even(interval, limit) ?? Math.ceil(1000 / interval / limit));
+  }
+
+  skip(now: number, sinceDrawn: number, interval: number, limit: number): boolean {
+    const n = Limiter.even(interval, limit);
+    if (n !== null) return n > 1 && sinceDrawn < (n - 0.5) * interval;
+    const step = 1000 / limit;
+    if (now < this.due - interval / 2 && this.due - now <= step + interval) return true;
+    this.due += step;
+    // Po przerwie albo zmianie limitu liczymy od teraz, zamiast nadrabiać.
+    if (Math.abs(this.due - now - step) > interval) this.due = now + step;
+    return false;
+  }
 }
 
 /**

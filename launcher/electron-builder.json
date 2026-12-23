@@ -4,7 +4,7 @@
   "extraMetadata": {
     "name": "ultra-hero-launcher",
     "productName": "Ultra Hero Launcher",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "main": "launcher/electron/main.mjs"
   },
   "directories": { "output": "release-launcher" },

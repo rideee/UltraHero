@@ -7304,16 +7304,11 @@ body.calib-video .banner-title {
 
 .fps-counter {
   position: fixed;
-  left: 50%;
-  top: 6px;
   z-index: 999;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 3px 12px;
-  transform: translateX(-50%);
-  font: clamp(11px, 1.25vh, 28px)/1.4 'Exo 2', system-ui, sans-serif;
+  padding: 4px 12px 5px;
+  font: clamp(10px, 1.1vh, 26px)/1.35 'Exo 2', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+  white-space: pre;
   color: #b9d6ea;
   background: rgba(6, 8, 22, 0.82);
   border: 1px solid rgba(120, 200, 255, 0.3);
@@ -7324,6 +7319,12 @@ body.calib-video .banner-title {
   display: none;
 }
 .fps-counter b {
+  display: block;
   color: #fff;
-  font-size: 1.25em;
+  font-size: 1.5em;
 }
+.fps-counter:is([data-at='tl'], [data-at='top'], [data-at='tr']) { top: 8px; }
+.fps-counter:is([data-at='track'], [data-at='bl'], [data-at='bottom'], [data-at='br']) { bottom: 8px; }
+.fps-counter:is([data-at='tl'], [data-at='bl']) { left: 8px; }
+.fps-counter:is([data-at='tr'], [data-at='br']) { right: 8px; }
+.fps-counter:is([data-at='top'], [data-at='bottom']) { left: 50%; transform: translateX(-50%); }
