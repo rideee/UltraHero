@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.82
+
+- **The game knows more singers from the start.** The built-in list of who sings with which artist has grown from 164 to 491 artists, so the right singer comes on stage sooner and without asking the internet. Data: MusicBrainz (CC0).
+- The 80s banner no longer has a thick line on one side of the horizon.
+
 ## 0.5.81
 
 - **Multiplayer, tidier top of the screen.** The song time bar no longer covers scores and nicks. Each player's nick, score and stars stand on their own dark strip. With three players side by side the nick gets its own line, so long nicks with a badge fit.
@@ -1354,6 +1359,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.82
+
+- **Gra od razu zna więcej wokalistów.** Wbudowana lista, kto śpiewa u jakiego wykonawcy, urosła ze 164 do 491 wykonawców, więc na scenę szybciej wychodzi właściwa osoba, bez pytania internetu. Dane: MusicBrainz (CC0).
+- Baner „Lata 80.” nie ma już grubej kreski z jednej strony horyzontu.
 
 ## 0.5.81
 

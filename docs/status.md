@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.82 — w repo, nie wydana
+
+0.5.82 (2026-12-24): lista startowa wokalistów 491 wykonawców. Pomiar aplikacji z nowymi iskrami i torem przy 60 Hz i 1280×720: równe 60 kl./s, karta 37% przy domyślnych i 41% przy nowych. Nie zmierzono: 5120×1440 przy 240 Hz.
+
 ## Gra 0.5.81 — w repo, nie wydana
 
 0.5.81 (2026-12-23): przegląd gry wieloosobowej. Zrzuty 2, 3 i 4 graczy przy 1920×1080, 2560×720, 1600×1000 i 1024×768, lobby, pauza i wyniki dla 4 graczy. Nie sprawdzono: prawdziwych padów kilku graczy, całego utworu.
