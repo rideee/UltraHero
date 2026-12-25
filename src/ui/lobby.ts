@@ -5,7 +5,11 @@
  * zostają zapamiętane na kolejne sesje.
  */
 import { DIFFICULTIES, INSTRUMENTS } from '../formats/model';
-import { currentDevice, t } from '../i18n';
+import { currentDevice, t, type TKey } from '../i18n';
+import { cleanRuleset, RULESETS, type RulesetId } from '../game/ruleset';
+
+/** Wiersze całej gry nad kartami graczy. */
+const TOP_ROWS: string[] = ['mode', 'rules', 'fail', 'tempo'];
 import type { ControlProfile } from '../input/controlProfiles';
 import { choiceKey, type ControlChoice, type PrefsManager } from '../playerPrefs';
 import type { InputManager } from '../input/input';
@@ -16,6 +20,7 @@ import { deviceIcon, strumIcon } from './playIcons';
 import { cleanMods, MOD_FLAGS, modsSummary as summary, TEMPOS, type ModFlag, type Mods } from '../game/modifiers';
 import { profileDevice } from '../game/playStyle';
 import { allGamepads } from '../input/desktopPads';
+import { isGuitarId } from '../input/knownGuitars';
 
 const modsSummary = (m: Mods, strum: boolean) => summary(m, strum, t as (key: string, vars?: Record<string, string | number>) => string);
 
@@ -44,6 +49,8 @@ export interface LobbyMemory {
   fail?: boolean;
   /** Tempo utworu dla całej gry (modyfikator, autor 2026-12-17, 0.4.21); brak = 100%. */
   tempo?: number;
+  /** Zestaw zasad trafień dla wszystkich (0.6.7); brak = Klasyczny. */
+  rules?: RulesetId;
   players: LobbyPlayer[];
 }
 
@@ -52,6 +59,7 @@ export interface LobbyCampaign {
   owner: LobbyPlayer & { playerId: string };
   choice: ControlChoice;
   fail: boolean;
+  rules: RulesetId;
 }
 
 export interface LobbyDeps {
@@ -67,7 +75,7 @@ export interface LobbyDeps {
   sfx(kind: 'move' | 'confirm' | 'back' | 'error'): void;
 }
 
-type RowKind = 'mode' | 'fail' | 'tempo' | 'mods' | 'player' | 'controls' | 'gmode' | 'instrument' | 'difficulty' | 'play';
+type RowKind = 'mode' | 'rules' | 'fail' | 'tempo' | 'mods' | 'player' | 'controls' | 'gmode' | 'instrument' | 'difficulty' | 'play';
 interface Row {
   kind: RowKind;
   p: number;
@@ -83,6 +91,7 @@ export class LobbyScreen extends Screen {
   mode: MpMode = 'versus';
   fail = true;
   tempo = 1;
+  rules: RulesetId = 'classic';
   /** Notka o wspólnej kalibracji (0.4.25); pusta = każdy gracz ma swoją. */
   calibNote: () => string = () => '';
   /** Setlista zamiast utworu w nagłówku (0.4.41); null = zwykły utwór. */
@@ -129,6 +138,7 @@ export class LobbyScreen extends Screen {
     const pads = new Set(this.d.input.pads().map((p) => p.index));
     this.mode = mem?.mode === 'coop' ? 'coop' : 'versus';
     this.fail = mem?.fail !== false;
+    this.rules = camp ? camp.rules : cleanRuleset(mem?.rules);
     this.tempo = (TEMPOS as readonly number[]).includes(mem?.tempo ?? 1) ? (mem?.tempo ?? 1) : 1;
     this.players = (mem?.players ?? [])
       .filter((p) => p.device === 'keyboard' || (p.padIndex !== null && pads.has(p.padIndex)))
@@ -225,7 +235,7 @@ export class LobbyScreen extends Screen {
 
   private get rows(): Row[] {
     // W kampanii każdy gra na siebie, a tempo i modyfikatory wyznacza trasa.
-    const rows: Row[] = this.camp ? [{ kind: 'fail', p: -1 }] : [{ kind: 'mode', p: -1 }, { kind: 'fail', p: -1 }, { kind: 'tempo', p: -1 }];
+    const rows: Row[] = this.camp ? [{ kind: 'fail', p: -1 }] : [{ kind: 'mode', p: -1 }, { kind: 'rules', p: -1 }, { kind: 'fail', p: -1 }, { kind: 'tempo', p: -1 }];
     const withPlayer = this.d.sessions().length > 0;
     this.players.forEach((q, p) => {
       if (this.isOwner(q)) return;
@@ -261,7 +271,9 @@ export class LobbyScreen extends Screen {
     const remembered = this.d.settings.lobby?.players.find((p) => p.device === 'gamepad' && p.padIndex === padIndex);
     const usedPads = new Set(this.players.filter((p) => p.device === 'gamepad').map((p) => p.controls));
     const all = this.allChoices();
-    const padProfiles = all.filter((c) => c.cp.template === 'pad1' || c.cp.template === 'pad2');
+    const pad = allGamepads().find((g) => g?.index === padIndex);
+    const guitars = pad && isGuitarId(pad.id) ? all.filter((c) => profileDevice(c.cp) === 'guitar') : [];
+    const padProfiles = guitars.length ? guitars : all.filter((c) => c.cp.template === 'pad1' || c.cp.template === 'pad2');
     const pick =
       (remembered && all.find((c) => choiceKey(c) === remembered.controls)) ??
       padProfiles.find((c) => !usedPads.has(choiceKey(c))) ??
@@ -355,6 +367,7 @@ export class LobbyScreen extends Screen {
     const mainId = this.d.sessions()[0]?.id;
     const modeIdx = rows.findIndex((r) => r.kind === 'mode');
     const failIdx = rows.findIndex((r) => r.kind === 'fail');
+    const rulesIdx = rows.findIndex((r) => r.kind === 'rules');
     const tempoIdx = rows.findIndex((r) => r.kind === 'tempo');
     const cards: string[] = [];
     for (let i = 0; i < MAX_PLAYERS; i++) {
@@ -398,7 +411,7 @@ export class LobbyScreen extends Screen {
     }
     const playIdx = rows.findIndex((r) => r.kind === 'play');
     const failIcon = this.fail ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>';
-    const onTop = !this.camp && (sel.kind === 'mode' || sel.kind === 'fail' || sel.kind === 'tempo');
+    const onTop = !this.camp && TOP_ROWS.includes(sel.kind);
     const hint = t('mp.hint', { altDo: t(onTop ? 'mp.altTop' : 'mp.altPlayer'), okDo: t(sel.kind === 'play' ? 'mp.okPlay' : 'mp.okList') });
     this.el.innerHTML =
       `<div class="lb-frame">` +
@@ -406,7 +419,7 @@ export class LobbyScreen extends Screen {
       (this.setlistLabel()
         ? `<div class="lb-song"><span class="lb-stitle">${esc(this.setlistLabel()!)}</span></div>`
         : `<div class="lb-song"><span class="lb-stitle">${esc(this.entry.title)}</span> <span class="lb-sartist">· ${esc(this.entry.artist)}</span></div>`) +
-      `<div class="lb-mode">${this.camp ? '' : cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}${this.camp ? '' : cell(tempoIdx, t('mp.tempo'), `${Math.round(this.tempo * 100)}%`)}</div>` +
+      `<div class="lb-mode">${this.camp ? '' : cell(modeIdx, t('mp.mode'), t(this.mode === 'versus' ? 'mp.versus' : 'mp.coop'))}${this.camp ? '' : cell(rulesIdx, t('mp.rules'), t(`rules.${this.rules}` as TKey).toUpperCase())}${cell(failIdx, t('fail.row'), t(this.fail ? 'fail.on' : 'fail.off'), failIcon)}${this.camp ? '' : cell(tempoIdx, t('mp.tempo'), `${Math.round(this.tempo * 100)}%`)}</div>` +
       `<div class="lb-desc">${esc(t(this.camp ? 'camp.friendsDesc' : this.mode === 'versus' ? 'mp.versusDesc' : 'mp.coopDesc'))}</div>` +
       (this.calibNote() ? `<div class="lb-calib">${esc(this.calibNote())}</div>` : '') +
       `<div class="lb-cards">${cards.join('')}</div>` +
@@ -473,9 +486,9 @@ export class LobbyScreen extends Screen {
           return this.render();
         }
         // Utwór kampanii zostawia tryb, przegraną i tempo zwykłej gry wieloosobowej bez zmian.
-        this.d.settings.lobby = { mode: this.mode, fail: this.camp ? this.d.settings.lobby?.fail : this.fail, tempo: this.tempo, players: this.players.map((p) => ({ ...p })) };
+        this.d.settings.lobby = { mode: this.mode, fail: this.camp ? this.d.settings.lobby?.fail : this.fail, tempo: this.tempo, rules: this.camp ? this.d.settings.lobby?.rules : this.rules, players: this.players.map((p) => ({ ...p })) };
         this.d.changed();
-        return this.d.start({ mode: this.mode, fail: this.fail, tempo: this.tempo, players: this.players.map((p) => ({ ...p })) });
+        return this.d.start({ mode: this.mode, fail: this.fail, tempo: this.tempo, rules: this.rules, players: this.players.map((p) => ({ ...p })) });
       case 'del': {
         const r = rows[this.selected];
         if (!r || r.p < 0) return;
@@ -508,8 +521,8 @@ export class LobbyScreen extends Screen {
   /** Tab: w wierszu GRA / PRZEGRANA przełącza między nimi, inaczej fokus na następnego gracza. */
   private tab(dir: number): void {
     const kind = this.rows[this.selected]?.kind;
-    if (!this.camp && (kind === 'mode' || kind === 'fail' || kind === 'tempo')) {
-      const next = kind === 'mode' ? 'fail' : kind === 'fail' ? 'tempo' : 'mode';
+    if (!this.camp && kind && TOP_ROWS.includes(kind)) {
+      const next = TOP_ROWS[(TOP_ROWS.indexOf(kind) + 1) % TOP_ROWS.length];
       this.selected = this.rows.findIndex((r) => r.kind === next);
       this.d.sfx('move');
       return this.render();
@@ -537,6 +550,7 @@ export class LobbyScreen extends Screen {
   } | null {
     if (r.kind === 'mode')
       return { values: ['versus', 'coop'], cur: this.mode, label: (v) => t(v === 'versus' ? 'mp.versus' : 'mp.coop'), apply: (v) => (this.mode = v as MpMode) };
+    if (r.kind === 'rules') return { values: [...RULESETS], cur: this.rules, label: (v) => t(`rules.${v}` as TKey), apply: (v) => (this.rules = v as RulesetId) };
     if (r.kind === 'fail') return { values: [true, false], cur: this.fail, label: (v) => t(v ? 'fail.on' : 'fail.off'), apply: (v) => (this.fail = v as boolean) };
     if (r.kind === 'tempo')
       return { values: [...TEMPOS], cur: this.tempo, label: (v) => `${Math.round((v as number) * 100)}%`, apply: (v) => (this.tempo = v as number) };
@@ -707,7 +721,7 @@ export class LobbyScreen extends Screen {
 
   private rowLabel(r: Row): string {
     const name = r.p >= 0 ? `${this.nameOf(this.players[r.p], r.p)}: ` : '';
-    const key = { mode: 'mp.mode', fail: 'fail.row', tempo: 'mp.tempo', mods: 'mods.row', player: 'mp.player', controls: 'mp.controls', gmode: 'mp.gmode', instrument: 'mp.instrument', difficulty: 'mp.difficulty', play: 'mp.play' } as const;
+    const key = { mode: 'mp.mode', rules: 'rules.row', fail: 'fail.row', tempo: 'mp.tempo', mods: 'mods.row', player: 'mp.player', controls: 'mp.controls', gmode: 'mp.gmode', instrument: 'mp.instrument', difficulty: 'mp.difficulty', play: 'mp.play' } as const;
     return name + t(key[r.kind]);
   }
 }

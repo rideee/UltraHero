@@ -91,6 +91,7 @@ CREATE INDEX IF NOT EXISTS ultcoin_owner ON ultcoin_log(profile_id);
 CREATE TABLE IF NOT EXISTS campaign_guests (
   campaign_id TEXT NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE, slot TEXT NOT NULL, profile_id TEXT NOT NULL,
   paid INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (campaign_id, slot, profile_id));
+CREATE TABLE IF NOT EXISTS score_inputs (score_id INTEGER PRIMARY KEY REFERENCES scores(id) ON DELETE CASCADE, data TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS campaign_awards (
   profile_id TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, id));
 CREATE TABLE IF NOT EXISTS shop_items (
@@ -140,6 +141,8 @@ export const parseSections = (s) => {
     return undefined;
   }
 };
+/** Zestaw zasad z klucza modyfikatorów (jak `rulesetOf` w grze). */
+const rulesOf = (mods) => (String(mods ?? '').split('+').includes('classic') ? 'classic' : 'simple');
 const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum, ...(r.mods ? { mods: r.mods } : {}) });
 export const DEVICES = ['keyboard', 'gamepad', 'guitar'];
 
@@ -179,6 +182,10 @@ export class Store {
     // 0.4.21: modyfikatory przy wyniku (autor 2026-12-17), `modsKey` z gry; dawne wyniki bez.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'mods')) {
       this.db.exec("ALTER TABLE scores ADD COLUMN mods TEXT NOT NULL DEFAULT ''");
+    }
+    // 0.6.7: zestaw zasad kampanii (autor 2026-12-25), stały przez całą trasę; dawne trasy grają po staremu.
+    if (!this.db.prepare('PRAGMA table_info(campaigns)').all().some((c) => c.name === 'rules')) {
+      this.db.exec("ALTER TABLE campaigns ADD COLUMN rules TEXT NOT NULL DEFAULT 'simple'");
     }
     // 0.4.24: analiza gry przy wyniku (autor 2026-12-17, plan 0.5 krok 3), JSON z gry po `cleanAnalysis`.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'analysis')) {
@@ -573,6 +580,7 @@ export class Store {
     return this.tx(() => {
       this.putPart(profileId, key, info);
       const id = this.putScore(profileId, key, rec);
+      if (rec.inputs) this.db.prepare('INSERT INTO score_inputs (score_id, data) VALUES (?, ?)').run(id, rec.inputs);
       const ids = this.db.prepare(`SELECT id FROM scores WHERE profile_id = ? AND key = ? ORDER BY ${ORDER}`).all(profileId, key).map((r) => Number(r.id));
       const del = this.db.prepare('DELETE FROM scores WHERE id = ?');
       for (const old of ids.slice(KEEP_PER_PART)) del.run(old);
@@ -842,6 +850,7 @@ function campaignRow(c) {
     name: c.name,
     instrument: c.instrument,
     difficulty: c.difficulty,
+    rules: c.rules === 'classic' ? 'classic' : 'simple',
     seed: Number(c.seed),
     stages: Number(c.stages),
     stage: Number(c.stage),
@@ -898,8 +907,8 @@ Object.assign(Store.prototype, {
     const now = Date.now();
     this.tx(() => {
       this.db
-        .prepare('INSERT INTO campaigns (id, profile_id, name, instrument, difficulty, seed, stages, created, last_play) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(id, pid, c.name, c.instrument, c.difficulty, c.seed, c.stages.length, now, now);
+        .prepare('INSERT INTO campaigns (id, profile_id, name, instrument, difficulty, seed, stages, created, last_play, rules) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, pid, c.name, c.instrument, c.difficulty, c.seed, c.stages.length, now, now, c.rules ?? 'simple');
       const ins = this.db.prepare('INSERT INTO campaign_songs (campaign_id, song_id, stage, pos, title, artist) VALUES (?, ?, ?, ?, ?, ?)');
       c.stages.forEach((songs, stage) => songs.forEach((s, pos) => ins.run(id, s.id, stage, pos, s.title, s.artist)));
     });
@@ -926,7 +935,7 @@ Object.assign(Store.prototype, {
         this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + (passed = 0), last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
       } else {
         const old = s.passed ? Number(s.stars) : 0;
-        out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs);
+        out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs, c.rules);
         this.db
           .prepare(
             `UPDATE campaign_songs SET plays = plays + 1, passed = 1, stars = MAX(stars, ?), score = MAX(score, ?), accuracy = MAX(accuracy, ?),
@@ -935,8 +944,8 @@ Object.assign(Store.prototype, {
           .run(r.stars, r.score, r.accuracy, out.paid, now, id, r.songId);
         if (out.paid) this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.paid, 'song', r.songId, now);
         // Rywal-duch (0.4.63): premia raz na utwór; wynik rywala musi być w bazie (inny gracz, ta partia, bez modyfikatorów).
-        if (r.rivalScore && r.score > r.rivalScore && !s.rival && this.rivalExists(pid, `${r.songId}|${c.instrument}|${c.difficulty}`, r.rivalScore)) {
-          out.rival = rivalPay(r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs);
+        if (r.rivalScore && r.score > r.rivalScore && !s.rival && this.rivalExists(pid, `${r.songId}|${c.instrument}|${c.difficulty}`, r.rivalScore, c.rules)) {
+          out.rival = rivalPay(r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs, c.rules);
           this.db.prepare('UPDATE campaign_songs SET rival = 1 WHERE campaign_id = ? AND song_id = ?').run(id, r.songId);
           this.ultcoinLog(pid, id, out.rival, 'rival', r.songId, now);
         }
@@ -992,7 +1001,7 @@ Object.assign(Store.prototype, {
       const repeat = !!this.db.prepare("SELECT 1 FROM ultcoin_log WHERE profile_id = ? AND reason = 'quick' AND song_id = ? AND t >= ?").get(pid, songId, today);
       // Kilkunastosekundowe utwory nie są sposobem na zarobek.
       const length = this.songLengthMs(songId);
-      const paid = length !== null && length < 60e3 ? 0 : quickPay(rec, difficulty, repeat);
+      const paid = length !== null && length < 60e3 ? 0 : quickPay(rec, difficulty, repeat, rulesOf(rec.mods));
       this.ultcoinLog(pid, null, paid, 'quick', songId, now);
       return paid;
     });
@@ -1015,7 +1024,7 @@ Object.assign(Store.prototype, {
     }
     const slot = gig ? `gig:${gig.stage}` : songId;
     const had = Number(this.db.prepare('SELECT paid FROM campaign_guests WHERE campaign_id = ? AND slot = ? AND profile_id = ?').get(tour.id, slot, pid)?.paid ?? 0);
-    const paid = Math.max(0, guestPay(rec, difficulty, stage, this.songLengthMs(songId) ?? 0, gig) - had);
+    const paid = Math.max(0, guestPay(rec, difficulty, stage, this.songLengthMs(songId) ?? 0, gig, c.rules) - had);
     if (!paid) return 0;
     this.db
       .prepare('INSERT INTO campaign_guests (campaign_id, slot, profile_id, paid, t) VALUES (?, ?, ?, ?, ?) ON CONFLICT (campaign_id, slot, profile_id) DO UPDATE SET paid = paid + excluded.paid, t = excluded.t')
@@ -1029,13 +1038,13 @@ Object.assign(Store.prototype, {
   },
 
   /** Rywale gracza na partiach kampanii: najlepszy przebieg innego gracza na utwór i tryb strumu, bez modyfikatorów. */
-  rivals(pid, instrument, difficulty) {
+  rivals(pid, instrument, difficulty, rules = 'simple') {
     const tail = `|${instrument}|${difficulty}`;
     const best = new Map();
     for (const r of this.db
       .prepare(`SELECT s.key, s.score, s.strum, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id
-                WHERE s.profile_id != ? AND s.timeline IS NOT NULL AND COALESCE(s.mods, '') = '' AND substr(s.key, -length(?)) = ? ORDER BY s.score DESC, s.date ASC`)
-      .all(pid, tail, tail)) {
+                WHERE s.profile_id != ? AND s.timeline IS NOT NULL AND COALESCE(s.mods, '') = ? AND substr(s.key, -length(?)) = ? ORDER BY s.score DESC, s.date ASC`)
+      .all(pid, rules === 'classic' ? 'classic' : '', tail, tail)) {
       const table = r.strum ? 'strum' : 'pad';
       const k = `${table} ${r.key}`;
       if (!best.has(k)) best.set(k, { id: r.key.slice(0, -tail.length), table, nick: r.nick, score: Number(r.score) });
@@ -1043,8 +1052,8 @@ Object.assign(Store.prototype, {
     return [...best.values()];
   },
 
-  rivalExists(pid, key, score) {
-    return !!this.db.prepare(`SELECT 1 FROM scores WHERE key = ? AND score = ? AND profile_id != ? AND timeline IS NOT NULL AND COALESCE(mods, '') = ''`).get(key, score, pid);
+  rivalExists(pid, key, score, rules = 'simple') {
+    return !!this.db.prepare(`SELECT 1 FROM scores WHERE key = ? AND score = ? AND profile_id != ? AND timeline IS NOT NULL AND COALESCE(mods, '') = ?`).get(key, score, pid, rules === 'classic' ? 'classic' : '');
   },
 
   /**
@@ -1059,15 +1068,15 @@ Object.assign(Store.prototype, {
       const stages = Number(c.stages);
       if (stage < 1 || stage !== (c.finished == null ? Number(c.stage) : stages) || events.some((e) => e.type === 'gig' && e.stage === stage)) return 'state';
       if (this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return 'song';
-      const gig = { type: 'gig', stage, kind: stage >= stages ? 'finale' : eventKind(Number(c.seed), stage, stages, more ? events.filter((e) => e.type === 'gig').map((e) => e.kind) : null), state: 'offer', song, difficulty: c.difficulty, t: Date.now(), paid: 0, stars: 0, score: 0, plays: 0 };
+      const gig = { type: 'gig', stage, kind: stage >= stages ? 'finale' : eventKind(Number(c.seed), stage, stages, more ? events.filter((e) => e.type === 'gig').map((e) => e.kind) : null), state: 'offer', song, difficulty: c.difficulty, t: Date.now(), paid: 0, stars: 0, score: 0, plays: 0, ...(c.rules === 'classic' ? { rules: 'classic' } : {}) };
       if (gig.kind === 'finale') gig.difficulty = harderLevel(c.difficulty);
       if (gig.kind === 'sponsor') gig.mult = sponsorMult(Number(c.seed), stage);
       if (gig.kind === 'bet') {
-        const rival = this.rivals(pid, c.instrument, c.difficulty).find((r) => r.id === song.id && r.table === table);
+        const rival = this.rivals(pid, c.instrument, c.difficulty, c.rules).find((r) => r.id === song.id && r.table === table);
         // Nikt inny nie zostawił tu przebiegu: zamiast zakładu prośba publiczności.
         if (rival) {
           gig.rival = { nick: rival.nick, score: rival.score, table };
-          gig.stake = betStake(c.difficulty, gigStage(stage, stages), this.songLengthMs(song.id) ?? lengthMs);
+          gig.stake = betStake(c.difficulty, gigStage(stage, stages), this.songLengthMs(song.id) ?? lengthMs, c.rules);
         } else gig.kind = 'crowd';
       }
       this.db.prepare('UPDATE campaigns SET events = ? WHERE id = ?').run(JSON.stringify([...events, gig]), id);

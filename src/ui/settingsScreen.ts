@@ -1,3 +1,4 @@
+import { RULESETS } from '../game/ruleset';
 import { LANGUAGES, t, type TKey } from '../i18n';
 import { BACKGROUNDS, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
 import { CROWD_SIZES, qualityOf, SMOOTHINGS, STAGE_LIGHTS, type Quality } from '../render/quality';
@@ -12,10 +13,15 @@ import {
   MIN_CONTROL_PROFILES,
   newControlProfile,
   templateBindings,
+  TILTS,
   toggleBinding,
   type ControlProfile,
 } from '../input/controlProfiles';
 import { esc, Screen, type Nav } from './screens';
+import { allGamepads, desktopRaw } from '../input/desktopPads';
+import { hidAvailable, hidRaw, requestHidGuitar } from '../input/hidGuitars';
+import { isGuitarId } from '../input/knownGuitars';
+import { profileDevice } from '../game/playStyle';
 import { applyWizard, detectInput, isAtRest, restOf, WIZARD_STEPS, type PadRest } from '../input/guitarWizard';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
 import { MAX_CALIB_SETS, type PrefsManager } from '../playerPrefs';
@@ -397,6 +403,14 @@ export class SettingsScreen extends Screen {
       },
       {
         // Lustro (autor 2026-12-17, 0.4.21): opcja gracza, nie modyfikator (nie daje przewagi).
+        label: 'rules.row',
+        desc: 'rules.desc',
+        player: true,
+        value: () => choice(RULESETS, prefs.rules(this.owner), (x) => t(`rules.${x}`)),
+        adjust: () => prefs.setRules(this.owner, prefs.rules(this.owner) === 'classic' ? 'simple' : 'classic'),
+        reset: () => prefs.setRules(this.owner, 'classic'),
+      },
+      {
         label: 'set.mirror',
         desc: 'set.desc.mirror',
         player: true,
@@ -1141,7 +1155,7 @@ export class ControlsScreen extends Screen {
    * zmiana trybu w ustawieniach w trakcie gry psuła strum na padzie); wybiera się go tylko w „Kto gra?” i w lobby.
    */
   private get editCount(): number {
-    return 1 + GAME_ACTIONS.length + 3;
+    return this.resetRow + 1;
   }
   // Kolejność (autor 2026-12-17, 0.4.20): nazwa, kreator gitary, wibracja, akcje gry, „przywróć domyślne”.
   private get wizardRow(): number {
@@ -1150,8 +1164,30 @@ export class ControlsScreen extends Screen {
   private get rumbleRow(): number {
     return 2;
   }
+  /** Przechył (tylko profil gitary); −1 = nie ma wiersza. */
+  private get tiltRow(): number {
+    return this.editing && profileDevice(this.editing) === 'guitar' ? 3 : -1;
+  }
   private get firstAction(): number {
-    return 3;
+    return this.tiltRow > 0 ? 4 : 3;
+  }
+  private stepTilt(step: number): void {
+    const p = this.editing!;
+    const i = (TILTS.indexOf(p.tilt ?? TILTS[1]) + step + TILTS.length) % TILTS.length;
+    if (i === 1) delete p.tilt;
+    else p.tilt = TILTS[i];
+    this.actions.sfx('move');
+    this.changed();
+    this.render();
+  }
+  /** Wiersze pod listą profili: nowy profil i gitara PS4 / PS5 (przeglądarka musi o nią zapytać gracza). */
+  /** Dane pada do zgłoszenia (0.6.3): zawsze ostatni wiersz listy profili. */
+  private get copyRow(): number {
+    return this.listCount - 1;
+  }
+
+  private get hidRow(): number {
+    return hidAvailable() && !desktopBridge() ? this.list.length + (this.list.length < MAX_CONTROL_PROFILES ? 1 : 0) : -1;
   }
   private get resetRow(): number {
     return this.firstAction + GAME_ACTIONS.length;
@@ -1167,7 +1203,7 @@ export class ControlsScreen extends Screen {
   }
 
   private get listCount(): number {
-    return this.list.length + (this.list.length < MAX_CONTROL_PROFILES ? 1 : 0);
+    return this.list.length + (this.list.length < MAX_CONTROL_PROFILES ? 1 : 0) + (this.hidRow >= 0 ? 1 : 0) + 1;
   }
 
   key(e: KeyboardEvent): boolean {
@@ -1225,7 +1261,8 @@ export class ControlsScreen extends Screen {
     const on = p.rumble !== false;
     const top =
       `<div class="ctl-row ctl-reset ctl-wizrow${sel(this.wizardRow)}" data-i="${this.wizardRow}"><span>${esc(t('wiz.row'))}</span></div>` +
-      `<div class="ctl-row ctl-opt${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}</span><span class="ctl-v cp-wide"><span class="set-tick${on ? ' on' : ''}">${on ? '✔' : '✖'}</span> ${esc(t(on ? 'set.on' : 'set.off'))}</span></div>`;
+      `<div class="ctl-row ctl-opt${sel(this.rumbleRow)}" data-i="${this.rumbleRow}"><span>${esc(t('cp.rumble'))}</span><span class="ctl-v cp-wide"><span class="set-tick${on ? ' on' : ''}">${on ? '✔' : '✖'}</span> ${esc(t(on ? 'set.on' : 'set.off'))}</span></div>` +
+      (this.tiltRow > 0 ? `<div class="ctl-row ctl-opt${sel(this.tiltRow)}" data-i="${this.tiltRow}"><span>${esc(t('cp.tilt'))}</span><span class="ctl-v cp-wide">${esc(t(`cp.tilt.${TILTS.indexOf(p.tilt ?? TILTS[1])}` as TKey))}</span></div>` : '');
     const reset = `<div class="ctl-row ctl-reset${sel(last)}" data-i="${last}"><span>${esc(t('ctl.reset'))}</span></div>`;
     const wait = this.wizard
       ? this.wizardHtml()
@@ -1295,10 +1332,12 @@ export class ControlsScreen extends Screen {
       this.list.length < MAX_CONTROL_PROFILES
         ? `<div class="ctl-row ctl-reset${this.selected === this.list.length ? ' sel' : ''}" data-i="${this.list.length}"><span>${esc(t('cp.new'))}</span></div>`
         : '';
+    const hid = this.hidRow < 0 ? '' : `<div class="ctl-row ctl-reset${this.selected === this.hidRow ? ' sel' : ''}" data-i="${this.hidRow}"><span>${esc(t('cp.hid'))}</span></div>`;
+    const copy = `<div class="ctl-row ctl-reset${this.selected === this.copyRow ? ' sel' : ''}" data-i="${this.copyRow}"><span>${esc(t('cp.copy'))}</span></div>`;
     const whose = this.prefs.perPlayer ? ` · ${this.ownerName()}` : '';
     this.el.innerHTML =
       `<div class="hx-frame ctl-frame"><div class="hx-title">${esc(t('cp.title') + whose)}</div>` +
-      `<div class="ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span></div>${rows}${add}</div></div>` +
+      `<div class="ctl-list cp-list"><div class="ctl-row ctl-head"><span></span><span>${esc(t('cp.keys'))}</span></div>${rows}${add}${hid}${copy}</div></div>` +
       (this.info ? `<div class="ctl-wait">${esc(this.info)}</div>` : '') +
       `<div class="screen-hint"><span>${esc(t('cp.listHint'))}</span></div>`;
   }
@@ -1323,6 +1362,7 @@ export class ControlsScreen extends Screen {
         if (this.selected === this.resetRow) return this.resetAll();
         if (this.selected === this.wizardRow) return this.startWizard();
         if (this.selected === this.rumbleRow) return this.toggleRumble();
+        if (this.selected === this.tiltRow) return this.stepTilt(1);
         return this.startCapture(GAME_ACTIONS[this.selected - this.firstAction]);
       case 'del':
         if (this.selected === 0) {
@@ -1333,6 +1373,8 @@ export class ControlsScreen extends Screen {
           return;
         } else if (this.selected === this.rumbleRow) {
           delete p.rumble;
+        } else if (this.selected === this.tiltRow) {
+          delete p.tilt;
         } else {
           const a = GAME_ACTIONS[this.selected - this.firstAction];
           const d = templateBindings(p.template);
@@ -1345,6 +1387,7 @@ export class ControlsScreen extends Screen {
       case 'left':
       case 'right':
         if (this.selected === this.rumbleRow) return this.toggleRumble();
+        if (this.selected === this.tiltRow) return this.stepTilt(n === 'left' ? -1 : 1);
         return;
       case 'back':
         this.actions.sfx('back');
@@ -1363,9 +1406,27 @@ export class ControlsScreen extends Screen {
         this.actions.sfx('move');
         return this.render();
       case 'confirm':
+        if (this.selected === this.copyRow) {
+          const text = padReport();
+          this.actions.sfx(text ? 'confirm' : 'error');
+          void (text ? copyText(text) : Promise.resolve(false)).then((ok) => {
+            this.info = t(ok ? 'cp.copyOk' : 'cp.copyNo');
+            this.render();
+          });
+          return;
+        }
+        if (this.selected === this.hidRow) {
+          this.actions.sfx('confirm');
+          void requestHidGuitar().then((ok) => {
+            this.info = t(ok ? 'cp.hidOk' : 'cp.hidNo');
+            this.render();
+          });
+          return;
+        }
         if (this.selected === this.list.length) {
           // Nowy profil: kopia zaznaczonego wcześniej układu klawiatury nie ma sensu, więc czysty układ pierwszego wzoru.
-          this.list.push(newControlProfile('custom'));
+          // Przy podłączonej gitarze nowy profil jest od razu gotowym profilem gitary.
+          this.list.push(newControlProfile(allGamepads().some((g) => g && isGuitarId(g.id)) ? 'guitar' : 'custom'));
           this.changed();
         }
         this.listSelected = this.selected;
@@ -1506,5 +1567,33 @@ export class ControlsScreen extends Screen {
         this.render();
       });
     }, 150);
+  }
+}
+
+/** Co widzi gra: nazwa, przyciski, osie i surowe raporty (bez danych gracza). */
+function padReport(): string {
+  const pads = [...(navigator.getGamepads?.() ?? []), ...allGamepads().filter((g) => g && g.index >= 16)].filter((g): g is Gamepad => !!g && g.connected);
+  if (!pads.length && !hidRaw().length) return '';
+  return [
+    `Ultra Hero ${__APP_VERSION__}`,
+    ...pads.map((g) => `${g.id} [${g.mapping || '-'}]\n  B: ${g.buttons.map((b, i) => (b.value ? `${i}=${b.value.toFixed(2)}` : '')).filter(Boolean).join(' ') || '-'} / ${g.buttons.length}\n  A: ${g.axes.map((a) => a.toFixed(2)).join(' ')}`),
+    ...Object.values(desktopRaw()).map((r) => `GI: ${r}`),
+    ...hidRaw().map((r) => `HID: ${r}`),
+  ].join('\n');
+}
+
+/** Schowek; na stronie po http nie ma `clipboard`, wtedy przez pole tekstowe. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const el = document.createElement('textarea');
+    el.value = text;
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    el.remove();
+    return ok;
   }
 }

@@ -91,7 +91,7 @@ const logF = { types: new Set<string>(), nick: '', q: '', from: '', to: '', page
 let logData: Page<LogEntry> | null = null;
 const scoreF = { q: '', page: 0 };
 let scoreData: Page<ScoreRow> | null = null;
-let issues: { path: string; message: string; first: number }[] = [];
+let issues: { path: string; message: string; first: number; fix: 'zip' | 'trash' | null; what: 'xbox' | 'empty' | null }[] = [];
 let singers = { on: false, allowed: false, known: 0, artists: 0, matched: 0, left: 0 };
 let players = { songs: false, rescan: false };
 /** Skan biblioteki uruchomiony z tej strony. */
@@ -265,7 +265,7 @@ const LOG_GROUPS: { id: string; label: () => string; types: string[] }[] = [
   { id: 'campaign', label: () => tr('Kampania', 'Campaign'), types: ['campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignEvent', 'campaignRival', 'campaignDelete', 'shopBuy'] },
   { id: 'library', label: () => tr('Biblioteka', 'Library'), types: ['library'] },
   { id: 'admin', label: () => tr('Administrator', 'Administrator'), types: ['admin', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup'] },
-  { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash'] },
+  { id: 'songs', label: () => tr('Utwory', 'Songs'), types: ['adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongFix', 'adminSongRestore', 'adminTrash'] },
 ];
 
 function logLine(e: LogEntry): { cls: string; html: string } {
@@ -351,6 +351,8 @@ function logLine(e: LogEntry): { cls: string; html: string } {
       return { cls: 'admin', html: `${tr('Administrator odkrył utwór', 'Administrator unhid song')} <b>${esc(e.path)}</b>` };
     case 'adminUpload':
       return { cls: 'good', html: `${tr('Administrator wgrał', 'Administrator uploaded')} <b>${esc(e.path)}</b>` };
+    case 'adminSongFix':
+      return { cls: 'adm', html: `${tr('Administrator zmienił nazwę pliku na', 'The administrator renamed a file to')} <b>${esc(e.path)}</b>` };
     case 'adminSongDelete':
       return { cls: 'bad', html: `${tr('Administrator przeniósł do kosza', 'Administrator moved to the bin')} <b>${esc(e.path)}</b>` };
     case 'adminSongRestore':
@@ -635,7 +637,8 @@ async function scanLibrary(fresh: boolean): Promise<void> {
   }, 250);
   try {
     const r = await scanServerSongs({ fresh, onProgress: (done, total) => (scan = { done, total }) });
-    if (fresh) await call('/api/admin/library', 'DELETE');
+    // Złe pliki skan czyta za każdym razem, więc jego lista zastępuje dawną.
+    await call('/api/admin/library', 'DELETE');
     // Pusty zapis też coś robi: serwer usuwa z indeksu pliki, których już nie ma.
     for (let i = 0; i === 0 || i < r.missing.length; i += 100) await call('/api/library/index', 'PUT', { songs: r.missing.slice(i, i + 100) });
     for (let i = 0; i < r.issues.length; i += 50) await call('/api/library/problems', 'POST', { problems: r.issues.slice(i, i + 50) });
@@ -709,15 +712,17 @@ function libraryTab(): string {
     )}</p>
     <p>${singers.allowed ? (singers.on ? tr('Włączone', 'On') : tr('Wyłączone', 'Off')) : tr('Wyłączone w ustawieniach serwera (SINGER_LOOKUP=0)', 'Turned off in the server settings (SINGER_LOOKUP=0)')} · ${tr('wykonawcy w bibliotece z odpowiedzią', 'artists in the library with an answer')}: ${num(singers.matched)} ${tr('z', 'of')} ${num(singers.artists)}${singers.left ? ` · ${tr('czeka pytań', 'questions waiting')}: ${num(singers.left)}` : ''}</p></section>
   <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Problemy w bibliotece', 'Library problems')}</h2>
-    <button class="btn" data-act="clear-issues" style="margin-left:auto" ${issues.length ? '' : 'disabled'}>${tr('Wyczyść listę', 'Clear list')}</button></div>
+    ${issues.filter((i) => i.fix).length > 1 ? `<button class="btn primary" data-act="fix-issues" style="margin-left:auto">${tr('Napraw wszystkie', 'Fix all')}</button>` : ''}
+    <button class="btn" data-act="clear-issues" ${issues.filter((i) => i.fix).length > 1 ? '' : 'style="margin-left:auto"'} ${issues.length ? '' : 'disabled'}>${tr('Wyczyść listę', 'Clear list')}</button></div>
     <p class="hint">${tr(
-      'Pliki, których gra nie umie zagrać. Zgłasza je gra przy skanie biblioteki z zalogowanym profilem; po wyczyszczeniu złe pliki wrócą przy następnym skanie.',
-      'Files the game cannot play. The game reports them when it scans the library with a logged-in profile; after clearing, broken files come back on the next scan.',
+      'Pliki, których gra nie umie zagrać. Naprawa zmienia nazwę źle nazwanego ZIP-a, a resztę przenosi do kosza, skąd można ją przywrócić. Usunięte pliki znikają z listy same.',
+      'Files the game cannot play. A fix renames a ZIP with a wrong name and moves the rest to the bin, from which they can be restored. Deleted files leave the list by themselves.',
     )}</p>
     ${
       issues.length
         ? `<div class="table-wrap"><table><tbody>${issues
-            .map((i) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b><div class="muted small">${esc(i.message)} · ${dateTime(i.first)}</div></td></tr>`)
+            .map((i, n) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b><div class="muted small">${esc(i.message)}${i.what === 'xbox' ? ` ${tr('To paczka Rock Band z Xboksa, gra jej nie czyta.', 'This is a Rock Band package from an Xbox, the game cannot read it.')}` : i.what === 'empty' ? ` ${tr('Plik jest pusty.', 'The file is empty.')}` : ''} · ${dateTime(i.first)}</div></td>
+              <td class="n">${i.fix ? `<button class="btn small ${i.fix === 'trash' ? 'danger' : 'primary'}" data-fix="${n}">${i.fix === 'zip' ? tr('Zmień na .zip', 'Rename to .zip') : tr('Do kosza', 'Move to the bin')}</button>` : `<span class="muted small">${tr('tylko do odczytu', 'read-only')}</span>`}</td></tr>`)
             .join('')}</tbody></table></div>`
         : `<p class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</p>`
     }</section>
@@ -836,6 +841,13 @@ async function loadSongs(): Promise<void> {
 }
 /** Pytania o wokalistów idą po jednym na sekundę: karta odświeża się sama, póki jakieś czekają. */
 let singerTimer = 0;
+async function fixIssues(list: typeof issues): Promise<void> {
+  const r = await call<{ fixed: number; failed: number }>('/api/admin/library/fix', 'POST', { paths: list.map((i) => i.path) }).catch(() => null);
+  if (!r || r.failed) toast(tr(`Nie udało się naprawić: ${r?.failed ?? list.length}.`, `Could not fix: ${r?.failed ?? list.length}.`), true);
+  else toast(list.some((i) => i.fix === 'zip') ? tr('Gotowe. Kliknij „Odśwież”, żeby gra przeczytała zmienione pliki.', 'Done. Click “Refresh” so the game reads the changed files.') : tr('Gotowe.', 'Done.'));
+  await Promise.all([loadIssues(), loadSongs()]).catch(() => undefined);
+  render();
+}
 async function loadIssues(): Promise<void> {
   ({ issues, singers, players } = await call<{ issues: typeof issues; singers: typeof singers; players: typeof players }>('/api/admin/library'));
   window.clearTimeout(singerTimer);
@@ -1189,6 +1201,8 @@ root.addEventListener('click', async (e) => {
     await loadSongs().catch(() => undefined);
     return render();
   }
+  const fix = el.closest<HTMLElement>('[data-fix]')?.dataset.fix;
+  if (fix !== undefined) return void fixIssues([issues[Number(fix)]]);
   const act = el.closest<HTMLElement>('[data-act]')?.dataset.act;
   if (act === 'logout') {
     await api('/api/admin/logout', { method: 'POST', body: {}, token }).catch(() => undefined);
@@ -1234,6 +1248,13 @@ root.addEventListener('click', async (e) => {
     await call('/api/admin/singers', 'POST', {}).catch(() => undefined);
     await loadIssues().catch(() => undefined);
     render();
+  } else if (act === 'fix-issues') {
+    const list = issues.filter((i) => i.fix), bin = list.filter((i) => i.fix === 'trash').length;
+    const c = await dialog(`<h3>${tr('Naprawić wszystkie?', 'Fix all?')}</h3><p>${tr(`Do kosza: ${bin}, zmiana na .zip: ${list.length - bin}. Z kosza można je przywrócić.`, `To the bin: ${bin}, renamed to .zip: ${list.length - bin}. They can be restored from the bin.`)}</p>`, [
+      { label: tr('Anuluj', 'Cancel'), value: 'cancel' },
+      { label: tr('Napraw', 'Fix'), value: 'ok', cls: 'primary' },
+    ]);
+    if (c) await fixIssues(list);
   } else if (act === 'clear-issues') {
     const c = await dialog(`<h3>${tr('Wyczyścić listę problemów?', 'Clear the problem list?')}</h3><p>${tr('Pliki, które dalej są złe, gra zgłosi przy następnym skanie.', 'Files that are still broken will be reported on the next scan.')}</p>`, [
       { label: tr('Anuluj', 'Cancel'), value: 'cancel' },

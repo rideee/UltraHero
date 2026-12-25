@@ -82,11 +82,12 @@ export class AnalysisRecorder {
     this.types.set(t, c);
   }
 
-  record(e: JudgeEvent): void {
+  record(e: JudgeEvent, rate = 1): void {
     if (e.kind === 'hit' || e.kind === 'miss') {
       const g = e.group;
       const hit = e.kind === 'hit';
-      if (e.kind === 'hit') this.offsets.push(e.offset * 1000);
+      // Nuta zaliczona trzymanym progiem nie mówi nic o wyczuciu; przy zmienionym tempie liczy się czas gracza.
+      if (e.kind === 'hit' && !e.held) this.offsets.push((e.offset * 1000) / rate);
       for (const l of lanesOf(g.mask)) (hit ? this.laneHit : this.laneMiss)[l]++;
       this.count(shapeOf(g), hit);
       this.count(g.kind, hit);

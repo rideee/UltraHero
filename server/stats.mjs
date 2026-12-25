@@ -181,7 +181,7 @@ export function adminStats(store, extra, now = Date.now()) {
 }
 
 /** Typy zdarzeń dziennika (filtr w panelu). */
-export const LOG_TYPES = ['login', 'loginFail', 'created', 'logout', 'play', 'setlist', 'library', 'admin', 'adminFail', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup', 'adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash', 'adminLook', 'profileLook', 'profilePassword', 'profileSessions', 'statsLogin', 'playEnd', 'campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignEvent', 'campaignRival', 'campaignDelete', 'shopBuy'];
+export const LOG_TYPES = ['adminSongFix', 'login', 'loginFail', 'created', 'logout', 'play', 'setlist', 'library', 'admin', 'adminFail', 'adminCreate', 'adminPassword', 'adminDelete', 'adminScore', 'adminPrefs', 'adminSessions', 'adminBackup', 'adminSongHide', 'adminSongShow', 'adminUpload', 'adminSongDelete', 'adminSongRestore', 'adminTrash', 'adminLook', 'profileLook', 'profilePassword', 'profileSessions', 'statsLogin', 'playEnd', 'campaignStart', 'campaignPlay', 'campaignStage', 'campaignFinish', 'campaignReroll', 'campaignEvent', 'campaignRival', 'campaignDelete', 'shopBuy'];
 
 /**
  * Dziennik z filtrami: `types` (lista), `nick` (dokładny, bez wielkości liter; także w składzie gry),

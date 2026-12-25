@@ -1,6 +1,7 @@
 // Wspólne części stron /stats i /admin (autor 2026-12-10): teksty PL/EN, formatowanie, budowanie HTML.
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { plainMods, rulesetOf } from '../game/ruleset';
 import { playIcons } from '../ui/playIcons';
 import type { PlayDevice } from '../game/playStyle';
 import '@fontsource/exo-2/latin-400.css';
@@ -36,7 +37,8 @@ export function tr(pl: string, en: string): string {
 
 /** Pikselowe ikonki „czym i jak grał” (autor 2026-12-10) z podpisami w języku strony, od 0.4.22 ze znaczkiem modyfikatorów. */
 export function playIconsWeb(device?: PlayDevice, strum?: boolean, mods?: string): string {
-  const tag = mods ? ` <span class="mods-tag" title="${esc(modsWeb(mods))}">${esc(modsWeb(mods, true))}</span>` : '';
+  const short = [...(rulesetOf(mods) === 'simple' && strum !== undefined ? [tr('UPR', 'SIM')] : []), ...(plainMods(mods) ? [modsWeb(mods!, true)] : [])].join(' · ');
+  const tag = short ? ` <span class="mods-tag" title="${esc([rulesWeb(mods), ...(plainMods(mods) ? [modsWeb(mods!)] : [])].join(' · '))}">${esc(short)}</span>` : '';
   return (
     playIcons(device, strum, {
       device: { keyboard: tr('Klawiatura', 'Keyboard'), gamepad: tr('Pad', 'Gamepad'), guitar: tr('Gitara', 'Guitar') },
@@ -53,7 +55,7 @@ export function modsWeb(mods: string, short = false): string {
     sudden: ['Nagła śmierć', 'Sudden death', 'NŚ', 'SD'],
     allStrum: ['Wszystko strumem', 'All strums', 'WS', 'AS'],
   };
-  return mods
+  return plainMods(mods)
     .split('+')
     .filter(Boolean)
     .map((p) => (/^t\d+$/.test(p) ? `${p.slice(1)}%` : (names[p]?.[(short ? 2 : 0) + (lang === 'pl' ? 0 : 1)] ?? p)))
@@ -62,7 +64,12 @@ export function modsWeb(mods: string, short = false): string {
 
 /** Nazwa tabeli wyników (osobne dla trybu i zestawu modyfikatorów, od 0.4.22). */
 export function tableWeb(strum?: boolean, mods?: string): string {
-  return [strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'), ...(mods ? [modsWeb(mods)] : [])].join(' · ');
+  return [strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'), rulesWeb(mods), ...(plainMods(mods) ? [modsWeb(mods!)] : [])].join(' · ');
+}
+
+/** Zestaw zasad wyniku (od 0.6): wyniki sprzed 0.6 to Uproszczony. */
+export function rulesWeb(mods?: string): string {
+  return rulesetOf(mods) === 'classic' ? tr('Klasyczny', 'Classic') : tr('Uproszczony', 'Simplified');
 }
 
 export const esc = (s: unknown): string =>

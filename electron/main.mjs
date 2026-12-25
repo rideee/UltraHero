@@ -111,7 +111,12 @@ function loadGameInput() {
 /** Kontrolery do przekazania grze: mają przyciski, a nie są zwykłymi padami, klawiaturą ani myszą. */
 const GI_BUTTONS = 0x4;
 const GI_GAMEPAD = 0x40000;
-const isGuitarLike = (d) => (d.kinds & GI_BUTTONS) !== 0 && (d.kinds & GI_GAMEPAD) === 0;
+/** Gitary Xbox One znane grze (`src/input/knownGuitars.ts`): przechodzą zawsze. */
+const GI_GUITARS = new Set(['0738:4161', '0e6f:0170', '0e6f:0248', '3651:4161', '3958:4161']);
+const hex4 = (n) => n.toString(16).padStart(4, '0');
+const isGuitarLike = (d) => GI_GUITARS.has(`${hex4(d.vid)}:${hex4(d.pid)}`) || ((d.kinds & GI_BUTTONS) !== 0 && (d.kinds & GI_GAMEPAD) === 0);
+/** Gitary PS4 i PS5: gra czyta je przez WebHID, w aplikacji bez pytania. */
+const HID_GUITARS = new Set(['0738:8261', '0e6f:0173', '0e6f:024a', '3651:1500', '3651:5500', '0e6f:0249', '3651:1600', '3651:5600']);
 
 // Laptop z dwiema kartami: gra ma iść na mocniejszej, bo Windows sam wybiera oszczędną (0.5.70).
 app.commandLine.appendSwitch('force_high_performance_gpu');
@@ -141,6 +146,8 @@ app.whenReady().then(async () => {
     // Bez dławienia w tle (autor 2026-12-16): po powrocie do okna gra nie „budzi się” dziwnie.
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
   });
+
+  win.webContents.session.setDevicePermissionHandler((d) => d.deviceType === 'hid' && HID_GUITARS.has(`${hex4(d.device.vendorId)}:${hex4(d.device.productId)}`));
 
   const localUrl = `http://127.0.0.1:${server.port}`;
   const localFrame = (e) => (e.senderFrame?.origin ?? '') === localUrl;

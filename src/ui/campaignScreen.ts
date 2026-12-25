@@ -278,7 +278,7 @@ export class CampaignScreen extends Screen {
     if (!w || !s || !this.camp) return;
     if (w.kind === 'rival') {
       const g = this.rivals.get(s.id);
-      const pay = (stars: number): number => rivalPay(stars, this.camp!.difficulty as Difficulty, s.stage + 1, this.actions.length(s.id));
+      const pay = (stars: number): number => rivalPay(stars, this.camp!.difficulty as Difficulty, s.stage + 1, this.actions.length(s.id), this.camp!.rules);
       const line = (label: string, value: string): string => `<div class="cmp-swrow"><span>${esc(label)}</span><b>${value}</b></div>`;
       box.innerHTML =
         `<div class="si-box cmp-swap"><div class="cmp-swt">${esc(t('camp.rivalTitle'))}</div><div class="cmp-swsong"><b>${esc(s.title)}</b> ${esc(s.artist)}</div>` +
@@ -414,7 +414,7 @@ export class CampaignScreen extends Screen {
         const del = this.confirmDel === c.id ? `<div class="cmp-del">${esc(t('camp.delConfirm', { name: c.name }))}</div>` : '';
         rows.push(
           `<div class="cmp-row" data-i="${i}"><span class="cmp-mark"></span>` +
-            `<span class="cmp-n"><b>${esc(c.name)}</b><i>${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))}</i></span>` +
+            `<span class="cmp-n"><b>${esc(c.name)}</b><i>${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))} · ${esc(t(`rules.${c.rules ?? 'simple'}` as TKey))}</i></span>` +
             `<span class="cmp-w">${where}</span><span class="cmp-s">★ ${c.stars ?? 0}</span>${ucHtml(c.ultcoins, 'cmp-uc')}` +
             `<span class="cmp-d">${esc(new Date(c.lastPlay).toLocaleDateString())}</span>${del}</div>`,
         );
@@ -531,7 +531,7 @@ export class CampaignScreen extends Screen {
     }).join('');
     const statsTab = `<span data-stage="${c.stages}" class="cs-tab ${this.onStats ? 'on' : ''}">${esc(t('camp.stats'))}</span>`;
     const top =
-      `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))}</span>` +
+      `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))} · ${esc(t(`rules.${c.rules ?? 'simple'}` as TKey))}</span>` +
       `<div class="cmp-tabs">${tabs}${statsTab}</div>${ucHtml(c.bank, 'cmp-bank')}</div>`;
     if (this.onStats) {
       this.el.innerHTML =
@@ -548,7 +548,7 @@ export class CampaignScreen extends Screen {
         this.loadArt(c, s.id);
         const art = this.arts.get(s.id);
         const best = s.passed ? s.stars : 0;
-        const next = best < 5 ? songPay(best + 1, diff, stageNo, len) - songPay(best, diff, stageNo, len) : 0;
+        const next = best < 5 ? songPay(best + 1, diff, stageNo, len, c.rules) - songPay(best, diff, stageNo, len, c.rules) : 0;
         const pay = s.paid ? ucHtml(s.paid, 'cmp-paid') : '<span class="cmp-paid none">–</span>';
         const mult = lengthMult(len);
         const long = mult > 1;

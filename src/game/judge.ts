@@ -5,11 +5,11 @@ import { SOLO_BONUS_PER_NOTE,
   ULTRA_FACTOR,
   NOTE_POINTS,
   SUSTAIN_POINTS_PER_BEAT,
-  ULTRA_FULL_BEATS,
   ULTRA_MIN_TO_ACTIVATE,
   ULTRA_PHRASE_GAIN,
-  ULTRA_WHAMMY_PER_BEAT,
 } from './scoring';
+import { RULES, type Ruleset } from './ruleset';
+import type { InputLog } from './inputLog';
 
 /**
  * Ocena gry. Czysta logika bez przeglądarki: dostaje czasy uderzeń (sekundy utworu, już po kalibracji)
@@ -21,19 +21,6 @@ import { SOLO_BONUS_PER_NOTE,
  */
 
 export type Grade = 'perfect' | 'good' | 'ok' | 'miss';
-
-/** Połowy okien czasowych (s): uderzenie w ±perfect to Perfect itd. */
-export const WINDOWS = { perfect: 0.045, good: 0.09, ok: 0.14 } as const;
-
-/**
- * Ile po strumie można jeszcze docisnąć progi (s). Na klawiaturze strum i próg rzadko padają
- * w tej samej milisekundzie; bez tej tolerancji próg wciśnięty 10 ms za późno dawał overstrum.
- */
-export const STRUM_LENIENCY = 0.06;
-/** Strum tuż po HOPO/tapie zagranym progiem nie jest overstrumem (gracz „dobija” nutę). */
-export const HOPO_STRUM_LENIENCY = 0.1;
-/** Puszczenie sustaina tyle przed końcem liczy się jak dotrzymanie do końca. */
-export const SUSTAIN_RELEASE_LENIENCY = 0.08;
 
 export const NoteState = { Pending: 0, Hit: 1, Missed: 2 } as const;
 export type NoteState = (typeof NoteState)[keyof typeof NoteState];
@@ -57,10 +44,14 @@ export interface NoteGroup {
   length: number;
   /** Indeks frazy Ultra albo -1. */
   phrase: number;
+  /** W trakcie długiej nuty zaczyna się następna (trzeba ją trzymać i grać dalej). */
+  extended?: boolean;
+  /** Nuty akordu mają różne długości. */
+  disjoint?: boolean;
 }
 
 export type JudgeEvent =
-  | { kind: 'hit'; grade: Exclude<Grade, 'miss'>; offset: number; group: NoteGroup }
+  | { kind: 'hit'; grade: Exclude<Grade, 'miss'>; offset: number; group: NoteGroup; /** Zaliczona progiem trzymanym od wcześniej: nic nie mówi o wyczuciu czasu. */ held?: boolean }
   | { kind: 'miss'; group: NoteGroup }
   | { kind: 'overstrum'; time: number }
   | { kind: 'sustainDrop'; group: NoteGroup }
@@ -89,7 +80,7 @@ const CHORD_EPSILON = 0.002;
 
 export type Windows = { perfect: number; good: number; ok: number };
 
-export function gradeFor(offset: number, w: Windows = WINDOWS): Exclude<Grade, 'miss'> | null {
+export function gradeFor(offset: number, w: Windows = RULES.simple.window): Exclude<Grade, 'miss'> | null {
   const a = Math.abs(offset);
   if (a <= w.perfect) return 'perfect';
   if (a <= w.good) return 'good';
@@ -103,10 +94,12 @@ function highestBit(mask: number): number {
 
 /**
  * Czy wciśnięte progi pasują do grupy. Pojedyncza nuta: najwyższy wciśnięty próg musi być tym progiem,
- * niższe mogą być trzymane („kotwiczenie”). Akord: dokładnie te progi. Open: żaden próg.
+ * niższe mogą być trzymane („kotwiczenie”). Akord: dokładnie te progi, a z `anchor` (HOPO i tap w Klasycznym)
+ * też progi niższe od najwyższego w akordzie. Open: żaden próg.
  */
-export function fretsMatch(groupMask: number, held: number): boolean {
+export function fretsMatch(groupMask: number, held: number, anchor = false): boolean {
   if (groupMask === OPEN_BIT) return held === 0;
+  if (anchor) return (held & groupMask) === groupMask && highestBit(held & ~groupMask) < highestBit(groupMask);
   if ((groupMask & (groupMask - 1)) === 0) return highestBit(held) === highestBit(groupMask);
   return held === groupMask;
 }
@@ -151,6 +144,10 @@ export function buildGroups(notes: ChartNote[], ultra: TimeSpan[] = []): NoteGro
 
 interface ActiveSustain {
   group: NoteGroup;
+  /** Nuty tego ogona (akord o różnych długościach w Klasycznym ma osobny ogon na nutę). */
+  notes: number[];
+  /** Ile razy liczy się punkt za bit. */
+  weight: number;
   end: number;
   /** Do kiedy naliczone punkty. */
   last: number;
@@ -165,6 +162,10 @@ export interface JudgeOptions {
   windowScale?: number;
   /** Modyfikator Wszystko strumem: HOPO i tapy nie grają się samym progiem. */
   allStrum?: boolean;
+  /** Zestaw zasad; brak = Uproszczony. */
+  rules?: Ruleset;
+  /** Tempo utworu (1 = zwykłe): Klasyczny trzyma okna w czasie gracza. */
+  rate?: number;
 }
 
 export class Judge {
@@ -184,6 +185,17 @@ export class Judge {
   /** Okna trafień tej gry (z modyfikatorem Precyzja węższe). */
   readonly w: Windows;
   private readonly allStrum: boolean;
+  readonly rules: Ruleset;
+  /** Czasy zestawu przeliczone na czas utworu. */
+  private readonly times: { strum: number; strumEmpty: number; hopoStrum: number; release: number };
+  /** Linie początków taktów (Ultra liczone w taktach). */
+  private readonly bars: BeatClock | null;
+  private held = 0;
+  /** Progi mogą zagrać HOPO / tap (zmiana progów albo trafiony strum; zeruje je zagrane HOPO i pudło). */
+  private armed = false;
+  private strumWait = 0;
+  /** Zapis naciśnięć (gra ustawia go przed utworem). */
+  log: InputLog | null = null;
 
   private readonly clock: BeatClock;
   /** Indeks pierwszej grupy, która może być jeszcze nieoceniona. */
@@ -202,10 +214,21 @@ export class Judge {
     private readonly notes: ChartNote[],
     opts: JudgeOptions = {},
   ) {
-    const k = opts.windowScale ?? 1;
-    this.w = { perfect: WINDOWS.perfect * k, good: WINDOWS.good * k, ok: WINDOWS.ok * k };
+    const r = (this.rules = opts.rules ?? RULES.simple);
+    const real = r.playerTime ? (opts.rate ?? 1) : 1;
+    const k = (opts.windowScale ?? 1) * real;
+    this.w = { perfect: r.window.perfect * k, good: r.window.good * k, ok: r.window.ok * k };
+    this.times = { strum: r.strum * real, strumEmpty: r.strumEmpty * real, hopoStrum: r.hopoStrum * real, release: r.release * real };
+    const bars = (opts.beats ?? []).filter((b) => b.downbeat);
+    this.bars = r.ultraBars && bars.length > 1 ? new BeatClock(bars) : null;
     this.allStrum = opts.allStrum === true;
     this.groups = buildGroups(notes, opts.ultra);
+    this.groups.forEach((g, i) => {
+      const lengths = g.notes.map((n) => notes[n].length ?? 0);
+      if (lengths.some((l) => Math.abs(l - lengths[0]) > CHORD_EPSILON)) g.disjoint = true;
+      const next = this.groups[i + 1];
+      if (next && g.length > 0 && next.time < g.time + g.length - CHORD_EPSILON) g.extended = true;
+    });
     this.noteState = new Uint8Array(notes.length);
     this.tailState = new Uint8Array(notes.length);
     this.clock = new BeatClock(opts.beats ?? []);
@@ -247,9 +270,25 @@ export class Judge {
     for (const g of this.groups) {
       const n = g.notes.length;
       total += NOTE_POINTS * n;
-      if (g.length > 0) total += SUSTAIN_POINTS_PER_BEAT * n * this.clock.beatsBetween(g.time, g.time + g.length);
+      for (const s of this.tailsOf(g)) total += SUSTAIN_POINTS_PER_BEAT * s.weight * this.clock.beatsBetween(g.time, s.end);
     }
     return Math.round(total);
+  }
+
+  /** Wynik, z którego liczą się gwiazdki. */
+  get starScore(): number {
+    return this.rules.soloStars ? this.stats.score : this.stats.score - this.stats.soloBonus;
+  }
+
+  /** Ogony grupy według zestawu zasad. */
+  private tailsOf(g: NoteGroup): ActiveSustain[] {
+    if (g.length <= 0) return [];
+    if (this.rules.chordTailOnce && g.disjoint)
+      return g.notes.flatMap((n) => {
+        const l = this.notes[n].length ?? 0;
+        return l > 0 ? [{ group: g, notes: [n], weight: 1, end: g.time + l, last: g.time }] : [];
+      });
+    return [{ group: g, notes: g.notes, weight: this.rules.chordTailOnce ? 1 : g.notes.length, end: g.time + g.length, last: g.time }];
   }
 
   /** Ułamek ocenionych grup, które zostały trafione. */
@@ -278,6 +317,8 @@ export class Judge {
     this.pendingStrum = null;
     this.lastFretHit = null;
     this.sustains = [];
+    this.held = 0;
+    this.armed = false;
     this.phraseFailed.clear();
     this.ultraMeter = 0;
     this.ultraActive = false;
@@ -287,10 +328,12 @@ export class Judge {
 
   /** Strum w chwili `t` z wciśniętymi progami `held`. */
   strum(t: number, held: number): JudgeEvent[] {
+    this.log?.add('strum', t, held);
     const events = this.advance(t);
-    if (this.pendingStrum !== null) events.push(this.overstrum(this.pendingStrum));
-    if (this.tryHit(t, (g) => fretsMatch(g.mask, held), events)) return events;
-    if (this.lastFretHit !== null && t - this.lastFretHit <= HOPO_STRUM_LENIENCY) {
+    this.held = held;
+    if (this.pendingStrum !== null) this.overstrum(this.pendingStrum, events);
+    if (this.tryStrum(t, held, events)) return events;
+    if (this.lastFretHit !== null && t - this.lastFretHit <= this.times.hopoStrum) {
       // Strum „dobijający” HOPO zagrane progiem: nic nie psuje.
       this.lastFretHit = null;
       return events;
@@ -298,10 +341,51 @@ export class Judge {
     if (this.firstPendingInWindow(t) >= 0) {
       // Jest nuta w zasięgu: dajemy chwilę na dociśnięcie progów.
       this.pendingStrum = t;
+      this.strumWait = this.times.strum;
       return events;
     }
-    events.push(this.overstrum(t));
+    if (this.times.strumEmpty > 0) {
+      this.pendingStrum = t;
+      this.strumWait = this.times.strumEmpty;
+      return events;
+    }
+    this.overstrum(t, events);
     return events;
+  }
+
+  private match(g: NoteGroup, held: number, byFret = false): boolean {
+    const anchor = byFret && this.rules.anchorChords;
+    if (this.rules.extendedSustains && this.sustains.length) {
+      // Progi trzymanych długich nut nie przeszkadzają w następnych.
+      let tails = 0;
+      for (const s of this.sustains) if (s.group !== g) for (const n of s.notes) tails |= 1 << this.notes[n].lane;
+      if (fretsMatch(g.mask, held & ~tails, anchor)) return true;
+    }
+    return fretsMatch(g.mask, held, anchor);
+  }
+
+  private tryStrum(t: number, held: number, events: JudgeEvent[]): boolean {
+    const nearest = !this.rules.strumSkips && this.stats.combo > 0;
+    if (!this.tryHit(t, (g) => this.match(g, held), events, nearest)) return false;
+    // Po trafionym strumie trzymany próg może zagrać następne HOPO.
+    this.armed = true;
+    return true;
+  }
+
+  /** HOPO (przy combo) albo tap, który dałoby się zagrać samymi progami. */
+  private fretPlays(g: NoteGroup, held: number): boolean {
+    return (g.kind === 'tap' || (g.kind === 'hopo' && this.stats.combo > 0)) && this.match(g, held, true);
+  }
+
+  /** Klasyczny: najbliższe HOPO / tap zagrane progami trzymanymi od wcześniej (`from` = od kiedy względem nuty). */
+  private heldHit(t: number, held: number, from: number, events: JudgeEvent[]): void {
+    if (!this.rules.heldHits || !this.armed || this.allStrum) return;
+    const g = this.groups[this.next];
+    if (!g || g.state !== NoteState.Pending || t < g.time + from || t - g.time > this.w.ok || !this.fretPlays(g, held)) return;
+    this.hit(g, 'perfect', 0, events, true);
+    this.lastFretHit = t;
+    this.armed = false;
+    this.skipJudged();
   }
 
   /**
@@ -309,17 +393,29 @@ export class Judge {
    * albo zagrać HOPO (przy trwającym combo) lub tap samym progiem.
    */
   fretChange(t: number, held: number): JudgeEvent[] {
+    this.log?.add('frets', t, held);
     const events = this.advance(t);
-    const strumTime = this.pendingStrum;
-    if (strumTime !== null) {
-      if (this.tryHit(strumTime, (g) => fretsMatch(g.mask, held), events)) this.pendingStrum = null;
+    // Zejście z trzymanego progu tuż przed nutą, którą ten próg już grał.
+    if (this.pendingStrum === null) this.heldHit(t, this.held, -this.w.ok, events);
+    this.held = held;
+    if (this.pendingStrum !== null) {
+      this.tryPending(t, held, events);
       return events;
     }
+    this.armed = true;
     if (this.allStrum) return events;
-    const tappable = (g: NoteGroup) =>
-      (g.kind === 'tap' || (g.kind === 'hopo' && this.stats.combo > 0)) && fretsMatch(g.mask, held);
-    if (this.tryHit(t, tappable, events, true)) this.lastFretHit = t;
+    const nearest = !(this.rules.heldHits && this.stats.combo === 0);
+    if (this.tryHit(t, (g) => this.fretPlays(g, held), events, nearest)) {
+      this.lastFretHit = t;
+      this.armed = false;
+    }
     return events;
+  }
+
+  /** Czekający strum: progi już pasują albo nuta weszła w okno. */
+  private tryPending(t: number, held: number, events: JudgeEvent[]): void {
+    const at = this.pendingStrum!;
+    if (this.tryStrum(at, held, events) || (this.times.strumEmpty > 0 && this.tryStrum(t, held, events))) this.pendingStrum = null;
   }
 
   /**
@@ -328,15 +424,17 @@ export class Judge {
    * w zasięgu to pudło; wciśnięcie innego progu, gdy nuta jest w zasięgu, nic nie psuje (kotwiczenie).
    */
   tap(t: number, lane: number, held: number): JudgeEvent[] {
+    this.log?.add('tap', t, (lane << 5) | held);
     const events = this.advance(t);
     const bit = 1 << lane;
-    if (this.tryHit(t, (g) => (g.mask & bit) !== 0 && fretsMatch(g.mask, held), events)) return events;
-    if (this.firstPendingInWindow(t) < 0) events.push(this.overstrum(t));
+    if (this.tryHit(t, (g) => (g.mask & bit) !== 0 && this.match(g, held, g.kind !== 'strum'), events)) return events;
+    if (this.firstPendingInWindow(t) < 0) this.overstrum(t, events, true);
     return events;
   }
 
   /** Gamepad mode: strum gra nuty open (progi nie mają znaczenia); bez nuty open w zasięgu nic nie robi. */
   openStrum(t: number): JudgeEvent[] {
+    this.log?.add('open', t);
     const events = this.advance(t);
     this.tryHit(t, (g) => (g.mask & OPEN_BIT) !== 0, events, true);
     return events;
@@ -346,6 +444,7 @@ export class Judge {
   activateUltra(): JudgeEvent[] {
     if (this.ultraActive || this.ultraMeter < ULTRA_MIN_TO_ACTIVATE - 1e-9) return [];
     this.ultraActive = true;
+    this.log?.add('ultra', this.lastFrame ?? 0);
     return [{ kind: 'ultraOn' }];
   }
 
@@ -355,6 +454,12 @@ export class Judge {
    */
   frame(t: number, held: number, whammy = 0, auto = false): JudgeEvent[] {
     const events = auto ? this.autoplay(t) : this.advance(t);
+    if (!auto) {
+      this.log?.setWhammy(t, whammy > 0.25);
+      if (this.pendingStrum !== null && this.times.strumEmpty > 0) this.tryPending(t, held, events);
+      if (this.pendingStrum === null) this.heldHit(t, held, 0, events);
+      this.held = held;
+    }
     this.settleSolos(t, events);
     const prev = this.lastFrame ?? t;
     this.lastFrame = t;
@@ -364,14 +469,15 @@ export class Judge {
       const g = s.group;
       // Progi nut, których ogon jeszcze trwa (nuty akordu mogą mieć różne długości albo nie mieć ogona).
       let tails = 0;
-      for (const n of g.notes) {
+      for (const n of s.notes) {
         const note = this.notes[n];
-        if (note.time + (note.length ?? 0) > t + SUSTAIN_RELEASE_LENIENCY) tails |= 1 << note.lane;
+        if (note.time + (note.length ?? 0) > t + this.times.release) tails |= 1 << note.lane;
       }
       // Bez trwających ogonów (ostatnie chwile) puszczenie liczy się jak dotrzymanie do końca.
-      const holding = auto || (tails !== 0 && sustainHeld(tails, held, g.mask));
-      if (!holding && t < s.end - SUSTAIN_RELEASE_LENIENCY) {
-        this.setTail(g, TailState.Dropped);
+      const alone = !(this.rules.extendedSustains && (g.extended || g.disjoint));
+      const holding = auto || (tails !== 0 && (alone ? sustainHeld(tails, held, g.mask) : (tails & OPEN_BIT) !== 0 || (held & tails) === tails));
+      if (!holding && t < s.end - this.times.release) {
+        this.setTail(s.notes, TailState.Dropped);
         this.sustains.splice(i, 1);
         events.push({ kind: 'sustainDrop', group: g });
         continue;
@@ -380,20 +486,20 @@ export class Judge {
       const upTo = holding ? Math.min(t, s.end) : s.end;
       if (upTo > s.last) {
         const beats = this.clock.beatsBetween(s.last, upTo);
-        this.stats.score += SUSTAIN_POINTS_PER_BEAT * g.notes.length * beats * this.multiplier;
+        this.stats.score += SUSTAIN_POINTS_PER_BEAT * s.weight * beats * this.multiplier;
         if (g.phrase >= 0 && !this.phraseFailed.has(g.phrase) && (whammy > 0.25 || auto)) {
-          this.ultraMeter = Math.min(1, this.ultraMeter + ULTRA_WHAMMY_PER_BEAT * beats);
+          this.ultraMeter = Math.min(1, this.ultraMeter + beats / this.rules.whammyBeats);
         }
         s.last = upTo;
       }
       if (s.last >= s.end) {
-        this.setTail(g, TailState.None);
+        this.setTail(s.notes, TailState.None);
         this.sustains.splice(i, 1);
       }
     }
 
     if (this.ultraActive && t > prev) {
-      this.ultraMeter -= this.clock.beatsBetween(prev, t) / ULTRA_FULL_BEATS;
+      this.ultraMeter -= this.bars ? this.bars.beatsBetween(prev, t) / this.rules.ultraBars : this.clock.beatsBetween(prev, t) / this.rules.ultraBeats;
       if (this.ultraMeter <= 0) {
         this.ultraMeter = 0;
         this.ultraActive = false;
@@ -406,8 +512,8 @@ export class Judge {
   /** Oznacza jako chybione grupy, których okno już minęło. */
   advance(t: number): JudgeEvent[] {
     const events: JudgeEvent[] = [];
-    if (this.pendingStrum !== null && t - this.pendingStrum > STRUM_LENIENCY) {
-      events.push(this.overstrum(this.pendingStrum));
+    if (this.pendingStrum !== null && t - this.pendingStrum > this.strumWait) {
+      this.overstrum(this.pendingStrum, events);
     }
     while (this.next < this.groups.length) {
       const g = this.groups[this.next];
@@ -465,25 +571,50 @@ export class Judge {
     return -1;
   }
 
-  private overstrum(t: number): JudgeEvent {
+  /** `light`: zbędne wciśnięcie w grze bez strumu zeruje tylko combo. */
+  private overstrum(t: number, events: JudgeEvent[], light = false): void {
     this.pendingStrum = null;
+    if (this.resting(t)) return;
     this.stats.overstrum++;
     this.breakCombo();
-    return { kind: 'overstrum', time: t };
+    events.push({ kind: 'overstrum', time: t });
+    if (!this.rules.overstrumBreaks || light) return;
+    for (const s of this.sustains) {
+      this.setTail(s.notes, TailState.Dropped);
+      events.push({ kind: 'sustainDrop', group: s.group });
+    }
+    this.sustains = [];
+    const g = this.groups[this.next];
+    // Fraza, która dopiero się zacznie, zostaje cała.
+    if (g && g.phrase >= 0 && this.groups[this.next - 1]?.phrase === g.phrase) this.phraseFailed.add(g.phrase);
   }
 
-  private hit(g: NoteGroup, grade: Exclude<Grade, 'miss'>, offset: number, events: JudgeEvent[]): void {
+  /** Przed pierwszą nutą, w długiej przerwie i po ostatniej strum nic nie psuje. */
+  private resting(t: number): boolean {
+    const gap = this.rules.restGap;
+    if (!gap) return false;
+    const next = this.groups[this.next];
+    const prev = this.groups[this.next - 1];
+    if (!prev) return true;
+    const from = prev.time + prev.length;
+    if (!next) return this.sustains.length === 0;
+    return next.time - from >= gap && t > from && t < next.time - this.w.ok;
+  }
+
+  private hit(g: NoteGroup, grade: Exclude<Grade, 'miss'>, offset: number, events: JudgeEvent[], byHeld = false): void {
     g.state = NoteState.Hit;
     for (const n of g.notes) this.noteState[n] = NoteState.Hit;
     this.stats[grade]++;
     this.stats.combo++;
     this.stats.maxCombo = Math.max(this.stats.maxCombo, this.stats.combo);
     this.stats.score += NOTE_POINTS * g.notes.length * this.multiplier;
-    events.push({ kind: 'hit', grade, offset, group: g });
+    events.push({ kind: 'hit', grade, offset, group: g, ...(byHeld ? { held: true } : {}) });
+    if (this.rules.extendedSustains && this.sustains.length) this.endSameFret(g);
     if (g.length > 0) {
       // Sustain liczy się od czasu nuty, także przy uderzeniu odrobinę wcześniej lub później.
-      this.sustains.push({ group: g, end: g.time + g.length, last: g.time });
-      this.setTail(g, TailState.Holding);
+      const tails = this.tailsOf(g);
+      this.sustains.push(...tails);
+      for (const s of tails) this.setTail(s.notes, TailState.Holding);
     }
     if (g.phrase >= 0 && this.phraseLast.get(g.phrase) === g && !this.phraseFailed.has(g.phrase)) {
       this.ultraMeter = Math.min(1, this.ultraMeter + ULTRA_PHRASE_GAIN);
@@ -492,7 +623,17 @@ export class Judge {
     }
   }
 
+  /** Nowa nuta na progu trzymanej długiej kończy tamtą bez kary (próg trzeba było puścić). */
+  private endSameFret(g: NoteGroup): void {
+    this.sustains = this.sustains.filter((s) => {
+      if (!s.notes.some((n) => g.mask & (1 << this.notes[n].lane))) return true;
+      this.setTail(s.notes, TailState.None);
+      return false;
+    });
+  }
+
   private miss(g: NoteGroup): JudgeEvent {
+    this.armed = false;
     g.state = NoteState.Missed;
     for (const n of g.notes) this.noteState[n] = NoteState.Missed;
     this.stats.miss++;
@@ -501,8 +642,8 @@ export class Judge {
     return { kind: 'miss', group: g };
   }
 
-  private setTail(g: NoteGroup, state: TailState): void {
-    for (const n of g.notes) if ((this.notes[n].length ?? 0) > 0) this.tailState[n] = state;
+  private setTail(notes: number[], state: TailState): void {
+    for (const n of notes) if ((this.notes[n].length ?? 0) > 0) this.tailState[n] = state;
   }
 
   private breakCombo(): void {

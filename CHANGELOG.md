@@ -12,6 +12,17 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.7
+
+- **New hit rules, close to Clone Hero (Classic, the default for everyone):** ±70 ms window that stays the same at any song speed, a held fret hits HOPOs and taps, other notes can be played while holding a long note, an extra strum spoils the Ultra phrase and breaks a held note, but costs nothing before the first note and in long breaks. New star thresholds; solos no longer count towards stars.
+- **Simplified = the rules from before 0.6, to the point.** Choose the rules in settings, before a song, in the lobby (one set for everyone) and when starting a campaign. A campaign keeps its rules to the end; campaigns already started keep the old ones.
+- **Separate score tables:** older scores stay in the Simplified tables, Classic starts empty. Ghosts, rivals, records, setlists and /stats follow the same split.
+- **Pay:** campaign songs pay ×1.5 with the Classic rules, because stars are harder to get there; the blue-star bonus in quick play is ×1.5 too.
+- **Guitars work without the wizard:** the game knows CRKD, PDP Riffmaster and Jaguar, Rock Band 4 (Xbox One), Xbox 360 guitars, and PS3, PS4, PS5 and Wii guitars, and offers a ready-made profile with tilt for Ultra (adjustable threshold). Not checked on real hardware yet; control settings have a button that copies the guitar's data for a report.
+- **Calibration follows the song speed:** at 150% the game used to judge up to 50 ms off with a 100 ms calibration.
+- **Input recording** with every online score, so a future rule change can be recalculated.
+- **/admin → Library:** problems have buttons that fix them (rename to .zip or move to the trash), one by one or all at once.
+
 ## 0.5.84
 
 - Administrator panel, Library: "Who sings" and "Library problems" are now above the song list. The bin stays at the bottom.
@@ -1384,6 +1395,17 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.7
+
+- **Nowe zasady trafień, bliskie Clone Hero (Klasyczne, domyślne dla wszystkich):** okno ±70 ms takie samo przy każdym tempie, trzymany próg zalicza HOPO i tap, przy trzymanej długiej nucie można grać następne, zbędny strum psuje frazę Ultra i zrywa trzymaną nutę, ale nic nie kosztuje przed pierwszą nutą i w długich przerwach. Nowe progi gwiazdek; solówka nie liczy się już do gwiazdek.
+- **Uproszczone = zasady sprzed 0.6, co do punktu.** Zasady wybiera się w ustawieniach, przed utworem, w lobby (jeden zestaw dla wszystkich) i przy nowej kampanii. Kampania trzyma swoje do końca, a rozpoczęte grają po staremu.
+- **Osobne tabele wyników:** dawne wyniki zostają w tabelach Uproszczone, Klasyczne zaczynają się puste. Tak samo dzielą się duchy, rywale, rekordy, setlisty i /stats.
+- **Zarobek:** w kampanii na zasadach Klasycznych utwory płacą ×1,5, bo o gwiazdki jest tam trudniej; premia za niebieskie gwiazdki w szybkiej grze też jest ×1,5.
+- **Gitary działają bez kreatora:** gra zna CRKD, PDP Riffmaster i Jaguar, gitary Rock Band 4 (Xbox One), Xbox 360, PS3, PS4, PS5 i Wii i proponuje gotowy profil z Ultra na przechył (próg do ustawienia). Jeszcze niesprawdzone na prawdziwym sprzęcie; w ustawieniach sterowania jest przycisk, który kopiuje dane gitary do zgłoszenia.
+- **Kalibracja uwzględnia tempo utworu:** przy 150% i kalibracji 100 ms ocena myliła się o 50 ms.
+- **Zapis naciśnięć** przy każdym wyniku na serwerze, żeby następną zmianę zasad dało się przeliczyć.
+- **/admin → Biblioteka:** problemy mają przyciski naprawy (zmiana na .zip albo kosz), po jednym lub wszystkie naraz.
 
 ## 0.5.84
 

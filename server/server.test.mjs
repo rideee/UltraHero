@@ -714,6 +714,19 @@ describe('biblioteka utworów w panelu /admin', () => {
       await send('DELETE', '/api/admin/songs/trash', undefined, admin);
       expect((await list()).trash).toEqual([]);
       expect(existsSync(join(songs, '.ultrahero-trash'))).toBe(false);
+
+      // Problemy (autor 2026-12-25): ZIP ze złą nazwą, paczka z Xboksa i plik, którego już nie ma.
+      const { writeFileSync, unlinkSync } = await import('node:fs');
+      const bad = { 'Paczka.sng': 'PK\x03\x04reszta', 'Xbox.sng': 'CON reszta', 'Znikl.sng': 'cokolwiek' };
+      for (const [n, d] of Object.entries(bad)) writeFileSync(join(songs, n), Buffer.from(d, 'latin1'));
+      await send('POST', '/api/library/problems', { problems: Object.keys(bad).map((path) => ({ path, message: 'zły plik' })) }, admin);
+      unlinkSync(join(songs, 'Znikl.sng'));
+      const issues = async () => (await (await send('GET', '/api/admin/library', undefined, admin)).json()).issues.map((i) => [i.path, i.fix, i.what]).sort();
+      expect(await issues()).toEqual([['Paczka.sng', 'zip', null], ['Xbox.sng', 'trash', 'xbox']]);
+      expect(await (await send('POST', '/api/admin/library/fix', { paths: ['Paczka.sng', 'Xbox.sng', 'x.sng'] }, admin)).json()).toEqual({ fixed: 2, failed: 1 });
+      expect(await issues()).toEqual([]);
+      expect([existsSync(join(songs, 'Paczka.zip')), existsSync(join(songs, 'Xbox.sng')), existsSync(join(songs, 'x.sng'))]).toEqual([true, false, true]);
+      expect((await list()).trash.map((t) => t.path)).toEqual(['Xbox.sng']);
     } finally {
       await srv.close();
       rmSync(root, { recursive: true, force: true });
@@ -853,6 +866,47 @@ describe('Kampania (0.4.52)', () => {
       expect(JSON.stringify([pub, one, player])).not.toContain(id);
       expect((await send('GET', '/api/stats/campaign?nick=Obcy&created=1')).status).toBe(404);
       expect((await send('GET', '/api/stats')).totals.campaigns).toBe(1);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  it('zestaw zasad: kampania trzyma swój, Klasyczny płaci ×1,5, osobne tabele i rywale (0.6.7)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'uh-rules-'));
+    const srv = await startServer({ mode: 'home', songsDir: () => null, distDir: join(root, 'dist'), dataDir: join(root, 'data'), port: 0, host: '127.0.0.1', adminPassword: 'admin123' });
+    const send = async (m, p, b, tok) => {
+      const r = await fetch(`http://127.0.0.1:${srv.port}${p}`, { method: m, headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: `Bearer ${tok}` } : {}) }, body: b === undefined ? undefined : JSON.stringify(b) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    try {
+      const tok = (await send('POST', '/api/profiles', { nick: 'Kasia', password: 'haslo1' })).token;
+      const other = (await send('POST', '/api/profiles', { nick: 'Jan', password: 'haslo1' })).token;
+      const start = async (rules) => (await send('POST', '/api/campaigns', { name: 'T', instrument: 'guitar', difficulty: 'expert', seed: 1, rules, stages: [[{ id: 'a|b', title: 'A', artist: 'X' }, { id: 'c', title: 'C', artist: 'X' }]] }, tok)).id;
+      const old = await start(undefined);
+      const classic = await start('classic');
+      expect((await send('GET', `/api/campaigns/${old}`, undefined, tok)).campaign.rules).toBe('simple');
+      expect((await send('GET', `/api/campaigns/${classic}`, undefined, tok)).campaign.rules).toBe('classic');
+      const paid = async (id) => (await send('POST', `/api/campaigns/${id}/result`, { songId: 'a|b', stars: 4, score: 1000, accuracy: 0.9 }, tok)).paid;
+      expect(await paid(old)).toBe(songPay(4, 'expert', 1));
+      expect(await paid(classic)).toBe(songPay(4, 'expert', 1, 0, 'classic'));
+      expect(songPay(4, 'expert', 1, 0, 'classic') / songPay(4, 'expert', 1)).toBeCloseTo(1.5, 2);
+      // Szybka gra: stawka ta sama, premia za niebieskie gwiazdki większa.
+      const play = (t, song, mods, extra = {}) => send('POST', '/api/scores', { key: `${song}|guitar|expert`, info: { title: song, artist: 'X', instrument: 'guitar', difficulty: 'expert' }, rec: { score: 1000, stars: 5, rank: 'S', accuracy: 0.99, maxCombo: 5, device: 'guitar', strum: false, mods, ...extra } }, t);
+      expect((await play(other, 'q1', '')).paid).toBe(400);
+      expect((await play(other, 'q2', 'classic')).paid).toBe(500);
+      // Duch rywala tylko z tej samej tabeli zasad.
+      const timeline = [0, 500, 1000];
+      await play(other, 'a|b', '', { timeline });
+      await play(other, 'c', 'classic', { timeline });
+      const rivals = async (id) => JSON.stringify(await send('GET', `/api/campaigns/${id}/rivals`, undefined, tok));
+      const [a, b] = [await rivals(old), await rivals(classic)];
+      expect([a.includes('a|b'), a.includes('"c"'), b.includes('a|b'), b.includes('"c"')]).toEqual([true, false, false, true]);
+      // Zapis naciśnięć zostaje na serwerze i nie wychodzi w wynikach.
+      await play(other, 'q3', 'classic', { inputs: '1QUJD' });
+      expect(JSON.stringify([await send('GET', '/api/stats/scores'), await send('GET', '/api/me', undefined, other)])).not.toContain('1QUJD');
+      expect((await send('GET', '/api/stats/scores')).entries.find((e) => e.title === 'q3').mods).toBe('classic');
+      // Wybór zasad gracza zapisuje się w profilu.
+      await send('PUT', '/api/prefs', { rules: 'simple', rulesSeen: true, controlProfiles: [] }, other);
     } finally {
       await srv.close();
     }

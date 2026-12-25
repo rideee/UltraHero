@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.84 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.7 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -54,7 +54,8 @@
 - **Local multiplayer for 2–4 players.** Each player on their own pad or keyboard (two people can share one keyboard), each with their own part and level. Versus, or co-op with a band score, band Ultra and a team leaderboard.
 - **Control profiles.** Several sets of keys and pad buttons, each with its own play mode, picked before every game.
 - **Wide screens.** Everything that matters stays in the middle 16:9; 21:9 and 32:9 monitors show more of the stage.
-- **Keyboard, gamepad, USB guitar.** Every key and button can be remapped; a USB guitar wizard asks for each fret, strum, whammy and tilt in turn and recognises buttons and axes (works when the browser sees the guitar as a gamepad).
+- **Hit rules like Clone Hero** (*Classic*): ±70 ms window, held frets, anchoring, extended sustains. The wider *Simplified* rules are one click away, with separate score tables.
+- **Keyboard, gamepad, USB guitar.** Known guitars (CRKD, PDP, Rock Band and Guitar Hero for Xbox 360, Xbox One, PS3, PS4, PS5 and Wii) get a ready-made profile. Every key and button can be remapped; a USB guitar wizard asks for each fret, strum, whammy and tilt in turn and recognises buttons and axes (works when the browser sees the guitar as a gamepad).
 - **Polish and English**, a *How to play* screen that explains every mechanic with your current key bindings, colour-blind mode, optional guitar track mute on a miss, music in the menu (its title shows in the corner), song previews.
 
 ## Screenshots
@@ -258,7 +259,7 @@ Keyboard profiles have no pad buttons and pad profiles have no keys (except `Esc
 
 On a server the control profiles belong to the logged-in player (each player has their own set; guests borrow a player's profile). **Options → Controls** first asks whose profiles to edit; the **PLAYER** row at the top of Options picks whose game settings you change.
 
-**USB guitar:** open a control profile and choose **USB GUITAR WIZARD…**. The game asks for each fret, strum down and up, whammy, Ultra (tilt or a button) and Start; `Enter` skips a step, `Esc` cancels, and at the end the green fret saves.
+**USB guitar:** press any button and the game offers a ready-made profile. For a guitar it does not know, open a control profile and choose **USB GUITAR WIZARD…**. The game asks for each fret, strum down and up, whammy, Ultra (tilt or a button) and Start; `Enter` skips a step, `Esc` cancels, and at the end the green fret saves.
 
 Every profile also works with a pad. Before each song (solo too) the **Who is playing?** box lets you pick the player, the control profile and the mode, so someone else can play on their own keys without opening the options. The game remembers the last profile of each player. Manage profiles in **Options → Controls**: rename, change the mode, add keys (one action can have several keys or buttons: press a key to add it, press it again to remove it), add new profiles (at least four always stay). The *How to play* screen always shows the keys of the profile in use.
 

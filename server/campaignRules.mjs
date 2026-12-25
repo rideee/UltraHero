@@ -16,6 +16,11 @@ export const PAY_STARS = [0, 25, 60, 120, 300, 600];
  */
 export const PAY_DIFFICULTY = { easy: 0.375, medium: 0.75, hard: 2, expert: 2.5 };
 export const PAY_STAGE_STEP = 0.25;
+/**
+ * Zestaw zasad (0.6.7): w Klasycznym okno jest o połowę węższe, więc ta sama gra daje mniej gwiazdek. Na 119 zapisanych
+ * grach wypłata spadłaby średnio 1,1–1,7 raza, a po wprawie Klasyczny ma dawać trochę więcej niż Uproszczony.
+ */
+export const PAY_RULES = { classic: 1.5, simple: 1 };
 export const SPONSOR_BASE = 200;
 export const SPONSOR_GRADE = { great: 1.5, good: 1, barely: 0.6 };
 /** Premia za pokonanie rywala-ducha (część wypłaty utworu, raz na utwór). */
@@ -41,14 +46,14 @@ export function lengthMult(lengthMs) {
 }
 
 /** Wypłata za utwór (UC): gwiazdki × poziom trudności × etap (1-based) × długość, zaokrąglona do 5. */
-export function songPay(stars, difficulty, stage, lengthMs = 0) {
+export function songPay(stars, difficulty, stage, lengthMs = 0, rules = 'simple') {
   const base = PAY_STARS[Math.max(0, Math.min(5, Math.floor(Number(stars) || 0)))];
-  return round5(base * (PAY_DIFFICULTY[difficulty] ?? 1) * (1 + PAY_STAGE_STEP * (Math.max(1, stage) - 1)) * lengthMult(lengthMs));
+  return round5(base * (PAY_DIFFICULTY[difficulty] ?? 1) * (1 + PAY_STAGE_STEP * (Math.max(1, stage) - 1)) * lengthMult(lengthMs) * (PAY_RULES[rules] ?? 1));
 }
 
 /** Ile dopłacić po nowym przejściu: płaci tylko poprawa gwiazdek (różnica wypłat), jak w GH3. */
-export function payImprovement(oldStars, newStars, difficulty, stage, lengthMs = 0) {
-  return newStars > oldStars ? songPay(newStars, difficulty, stage, lengthMs) - songPay(oldStars, difficulty, stage, lengthMs) : 0;
+export function payImprovement(oldStars, newStars, difficulty, stage, lengthMs = 0, rules = 'simple') {
+  return newStars > oldStars ? songPay(newStars, difficulty, stage, lengthMs, rules) - songPay(oldStars, difficulty, stage, lengthMs, rules) : 0;
 }
 
 /** Suma najlepszych gwiazdek z przejść bez przegranej. */
@@ -122,7 +127,7 @@ export const sponsorMult = (seed, stage) => 1.5 + (((Number(seed) >>> 0) + stage
 export const gigStage = (after, stages) => Math.min(stages, after + 1);
 
 /** Stawka zakładu: wypłata za 3★. */
-export const betStake = (difficulty, stage, lengthMs = 0) => songPay(3, difficulty, stage, lengthMs);
+export const betStake = (difficulty, stage, lengthMs = 0, rules = 'simple') => songPay(3, difficulty, stage, lengthMs, rules);
 
 /** Poziom propozycji na koniec trasy: o jeden trudniejszy. */
 export function harderLevel(difficulty) {
@@ -135,7 +140,7 @@ export function harderLevel(difficulty) {
  * Stawka zakładu schodzi z konta przy przyjęciu, więc tu wraca wielokrotność albo część.
  */
 export function gigPay(gig, r, stage, lengthMs = 0) {
-  const base = songPay(r.stars, gig.difficulty, stage, lengthMs);
+  const base = songPay(r.stars, gig.difficulty, stage, lengthMs, gig.rules);
   switch (gig.kind) {
     case 'crowd':
       return round5(base * (1 + CROWD_BONUS * Math.max(0, Math.min(1, r.crowd ?? 0))));
@@ -144,7 +149,7 @@ export function gigPay(gig, r, stage, lengthMs = 0) {
     case 'radio':
       return round5(base * (1 + RADIO_BONUS * Math.max(0, Math.min(1, r.accuracy ?? 0))));
     case 'sound':
-      return base + songPay(SOUND_STARS, gig.difficulty, stage, lengthMs);
+      return base + songPay(SOUND_STARS, gig.difficulty, stage, lengthMs, gig.rules);
     case 'bet':
       return r.won ? base + gig.stake * BET_WIN : round5(gig.stake * BET_LOSS);
     case 'tv':
@@ -168,10 +173,10 @@ export const QUICK_PAY = { easy: 50, medium: 100, hard: 150, expert: 200 };
 /** Celność niebieskich gwiazdek (ranga S); razem z nimi musi być 5★. */
 export const BLUE_ACCURACY = 0.98;
 
-export function quickPay({ stars, accuracy }, difficulty, repeat = false) {
+export function quickPay({ stars, accuracy }, difficulty, repeat = false, rules = 'simple') {
   if (!(stars >= 1)) return 0;
   const base = QUICK_PAY[difficulty] ?? 0;
-  const all = stars >= 5 && accuracy >= BLUE_ACCURACY ? base * 2 : base;
+  const all = stars >= 5 && accuracy >= BLUE_ACCURACY ? base * (1 + (PAY_RULES[rules] ?? 1)) : base;
   return repeat ? round5(all / 2) : all;
 }
 
@@ -179,10 +184,10 @@ export function quickPay({ stars, accuracy }, difficulty, repeat = false) {
  * Wypłata gracza zaproszonego do utworu kampanii: jego gwiazdki i jego poziom, etap z trasy właściciela.
  * Zakład z rywalem dotyczy tylko właściciela, więc gość dostaje zwykłą wypłatę; koncert charytatywny nie płaci nikomu.
  */
-export function guestPay(r, difficulty, stage, lengthMs = 0, gig = null) {
+export function guestPay(r, difficulty, stage, lengthMs = 0, gig = null, rules = 'simple') {
   const kind = gig?.kind === 'bet' ? undefined : gig?.kind;
-  return kind ? gigPay({ kind, difficulty, mult: gig.mult }, r, stage, lengthMs) : songPay(r.stars, difficulty, stage, lengthMs);
+  return kind ? gigPay({ kind, difficulty, mult: gig.mult, rules }, r, stage, lengthMs) : songPay(r.stars, difficulty, stage, lengthMs, rules);
 }
 
 /** Premia za pokonanie rywala-ducha w utworze. */
-export const rivalPay = (stars, difficulty, stage, lengthMs = 0) => round5(songPay(stars, difficulty, stage, lengthMs) * RIVAL_BONUS);
+export const rivalPay = (stars, difficulty, stage, lengthMs = 0, rules = 'simple') => round5(songPay(stars, difficulty, stage, lengthMs, rules) * RIVAL_BONUS);

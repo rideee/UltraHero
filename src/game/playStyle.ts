@@ -3,12 +3,10 @@
  * zapisywane przy każdym wyniku i pokazywane jako pikselowe ikonki w grze i w statystykach.
  */
 import type { ControlProfile } from '../input/controlProfiles';
+import { isGuitarId } from '../input/knownGuitars';
 
 export type PlayDevice = 'keyboard' | 'gamepad' | 'guitar';
 export const PLAY_DEVICES: PlayDevice[] = ['keyboard', 'gamepad', 'guitar'];
-
-/** Nazwy kontrolerów gitarowych, jakie zgłaszają przeglądarki (Gamepad.id). */
-export const GUITAR_ID = /guitar|harmonix|redoctane|rock ?band|guitar ?hero|clone ?hero|\bgh\d?\b|\bxplorer\b/i;
 
 /** Ile zdarzeń gry przyszło z klawiatury i z pada w tym podejściu (i nazwa ostatniego pada). */
 export interface DeviceUse {
@@ -21,7 +19,7 @@ export const emptyUse = (): DeviceUse => ({ keyboard: 0, gamepad: 0, padId: '' }
 
 /** Profil sterowania przypisany do gitary: kody osi i przełącznika kierunków z kreatora gitary (200+). */
 function hasGuitarCodes(p: ControlProfile | null | undefined): boolean {
-  return !!p && Object.values(p.bindings.gamepad).some((codes) => codes.some((c) => c >= 200));
+  return p?.template === 'guitar' || !!p && Object.values(p.bindings.gamepad).some((codes) => codes.some((c) => c >= 200));
 }
 
 /**
@@ -30,7 +28,7 @@ function hasGuitarCodes(p: ControlProfile | null | undefined): boolean {
  */
 export function deviceOf(use: DeviceUse, profile?: ControlProfile | null): PlayDevice {
   if (use.gamepad <= use.keyboard) return 'keyboard';
-  return GUITAR_ID.test(use.padId) || hasGuitarCodes(profile) ? 'guitar' : 'gamepad';
+  return isGuitarId(use.padId) || hasGuitarCodes(profile) ? 'guitar' : 'gamepad';
 }
 
 /** Nazwy profili sterowania, które wskazują gitarę (np. „RB4JaguarXbox”). */
@@ -43,5 +41,5 @@ const GUITAR_NAME = /guitar|gitar|jaguar|stratocaster|les ?paul|\brb\d|rock ?ban
  */
 export function profileDevice(p: ControlProfile, padId = ''): PlayDevice {
   if (p.bindings.keyboard.fret0.length) return 'keyboard';
-  return hasGuitarCodes(p) || GUITAR_NAME.test(p.name ?? '') || GUITAR_ID.test(padId) ? 'guitar' : 'gamepad';
+  return hasGuitarCodes(p) || GUITAR_NAME.test(p.name ?? '') || isGuitarId(padId) ? 'guitar' : 'gamepad';
 }

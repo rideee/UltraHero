@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.7 — w repo, nie wydana
+
+0.6.7 (2026-12-25): etapy 0.6.0–0.6.7 z `docs/plan-0.6.md` w jednym commicie. Testy: Uproszczone daje te same wyniki co silnik 0.5.84 na 7 nagranych przebiegach, każda zasada Klasycznego ma test, serwer i zarobek też. W Edge bez okna: udawana gitara PS3 (propozycja profilu, 16 trafień z rzędu), utwór na klawiaturze do końca z zapisem wyniku i naciśnięć, stara i nowa kampania na właściwych zasadach, okna wyboru. Nie sprawdzono: żadnej prawdziwej gitary, porównania z Clone Hero i YARG (0.6.8), gry kilku graczy do końca, kampanii od początku do końca.
+
 ## Gra 0.5.84 — w repo, nie wydana
 
 0.5.84 (2026-12-25): kolejność kafli w /admin → Biblioteka, obejrzana na danych próbnych. Launcher 1.3.0 wydany (`launcher-v1.3.0`). W planie 0.6 pełna tabela wartości Clone Hero, YARG, YARG Casual i Ultra Hero, sprawdzona w kodzie YARG i podręczniku Clone Hero.

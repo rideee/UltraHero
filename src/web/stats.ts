@@ -2,6 +2,7 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { plainMods } from '../game/ruleset';
 import { medal, tierOf } from '../achIcons';
 import { bannerHtml, framed, nickTitle, pageLook, paintNickOf, setNickLooks } from '../nickLook';
 import { DIFF, INSTR, MODE, VERSION, ago, api, date, dateTime, esc, header, lang, num, pct, setLang, stars, tile, tr, playIconsWeb, modsWeb, tableWeb } from './common';
@@ -231,7 +232,7 @@ function openDetail(d: DetailData): void {
     chip(tr('Partia', 'Part'), `${esc(INSTR(d.instrument))} · ${esc(DIFF(d.difficulty))}`) +
     chip(tr('Czym', 'Played on'), `${playIconsWeb(d.device, d.strum)} ${esc(deviceName(d.device))}`) +
     chip(tr('Tryb', 'Mode'), esc(d.strum ? tr('Ze strumem', 'Strum') : tr('Bez strumu', 'No strum'))) +
-    chip(tr('Modyfikatory', 'Modifiers'), d.mods ? esc(modsWeb(d.mods)) : `<span class="faint">${tr('brak', 'none')}</span>`, d.mods ? 'mods' : '') +
+    chip(tr('Modyfikatory', 'Modifiers'), plainMods(d.mods) ? esc(modsWeb(d.mods!)) : `<span class="faint">${tr('brak', 'none')}</span>`, plainMods(d.mods) ? 'mods' : '') +
     chip(tr('Tabela', 'Table'), esc(tableWeb(d.strum, d.mods)) + (d.place ? ` · <span class="gold">#${d.place}</span>` : ''));
   const tile = (label: string, value: string, cls = '') => `<div class="dt-tile ${cls}"><span>${esc(label)}</span><b>${value}</b></div>`;
   const tiles =
@@ -381,7 +382,7 @@ function coopHtml(d: Stats): string {
   return `<div class="table-wrap"><table><thead><tr><th>${tr('Utwór', 'Song')}</th><th>${tr('Drużyna', 'Team')}</th><th class="n">${tr('Wynik', 'Score')}</th><th>${tr('Gwiazdki', 'Stars')}</th><th>${tr('Kiedy', 'When')}</th></tr></thead><tbody>${rows
     .map(
       ({ s, sc }) => `<tr><td class="wrap-cell"><b>${esc(s.title)}</b> <span class="muted">${esc(s.artist)}</span></td>
-      <td class="wrap-cell">${sc.players.map((p) => `${p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${nickLink(p.nick)}</b>`} ${playIconsWeb(p.device, p.strum)}`).join(', ')}</td>
+      <td class="wrap-cell">${sc.players.map((p) => `${p.guest ? `<span class="faint">${esc(p.nick)}</span>` : `<b>${nickLink(p.nick)}</b>`} ${playIconsWeb(p.device, p.strum, p.mods)}`).join(', ')}</td>
       <td class="n">${num(sc.score)}</td><td>${stars(Math.min(5, sc.stars), 5)}</td><td class="muted">${date(sc.date)}</td></tr>`,
     )
     .join('')}</tbody></table></div>`;

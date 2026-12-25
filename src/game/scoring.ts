@@ -1,4 +1,5 @@
 import type { BeatLine } from './chart';
+import type { Ruleset } from './ruleset';
 
 /**
  * Punktacja i oceny końcowe. Zasady jak w grach tego gatunku (wartości zbliżone do Clone Hero):
@@ -13,15 +14,9 @@ export const SUSTAIN_POINTS_PER_BEAT = 25;
 export const MAX_MULTIPLIER = 4;
 export const COMBO_PER_STEP = 10;
 
-/** Ultra: ile daje ukończona fraza, od ilu można włączyć, ile bitów trwa pełny wskaźnik. */
+/** Ultra: ile daje ukończona fraza i od ilu można włączyć (reszta liczb w `ruleset.ts`). */
 export const ULTRA_PHRASE_GAIN = 0.25;
 export const ULTRA_MIN_TO_ACTIVATE = 0.5;
-export const ULTRA_FULL_BEATS = 32;
-/** Whammy na sustainie z frazy Ultra: przyrost wskaźnika na bit. */
-export const ULTRA_WHAMMY_PER_BEAT = 1 / 32;
-
-/** Progi gwiazdek: wynik ÷ wynik bazowy (bez mnożnika). Pięć gwiazdek wymaga grania z mnożnikiem i Ultra. */
-export const STAR_THRESHOLDS = [0.21, 0.46, 0.77, 2.2, 3.5];
 
 /** Ultra mnoży mnożnik ×2 (solo i rywalizacja). */
 export const ULTRA_FACTOR = 2;
@@ -72,11 +67,11 @@ export class BeatClock {
   }
 }
 
-/** Ile gwiazdek (0–5) za wynik przy danym wyniku bazowym. */
-export function starsFor(score: number, base: number): number {
+/** Ile gwiazdek (0–5) za wynik przy danym wyniku bazowym; progi ma zestaw zasad. */
+export function starsFor(score: number, base: number, rules: Ruleset): number {
   if (base <= 0) return 0;
   const ratio = score / base;
-  return STAR_THRESHOLDS.filter((t) => ratio >= t).length;
+  return rules.stars.filter((t) => ratio >= t).length;
 }
 
 export type Rank = 'S' | 'A' | 'B' | 'C' | 'D';

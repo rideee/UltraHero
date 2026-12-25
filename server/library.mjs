@@ -431,3 +431,34 @@ export async function emptyTrash(root, name = null) {
   if (name) await rm(join(dir, basename(String(name))), { recursive: true, force: true });
   else await rm(dir, { recursive: true, force: true });
 }
+
+// --- Problemy (autor 2026-12-25): propozycja naprawy dla każdego złego pliku ---
+
+/**
+ * Co zrobić ze złym plikiem: `gone` = już go nie ma, `zip` = to ZIP ze złym rozszerzeniem, `trash` = tylko kosz.
+ * `what` = czym plik naprawdę jest: 'xbox' (paczka Rock Band z Xboksa), 'empty' albo null.
+ */
+export async function issueFix(full) {
+  const s = await stat(full).catch(() => null);
+  if (!s) return { fix: 'gone', what: null };
+  if (s.isDirectory()) return { fix: 'trash', what: null };
+  if (!s.size) return { fix: 'trash', what: 'empty' };
+  const head = Buffer.alloc(4), f = await open(full, 'r');
+  try {
+    await f.read(head, 0, 4, 0);
+  } finally {
+    await f.close();
+  }
+  const mark = head.toString('latin1');
+  if (mark === 'PK\x03\x04' && !/\.zip$/i.test(full)) return { fix: 'zip', what: null };
+  return { fix: 'trash', what: ['CON ', 'LIVE', 'PIRS'].includes(mark) ? 'xbox' : null };
+}
+
+/** Zmienia rozszerzenie na .zip, nie nadpisując innego pliku. Zwraca nową ścieżkę względną. */
+export async function renameToZip(root, rel) {
+  const from = safeRel(root, rel), to = safeRel(root, String(rel).replace(/\.[^./]+$/, '') + '.zip');
+  if (!from || !to || !(await stat(from.full).catch(() => null))) throw Object.assign(new Error('missing'), { code: 'missing' });
+  if (await stat(to.full).catch(() => null)) throw Object.assign(new Error('exists'), { code: 'exists' });
+  await rename(from.full, to.full);
+  return to.rel;
+}

@@ -1,13 +1,14 @@
 {
-  "api": 1,
+  "api": 2,
   "apiMin": 1,
-  "rules": 1,
+  "rules": 2,
   "ruleFiles": {
-    "src/game/scoring.ts": "a741968060294a94",
-    "src/game/judge.ts": "2a7b4a394c0fbd8c",
-    "src/game/modifiers.ts": "6c6c4923b69c01a5",
+    "src/game/ruleset.ts": "544e8f422cf53e7b",
+    "src/game/scoring.ts": "d7ed39be63edb922",
+    "src/game/judge.ts": "5bbc210cb21075ea",
+    "src/game/modifiers.ts": "42f70f0c85b20cd1",
     "src/game/difficulty.ts": "995bce9f2eaf5dfc",
-    "server/campaignRules.mjs": "d30bea8dae1ec362"
+    "server/campaignRules.mjs": "93c503399138a342"
   },
   "routes": [
     "* /api/admin/",
@@ -51,6 +52,7 @@
     "GET /api/stats/campaigns",
     "GET /api/stats/player",
     "GET /api/stats/scores",
+    "POST /api/admin/library/fix",
     "POST /api/admin/login",
     "POST /api/admin/logout",
     "POST /api/admin/profiles",

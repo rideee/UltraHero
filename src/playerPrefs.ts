@@ -14,6 +14,7 @@ import { controlName, defaultControlProfiles, normalizeControlProfiles, type Con
 import type { ProfileClient } from './profiles';
 import { t } from './i18n';
 import { cleanMods, type Mods } from './game/modifiers';
+import { cleanRuleset, type RulesetId } from './game/ruleset';
 import { NOTE_SPEEDS } from './scene/highway';
 import { BACKGROUNDS, DEFAULT_BACKGROUND, type Background, DEFAULT_ANGLE, DEFAULT_HIGHWAY_SCALE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, type Settings } from './settings';
 
@@ -38,6 +39,10 @@ export interface PlayerPrefs {
   failOn?: boolean;
   /** Modyfikatory (autor 2026-12-17, 0.4.21: wiersz MODYFIKATORY w „Kto gra?”, osobne wyniki). */
   mods?: Mods;
+  /** Zestaw zasad trafień (0.6.7): dla każdego Klasyczny, dopóki sam nie zmieni (autor 2026-12-25). */
+  rules?: RulesetId;
+  /** Gra powiedziała już o nowych zasadach. */
+  rulesSeen?: boolean;
   /** Lustro: tor odwrócony; opcja gracza, wyniki w zwykłych tabelach (nie daje przewagi). */
   mirror?: boolean;
   /** Rywal w pojedynku z duchem (0.4.27): brak, mój rekord, rekord tabeli albo gracz (`nick:…`). */
@@ -138,6 +143,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     missSound: s.missSound !== false,
     failOn: s.failOn !== false,
     mods: cleanMods(s.mods),
+    rules: cleanRuleset(s.rules),
+    ...(s.rulesSeen === true ? { rulesSeen: true } : {}),
     mirror: s.mirror === true,
     ghost: cleanGhostChoice(s.ghost),
     calibration,
@@ -327,6 +334,27 @@ export class PrefsManager {
     const p = this.prefs(owner);
     if (p) p.mods = cleanMods(m);
     else this.settings.mods = cleanMods(m);
+    this.save(owner);
+  }
+
+  /** Zestaw zasad trafień gracza; bez gracza z przeglądarki. */
+  rules(owner: string | null): RulesetId {
+    return cleanRuleset(this.prefs(owner)?.rules ?? this.settings.rules);
+  }
+  setRules(owner: string | null, id: RulesetId): void {
+    const p = this.prefs(owner);
+    if (p) p.rules = id;
+    else this.settings.rules = id;
+    this.save(owner);
+  }
+  rulesSeen(owner: string | null): boolean {
+    const p = this.prefs(owner);
+    return p ? p.rulesSeen === true : this.settings.rulesSeen;
+  }
+  setRulesSeen(owner: string | null): void {
+    const p = this.prefs(owner);
+    if (p) p.rulesSeen = true;
+    else this.settings.rulesSeen = true;
     this.save(owner);
   }
 

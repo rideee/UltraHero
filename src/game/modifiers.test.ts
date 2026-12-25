@@ -38,8 +38,8 @@ describe('tabele wyników', () => {
   it('klucz i nazwa tabeli', () => {
     expect(tableOf({})).toBe('pad');
     expect(tableOf({ strum: true, mods: 'precision+t125' })).toBe('strum|precision+t125');
-    expect(tableLabel('strum|precision+t125', L)).toBe('TBL.STRUM · MODS.PRECISION · 125%');
-    expect(modsTag('sudden+t150', L)).toBe('TBL.SHORT.SUDDEN · 150%');
-    expect(modsTag(undefined, L)).toBe('');
+    expect(tableLabel('strum|precision+t125', L)).toBe('TBL.STRUM · RULES.SIMPLE · MODS.PRECISION · 125%');
+    expect(modsTag('classic+sudden+t150', L)).toBe('TBL.SHORT.SUDDEN · 150%');
+    expect([modsTag('classic', L), modsTag(undefined, L)]).toEqual(['', 'RULES.SHORT.SIMPLE']);
   });
 });

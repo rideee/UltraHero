@@ -316,3 +316,9 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - **Scena jest gotowa:** bez nowych modeli i geometrii.
 - **Skreślone:** dźwięki i pasek publiczności w sklepie, perkusja, bitwa, wyzwanie dnia, nowe sceny, bar, klient w Godocie, granie bez serwera z dosyłaniem wyników.
 - **Odłożone:** Mac i Linux (zapytać po testach), wydajność (przypomnieć przy pytaniu „co dalej”). Dalsze propozycje: `plan-rozwoju.md`.
+
+### Zasady trafień i gitary (autor 2026-12-25, 0.6.7)
+
+- Nowe domyślne zasady **Klasyczne** są jak najbliżej Clone Hero; czego ono nie podaje, bierzemy z YARG Casual. Dostają je wszyscy gracze, a **Uproszczone** (gra sprzed 0.6) można wybrać z powrotem.
+- Kampania pyta o zasady na początku i trzyma się ich do końca. Dawne kampanie po staremu. Klasyczne mają się opłacać: kampania płaci w nich ×1,5.
+- W grze wieloosobowej jeden zestaw dla wszystkich. Dawnych wyników nie przeliczamy, mają osobne tabele.

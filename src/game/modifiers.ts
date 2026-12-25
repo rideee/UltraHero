@@ -1,3 +1,5 @@
+import { plainMods, rulesetOf } from './ruleset';
+
 /**
  * Modyfikatory rozgrywki (autor 2026-12-17, plan 0.5 krok 2): wybierane w „Kto gra?” i na karcie gracza w lobby,
  * zapamiętane w profilu gracza. Każdy zestaw ma osobne wyniki (zapis `modsKey` przy wyniku).
@@ -68,7 +70,7 @@ type Label = (key: string, vars?: Record<string, string | number>) => string;
 
 /** Nazwy części klucza zestawu (`modsKey`): pełne albo krótkie (do wierszy tabel). */
 function modParts(mods: string, label: Label, short: boolean): string[] {
-  return mods
+  return plainMods(mods)
     .split('+')
     .filter(Boolean)
     .map((p) => (/^t\d+$/.test(p) ? `${p.slice(1)}%` : label(short ? `tbl.short.${p}` : `mods.${p}`)));
@@ -77,10 +79,10 @@ function modParts(mods: string, label: Label, short: boolean): string[] {
 /** Nazwa tabeli (`tableOf`): tryb, potem modyfikatory, np. „ZE STRUMEM · PRECYZJA · 125%”. */
 export function tableLabel(id: string, label: Label): string {
   const [mode, mods = ''] = id.split('|');
-  return [label(mode === 'strum' ? 'tbl.strum' : 'tbl.pad'), ...modParts(mods, label, false)].join(' · ');
+  return [label(mode === 'strum' ? 'tbl.strum' : 'tbl.pad'), label(`rules.${rulesetOf(mods)}`).toUpperCase(), ...modParts(mods, label, false)].join(' · ');
 }
 
-/** Krótki znaczek modyfikatorów przy wyniku (pusty bez modyfikatorów), np. „PREC · 125%”. */
+/** Krótki znaczek przy wyniku: Uproszczony i modyfikatory, np. „UPR · PREC · 125%” (Klasyczny bez modyfikatorów = pusty). */
 export function modsTag(mods: string | undefined, label: Label): string {
-  return mods ? modParts(mods, label, true).join(' · ') : '';
+  return [...(rulesetOf(mods) === 'simple' ? [label('rules.short.simple')] : []), ...modParts(mods ?? '', label, true)].join(' · ');
 }

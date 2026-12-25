@@ -26,6 +26,8 @@ export interface ScoreRecord {
   analysis?: Analysis;
   /** Wyczyny do osiągnięć (0.4.43): pełne combo, frazy Ultra, solówka, duch, długość gry. */
   feats?: ScoreFeats;
+  /** Naciśnięcia gracza (`inputLog.ts`, 0.6.4), tylko na serwer. */
+  inputs?: string;
   /** Id podejścia ze zmierzonym czasem (0.4.55), tylko na serwer. */
   play?: string;
   /** Zaproszony do kampanii innego gracza (0.5.76): trasa i numer występu, tylko do wypłaty. */
@@ -117,6 +119,8 @@ export interface TeamPlayer {
   guest?: boolean;
   device?: PlayDevice;
   strum?: boolean;
+  /** Zestaw zasad i modyfikatory (od 0.6.6). */
+  mods?: string;
 }
 
 export interface TeamRecord {

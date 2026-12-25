@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { beatsForConstantTempo, type ChartNote } from './chart';
 import { Judge, NoteState, TailState } from './judge';
+import { RULES } from './ruleset';
 import { BeatClock, baseMultiplier, gaugeFill, rankFor, starsFor, teamUltraFactor } from './scoring';
 
 const G = 1, R = 2, Y = 4;
@@ -225,12 +226,12 @@ describe('oceny końcowe', () => {
   });
 
   it('gwiazdki z wyniku względem bazowego', () => {
-    expect(starsFor(0, 1000)).toBe(0);
-    expect(starsFor(500, 1000)).toBe(2);
-    expect(starsFor(1000, 1000)).toBe(3);
-    expect(starsFor(2100, 1000)).toBe(3);
-    expect(starsFor(3400, 1000)).toBe(4);
-    expect(starsFor(3500, 1000)).toBe(5);
+    expect(starsFor(0, 1000, RULES.simple)).toBe(0);
+    expect(starsFor(500, 1000, RULES.simple)).toBe(2);
+    expect(starsFor(1000, 1000, RULES.simple)).toBe(3);
+    expect(starsFor(2100, 1000, RULES.simple)).toBe(3);
+    expect(starsFor(3400, 1000, RULES.simple)).toBe(4);
+    expect(starsFor(3500, 1000, RULES.simple)).toBe(5);
   });
 
   it('ranga z celności', () => {

@@ -14,7 +14,7 @@ const root = join(import.meta.dirname, '..');
 const read = (file) => readFileSync(join(root, file), 'utf8').replace(/\r\n/g, '\n');
 const LOCK = 'server/compat.lock.json', TABLE = 'docs/zgodnosc.md';
 /** Pliki, od których zależy wynik tego samego przebiegu gry. */
-const RULE_FILES = ['src/game/scoring.ts', 'src/game/judge.ts', 'src/game/modifiers.ts', 'src/game/difficulty.ts', 'server/campaignRules.mjs'];
+const RULE_FILES = ['src/game/ruleset.ts', 'src/game/scoring.ts', 'src/game/judge.ts', 'src/game/modifiers.ts', 'src/game/difficulty.ts', 'server/campaignRules.mjs'];
 
 /** Bez komentarzy i odstępów: poprawka opisu nie zmienia zasad. */
 const bare = (code) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '').replace(/\s+/g, ' ');

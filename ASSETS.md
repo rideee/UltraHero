@@ -53,6 +53,10 @@ Nazwy plików audio zmienione na układ Clone Hero (`song.*`); zawartość bez z
 
 Czcionki są wkładane do builda przez Vite z `node_modules` (nie ładujemy ich z sieci). Licencja OFL pozwala ją rozpowszechniać z grą, także w grze na GPL.
 
+## Opisy sprzętu
+
+Układy przycisków i raportów gitar w `src/input/knownGuitars.ts` i `hidGuitars.ts` powstały według dokumentacji PlasticBand (TheNathannator, github.com/TheNathannator/PlasticBand). Przeniesione są tylko fakty o sprzęcie, bez kodu.
+
 ## Grafika autora projektu (CC BY-SA 4.0, jak własne zasoby)
 
 | Plik | Opis |

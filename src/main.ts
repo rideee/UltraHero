@@ -47,7 +47,10 @@ import { CrowdMeter } from './game/crowdMeter';
 import { baseMultiplier, BeatClock, rankFor, SOLO_BONUS_PER_NOTE, starsFor, teamUltraFactor, ULTRA_FACTOR, ULTRA_MIN_TO_ACTIVATE } from './game/scoring';
 import { claimMissHint } from './game/firstMiss';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
-import { deviceOf, emptyUse, GUITAR_ID, profileDevice, type PlayDevice } from './game/playStyle';
+import { guitarOf, idsOf, isGuitarId, looksLikeGuitar } from './input/knownGuitars';
+import { hidRaw, startHidGuitars } from './input/hidGuitars';
+import { MAX_CONTROL_PROFILES, newControlProfile } from './input/controlProfiles';
+import { deviceOf, emptyUse, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, applyDisplay, backgroundHere, displayOf, isClub, loadSettings, saveSettings as store, useLevel, type Settings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
@@ -73,6 +76,8 @@ import { progressDiff, progressOf, type Progress, type ScoreFeats } from '../ser
 import { DIFFICULTIES } from './formats/model';
 import { PlayTimer, type PlayStart } from './game/playTime';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
+import { cleanRuleset, RULES, RULESETS, withRuleset, type RulesetId } from './game/ruleset';
+import { InputLog, MAX_LOG } from './game/inputLog';
 import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, decoding, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
@@ -201,6 +206,7 @@ const menuAudio = new MenuAudio(audio.ctx, audio.master);
 const input = new InputManager(activeControls(settings).bindings);
 // Gitary Xbox One z aplikacji na komputer (GameInput, autor 2026-12-13).
 startDesktopPads();
+startHidGuitars();
 // Wyniki: bez serwera lokalnie w przeglądarce, z serwerem wyniki zalogowanego profilu (etap 10).
 let scores = loadScores();
 /** Wyniki drużyn z kooperacji bez serwera (z serwerem są wspólne na serwerze). */
@@ -335,7 +341,7 @@ let soloMods: Mods = {};
 /** Id podłączonej gitary, gdy wszystkie podłączone pady to gitary (ikonka przy profilu sterowania); inaczej ''. */
 function onlyGuitarPad(): string {
   const pads = allGamepads().filter((g): g is Gamepad => !!g && g.connected);
-  return pads.length && pads.every((g) => GUITAR_ID.test(g.id)) ? pads[0]!.id : '';
+  return pads.length && pads.every((g) => isGuitarId(g.id)) ? pads[0]!.id : '';
 }
 /** Przebieg wyniku tej gry (solo), zapisywany przy wyniku. */
 const timeline = new TimelineRecorder();
@@ -417,8 +423,8 @@ function ghostRow(c: GhostChoice, g: Ghost | null, table: string): string {
 /** Przegrana przez Nagłą śmierć (napis na ekranie PRZEGRANA). */
 let suddenFail = false;
 
-function newJudge(c: Chart, m: Mods = {}): Judge {
-  return new Judge(c.notes, { ultra: c.ultra, beats: c.beats, solos: c.solos, windowScale: m.precision ? PRECISION_SCALE : 1, allStrum: m.allStrum === true });
+function newJudge(c: Chart, m: Mods = {}, rules: RulesetId = 'simple', rate = 1): Judge {
+  return new Judge(c.notes, { rules: RULES[rules], rate, ultra: c.ultra, beats: c.beats, solos: c.solos, windowScale: m.precision ? PRECISION_SCALE : 1, allStrum: m.allStrum === true });
 }
 
 /** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
@@ -433,13 +439,25 @@ function wantedTempo(): number {
 function currentTable(): string {
   const owner = soloOwner();
   const strum = !prefs.lastChoice(soloPlayer()).cp.gamepadMode;
-  return tableOf({ strum, mods: modsKey(activeMods(prefs.mods(owner), strum)) });
+  return tableOf({ strum, mods: withRuleset(modsKey(activeMods(prefs.mods(owner), strum)), prefs.rules(owner)) });
+}
+
+/** Zestaw zasad tej gry (0.6.7): kampania ma swój na całą trasę, lobby jeden dla wszystkich, solo z ustawień gracza. */
+function rulesNow(): RulesetId {
+  return campRun ? cleanCampRules(campRun.camp.rules) : mp ? cleanRuleset(mp.memory.rules) : prefs.rules(soloOwner());
+}
+const cleanCampRules = (v: RulesetId | undefined): RulesetId => (v === 'classic' ? 'classic' : 'simple');
+
+/** Zapis naciśnięć do wyniku. */
+function inputsOf(j: Judge): string | undefined {
+  const text = j.log?.toString() ?? '';
+  return text.length > 1 && text.length <= MAX_LOG ? text : undefined;
 }
 
 /** Klucz modyfikatorów wyniku (tempo = faktyczne tempo odtwarzania). */
 function modsOf(L?: Lane): string {
   const m = L ? L.mods : soloMods;
-  return modsKey({ ...m, tempo: player.rate });
+  return withRuleset(modsKey({ ...m, tempo: player.rate }), (L?.judge ?? judge).rules.id);
 }
 
 /** Tor jednego gracza w grze wieloosobowej (tor 0 to `highway`, `judge`, `chart` i `part`). */
@@ -601,12 +619,12 @@ function stepVolume(step: number): void {
 
 /** Przypisania wejścia: solo = bieżący profil sterowania, gra wieloosobowa = slot na gracza. */
 function applyInput(): void {
-  if (!mp) return input.setBindings(controls().bindings);
+  if (!mp) return input.setBindings(controls().bindings, controls().tilt);
   const slots: InputSlot[] = mp.memory.players.map((p, i) => {
     const c = mp!.lanes[i].controls;
     return p.device === 'keyboard'
       ? { keyboard: c.bindings.keyboard, gamepad: null, padIndex: null }
-      : { keyboard: null, gamepad: c.bindings.gamepad, padIndex: p.padIndex };
+      : { keyboard: null, gamepad: c.bindings.gamepad, padIndex: p.padIndex, tilt: c.tilt };
   });
   input.setSlots(slots);
 }
@@ -681,6 +699,8 @@ function calibOwnerOf(L?: Lane): string | null {
 function calibrationOf(L?: Lane): number {
   return prefs.calibration(calibOwnerOf(L));
 }
+/** Kalibracja w sekundach utworu: opóźnienie sprzętu jest stałe, więc przy szybszym tempie to więcej utworu (0.6.4). */
+const calibLag = (L?: Lane): number => (calibrationOf(L) / 1000) * player.rate;
 
 /** Stosuje wszystkie ustawienia (po zmianie w ekranie ustawień) i zapisuje je. */
 let appliedLanguage = settings.language;
@@ -881,7 +901,7 @@ function showResults(): void {
   resultShown = true;
   const st = judge.stats;
   const acc = judge.accuracy();
-  const stars = starsFor(st.score, baseScore);
+  const stars = starsFor(judge.starScore, baseScore, judge.rules);
   const rank = rankFor(acc);
   const key = scoreKey(currentEntry.id, part.instrument, part.difficulty);
   // Wynik należy do tego, kto grał (wybór po GRAJ), domyślnie profil główny.
@@ -921,7 +941,7 @@ function showResults(): void {
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
-      const rec = { ...table[key]!.scores[place]!, setlist: setRun?.items[setRun.index]?.entry === currentEntry ? setRun.key : undefined, campaign: campRun && campRun.song.id === currentEntry.id ? campRun.camp.id : undefined, analysis: soloAnalysis ?? undefined, timeline: tl, play: playTimer.idOf(player.profile.id), sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
+      const rec = { ...table[key]!.scores[place]!, setlist: setRun?.items[setRun.index]?.entry === currentEntry ? setRun.key : undefined, campaign: campRun && campRun.song.id === currentEntry.id ? campRun.camp.id : undefined, analysis: soloAnalysis ?? undefined, timeline: tl, inputs: inputsOf(judge), play: playTimer.idOf(player.profile.id), sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
       // Najpierw czas gry: serwer liczy postęp z wyniku razem z domkniętym podejściem.
       const pid = player.profile.id;
       const info = { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty };
@@ -994,7 +1014,7 @@ function showQuickPay(uc: number, r: { stars: number; accuracy: number }, p: Par
   if (campRun || top() !== results) return;
   quickPaid = uc;
   if (setRun) return setResultsNote(setNoteText());
-  const full = quickPay(r, p.difficulty as Difficulty);
+  const full = quickPay(r, p.difficulty as Difficulty, false, judge.rules.id);
   results.setNote(!uc ? t(r.stars ? 'pay.short' : 'pay.none') : payOf(uc) + (r.stars >= 5 && r.accuracy >= BLUE_ACCURACY ? ` · ${t('pay.blue')}` : '') + (uc < full ? ` · ${t('pay.repeat')}` : ''));
 }
 
@@ -1080,7 +1100,9 @@ function restartSong(): void {
   playerInputSeen = false;
   hud.setHint('');
   const lane0 = mp?.lanes.find((L) => L.highway === highway);
-  judge = newJudge(chart, lane0 ? lane0.mods : soloMods);
+  const rules = rulesNow();
+  judge = newJudge(chart, lane0 ? lane0.mods : soloMods, rules, player.rate);
+  judge.log = new InputLog();
   baseScore = judge.baseScore();
   resultShown = false;
   resultAt = null;
@@ -1096,7 +1118,8 @@ function restartSong(): void {
         L.judge = judge;
         L.chart = chart;
       } else {
-        L.judge = newJudge(L.chart, L.mods);
+        L.judge = newJudge(L.chart, L.mods, rules, player.rate);
+        L.judge.log = new InputLog();
         L.highway.setChart(L.chart, L.judge.noteState, L.judge.tailState);
       }
       L.baseScore = L.judge.baseScore();
@@ -1138,7 +1161,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
   for (const e of events) {
     // Gracz, który odpadł (gra wieloosobowa), nie ma już sygnałów pudła ani wpływu na publiczność.
     if (m.failed && e.kind !== 'solo') continue;
-    (lane?.analysis ?? analysis).record(e);
+    (lane?.analysis ?? analysis).record(e, player.rate);
     if (e.kind === 'solo' && e.total >= SOLO_CLEAN_MIN && e.hit === e.total) {
       if (lane) lane.soloClean = true;
       else soloClean = true;
@@ -1148,7 +1171,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       if (mutedStems.size) muteStem(stemOfPart(lane?.part ?? part), false);
       hw.flashHit(e.group.mask, songTime, e.grade === 'perfect');
       if (lane) lane.hud.showGrade(e.grade);
-      else hud.showGrade(e.grade, Math.round(e.offset * 1000));
+      else hud.showGrade(e.grade, Math.round((e.offset * 1000) / player.rate));
       energy = Math.min(1, energy + (e.grade === 'perfect' ? 0.035 : 0.02) / (mp ? mp.lanes.length : 1));
       const combo = j.stats.combo;
       if (combo > 0 && combo % 50 === 0) {
@@ -1320,6 +1343,7 @@ function enterPlay(): void {
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  hideMenuNote();
   hud.setBanner('');
   void loading.then(() => { if (mode === 'play') playWhenReady(); });
 }
@@ -1385,6 +1409,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  hideMenuNote();
   player.pause();
   hud.setBanner('');
   if (!practice && entry === currentEntry && part.instrument === wanted.instrument && part.difficulty === wanted.difficulty && player.rate === wantedTempo()) {
@@ -1615,7 +1640,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
   const myNick = () => (who() ? (profiles.session(who()!)?.profile.nick ?? null) : null);
   const gTable = () => {
     const strum = !choice.cp.gamepadMode;
-    return tableOf({ strum, mods: modsKey(activeMods(prefs.mods(who()), strum)) });
+    return tableOf({ strum, mods: withRuleset(modsKey(activeMods(prefs.mods(who()), strum)), prefs.rules(who())) });
   };
   const gOptions = () => ghostOptions(ghosts, myNick(), gTable());
   const gPicked = () => pickGhost(ghosts, prefs.ghost(who()), myNick(), gTable());
@@ -1705,6 +1730,14 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     choice.cp.gamepadMode = !choice.cp.gamepadMode;
     prefs.save(choice.owner);
   });
+  // ZASADY trafień (0.6.7): osobne tabele, w kampanii stałe dla trasy.
+  items.push({
+    label: () => t('rules.row'),
+    value: () => t(`rules.${prefs.rules(who())}`),
+    run: () => play(),
+    list: () => ({ labels: RULESETS.map((x) => `${t(`rules.${x}`)} · ${t(`rules.${x}.short`)}`), cur: RULESETS.indexOf(prefs.rules(who())), pick: (i) => prefs.setRules(who(), RULESETS[i]!) }),
+  });
+  rows.push(() => prefs.setRules(who(), prefs.rules(who()) === 'classic' ? 'simple' : 'classic'));
   // PRZEGRANA na wierzchu (autor 2026-12-17), zapamiętana w profilu gracza; w ćwiczeniach i tak jej nie ma.
   items.push({
     label: () => t('fail.row'),
@@ -1840,6 +1873,11 @@ function refreshMySaved(): void {
 /** Chwilowy napis na środku ekranu w menu (np. „Zapisano”). */
 let menuNoteEl: HTMLElement | null = null;
 let menuNoteTimer = 0;
+/** Komunikat z menu nie może zostać nad torem. */
+function hideMenuNote(): void {
+  window.clearTimeout(menuNoteTimer);
+  menuNoteEl?.remove();
+}
 function menuNote(text: string, ms = 1800): void {
   if (!menuNoteEl) {
     menuNoteEl = document.createElement('div');
@@ -2639,7 +2677,8 @@ function campaignChoice(id: string) {
 const campTable = (): string => {
   const who = campProfile();
   const cp = campRun?.choice.cp ?? (who && campaignChoice(who.profile.id).cp);
-  return cp ? tableOf({strum: !cp.gamepadMode, mods: ''}).split('|')[0]! : currentTable().split('|')[0]!;
+  const strum = cp ? !cp.gamepadMode : currentTable().startsWith('strum');
+  return tableOf({ strum, mods: withRuleset('', cleanCampRules((campRun?.camp ?? campaignScreen.camp)?.rules)) });
 };
 const campControls = new ListMenu(ui.root, 'playerpick', () => t('ps.controls'), [],
   () => (sfx('back'), popScreen()), () => sfx('move'));
@@ -2730,6 +2769,7 @@ async function playCampaignSong(c: CampaignState, s: CampaignSongRef & { stage: 
       owner: { ...deviceFor(choice), controls: choiceKey(choice), playerId: id, instrument: p.instrument, difficulty: p.difficulty, mods: {} },
       choice,
       fail,
+      rules: cleanCampRules(c.rules),
     }, (memory) => void begin(choice, memory));
   };
   campControls.items = [
@@ -2843,6 +2883,69 @@ async function submitCampaignResult(run: CampRun, body: { failed?: boolean; star
 }
 
 /** NOWA KAMPANIA: nazwa (losowa tematyczna albo własna), instrument, poziom, ZACZNIJ TRASĘ. */
+// --- Wykryta gitara (0.6.1, autor 2026-12-25): raz proponujemy gotowy profil, zapisanych nie ruszamy ---
+let guitarFound = '';
+const guitarMenu = new ListMenu(ui.root, 'playerpick guitarmenu', () => t('gtr.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+guitarMenu.subtitle = () => guitarFound;
+let guitarCheckAt = 0;
+function checkGuitar(now: number): void {
+  if (now < guitarCheckAt || top() !== mainMenu || mode !== 'menu') return;
+  guitarCheckAt = now + 1000;
+  if (checkRules()) return;
+  const gp = allGamepads().find((g) => g && g.connected && (guitarOf(g.id) || looksLikeGuitar(g)));
+  if (!gp) return;
+  const model = guitarOf(gp.id);
+  const key = model?.key || idsOf(gp.id) || model?.name || gp.id.slice(0, 80);
+  const owner = prefs.owner(soloPlayer());
+  if (settings.guitarsAsked.includes(key) || prefs.controlsOf(owner).some((p) => profileDevice(p) === 'guitar')) return;
+  settings.guitarsAsked.push(key);
+  saveSettings(settings);
+  guitarFound = model?.name ?? t('gtr.looks');
+  guitarMenu.items = [
+    {
+      label: () => t('gtr.yes'),
+      run: () => {
+        popScreen();
+        const list = prefs.controlsOf(owner);
+        if (list.length >= MAX_CONTROL_PROFILES) return menuNote(t('gtr.full', { n: list.length }), 5000);
+        const cp = newControlProfile('guitar');
+        list.push(cp);
+        prefs.save(owner);
+        prefs.remember(soloPlayer(), { owner, cp });
+        applySettings();
+        sfx('confirm');
+        menuNote(t('gtr.added'), 5000);
+      },
+    },
+    { label: () => t('gtr.no'), run: () => (sfx('back'), popScreen()) },
+  ];
+  guitarMenu.selected = 0;
+  pushScreen(guitarMenu);
+}
+
+// --- Nowe zasady trafień (0.6.7, autor 2026-12-25): raz mówimy, co się zmieniło, i proponujemy kalibrację ---
+let rulesOld = false;
+const rulesMenu = new ListMenu(ui.root, 'playerpick rulesmenu', () => t(rulesOld ? 'rules.newTitle' : 'rules.calTitle'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+rulesMenu.subtitle = () => t(rulesOld ? 'rules.newText' : 'rules.calText');
+function checkRules(): boolean {
+  const owner = prefs.owner(soloPlayer());
+  if (prefs.rulesSeen(owner)) return false;
+  prefs.setRulesSeen(owner);
+  const table = owner ? (profiles.session(owner)?.scores ?? {}) : scores;
+  rulesOld = Object.keys(table).length > 0;
+  if (!rulesOld && prefs.calibration(owner) !== 0) return false;
+  rulesMenu.items = [
+    ...(rulesOld ? [{ label: () => t('rules.keep'), run: () => (sfx('confirm'), popScreen()) }] : []),
+    { label: () => t('rules.calibrate'), run: () => (popScreen(), enterCalibration(owner, 'audio')) },
+    rulesOld
+      ? { label: () => t('rules.back'), run: () => (prefs.setRules(owner, 'simple'), applySettings(), sfx('back'), popScreen(), menuNote(t('rules.backDone'), 4000)) }
+      : { label: () => t('rules.skip'), run: () => (sfx('back'), popScreen()) },
+  ];
+  rulesMenu.selected = 0;
+  pushScreen(rulesMenu);
+  return true;
+}
+
 const campNewMenu = new ListMenu(ui.root, 'playerpick campnew', () => t('camp.newTitle'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
 campNewMenu.subtitle = () => t('camp.newSub');
 campNewMenu.hintKey = 'camp.newHint';
@@ -2877,6 +2980,7 @@ function openNewCampaign(): void {
   let inst = insts.find((i) => i === last.instrument) ?? 'guitar';
   let diff: Difficulty = last.difficulty as Difficulty;
   if (!diffs.includes(diff)) diff = 'medium';
+  let rules: RulesetId = prefs.rules(who.profile.id);
   const poolSize = () => campaignPool(inst, diff).length;
   const rows: ((st: number) => void)[] = [];
   const items: MenuItem[] = [];
@@ -2907,6 +3011,13 @@ function openNewCampaign(): void {
   });
   rows.push((st) => (diff = diffs[(diffs.indexOf(diff) + st + diffs.length) % diffs.length]!));
   items.push({
+    label: () => t('rules.row'),
+    value: () => t(`rules.${rules}`),
+    run: () => undefined,
+    list: () => ({ labels: RULESETS.map((x) => `${t(`rules.${x}`)} · ${t(`rules.${x}.camp`)}`), cur: RULESETS.indexOf(rules), pick: (i) => (rules = RULESETS[i]!) }),
+  });
+  rows.push(() => (rules = rules === 'classic' ? 'simple' : 'classic'));
+  items.push({
     label: () => t('camp.songs'),
     value: () => {
       const n = poolSize();
@@ -2935,6 +3046,7 @@ function openNewCampaign(): void {
         name: name().slice(0, 48),
         instrument: inst,
         difficulty: diff,
+        rules,
         seed: tour.seed,
         stages: tour.stages.map((ids) => ids.map((id) => ({ id, title: byId.get(id)!.title, artist: byId.get(id)!.artist }))),
       });
@@ -3225,6 +3337,7 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  hideMenuNote();
   hud.setBanner('');
   player.pause();
   loading = loading.then(async () => {
@@ -3349,6 +3462,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  hideMenuNote();
   player.pause();
   hud.setBanner('');
   // Po ćwiczeniach gracz ma wycięte i rozciągnięte audio (autor 2026-12-17: kooperacja zaczęła w tempie ćwiczeń
@@ -3416,7 +3530,7 @@ function showMpResults(): void {
   const rows: MpResultRow[] = m.lanes.map((L) => {
     const st = L.judge.stats;
     const acc = L.judge.accuracy();
-    return { name: L.name, color: L.color, ultra: cssHex(L.highway.ultraColors.light), part: partLabel(L.part), score: st.score, stars: starsFor(st.score, L.baseScore), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
+    return { name: L.name, color: L.color, ultra: cssHex(L.highway.ultraColors.light), part: partLabel(L.part), score: st.score, stars: starsFor(L.judge.starScore, L.baseScore, L.judge.rules), rank: rankFor(acc), accuracy: acc, maxCombo: st.maxCombo, failed: L.meter.failed };
   });
   const playIds = m.lanes.map((L) => (L.playerId ? playTimer.idOf(L.playerId) : undefined));
   const timed = playTimer.end((id) => (m.lanes.some((L) => L.playerId === id && L.meter.failed) ? 'failed' : 'finished'));
@@ -3433,7 +3547,7 @@ function showMpResults(): void {
         const place = addScore(session.scores, key, meta, rec);
         const setKey = setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry ? setRun.mpKeys?.[i] : undefined;
         if (place >= 0) {
-          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, play: playIds[i], analysis: L.analysis.result() ?? undefined, ...(!camp ? {} : L.playerId === camp.profileId ? { campaign: camp.camp.id } : { tour: { id: camp.camp.id, gig: camp.gig?.stage } }) };
+          const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, inputs: inputsOf(L.judge), play: playIds[i], analysis: L.analysis.result() ?? undefined, ...(!camp ? {} : L.playerId === camp.profileId ? { campaign: camp.camp.id } : { tour: { id: camp.camp.id, gig: camp.gig?.stage } }) };
           const mine = L.playerId === camp?.profileId;
           void timed.then(() => profiles.submit(session.profile.id, key, meta, sent)).then((uc) => mine || mpResults.setPaid(r, uc)).catch(() => hud.toast(t('pf.err.network'), 5000));
         }
@@ -3446,13 +3560,14 @@ function showMpResults(): void {
     songSelect.clearRecords();
   }
   const teamScore = rows.reduce((sum, r) => sum + r.score, 0);
+  const teamStars = m.lanes.reduce((sum, L) => sum + L.judge.starScore, 0);
   const teamBase = m.lanes.reduce((sum, L) => sum + L.baseScore, 0);
-  if (m.mode === 'coop' && !autoplayUsed && currentEntry.origin !== 'metronome' && teamScore > 0) saveTeam(m.lanes, teamScore, starsFor(teamScore, teamBase));
+  if (m.mode === 'coop' && !autoplayUsed && currentEntry.origin !== 'metronome' && teamScore > 0) saveTeam(m.lanes, teamScore, starsFor(teamStars, teamBase, judge.rules));
   mpResults.data = {
     title: currentEntry.title,
     mode: m.mode,
     rows,
-    team: m.mode === 'coop' ? { score: teamScore, stars: starsFor(teamScore, teamBase) } : null,
+    team: m.mode === 'coop' ? { score: teamScore, stars: starsFor(teamStars, teamBase, judge.rules) } : null,
     autoplay: autoplayUsed,
     pay: !autoplayUsed && currentEntry.origin !== 'metronome' && m.lanes.some((L) => L.playerId && profiles.session(L.playerId)),
   };
@@ -3553,13 +3668,13 @@ function saveTeam(lanes: Lane[], score: number, stars: number): void {
     if (!sender) return;
     const players = lanes.map((L) =>
       L.playerId && profiles.session(L.playerId)
-        ? { profileId: L.playerId, instrument: L.part.instrument, difficulty: L.part.difficulty, ...playStyleOf(L.slot, L.controls) }
-        : { nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, ...playStyleOf(L.slot, L.controls) },
+        ? { profileId: L.playerId, instrument: L.part.instrument, difficulty: L.part.difficulty, ...playStyleOf(L.slot, L.controls), mods: modsOf(L) }
+        : { nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, ...playStyleOf(L.slot, L.controls), mods: modsOf(L) },
     );
     void profiles.submitTeam(sender.playerId!, key, info, { score: Math.floor(score), stars, players }).catch(() => hud.toast(t('pf.err.network'), 5000));
     return;
   }
-  const players = lanes.map((L) => ({ nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, guest: true, ...playStyleOf(L.slot, L.controls) }));
+  const players = lanes.map((L) => ({ nick: L.name, instrument: L.part.instrument, difficulty: L.part.difficulty, guest: true, ...playStyleOf(L.slot, L.controls), mods: modsOf(L) }));
   addTeamScore(teams, key, info, { score: Math.floor(score), stars, date: Date.now(), players });
   saveTeams(teams);
 }
@@ -3820,7 +3935,7 @@ let calibOwner: string | null = null;
 /** Kalibracja dźwięku (klik, bez patrzenia) albo obrazu (nuty bez dźwięku; autor 2026-12-16). */
 let calibKind: 'audio' | 'video' = 'audio';
 /** Przesunięcie rysowania toru: kalibracja obrazu z aktywnego zestawu sprzętu gracza toru (s). */
-const videoShift = (L?: Lane) => prefs.videoOffset(calibOwnerOf(L)) / 1000;
+const videoShift = (L?: Lane) => (prefs.videoOffset(calibOwnerOf(L)) / 1000) * player.rate;
 function enterCalibration(owner: string | null = calibOwner, kind: 'audio' | 'video' = calibKind): void {
   calibOwner = prefs.owner(owner);
   calibKind = kind;
@@ -3979,7 +4094,7 @@ function onAction(e: InputEvent): void {
   if (e.pressed) lastKeyInput = performance.now();
   if (!e.pressed && navRepeat?.source === e.action) stopNavRepeat();
   if (e.pressed && e.source === 'gamepad') {
-    const guitar = GUITAR_ID.test(input.padId);
+    const guitar = isGuitarId(input.padId);
     if (guitar !== padIsGuitar() && currentDevice() === 'gamepad') {
       setGuitarPad(guitar);
       top()?.render();
@@ -4052,7 +4167,7 @@ function onAction(e: InputEvent): void {
       if (L?.meter.failed) return;
       if (e.pressed && e.action === 'ultra') return handleJudgeEvents(j.activateUltra(), L);
       if (autoplay) return;
-      const t = songTimeOf(e) - calibrationOf(L) / 1000;
+      const t = songTimeOf(e) - calibLag(L);
       // Diagnostyka F3: co ocena zrobiła z ostatnim uderzeniem (autor 2026-12-11).
       const judged = (what: string, events: JudgeEvent[]) => {
         if (!L) lastJudged = `${what} ${t.toFixed(3)} s, progi ${fretBits(e.held)} → ${events.map((x) => x.kind).join(', ') || 'nic'}`;
@@ -4278,7 +4393,7 @@ let lastJudged = '';
 const inputLog: string[] = [];
 function logInput(e: InputEvent, t: number, result: string): void {
   const code = e.code === undefined ? '' : e.source === 'gamepad' ? padLabel(e.code as number) : keyLabel(String(e.code));
-  const delta = Math.round((t + calibrationOf(undefined) / 1000 - songTime) * 1000);
+  const delta = Math.round((t + calibLag() - songTime) * 1000);
   inputLog.push(`${t.toFixed(3)} Δ${delta} ${e.action}${e.pressed ? '↓' : '↑'} ${e.source === 'gamepad' ? 'pad' : 'kl'} ${code} ${fretBits(e.held)} → ${result}`);
   if (inputLog.length > 8) inputLog.shift();
 }
@@ -4299,14 +4414,14 @@ debug.extra = () => [
   `utwór ${songTime.toFixed(3)} s / ${player.duration.toFixed(1)} s · ${mode}${autoplay ? ' · AUTOPLAY' : ''}`,
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${calibrationOf()} ms`,
-  `pad: ${input.padName() ?? 'brak'}`,
+  `pad: ${input.padName() ?? 'brak'}${allGamepads().map((g) => g && guitarOf(g.id)).filter(Boolean).map((m) => ` · ${m!.name} ${m!.key}`).join('')}`,
   `sterowanie: ${prefs.label(prefs.lastChoice(soloPlayer()), soloPlayer())} · ${controls().gamepadMode ? 'gamepad mode' : 'strum'}`,
   lastInputLine(),
   `ocena: ${lastJudged || '—'}`,
   `strum pada w grze: ${input.strumCodes().map(padLabel).join(' ') || 'brak'}`,
   ...inputLog,
   ...desktopPads().map((g) => `gitara ${g.index}: B${g.buttons.map((b, i) => (b.pressed ? i : '')).filter((x) => x !== '').join(',')} A${g.axes.map((a) => a.toFixed(2)).join(',')}`),
-  ...Object.values(desktopRaw()).map((r) => `raport: ${r}`),
+  ...[...Object.values(desktopRaw()), ...hidRaw()].map((r) => `raport: ${r}`),
   `P autoplay · F3 debug · przeciągnij folder / ZIP / .sng na okno`,
 ];
 
@@ -4636,6 +4751,7 @@ function frame(now: number): void {
     }
   }
   trackPlaying();
+  checkGuitar(now);
   const cpuStart = performance.now();
   if (pixels.resize()) applyViewport();
   const dt = (now - last) / 1000;
@@ -4670,10 +4786,10 @@ function frame(now: number): void {
   if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
     playTimer.tick(dt, playStart, (id) => !!mp?.lanes.some((L) => L.playerId === id && L.meter.failed && mp!.memory.fail));
   if (mode === 'play' && player.playing && player.duration > 0) {
-    const judgeTime = autoplay ? songTime : songTime - calibrationOf() / 1000;
+    const judgeTime = autoplay ? songTime : songTime - calibLag();
     if (mp) {
       for (const L of mp.lanes) {
-        const lt = autoplay ? songTime : songTime - calibrationOf(L) / 1000;
+        const lt = autoplay ? songTime : songTime - calibLag(L);
         handleJudgeEvents(L.judge.frame(lt, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
       }
     }
@@ -4728,7 +4844,7 @@ function frame(now: number): void {
     const gs = ghostScoreAt(ghost.timeline, songTime);
     hud.setGhost(judge.stats.score - gs, ghostName(ghost), ghostLean(judge.stats.score - gs, gs));
   } else hud.setGhost(null, '', 0);
-  hud.setStars(starsFor(judge.stats.score, baseScore), rankFor(judge.accuracy()) === 'S');
+  hud.setStars(starsFor(judge.starScore, baseScore, judge.rules), rankFor(judge.accuracy()) === 'S');
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   if (!mp) {
@@ -4811,7 +4927,7 @@ function frame(now: number): void {
       L.highway.baseMultiplier = baseMultiplier(L.judge.stats.combo);
       L.highway.ultraActive = L.judge.ultraActive;
       L.hud.setScore(L.judge.stats.score);
-      L.hud.setStars(starsFor(L.judge.stats.score, L.baseScore), rankFor(L.judge.accuracy()) === 'S');
+      L.hud.setStars(starsFor(L.judge.starScore, L.baseScore, L.judge.rules), rankFor(L.judge.accuracy()) === 'S');
       L.hud.setUltra(L.judge.ultraMeter, L.judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, L.judge.ultraActive);
       L.hud.setOut(L.meter.failed);
       L.highway.out = L.meter.failed;

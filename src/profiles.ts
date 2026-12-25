@@ -1,3 +1,4 @@
+import type { RulesetId } from './game/ruleset';
 import type { ShopKind, ShopState } from '../server/shop.mjs';
 import { setNickLook, setNickLooks, type NickLook } from './nickLook';
 import type { PlayReport } from './game/playTime';
@@ -63,6 +64,7 @@ export interface LogEntry {
     | 'adminSongShow'
     | 'adminUpload'
     | 'adminSongDelete'
+    | 'adminSongFix'
     | 'adminSongRestore'
     | 'adminTrash'
     | 'library'
@@ -159,6 +161,7 @@ export interface CampaignCreate {
   name: string;
   instrument: string;
   difficulty: string;
+  rules: RulesetId;
   seed: number;
   stages: CampaignSongRef[][];
 }
@@ -167,6 +170,8 @@ export interface CampaignSummary {
   name: string;
   instrument: string;
   difficulty: string;
+  /** Zestaw zasad całej trasy; kampanie sprzed 0.6 = Uproszczony. */
+  rules?: RulesetId;
   seed: number;
   /** Liczba etapów. */
   stages: number;

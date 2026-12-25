@@ -5,9 +5,9 @@
 //  - RULES: punktacja, gwiazdki, zarobki, poziomy z gry. +1, gdy ten sam przebieg dałby inny wynik.
 // Pilnuje ich server/compat.test.mjs; po zmianie uruchom `node tools/compat.mjs --accept`.
 // SPDX-License-Identifier: GPL-3.0-or-later
-export const API = 1;
+export const API = 2;
 export const API_MIN = 1;
-export const RULES = 1;
+export const RULES = 2;
 
 export const compat = () => ({ api: API, apiMin: API_MIN, rules: RULES });
 

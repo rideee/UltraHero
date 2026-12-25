@@ -15,7 +15,7 @@ import { adminStats, filteredLog, playerPage, profileDetail, publicStats, scoreL
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { rm } from 'node:fs/promises';
-import { BUILTIN_SONGS, emptyTrash, entryArt, entryMeta, groupEntries, hiddenBuiltinIds, hiddenBy, moveToTrash, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
+import { BUILTIN_SONGS, emptyTrash, entryArt, entryMeta, groupEntries, hiddenBuiltinIds, hiddenBy, issueFix, moveToTrash, renameToZip, restoreFromTrash, sizeOf, uploadChunk, writable } from './library.mjs';
 import { compat } from './compat.mjs';
 import { rootOf, safeJoin, songFile, songRoots, withPrefix } from './folders.mjs';
 import { relay } from './relay.mjs';
@@ -160,7 +160,7 @@ const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >=
 const playStyle = (r) => ({ device: ['keyboard', 'gamepad', 'guitar'].includes(r?.device) ? r.device : 'keyboard', strum: r?.strum === true, mods: cleanModsKey(r?.mods) });
 
 /** Zestaw modyfikatorów wyniku (autor 2026-12-17, 0.4.21), ten sam zapis co `modsKey` w grze; pusty = bez. */
-const MOD_PARTS = ['precision', 'sudden', 'allStrum', 't110', 't125', 't150'];
+const MOD_PARTS = ['classic', 'precision', 'sudden', 'allStrum', 't110', 't125', 't150'];
 function cleanModsKey(v) {
   if (typeof v !== 'string' || !v) return '';
   const parts = [...new Set(v.split('+'))].filter((x) => MOD_PARTS.includes(x));
@@ -303,7 +303,7 @@ export function cleanCampaign(body) {
     }
     stages.push(songs);
   }
-  return { name, instrument: body.instrument, difficulty: body.difficulty, seed: body.seed, stages };
+  return { name, instrument: body.instrument, difficulty: body.difficulty, seed: body.seed, stages, rules: body.rules === 'classic' ? 'classic' : 'simple' };
 }
 
 /** Wynik utworu w kampanii: gwiazdki i wynik z gry; wypłatę liczy serwer. */
@@ -344,7 +344,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, tour: cleanTourGuest(rec.tour), crowd: num(rec.feats?.crowd, 0, 1) ? rec.feats.crowd : 0, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, tour: cleanTourGuest(rec.tour), crowd: num(rec.feats?.crowd, 0, 1) ? rec.feats.crowd : 0, inputs: typeof rec.inputs === 'string' && /^1[A-Za-z0-9+/=]{1,300000}$/.test(rec.inputs) ? rec.inputs : undefined, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
   };
 }
 
@@ -352,7 +352,7 @@ function cleanScore(body) {
  * Wynik drużyny z kooperacji. Wysyła go jeden z graczy z profilem (token); pozostali gracze z profilem są
  * podani przez id (nick bierzemy z serwera), goście przez nick. Zwraca dane do zapisu albo null.
  */
-const PREF_TEMPLATES = ['kb1', 'kb2', 'pad1', 'pad2', 'custom'];
+const PREF_TEMPLATES = ['kb1', 'kb2', 'pad1', 'pad2', 'guitar', 'custom'];
 const PREF_ACTIONS = ['fret0', 'fret1', 'fret2', 'fret3', 'fret4', 'strumUp', 'strumDown', 'ultra', 'whammy', 'pause'];
 const shortStr = (v, n) => (typeof v === 'string' ? v.slice(0, n) : null);
 
@@ -383,6 +383,7 @@ export function cleanPrefs(body) {
           name: shortStr(p.name, 24),
           gamepadMode: p.gamepadMode !== false,
           ...(p.rumble === false ? { rumble: false } : {}),
+          ...(typeof p.tilt === 'number' && p.tilt > 0.2 && p.tilt < 1 ? { tilt: p.tilt } : {}),
           bindings: { keyboard: map(p.bindings?.keyboard, 'kb'), gamepad: map(p.bindings?.gamepad, 'pad') },
           ...(Number.isInteger(p.defaults) && p.defaults > 0 && p.defaults < 100 ? { defaults: p.defaults } : {}),
         },
@@ -396,6 +397,8 @@ export function cleanPrefs(body) {
   if (typeof body.trackLength === 'number' && body.trackLength >= 0.3 && body.trackLength <= 2) out.trackLength = body.trackLength;
   if (typeof body.lastPart?.instrument === 'string' && typeof body.lastPart.difficulty === 'string')
     out.lastPart = { instrument: body.lastPart.instrument.slice(0, 20), difficulty: body.lastPart.difficulty.slice(0, 20) };
+  if (body.rules === 'classic' || body.rules === 'simple') out.rules = body.rules;
+  if (body.rulesSeen === true) out.rulesSeen = true;
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
@@ -868,7 +871,7 @@ export function startServer(opts) {
     if (path === '/api/scores' && method === 'POST') {
       const p = store.session(bearer(req));
       if (!p) return sendJson(res, 401, { error: 'session' });
-      const s = cleanScore(await readJson(req));
+      const s = cleanScore(await readJson(req, 512 * 1024));
       if (!s) return sendJson(res, 400, { error: 'score' });
       const place = await store.addScore(p.id, s.key, s.info, s.rec);
       const paid = store.payScore(p.id, s.key, s.rec);
@@ -950,7 +953,7 @@ export function startServer(opts) {
         return sendJson(res, 200, { ok: true });
       }
       if (m[2] === '/stats' && method === 'GET') return sendJson(res, 200, { stats: store.campaignStats(p.id, id) });
-      if (m[2] === '/rivals' && method === 'GET') return sendJson(res, 200, { rivals: store.rivals(p.id, c.instrument, c.difficulty) });
+      if (m[2] === '/rivals' && method === 'GET') return sendJson(res, 200, { rivals: store.rivals(p.id, c.instrument, c.difficulty, c.rules) });
       // Występ po etapie (0.4.63): `song` = propozycja (utwór wylosowała gra), `accept` = odpowiedź gracza.
       if (m[2] === '/gig' && method === 'POST') {
         const body = await readJson(req);
@@ -1186,17 +1189,20 @@ export function startServer(opts) {
           return sendJson(res, e.code === 'exists' ? 409 : 400, { error: e.code ?? 'upload' });
         }
       }
+      const trashSong = async (dir, own, rel) => {
+        const size = await sizeOf(join(dir, own));
+        const name = await moveToTrash(dir, own);
+        store.db.prepare('INSERT INTO song_trash (name, path, t, size) VALUES (?, ?, ?, ?)').run(name, rel, Date.now(), size);
+        store.db.prepare('DELETE FROM hidden_songs WHERE path = ?').run(rel);
+        store.db.prepare('DELETE FROM library_issues WHERE path = ?').run(rel);
+        log.add({ type: 'adminSongDelete', path: rel });
+      };
       if (path === '/api/admin/songs/delete' && method === 'POST') {
         const { path: rel } = await readJson(req);
         const at = rootOf(songFolders(), rel ?? ''), dir = at?.root.dir;
         if (!dir || !(await writable(dir))) return sendJson(res, 403, { error: 'readonly' });
         try {
-          const full = join(dir, at.rel);
-          const size = await sizeOf(full);
-          const name = await moveToTrash(dir, at.rel);
-          store.db.prepare('INSERT INTO song_trash (name, path, t, size) VALUES (?, ?, ?, ?)').run(name, String(rel), Date.now(), size);
-          store.db.prepare('DELETE FROM hidden_songs WHERE path = ?').run(String(rel));
-          log.add({ type: 'adminSongDelete', path: String(rel) });
+          await trashSong(dir, at.rel, String(rel));
           return sendJson(res, 200, { ok: true });
         } catch (e) {
           return sendJson(res, e.code === 'missing' ? 404 : 400, { error: e.code ?? 'delete' });
@@ -1228,9 +1234,41 @@ export function startServer(opts) {
         log.add({ type: 'adminTrash', count: n });
         return sendJson(res, 200, { ok: true });
       }
+      // Naprawa zgłoszonych plików (autor 2026-12-25): zmiana rozszerzenia albo kosz, z którego można wrócić.
+      if (path === '/api/admin/library/fix' && method === 'POST') {
+        const { paths } = await readJson(req);
+        const known = store.db.prepare('SELECT 1 FROM library_issues WHERE path = ?');
+        let fixed = 0, failed = 0;
+        for (const rel of Array.isArray(paths) ? paths.slice(0, 500).map(String) : []) {
+          const at = known.get(rel) && rootOf(songFolders(), rel);
+          if (!at || !(await writable(at.root.dir))) {
+            failed++;
+            continue;
+          }
+          try {
+            const { fix } = await issueFix(join(at.root.dir, at.rel));
+            if (fix === 'zip') log.add({ type: 'adminSongFix', path: withPrefix(at.root, await renameToZip(at.root.dir, at.rel)) });
+            else if (fix === 'trash') await trashSong(at.root.dir, at.rel, rel);
+            store.db.prepare('DELETE FROM library_issues WHERE path = ?').run(rel);
+            fixed++;
+          } catch {
+            failed++;
+          }
+        }
+        return sendJson(res, 200, { fixed, failed });
+      }
       if (path === '/api/admin/library' && method === 'GET') {
+        const issues = [], roots = songFolders(), can = new Map();
+        for (const r of roots) can.set(r.dir, await writable(r.dir));
+        for (const i of store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all()) {
+          const at = rootOf(roots, i.path);
+          const { fix, what } = at ? await issueFix(join(at.root.dir, at.rel)).catch(() => ({ fix: null, what: null })) : { fix: null, what: null };
+          // Plik usunięty ręcznie: problemu już nie ma. Odłączonego dysku to nie dotyczy.
+          if (fix === 'gone' && existsSync(at.root.dir)) store.db.prepare('DELETE FROM library_issues WHERE path = ?').run(i.path);
+          else issues.push({ ...i, fix: fix === 'gone' || !can.get(at?.root.dir) ? null : fix, what });
+        }
         return sendJson(res, 200, {
-          issues: store.db.prepare('SELECT path, message, first FROM library_issues ORDER BY first DESC').all(),
+          issues,
           singers: { on: singers.enabled, allowed: singers.allowed, known: singers.count, ...singers.report(artists()) },
           players: playerTools(),
         });

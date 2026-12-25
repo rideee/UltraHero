@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.5.84 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.7 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -54,7 +54,8 @@
 - **Gra wieloosobowa dla 2–4 graczy.** Każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i tabelą wyników drużyn.
 - **Profile sterowania.** Kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry, wybierany przed każdą grą.
 - **Szerokie ekrany.** Wszystko, co ważne, jest w środkowym 16:9; monitory 21:9 i 32:9 pokazują więcej sceny.
-- **Klawiatura, pad, gitara USB.** Każdy klawisz i przycisk można przypisać od nowa; kreator gitary USB prosi po kolei o każdy próg, strum, whammy i przechył i sam rozpoznaje przyciski i osie (działa, gdy przeglądarka widzi gitarę jako pad).
+- **Zasady trafień jak w Clone Hero** (*Klasyczne*): okno ±70 ms, trzymane progi, granie nut przy trzymanej długiej. Łagodniejsze *Uproszczone* wybierzesz jednym kliknięciem, mają osobne tabele.
+- **Klawiatura, pad, gitara USB.** Znane gitary (CRKD, PDP, Rock Band i Guitar Hero na Xbox 360, Xbox One, PS3, PS4, PS5 i Wii) dostają gotowy profil. Każdy klawisz i przycisk można przypisać od nowa; kreator gitary USB prosi po kolei o każdy próg, strum, whammy i przechył i sam rozpoznaje przyciski i osie (działa, gdy przeglądarka widzi gitarę jako pad).
 - **Polski i angielski**, ekran *Jak grać* z opisem każdej mechaniki i Twoimi aktualnymi klawiszami, tryb dla daltonistów, wyciszanie ścieżki gitary przy pudle, muzyka w menu (jej tytuł widać w rogu), podgląd utworów.
 
 ## Zrzuty ekranu
@@ -258,7 +259,7 @@ Profile klawiatury nie mają przycisków pada, a profile pada nie mają klawiszy
 
 Na serwerze profile sterowania należą do zalogowanego gracza (każdy ma swój zestaw; goście pożyczają profil któregoś gracza). **Ustawienia → Sterowanie** najpierw pyta, czyje profile edytujesz; wiersz **GRACZ** na górze ustawień wybiera, czyje ustawienia gry zmieniasz.
 
-**Gitara USB:** otwórz profil sterowania i wybierz **KREATOR GITARY USB…**. Gra prosi po kolei o każdy próg, strum w dół i w górę, whammy, Ultra (przechył albo przycisk) i Start; `Enter` pomija krok, `Esc` anuluje, a na końcu zielony próg zapisuje.
+**Gitara USB:** naciśnij dowolny przycisk, a gra zaproponuje gotowy profil. Dla nieznanej gitary otwórz profil sterowania i wybierz **KREATOR GITARY USB…**. Gra prosi po kolei o każdy próg, strum w dół i w górę, whammy, Ultra (przechył albo przycisk) i Start; `Enter` pomija krok, `Esc` anuluje, a na końcu zielony próg zapisuje.
 
 Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko **Kto gra?** pozwala wybrać gracza, profil sterowania i tryb, więc ktoś inny zagra na swoich klawiszach bez wchodzenia w ustawienia. Gra pamięta ostatni profil każdego gracza. Profilami zarządzasz w **Ustawienia → Sterowanie**: nazwa, tryb, klawisze (jedna akcja może mieć kilka klawiszy lub przycisków: naciśnięcie dodaje klawisz, ponowne naciśnięcie go zdejmuje), nowe profile (zawsze zostają co najmniej cztery). Ekran *Jak grać* zawsze pokazuje klawisze używanego profilu.
 

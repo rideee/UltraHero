@@ -2388,7 +2388,7 @@ body.mp .hud-countdown {
 }
 .lobby .lb-mode .lb-value {
   flex: none;
-  width: 110px;
+  width: 88px;
   box-sizing: border-box;
   letter-spacing: 0;
   font-size: 10px;
@@ -5175,6 +5175,15 @@ body.calib-video .banner-title {
   min-width: 340px;
 }
 
+/* Nowe zasady trafień (0.6.7): dłuższy opis łamany w ramce. */
+.rulesmenu .menu-box {
+  width: 430px;
+}
+.rulesmenu .menu-sub {
+  white-space: normal;
+  line-height: 12px;
+  margin: 0 6px 6px;
+}
 /* MODYFIKATORY (autor 2026-12-17, 0.4.21): lista jak „Kto gra?”, opis łamany w kilku linijkach. */
 .modsmenu .menu-box {
   width: 400px;

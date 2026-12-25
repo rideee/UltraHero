@@ -294,6 +294,7 @@ export class ProfileScreen extends Screen {
       case 'adminSongHide':
       case 'adminSongShow':
       case 'adminUpload':
+      case 'adminSongFix':
       case 'adminSongDelete':
       case 'adminSongRestore':
       case 'adminTrash':

@@ -1,3 +1,4 @@
+import { DEFAULT_RULESET, type RulesetId } from './game/ruleset';
 import type { CalibSet } from './playerPrefs';
 import type { Mods } from './game/modifiers';
 import { SONG_SORTS, type SongSort } from './library/songSort';
@@ -112,6 +113,11 @@ export interface Settings extends Graphics {
   lastSong: string | null;
   lastInstrument: string;
   lastDifficulty: string;
+  /** Gitary (vid:pid albo nazwa), o które gra już zapytała: gotowy profil proponujemy raz. */
+  guitarsAsked: string[];
+  /** Zestaw zasad trafień (0.6.7) i czy gra o nim powiedziała (bez profilu; z profilem w ustawieniach gracza). */
+  rules: RulesetId;
+  rulesSeen: boolean;
   /** Ulubione utwory (id), gdy nikt nie jest zalogowany (autor 2026-12-11; zalogowani mają swoje w profilu). */
   favorites: string[];
   /** Sortowanie listy utworów (przy urządzeniu). */
@@ -195,6 +201,9 @@ function defaults(): Settings {
     lastSong: null,
     lastInstrument: 'guitar',
     lastDifficulty: 'expert',
+    guitarsAsked: [],
+    rules: DEFAULT_RULESET,
+    rulesSeen: false,
     favorites: [],
     songSort: 'artist',
     volumeUpKeys: [...DEFAULT_VOLUME_UP],

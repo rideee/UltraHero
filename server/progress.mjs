@@ -200,7 +200,7 @@ export function progressOf(scores, runs = [], sessions = [], awards = {}) {
     if (hasMod(s, 't125') || hasMod(s, 't150')) give('tempo125', d);
     if (hasMod(s, 't150')) give('tempo150', d);
     if (hasMod(s, 'precision')) give('precision', d);
-    if (String(s.mods ?? '').split('+').filter(Boolean).length >= 3) give('mods3', d);
+    if (String(s.mods ?? '').split('+').filter((m) => m && m !== 'classic').length >= 3) give('mods3', d);
     const lv = levelOf(xp).level;
     for (const n of LEVELS) if (lv >= n) give(`level${n}`, d);
   }

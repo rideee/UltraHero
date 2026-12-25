@@ -1,6 +1,6 @@
 # Plan 0.6: gitary i silnik trafień
 
-Stan na 2026-12-25, po 0.5.83. Nic z tego planu nie jest jeszcze zaczęte. Podstawa: cztery dokumenty z rozmowy o różnicach względem YARG, sprawdzone tutaj z naszym kodem, kodem [YARG.Core](https://github.com/YARC-Official/YARG.Core) i opisami gitar [PlasticBand](https://github.com/TheNathannator/PlasticBand).
+Stan na 2026-12-25: etapy 0.6.0–0.6.7 są zrobione i wyszły razem jako 0.6.7. Zostało 0.6.8, czyli porównanie na sprzęcie. Co wyszło inaczej niż w planie, jest w sekcji „Jak zostało zrobione”. Podstawa: cztery dokumenty z rozmowy o różnicach względem YARG, sprawdzone tutaj z naszym kodem, kodem [YARG.Core](https://github.com/YARC-Official/YARG.Core) i opisami gitar [PlasticBand](https://github.com/TheNathannator/PlasticBand).
 
 Cel: kto gra w Clone Hero albo YARG, podłącza swoją gitarę i od razu trafia tak samo jak tam. Wzorem dla nowych domyślnych zasad jest **Clone Hero** (autor 2026-12-25); YARG uzupełnia to, czego Clone Hero nie publikuje.
 
@@ -39,6 +39,22 @@ W kodzie YARG też stoi `0.14`, ale to **całe** okno, czyli ±70 ms. Nasze jest
 | Puszczenie długiej nuty przed końcem | 80 ms zapasu | 25 ms |
 | Strum przed pierwszą nutą i w długiej przerwie | overstrum | bez kary |
 | Bonus za solówkę a gwiazdki | wlicza się do gwiazdek | Clone Hero liczy gwiazdki bez niego |
+
+# Jak zostało zrobione (0.6.7)
+
+Decyzje autora z 2026-12-25:
+
+- Gdzie Clone Hero nic nie podaje („?”), obowiązuje wartość YARG Casual. Stąd 30 ms przy pustym oknie i 0,24 / 0,48 na pierwsze gwiazdki.
+- Klasyczny dostają wszyscy, niezależnie od tego, na czym grali. Kto chce, wraca do Uproszczonego.
+- Kampania pyta o zasady na początku i trzyma je do końca. Rozpoczęte wcześniej grają po staremu.
+- W grze wieloosobowej jeden zestaw dla wszystkich.
+
+Różnice względem planu:
+
+- **Zestaw w kluczu modyfikatorów** (`classic+…`), a nie w osobnej kolumnie. Tabele, duchy, rekordy i setlisty rozdzieliły się same, a dawne wyniki bez zmiany bazy zostały w Uproszczonym.
+- **Gitary Xbox 360 bez nowego launchera:** Chromium podaje ich rodzaj w nazwie urządzenia.
+- **Długa przerwa** bez kary za strum to 9 s między nutami, jak w YARG.
+- **Zarobek:** na 120 zapisanych grach Klasyczny dałby 1,1–1,7 raza mniej UC, zależnie od poziomu i strumu. Kampania płaci w nim dlatego ×1,5, a premia za niebieskie gwiazdki w szybkiej grze też ×1,5. To szacunek z rozkładu trafień, do sprawdzenia na prawdziwych grach.
 
 # Część A: gitary (0.6.0–0.6.3)
 
@@ -89,7 +105,7 @@ Kod i tabele z PlasticBand-Unity są na licencji MIT: przy przenoszeniu dopisać
 | Perfect / Good / OK | brak ocen | brak ocen | brak ocen | 45 / 90 / 140 ms | **22,5 / 45 / 70 ms** |
 | Okno przy innym tempie | ? | stałe | stałe | zmienia się z tempem | **stałe** |
 | Czas na próg po strumie | ok. 50 ms | 50 ms | 60 ms | 60 ms | **50 ms** |
-| To samo, gdy w oknie nie ma nuty | ? | 25 ms | 30 ms | 0 ms | **25 ms** |
+| To samo, gdy w oknie nie ma nuty | ? | 25 ms | 30 ms | 0 ms | **30 ms** |
 | Strum po HOPO zagranym progiem | ? | 80 ms | 80 ms | 100 ms | **80 ms** |
 | Trzymany wcześniej próg zalicza HOPO i tap | tak | nie | tak | nie | **tak** |
 | HOPO bez combo | trzeba strumu | trzeba strumu | trzeba strumu | trzeba strumu | **trzeba strumu** |
@@ -123,7 +139,7 @@ Kod i tabele z PlasticBand-Unity są na licencji MIT: przy przenoszeniu dopisać
 | Ultra: pełny pasek | 8 taktów | 8 taktów | 8 taktów | 32 bity | **8 taktów** |
 | Whammy ładuje pełny pasek | ok. 30 bitów | 30 bitów | 30 bitów | 32 bity | **30 bitów** |
 | Solówka liczy się do gwiazdek | nie | tak, z własnym progiem | tak, z własnym progiem | tak | **nie** |
-| 1★ / 2★ | ? | ok. 0,24 / 0,48 | ok. 0,24 / 0,48 | 0,21 / 0,46 | **0,21 / 0,46** |
+| 1★ / 2★ | ? | ok. 0,24 / 0,48 | ok. 0,24 / 0,48 | 0,21 / 0,46 | **0,24 / 0,48** |
 | 3★ / 4★ / 5★ | 1,0 / 2,0 / 2,8 | ok. 0,8 / 1,9 / 3,1 | ok. 0,8 / 1,9 / 3,1 | 0,77 / 2,2 / 3,5 | **1,0 / 2,0 / 2,8** |
 
 Progi gwiazdek to średni mnożnik: wynik podzielony przez wynik bez mnożnika. YARG liczy je od wyniku z mnożnikiem (0,06 / 0,12 / 0,2 / 0,47 / 0,78), więc tutaj są przeliczone dla długiego utworu. Zestawy YARG nie różnią się punktacją.

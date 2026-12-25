@@ -75,7 +75,7 @@ const pl = {
   'how.whammy.text': 'Podczas trzymania paska możesz poruszać whammy ({whammy}): pasek faluje, a w nutach z gwiazdką (fraza Ultra) whammy dodatkowo ładuje pasek Ultra.',
   'how.hopo.title': 'HOPO i tap',
   'how.hopo.pad': 'Jaśniejsza, mniejsza nuta to HOPO, nuta z czarnym środkiem to tap. W trybie pada grasz je tak samo jak zwykłe nuty: samym progiem.',
-  'how.hopo.strum': 'Jaśniejsza, mniejsza nuta to HOPO: gdy masz combo, wystarczy zmienić próg, bez strumu. Nuta z czarnym środkiem to tap: zawsze wystarczy sam próg. Strum też je zagra.',
+  'how.hopo.strum': 'Jaśniejsza, mniejsza nuta to HOPO: gdy masz combo, wystarczy zmienić próg, bez strumu. Nuta z czarnym środkiem to tap: zawsze wystarczy sam próg. Strum też je zagra. Na zasadach Klasycznych próg możesz wcisnąć wcześniej i trzymać.',
   'how.open.title': 'Nuta open',
   'how.open.text': 'Fioletowy pasek przez cały tor to nuta open: zagraj ją strumem ({strum}) bez wciskania progów.',
   'how.phrase.title': 'Fraza Ultra',
@@ -88,8 +88,8 @@ const pl = {
   'how.combo.title': 'Combo i mnożnik',
   'how.combo.text': 'Każde trafienie z rzędu zwiększa combo. Co 10 trafień mnożnik punktów rośnie o 1, do ×4 (w Ultra do ×8). Pudło zeruje combo i mnożnik.',
   'how.overstrum.title': 'Pudła',
-  'how.overstrum.pad': 'Nuta, która minie krążek niezagrana, to pudło (MISS). Wciskanie progów bez nut nie jest karane.',
-  'how.overstrum.strum': 'Nuta, która minie krążek niezagrana, to pudło (MISS). Strum ({strum}) bez nuty albo ze złym progiem to overstrum: też zeruje combo.',
+  'how.overstrum.pad': 'Nuta, która minie krążek niezagrana, to pudło (MISS). Wciśnięcie progu, gdy żadna nuta nie jest blisko, zeruje combo.',
+  'how.overstrum.strum': 'Nuta, która minie krążek niezagrana, to pudło (MISS). Strum ({strum}) bez nuty albo ze złym progiem to overstrum: zeruje combo, a na zasadach Klasycznych psuje też frazę Ultra i zrywa trzymaną nutę.',
   'how.crowd.title': 'Publiczność i przegrana',
   'how.crowd.text': 'Pasek publiczności przy torze rośnie, gdy trafiasz, i spada przy pudłach. Gdy zrobi się czerwony, publiczność się nudzi; gdy spadnie do zera, utwór jest przegrany. Kilka pudeł z rzędu nie kończy gry. Przegraną wyłączysz w okienku KTO GRA? (wiersz PRZEGRANA), a w grze wieloosobowej w lobby. W kooperacji gracz, który odpadł, wraca do gry, gdy ktoś inny włączy Ultra; zespół przegrywa, gdy odpadną wszyscy. W rywalizacji gracz odpada, a reszta gra dalej. W ćwiczeniach nie da się przegrać.',
   'how.mods.title': 'Modyfikatory i lustro',
@@ -209,6 +209,7 @@ const pl = {
   'ps.noStrum': 'Bez strumu',
   'log.adminSongShow': 'Administrator odkrył utwór {path}',
   'log.adminUpload': 'Administrator wgrał {path}',
+  'log.adminSongFix': 'Administrator zmienił nazwę pliku na {path}',
   'log.adminSongDelete': 'Administrator przeniósł do kosza {path}',
   'log.adminSongRestore': 'Administrator przywrócił z kosza {path}',
   'log.adminTrash': 'Administrator opróżnił kosz utworów',
@@ -601,6 +602,41 @@ const pl = {
   'cp.mode.pad': 'BEZ STRUMU',
   'cp.mode.strum': 'ZE STRUMEM',
   'cp.minInfo': 'Profili musi być co najmniej {n} (pod 4 graczy).',
+  'rules.row': 'ZASADY TRAFIEŃ',
+  'rules.classic': 'Klasyczne',
+  'rules.simple': 'Uproszczone',
+  'rules.classic.short': 'jak Clone Hero, okno ±70 ms',
+  'rules.simple.short': 'jak przed 0.6, okno ±140 ms',
+  'rules.classic.camp': 'jak Clone Hero, utwory płacą ×1,5',
+  'rules.simple.camp': 'szersze okno, zwykła wypłata',
+  'rules.short.simple': 'UPR',
+  'rules.desc': 'Klasyczne: najbliżej Clone Hero: okno ±70 ms, trzymany próg zalicza HOPO i tap, zbędny strum psuje frazę Ultra i zrywa długą nutę. Osobne tabele wyników. Uproszczone: zasady z wersji sprzed 0.6: szersze okno trafień i mniej kar. Tu są też Twoje dawne wyniki.',
+  'rules.newTitle': 'NOWE ZASADY TRAFIEŃ',
+  'rules.newText': 'Gra ocenia teraz jak Clone Hero: w nutę trzeba trafić w 70 ms zamiast 140. Dawne wyniki, poziom i pieniądze zostają, a nowe wyniki mają osobne tabele. Rozpoczęte kampanie grają po staremu.',
+  'rules.keep': 'GRAM NA NOWYCH',
+  'rules.calibrate': 'SPRAWDŹ KALIBRACJĘ DŹWIĘKU',
+  'rules.back': 'WRÓĆ DO UPROSZCZONYCH',
+  'rules.backDone': 'Grasz na zasadach Uproszczonych. Zmienisz je w ustawieniach albo przed utworem.',
+  'rules.calTitle': 'ZANIM ZAGRASZ',
+  'rules.calText': 'W nutę trzeba trafić w 70 ms, a głośniki i telewizory potrafią się spóźniać o więcej. Krótka kalibracja to wyrówna.',
+  'rules.skip': 'POMIŃ',
+  'cp.tilt': 'PRZECHYŁ WŁĄCZA ULTRA',
+  'cp.tilt.0': 'Lekki',
+  'cp.tilt.1': 'Zwykły',
+  'cp.tilt.2': 'Mocny',
+  'cp.copy': 'KOPIUJ DANE PODŁĄCZONEGO PADA LUB GITARY',
+  'cp.copyOk': 'Skopiowano. Wklej to do zgłoszenia, gdy gitara działa źle.',
+  'cp.copyNo': 'Nie widzę pada ani gitary. Naciśnij na nim dowolny przycisk i spróbuj jeszcze raz.',
+  'cp.hid': 'PODŁĄCZ GITARĘ PS4 / PS5…',
+  'cp.hidOk': 'Gitara podłączona: działa też whammy i przechył.',
+  'cp.hidNo': 'Nie podłączono gitary.',
+  'cp.default.guitar': 'Gitara',
+  'gtr.title': 'WYKRYTO GITARĘ',
+  'gtr.looks': 'Kontroler wygląda na gitarę',
+  'gtr.yes': 'UŻYJ GOTOWEGO PROFILU',
+  'gtr.no': 'NIE, DZIĘKUJĘ',
+  'gtr.added': 'Dodano profil „Gitara”: gra ze strumem, Ultra przechyłem albo Select.',
+  'gtr.full': 'Masz już {n} profili sterowania. Usuń jeden, żeby dodać profil gitary.',
   'wiz.row': 'KREATOR GITARY USB…',
   'wiz.title': 'KREATOR GITARY USB',
   'wiz.progress': 'Krok {n} z {total}',
@@ -646,7 +682,8 @@ const pl = {
   'mp.needPlayers': 'Do gry wieloosobowej potrzeba co najmniej {n} graczy.',
   'mp.hint': '{nav} wybór · {adjust} zmiana · {alt} {altDo} · {confirm} {okDo} · {del} usuń gracza · {back} wróć',
   'mp.altPlayer': 'następny gracz',
-  'mp.altTop': 'GRA / PRZEGRANA / TEMPO',
+  'mp.altTop': 'GRA / ZASADY / PRZEGRANA / TEMPO',
+  'mp.rules': 'ZASADY',
   'mp.okPlay': 'graj',
   'mp.okList': 'lista',
   'mp.pickHint': '{nav} wybór · {confirm} wybierz · {back} zamknij',
@@ -1205,7 +1242,7 @@ const pl = {
   'camp.s.stages': 'ETAPY',
   'camp.tourDone': 'TRASA UKOŃCZONA · poprawa gwiazdek dalej płaci',
   'camp.newTitle': 'NOWA KAMPANIA',
-  'camp.newSub': 'Instrumentu i poziomu nie zmienisz w trakcie trasy.',
+  'camp.newSub': 'Instrumentu, poziomu i zasad nie zmienisz w trakcie trasy.',
   'camp.name': 'NAZWA',
   'camp.instrument': 'INSTRUMENT',
   'camp.difficulty': 'POZIOM',
@@ -1377,6 +1414,7 @@ const pl = {
   'pause.mainMenu': 'MENU GŁÓWNE',
 
   'hs.title': 'NAJLEPSZE WYNIKI',
+  'hs.otherTable': 'Ta tabela jest jeszcze pusta. Wyniki sprzed wersji 0.6 są w tabeli UPROSZCZONE: tabelę zmienia {alt}.',
   'hs.empty': 'Nie ma jeszcze wyników. Zapisują się po każdym ukończonym utworze.',
   'hs.hint': '{nav} wybór · {tabs} zakładki · {alt} tabela · {confirm} szczegóły · {back} wróć',
   'cr.hint': '{nav} przewijanie · {back} wróć',
@@ -1390,7 +1428,7 @@ const pl = {
     '<li><b>Twoja muzyka:</b> gra czyta utwory w formacie Clone Hero (folder z notes.chart / notes.mid i song.ini, ZIP, .sng). Możesz powiązać folder z muzyką, dodać utwory do przeglądarki, a na serwerze domowym gra bierze je ze wspólnego folderu serwera. Gdy utwór ma tylko trudny poziom, łatwiejsze gra wylicza sama (oznaczone robotem).</li>' +
     '<li><b>Dwa tryby gry:</b> same przyciski (gamepad mode, nutę gra wciśnięcie progu) albo ze strumem jak na gitarze (progi + uderzenie).</li>' +
     '<li><b>Pełne mechaniki:</b> akordy, HOPO i tapy, nuty open, sustainy z whammy, combo i mnożnik, Ultra (podwójne punkty po naładowaniu frazami), solówki z bonusem.</li>' +
-    '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia dźwięku i obrazu, oceny Perfect / Good / OK.</li>' +
+    '<li><b>Uczciwy rytm:</b> czas liczony z zegara dźwięku, kalibracja opóźnienia dźwięku i obrazu, oceny Perfect / Good / OK. Domyślne zasady Klasyczne są jak najbliżej Clone Hero (okno ±70 ms), a łagodniejsze Uproszczone mają osobne tabele wyników.</li>' +
     '<li><b>Ćwiczenia i karaoke:</b> tryb ćwiczeń wybranego fragmentu w wolniejszym tempie (bez zmiany wysokości dźwięku), wyniki z podziałem na sekcje, tekst piosenki u góry ekranu w grze solo.</li>' +
     '<li><b>Wygodna biblioteka:</b> ulubione utwory, sortowanie i grupy, szybkie przewijanie, podgląd utworu, najlepszy wynik przy każdym utworze. Partie: gitara, bas, rytmiczna, gitara co-op i klawisze.</li>' +
     '<li><b>Tło gry:</b> scena 3D The Underground to klub z pięcioosobowym zespołem, który gra w tempie utworu, i z wokalistami, którzy śpiewają wtedy, gdy słychać wokal. Możesz też wybrać panoramę menu, czerń, przyciemnione tło lub sceny Legacy. W klubach Legacy za zespołem działa ekran z teledyskiem. Tło menu pozostaje stałe.</li>' +
@@ -1398,7 +1436,7 @@ const pl = {
     '<li><b>Serwer domowy:</b> strona /stats ze statystykami, wykresami i wynikami dla wszystkich, panel /admin dla administratora (profile, dziennik zdarzeń, wyniki, biblioteka utworów z wgrywaniem i koszem, kopia bazy) i dymki na żywo, gdy ktoś się zaloguje albo zacznie grać. Serwer i aplikacja sprawdzają w bazie MusicBrainz, kto śpiewa u wykonawców z biblioteki (wysyłają tylko nazwę wykonawcy; administrator może to wyłączyć).</li>' +
     '<li><b>Gra wieloosobowa:</b> 2–4 graczy przy jednym komputerze, każdy na swoim padzie albo klawiaturze (dwie osoby zagrają na jednej klawiaturze: lewa i prawa strona), każdy z własną partią i poziomem. Rywalizacja albo kooperacja ze wspólnym wynikiem, Ultra zespołu i osobną tabelą wyników drużyn.</li>' +
     '<li><b>Profile sterowania:</b> kilka zestawów klawiszy i przycisków pada, każdy z własnym trybem gry; wybór przed każdą grą.</li>' +
-    '<li><b>Gitara USB:</b> kreator w ustawieniach sterowania prosi po kolei o progi, strum, whammy, Ultra i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków. Gitary Xbox One (np. przez adapter) działają w aplikacji na komputer.</li>' +
+    '<li><b>Gitara USB:</b> znane gitary (CRKD, PDP, Rock Band, Guitar Hero) dostają gotowy profil. Dla innych kreator w ustawieniach sterowania prosi po kolei o progi, strum, whammy, Ultra i Start i sam rozpoznaje przyciski, osie i przełącznik kierunków. Gitary Xbox One (np. przez adapter) działają w aplikacji na komputer.</li>' +
     '<li><b>Chart Forge:</b> osobna aplikacja na komputer, która dopisuje brakujące poziomy (Hard / Medium / Easy) prosto do plików utworów.</li>' +
     '</ul>' +
     '<h3>Licencje i autorzy</h3>' +
@@ -1511,7 +1549,7 @@ const en: Partial<Record<Key, string>> = {
   'how.whammy.text': 'While holding a bar you can move the whammy ({whammy}): the bar waves, and on star notes (Ultra phrase) the whammy also charges the Ultra meter.',
   'how.hopo.title': 'HOPOs and taps',
   'how.hopo.pad': 'A brighter, smaller note is a HOPO, a note with a black centre is a tap. In pad mode you play them like normal notes: with the fret alone.',
-  'how.hopo.strum': 'A brighter, smaller note is a HOPO: while you have a combo, just change the fret, no strum needed. A note with a black centre is a tap: the fret alone is always enough. Strumming plays them too.',
+  'how.hopo.strum': 'A brighter, smaller note is a HOPO: while you have a combo, just change the fret, no strum needed. A note with a black centre is a tap: the fret alone is always enough. Strumming plays them too. With the Classic rules you can press the fret early and hold it.',
   'how.open.title': 'Open note',
   'how.open.text': 'A purple bar across the whole highway is an open note: strum it ({strum}) without holding any fret.',
   'how.phrase.title': 'Ultra phrase',
@@ -1524,8 +1562,8 @@ const en: Partial<Record<Key, string>> = {
   'how.combo.title': 'Combo and multiplier',
   'how.combo.text': 'Every hit in a row raises the combo. Every 10 hits the point multiplier goes up by 1, up to ×4 (×8 in Ultra). A miss resets the combo and the multiplier.',
   'how.overstrum.title': 'Misses',
-  'how.overstrum.pad': 'A note that passes the ring unplayed is a miss (MISS). Pressing frets with no notes is not punished.',
-  'how.overstrum.strum': 'A note that passes the ring unplayed is a miss (MISS). Strumming ({strum}) with no note or the wrong fret is an overstrum: it also resets the combo.',
+  'how.overstrum.pad': 'A note that passes the ring unplayed is a miss (MISS). Pressing a fret with no note nearby resets the combo.',
+  'how.overstrum.strum': 'A note that passes the ring unplayed is a miss (MISS). Strumming ({strum}) with no note or the wrong fret is an overstrum: it resets the combo, and with the Classic rules it also spoils the Ultra phrase and breaks a held note.',
   'how.crowd.title': 'Crowd and failing',
   'how.crowd.text': 'The crowd meter next to the highway rises when you hit notes and drops when you miss. When it turns red the crowd is getting bored; when it hits zero, you fail the song. A few misses in a row will not end it. You can turn failing off in the WHO IS PLAYING? box (FAIL row), and for multiplayer in the lobby. In co-op a player who drops out comes back when someone else activates Ultra; the band fails only when everyone is out. In versus a player drops out and the others keep playing. Practice never fails.',
   'how.mods.title': 'Modifiers and mirror',
@@ -1645,6 +1683,7 @@ const en: Partial<Record<Key, string>> = {
   'ps.noStrum': 'No strum',
   'log.adminSongShow': 'Administrator unhid song {path}',
   'log.adminUpload': 'Administrator uploaded {path}',
+  'log.adminSongFix': 'Administrator renamed a file to {path}',
   'log.adminSongDelete': 'Administrator moved {path} to the bin',
   'log.adminSongRestore': 'Administrator restored {path} from the bin',
   'log.adminTrash': 'Administrator emptied the song bin',
@@ -2033,6 +2072,41 @@ const en: Partial<Record<Key, string>> = {
   'cp.mode.pad': 'NO STRUM',
   'cp.mode.strum': 'WITH STRUM',
   'cp.minInfo': 'There must be at least {n} profiles (for 4 players).',
+  'rules.row': 'HIT RULES',
+  'rules.classic': 'Classic',
+  'rules.simple': 'Simplified',
+  'rules.classic.short': 'like Clone Hero, ±70 ms window',
+  'rules.simple.short': 'as before 0.6, ±140 ms window',
+  'rules.classic.camp': 'like Clone Hero, songs pay ×1.5',
+  'rules.simple.camp': 'wider window, normal pay',
+  'rules.short.simple': 'SIM',
+  'rules.desc': 'Classic: closest to Clone Hero: ±70 ms window, a held fret hits HOPOs and taps, an extra strum spoils the Ultra phrase and breaks a long note. Separate score tables. Simplified: the rules from before version 0.6: a wider hit window and fewer penalties. Your older scores are here too.',
+  'rules.newTitle': 'NEW HIT RULES',
+  'rules.newText': 'The game now judges like Clone Hero: a note must be hit within 70 ms instead of 140. Old scores, your level and money stay, and new scores have separate tables. Campaigns already started keep the old rules.',
+  'rules.keep': 'PLAY WITH THE NEW RULES',
+  'rules.calibrate': 'CHECK AUDIO CALIBRATION',
+  'rules.back': 'GO BACK TO SIMPLIFIED',
+  'rules.backDone': 'You now play with the Simplified rules. Change them in settings or before a song.',
+  'rules.calTitle': 'BEFORE YOU PLAY',
+  'rules.calText': 'A note must be hit within 70 ms, and speakers or TVs can lag by more than that. A short calibration fixes it.',
+  'rules.skip': 'SKIP',
+  'cp.tilt': 'TILT ACTIVATES ULTRA',
+  'cp.tilt.0': 'Light',
+  'cp.tilt.1': 'Normal',
+  'cp.tilt.2': 'Strong',
+  'cp.copy': 'COPY DATA OF THE CONNECTED PAD OR GUITAR',
+  'cp.copyOk': 'Copied. Paste it into a report if the guitar misbehaves.',
+  'cp.copyNo': 'No pad or guitar found. Press any button on it and try again.',
+  'cp.hid': 'CONNECT A PS4 / PS5 GUITAR…',
+  'cp.hidOk': 'Guitar connected: whammy and tilt work too.',
+  'cp.hidNo': 'No guitar was connected.',
+  'cp.default.guitar': 'Guitar',
+  'gtr.title': 'GUITAR DETECTED',
+  'gtr.looks': 'This controller looks like a guitar',
+  'gtr.yes': 'USE THE READY-MADE PROFILE',
+  'gtr.no': 'NO, THANKS',
+  'gtr.added': 'Added the "Guitar" profile: plays with strumming, tilt or Select activates Ultra.',
+  'gtr.full': 'You already have {n} control profiles. Delete one to add the guitar profile.',
   'wiz.row': 'USB GUITAR WIZARD…',
   'wiz.title': 'USB GUITAR WIZARD',
   'wiz.progress': 'Step {n} of {total}',
@@ -2078,7 +2152,8 @@ const en: Partial<Record<Key, string>> = {
   'mp.needPlayers': 'Multiplayer needs at least {n} players.',
   'mp.hint': '{nav} select · {adjust} change · {alt} {altDo} · {confirm} {okDo} · {del} remove player · {back} back',
   'mp.altPlayer': 'next player',
-  'mp.altTop': 'GAME / FAIL / SPEED',
+  'mp.altTop': 'GAME / RULES / FAIL / SPEED',
+  'mp.rules': 'RULES',
   'mp.okPlay': 'play',
   'mp.okList': 'list',
   'mp.pickHint': '{nav} select · {confirm} choose · {back} close',
@@ -2637,7 +2712,7 @@ const en: Partial<Record<Key, string>> = {
   'camp.s.stages': 'STAGES',
   'camp.tourDone': 'TOUR FINISHED · better stars still pay',
   'camp.newTitle': 'NEW CAMPAIGN',
-  'camp.newSub': 'Instrument and difficulty stay fixed for the whole tour.',
+  'camp.newSub': 'Instrument, difficulty and rules stay fixed for the whole tour.',
   'camp.name': 'NAME',
   'camp.instrument': 'INSTRUMENT',
   'camp.difficulty': 'DIFFICULTY',
@@ -2805,6 +2880,7 @@ const en: Partial<Record<Key, string>> = {
   'pause.mainMenu': 'MAIN MENU',
 
   'hs.title': 'HIGH SCORES',
+  'hs.otherTable': 'This table is still empty. Scores from before version 0.6 are in the SIMPLIFIED table: {alt} changes the table.',
   'hs.empty': 'Nothing played yet. Scores are saved after every finished song.',
   'hs.hint': '{nav} select · {tabs} tabs · {alt} table · {confirm} details · {back} back',
   'cr.hint': '{nav} scroll · {back} back',
@@ -2818,7 +2894,7 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Your music:</b> the game reads Clone Hero songs (folder with notes.chart / notes.mid and song.ini, ZIP, .sng). Link your music folder, add songs to the browser, or on a home server play them from the server’s shared folder. When a song only has a hard chart, the game works out the easier levels itself (marked with a robot).</li>' +
     '<li><b>Two play modes:</b> buttons only (gamepad mode, a fret press plays the note) or guitar-style strum (frets + strum).</li>' +
     '<li><b>Full mechanics:</b> chords, HOPOs and taps, open notes, sustains with whammy, combo and multiplier, Ultra (double points once charged by phrases), solos with a bonus.</li>' +
-    '<li><b>Honest timing:</b> time comes from the audio clock, audio and video latency calibration, Perfect / Good / OK grades.</li>' +
+    '<li><b>Honest timing:</b> time comes from the audio clock, audio and video latency calibration, Perfect / Good / OK grades. The default Classic rules are as close to Clone Hero as possible (±70 ms window); the gentler Simplified rules have separate score tables.</li>' +
     '<li><b>Practice and karaoke:</b> practice a chosen part at a slower tempo (pitch stays the same), results split into sections, song lyrics at the top of the screen in solo play.</li>' +
     '<li><b>Handy library:</b> favourite songs, sorting and groups, fast scrolling, song preview, your best score next to every song. Parts: guitar, bass, rhythm, co-op guitar and keys.</li>' +
     '<li><b>Gameplay backdrop:</b> The Underground is a 3D club with a five-piece band that keeps the tempo of the song and singers who sing when there are vocals. You can also choose the menu panorama, black, dark or a Legacy stage. Legacy clubs can play the music video behind the band. The menu keeps its own backdrop.</li>' +
@@ -2826,7 +2902,7 @@ const en: Partial<Record<Key, string>> = {
     '<li><b>Home server:</b> a /stats page with statistics, charts and scores for everyone, an /admin panel for the administrator (profiles, event log, scores, song library with uploads and a bin, database backup) and live bubbles when someone logs in or starts a song. The server and the desktop app ask the MusicBrainz database who sings for the artists in your library (only the artist name is sent; the administrator can turn it off).</li>' +
     '<li><b>Multiplayer:</b> 2–4 players at one computer, each on their own gamepad or keyboard (two people can share one keyboard: left and right side), each with their own part and level. Versus, or co-op with a band score, band Ultra and a separate team leaderboard.</li>' +
     '<li><b>Control profiles:</b> several sets of keys and pad buttons, each with its own play mode; chosen before every game.</li>' +
-    '<li><b>USB guitar:</b> a wizard in the controls settings asks for the frets, strum, whammy, Ultra and Start in turn and recognises buttons, axes and the direction switch by itself. Xbox One guitars (e.g. through an adapter) work in the desktop app.</li>' +
+    '<li><b>USB guitar:</b> known guitars (CRKD, PDP, Rock Band, Guitar Hero) get a ready-made profile. For others a wizard in the controls settings asks for the frets, strum, whammy, Ultra and Start in turn and recognises buttons, axes and the direction switch by itself. Xbox One guitars (e.g. through an adapter) work in the desktop app.</li>' +
     '<li><b>Chart Forge:</b> a separate desktop app that writes missing difficulties (Hard / Medium / Easy) straight into your song files.</li>' +
     '</ul>' +
     '<h3>Licences and credits</h3>' +

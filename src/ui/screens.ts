@@ -5,6 +5,7 @@ import { btn, language, t, type Key } from '../i18n';
 /** `t` dla kluczy składanych w locie (nazwy tabel i modyfikatorów). */
 const tAny = t as (key: string, vars?: Record<string, string | number>) => string;
 import logoUrl from '../../assets/ui/neon.webp';
+import { rulesetOf } from '../game/ruleset';
 import { tableOf, type ScoreRecord, type ScoreTable, type SongTeams, type TeamPlayer } from '../game/highScores';
 import { modsTag, tableLabel } from '../game/modifiers';
 import { CALIB_MIN_SHIFT, NOTE_TYPES, type Analysis } from '../game/analysis';
@@ -1020,7 +1021,7 @@ export class HighScoresScreen extends Screen {
 
   private tail(score: number, rank: string, stars: number, device?: PlayDevice, strum?: boolean, mods?: string): string {
     // Przy WSZYSTKICH TABELACH znaczek modyfikatorów (w jednej tabeli wszystkie mają te same).
-    const tag = this.shownTable === 'any' && mods ? `<span class="hx-mods">${esc(modsTag(mods, tAny))}</span>` : '';
+    const tag = this.shownTable === 'any' && modsTag(mods, tAny) ? `<span class="hx-mods">${esc(modsTag(mods, tAny))}</span>` : '';
     return (
       `<span class="hx-ic">${tag}${playIconsHtml(device, strum)}</span><span class="hx-score">${formatScore(score)}</span>` +
       `<span class="hx-rank rank-${esc(rank)}">${esc(rank)}</span><span class="hx-stars">${starsHtml(Math.min(5, stars), 5, rank === 'S')}</span>`
@@ -1098,7 +1099,10 @@ export class HighScoresScreen extends Screen {
           if (!rows.length) return '';
           const body = rows
             .map((r, n) => {
-              const team = r.players
+              // Zestawy zasad mają osobne miejsca; Uproszczony jest oznaczony.
+              const rules = rulesetOf(r.players[0]?.mods);
+              n = rows.slice(0, n).filter((x) => rulesetOf(x.players[0]?.mods) === rules).length;
+              const team = (rules === 'simple' ? `<span class="hx-mods">${esc(t('rules.short.simple'))}</span>` : '') + r.players
                 .map(
                   (p) =>
                     `<span class="hx-member${p.nick === this.me && !p.guest ? ' me' : ''}">${p.guest ? esc(p.nick) : nickHtml(p.nick)}${p.guest && this.boards ? ` <i>${esc(t('mp.guestLabel').toLowerCase())}</i>` : ''}` +
@@ -1200,6 +1204,8 @@ export class HighScoresScreen extends Screen {
         .join('');
       if (!html) html = empty(all.length && searching ? 'hs.noMatch' : 'hs.empty');
     }
+    // Pusta tabela obok pełnych (np. Klasyczne zaraz po przejściu na nowe zasady): powiedzieć, gdzie są wyniki.
+    if (html === empty('hs.empty') && [...ids].some((x) => x !== this.shownTable)) html = empty('hs.otherTable');
     // Okienko tabeli (bez kooperacji: tam każdy gracz ma swój tryb).
     this.tableIds = [...ids].sort((a, b) => (a.includes('|') ? 1 : 0) - (b.includes('|') ? 1 : 0) || a.localeCompare(b));
     const tblEl = this.el.querySelector<HTMLElement>('.hx-tbl')!;

@@ -4,13 +4,14 @@
  * także solo (ktoś inny siada do gry i woli swoje przyciski albo tryb).
  */
 import { GAME_ACTIONS, defaultBindings, keyLabel, normalizeBindings, padLabel, type Bindings, type GameAction } from './input';
+import { TILT_CODES, WHAMMY_CODE } from './knownGuitars';
 import { t, type Key } from '../i18n';
 
 /**
  * Wzór, z którego profil powstał: od niego zależą domyślne przypisania i nazwa (gdy gracz jej nie zmienił).
  * Autor 2026-12-10: dwa profile klawiatury (Klawiatura 1 = główna, Klawiatura 2 = klawiatura numeryczna) i dwa pada.
  */
-export type ControlTemplate = 'kb1' | 'kb2' | 'pad1' | 'pad2' | 'custom';
+export type ControlTemplate = 'kb1' | 'kb2' | 'pad1' | 'pad2' | 'guitar' | 'custom';
 
 export interface ControlProfile {
   id: string;
@@ -21,6 +22,8 @@ export interface ControlProfile {
   gamepadMode: boolean;
   /** Wibracja pada przy pudle (autor 2026-12-16); brak = włączona. */
   rumble?: boolean;
+  /** Próg przechyłu gitary (0–1); brak = zwykły. */
+  tilt?: number;
   bindings: Bindings;
   /** Wersja domyślnych przypisań wzoru, z którą profil był zapisany (`DEFAULTS_VERSION`). */
   defaults?: number;
@@ -35,6 +38,9 @@ export const DEFAULTS_VERSION = 2;
 /** Najmniej profili (4 graczy przy jednym komputerze); więcej można dodać w ustawieniach. */
 export const MIN_CONTROL_PROFILES = 4;
 export const MAX_CONTROL_PROFILES = 8;
+
+/** Progi przechyłu do wyboru: lekki, zwykły, mocny. */
+export const TILTS = [0.4, 0.6, 0.8];
 
 const keys = (frets: string[], rest: Partial<Record<GameAction, string[]>>): Record<GameAction, string[]> => {
   const k = {} as Record<GameAction, string[]>;
@@ -84,6 +90,12 @@ export function templateBindings(template: ControlTemplate): Bindings {
     case 'pad2':
       // „Pad XBOX - A w środku”: żółty na A, niebieski RB, pomarańczowy RT.
       return { keyboard: keys([], { pause: ['Escape'] }), gamepad: { ...pad, fret2: [0], fret3: [5], fret4: [7] } };
+    case 'guitar':
+      // Gotowy profil każdej znanej gitary (0.6.1): jeden układ z `knownGuitars.ts`, Ultra przechyłem albo Select / View.
+      return {
+        keyboard: keys([], { pause: ['Escape'] }),
+        gamepad: { ...emptyPad(), fret0: [0], fret1: [1], fret2: [3], fret3: [2], fret4: [4], strumUp: [12], strumDown: [13], ultra: [...TILT_CODES, 8], whammy: [WHAMMY_CODE], pause: [9] },
+      };
     case 'custom':
       // Nowy profil jest pusty (autor 2026-12-10): gracz sam przypisuje klawisze i przyciski.
       return { keyboard: keys([], {}), gamepad: emptyPad() };
@@ -113,7 +125,7 @@ function migrateDefaults(p: ControlProfile): ControlProfile {
 }
 
 export function newControlProfile(template: ControlTemplate, id = `cp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`): ControlProfile {
-  return { id, template, name: null, gamepadMode: true, bindings: templateBindings(template), defaults: DEFAULTS_VERSION };
+  return { id, template, name: null, gamepadMode: template !== 'guitar', bindings: templateBindings(template), defaults: DEFAULTS_VERSION };
 }
 
 /** Cztery profile na start: Klawiatura 1, Klawiatura 2 (numeryczna), Pad 1, Pad 2. */
@@ -121,7 +133,7 @@ export function defaultControlProfiles(): ControlProfile[] {
   return (['kb1', 'kb2', 'pad1', 'pad2'] as const).map((tpl) => newControlProfile(tpl, tpl));
 }
 
-const TEMPLATES: ControlTemplate[] = ['kb1', 'kb2', 'pad1', 'pad2', 'custom'];
+const TEMPLATES: ControlTemplate[] = ['kb1', 'kb2', 'pad1', 'pad2', 'guitar', 'custom'];
 
 /**
  * Pierwsza wersja profili (kb1, kb2 = prawa strona klawiatury, numpad, pad) → obecna: nieprzemianowana „prawa
@@ -157,6 +169,7 @@ export function normalizeControlProfiles(saved: unknown): ControlProfile[] {
           name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 24) : null,
           gamepadMode: p.gamepadMode !== false,
           ...(p.rumble === false ? { rumble: false } : {}),
+          ...(TILTS.includes(p.tilt as number) ? { tilt: p.tilt } : {}),
           bindings: normalizeBindingsFor(template, p.bindings),
           defaults: typeof p.defaults === 'number' ? p.defaults : 1,
         }),
