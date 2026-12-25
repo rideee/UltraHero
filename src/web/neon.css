@@ -167,3 +167,8 @@ body .chart .bar {stroke:currentColor;stroke-width:.7;stroke-opacity:.55;fill-op
 .shop-item {position:relative}
 .shop-item .shop-heart {position:absolute;top:8px;right:8px;padding:4px;border:0;background:none;color:#8fa6c8;cursor:pointer;line-height:0}
 .shop-item .shop-heart svg {width:20px;height:20px}
+
+.pl-band { margin: 2px 0; font-weight: 700; font-size: 1.15rem; }
+.pl-band .band-logo { width: 1.4em; height: 1.4em; vertical-align: -0.35em; }
+.pl-bus { display: flex; align-items: center; gap: 16px; margin: 6px 0 14px; }
+.pl-bus .bus-art { width: 170px; }

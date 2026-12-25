@@ -1,3 +1,4 @@
+import { cleanBand, type Band } from './bandLogo';
 import { cleanLessons, type LessonMarks } from './game/lessons';
 import { cleanGhostChoice, type GhostChoice } from './game/ghost';
 import { SONG_SORTS, type SongSort } from './library/songSort';
@@ -48,6 +49,8 @@ export interface PlayerPrefs {
   goals?: boolean;
   /** Szkoła gitary: zaliczone tempa lekcji. */
   lessons?: LessonMarks;
+  /** Zespół gracza: nazwa, znak i kolor (0.6.22). */
+  band?: Band;
   /** Lustro: tor odwrócony; opcja gracza, wyniki w zwykłych tabelach (nie daje przewagi). */
   mirror?: boolean;
   /** Rywal w pojedynku z duchem (0.4.27): brak, mój rekord, rekord tabeli albo gracz (`nick:…`). */
@@ -153,6 +156,7 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     mirror: s.mirror === true,
     ...(s.goals === false ? { goals: false } : {}),
     lessons: cleanLessons(s.lessons),
+    band: cleanBand(s.band),
     ghost: cleanGhostChoice(s.ghost),
     calibration,
     calibSets: normalizeCalibSets(s.calibSets),
@@ -374,6 +378,15 @@ export class PrefsManager {
     p.goals = on;
     if (this.prefs(owner)) this.save(owner);
     else this.saveLocal();
+  }
+  band(owner: string | null): Band | undefined {
+    return this.prefs(owner)?.band;
+  }
+  setBand(owner: string | null, band: Band | undefined): void {
+    const p = this.prefs(owner);
+    if (!p) return;
+    p.band = band;
+    this.save(owner);
   }
   lessons(owner: string | null): LessonMarks {
     return cleanLessons((this.prefs(owner) ?? this.settings).lessons);

@@ -2,6 +2,8 @@
 // Nie ma tu niczego, czego nie widać w grze (bez sesji, ustawień, nieudanych logowań).
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { BAND_COLORS, bandSvg } from '../bandLogo';
+import { busSvg, busTier } from '../ui/busArt';
 import { plainMods } from '../game/ruleset';
 import { medal, tierOf } from '../achIcons';
 import { bannerHtml, framed, nickTitle, pageLook, paintNickOf, setNickLooks } from '../nickLook';
@@ -814,7 +816,7 @@ function playerHtml(): string {
     <div class="pl-bn bn-in">${bannerHtml(pageLook(d.nick, 'banner'))}</div>
     <div class="pl-id">
       <div class="pl-pic">${framed(avatarHtml(d.nick, look?.avatar, 'big'), pageLook(d.nick, 'frame'))}<div class="pl-lv" title="${tr('Poziom', 'Level')} ${pr.level}"><b>${pr.level}</b></div></div>
-      <div class="pl-main"><h2>${paintNickOf(d.nick, esc(d.nick))}</h2>${nickTitle(d.nick) ? `<p class="pl-title">${esc(tGame(`shop.${nickTitle(d.nick)}` as TKey))}</p>` : ''}
+      <div class="pl-main"><h2>${paintNickOf(d.nick, esc(d.nick))}</h2>${d.band ? `<p class="pl-band">${bandSvg(d.band)} ${esc(d.band.name)}</p>` : ''}${nickTitle(d.nick) ? `<p class="pl-title">${esc(tGame(`shop.${nickTitle(d.nick)}` as TKey))}</p>` : ''}
         <div class="xpbar" role="img" aria-label="${share}%"><i style="width:${share}%"></i></div>
         <p class="hint">${tr('Poziom', 'Level')} ${pr.level} · ${pr.need ? `${num(pr.into)} / ${num(pr.need)} XP ${tr('do poziomu', 'to level')} ${pr.level + 1}` : tr('Najwyższy poziom', 'Top level')} · ${tr('w grze od', 'playing since')} ${esc(date(d.joined))}</p></div>
     </div>
@@ -823,7 +825,7 @@ function playerHtml(): string {
   ${showcase}
   ${side.length ? `<div class="pl-side n${side.length}">${side.join('')}</div>` : ''}
   <section class="card"><h2>${tr('Osiągnięcia', 'Achievements')} <span class="count">${total}/${ACHIEVEMENTS.length}</span></h2>${ach}</section>
-  ${d.campaigns?.length ? `<section class="card"><h2>${tr('Trasy koncertowe', 'Concert tours')}</h2><p class="hint">${tr('Kampanie gracza; kliknij, żeby zobaczyć szczegóły', "The player's campaigns; click one for details")}</p>${campaignsTable(d.campaigns, false)}</section>` : ''}
+  ${d.campaigns?.length ? `<section class="card"><h2>${tr('Trasy koncertowe', 'Concert tours')}</h2><div class="pl-bus">${busSvg(busTier(d.tours ?? 0), BAND_COLORS[d.band?.color ?? 0])}<span>${esc(tGame(`bus.${busTier(d.tours ?? 0)}` as TKey))}</span></div><p class="hint">${tr('Kampanie gracza; kliknij, żeby zobaczyć szczegóły', "The player's campaigns; click one for details")}</p>${campaignsTable(d.campaigns, false)}</section>` : ''}
   <section class="card"><h2>${tr('Ostatnio grane', 'Recently played')}</h2><p class="hint">${tr('20 ostatnich ukończonych gier', 'Last 20 finished games')}</p>${playerScoresTable(d.recent, true)}</section>
   <section class="card"><h2>${tr('Rekordy', 'Records')}</h2><p class="hint">${tr('Najlepszy wynik na partię, tryb i modyfikatory', 'Best score per part, mode and modifiers')}</p>${playerScoresTable(d.records, false)}</section></div>`;
 }

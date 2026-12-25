@@ -1,3 +1,5 @@
+import type { TourRule } from '../server/campaignRules.mjs';
+import type { SongFilter } from './library/songFilter';
 import type { RulesetId } from './game/ruleset';
 import type { ShopKind, ShopState } from '../server/shop.mjs';
 import { setNickLook, setNickLooks, type NickLook } from './nickLook';
@@ -162,6 +164,9 @@ export interface CampaignCreate {
   instrument: string;
   difficulty: string;
   rules: RulesetId;
+  /** Zasada trasy i filtr puli (0.6.22). */
+  rule?: TourRule;
+  pool?: SongFilter;
   seed: number;
   stages: CampaignSongRef[][];
 }
@@ -172,6 +177,8 @@ export interface CampaignSummary {
   difficulty: string;
   /** Zestaw zasad całej trasy; kampanie sprzed 0.6 = Uproszczony. */
   rules?: RulesetId;
+  rule?: TourRule;
+  pool?: SongFilter;
   seed: number;
   /** Liczba etapów. */
   stages: number;
@@ -227,7 +234,13 @@ export interface CampaignGig {
   score: number;
   plays: number;
 }
-export type CampaignEvent = CampaignStageEvent | CampaignGig;
+/** Droga wybrana na etap `stage` (od 0): spokojny klub albo festiwal (0.6.22). */
+export interface CampaignRoad {
+  type: 'road';
+  stage: number;
+  choice: 'fest' | 'calm';
+}
+export type CampaignEvent = CampaignStageEvent | CampaignGig | CampaignRoad;
 export const stageEvent = (c: CampaignState, stage: number): CampaignStageEvent | undefined => c.events.find((e): e is CampaignStageEvent => e.type === 'stage' && e.stage === stage);
 export const gigAfter = (c: CampaignState, stage: number): CampaignGig | undefined => c.events.find((e): e is CampaignGig => e.type === 'gig' && e.stage === stage);
 /** Najlepszy przebieg innego gracza na utworze kampanii (`table` = pad / strum). */
@@ -255,6 +268,8 @@ export interface CampaignResult {
   /** Zaliczony etap (1-based) albo null. */
   cleared: number | null;
   finished: boolean;
+  /** Trasa „na niebiesko”: ukończony, ale za słabo, żeby zaliczyć. */
+  short?: boolean;
   campaign: CampaignState;
   ultcoins: number;
   /** Osiągnięcia kampanii (0.4.69). */
@@ -582,8 +597,9 @@ export class ProfileClient {
     if (!s) throw new ProfileError('session');
     return s.token;
   }
-  async campaigns(profileId: string): Promise<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number }> {
-    const r = await this.call<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number }>('GET', '/api/campaigns', undefined, this.campaignToken(profileId));
+  /** `tours` = ukończone trasy, także usunięte (0.6.22). */
+  async campaigns(profileId: string): Promise<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number; tours?: number }> {
+    const r = await this.call<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number; tours?: number }>('GET', '/api/campaigns', undefined, this.campaignToken(profileId));
     const s = this.session(profileId);
     if (s) s.ultcoins = r.ultcoins;
     return r;
@@ -606,7 +622,7 @@ export class ProfileClient {
     }
     return r;
   }
-  async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef } }): Promise<CampaignState> {
+  async updateCampaign(profileId: string, id: string, body: { name?: string; seen?: number; swap?: { old: string; song: CampaignSongRef }; reroll?: { old: string; song: CampaignSongRef }; road?: { stage: number; choice: 'fest' | 'calm'; songs?: CampaignSongRef[] } }): Promise<CampaignState> {
     return (await this.call<{ campaign: CampaignState }>('PATCH', `/api/campaigns/${encodeURIComponent(id)}`, body, this.campaignToken(profileId))).campaign;
   }
   async campaignStats(profileId: string, id: string): Promise<CampaignStats> {

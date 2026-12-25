@@ -107,6 +107,18 @@ export function repairTour(tour: Tour, pool: TourCandidate[]): { tour: Tour; swa
   return { tour: { stages, seed: tour.seed }, swaps };
 }
 
+/**
+ * Utwory na festiwal zamiast spokojnego klubu (0.6.22): z następnej, trudniejszej części puli, a na ostatnim etapie
+ * z najtrudniejszej trzeciej części. Ta sama kampania = te same utwory. null = za mało wolnych utworów.
+ */
+export function festSongs(pool: TourCandidate[], stages: number, stage: number, used: Set<string>, count: number, seed: number): TourCandidate[] | null {
+  const last = stage >= stages - 1;
+  let free = stageSlice(pool, stages, last ? stage : stage + 1).filter((c) => !used.has(c.id));
+  if (last) free = free.slice(-Math.max(count, Math.ceil(free.length / 3)));
+  if (free.length < count) return null;
+  return shuffled(free, rng(seed ^ Math.imul(stage + 77, 0x9e3779b1))).slice(0, count).sort(byRating);
+}
+
 /** Losuje element listy, którego jeszcze nie było (`used` = indeksy); gdy wszystkie były, z całej listy. */
 export function pickUnused<T>(list: readonly T[], used: Iterable<number>, rand: () => number = Math.random): { item: T; index: number } {
   const seen = new Set(used);

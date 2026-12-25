@@ -1,10 +1,13 @@
+import { BAND_COLORS, BAND_LOGOS, type Band } from '../bandLogo';
 import { CanvasTexture, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Color } from 'three';
 
 // The lower part of the screen is behind the band and the highway, so the text stays in the upper part.
 const W = 1024, H = 800;
 export const SCREEN_RATIO = W / H;
 /** `left` and `length` in seconds of the song. */
-export interface StageSong { title: string; artist: string; left?: number; length?: number }
+export interface StageSong {
+  /** Zespół gracza (0.6.22). */
+  band?: Band; title: string; artist: string; left?: number; length?: number }
 
 /** Splits a text into at most `max` lines that fit, the last one shortened when it has to be. */
 export function wrapLines(text: string, width: (s: string) => number, room: number, max: number): string[] {
@@ -140,7 +143,7 @@ export class StageScreen {
     const timed = song?.title && song.length !== undefined && song.length > 0 && song.left !== undefined;
     u.part.value = timed ? Math.min(1, Math.max(0, song.left! / song.length!)) : -1;
     this.showTime(timed ? timeLeft(Math.min(song.left!, song.length!)) : '-');
-    const key = JSON.stringify([song?.title, song?.artist]);
+    const key = JSON.stringify([song?.title, song?.artist, song?.band]);
     if (key === this.shown) return;
     this.shown = key;
     this.showSong(song);
@@ -174,6 +177,24 @@ export class StageScreen {
     });
   }
 
+  /** Znak i nazwa zespołu nad tytułem, rysowane raz przed utworem. */
+  private drawBand(band: Band) {
+    const { g } = this.words, color = BAND_COLORS[band.color], size = 44;
+    g.save();
+    g.font = `700 ${size}px "Exo 2", sans-serif`;
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    const name = band.name.toUpperCase(), w = g.measureText(name).width + size + 14, x = (W - w) / 2, y = 236;
+    g.fillStyle = color;
+    g.shadowColor = color;
+    g.shadowBlur = 18;
+    g.fillText(name, x + size + 14, y + 2);
+    g.translate(x, y - size / 2);
+    g.scale(size / 24, size / 24);
+    g.fill(new Path2D(BAND_LOGOS[band.logo]), 'evenodd');
+    g.restore();
+  }
+
   private showSong(song?: StageSong) {
     const { g, texture } = this.words;
     g.fillStyle = '#04060f';
@@ -190,13 +211,14 @@ export class StageScreen {
       }
       size = Math.max(size, 60);
       font(size);
-      const first = 210 + size * .55, last = first + (lines.length - 1) * size;
+      const first = (song.band ? 262 : 210) + size * .55, last = first + (lines.length - 1) * size;
       lines.forEach((l, i) => glow(g, l, W / 2, first + i * size, '#ffffff', '#a45cff'));
       if (song.artist) {
         const under = last + size * .5 + 40;
         font(66);
         glow(g, wrapLines(song.artist, width, room, 1)[0], W / 2, under, '#d9a8ff', '#a03cff');
       }
+      if (song.band) this.drawBand(song.band);
     } else {
       font(118);
       glow(g, 'ULTRA HERO', W / 2, 220, '#ffffff', '#a45cff');

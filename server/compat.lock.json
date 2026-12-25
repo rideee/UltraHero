@@ -8,7 +8,7 @@
     "src/game/judge.ts": "c1217283ccd507a0",
     "src/game/modifiers.ts": "5d9588bbd0b63d46",
     "src/game/difficulty.ts": "995bce9f2eaf5dfc",
-    "server/campaignRules.mjs": "ade82ad327368e4e"
+    "server/campaignRules.mjs": "b9888eb1a5c3bfd2"
   },
   "routes": [
     "* /api/admin/",

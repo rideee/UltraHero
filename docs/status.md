@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.22 — w repo, nie wydana
+
+Kampania: rozstaje, zespół, bus, trasy z zasadą, filtr puli. Sprawdzone testami serwera i w przeglądarce na utworach próbnych; całej trasy nie rozegrano.
+
 ## Gra 0.6.21 — w repo, nie wydana
 
 Cele utworu, szkoła gitary, słabe miejsca. Sprawdzone w przeglądarce i testami serwera; brzmienia lekcji nikt jeszcze nie słyszał, a HOPO i tapów nie sprawdzono na prawdziwej gitarze.

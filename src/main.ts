@@ -63,6 +63,9 @@ import { evenGain, loudness } from './audio/loudness';
 import { stemVolume } from './audio/stemMix';
 import { InputViewer } from './ui/inputViewer';
 import { Unison, UNISON_GAIN } from './game/unison';
+import { BAND_COLORS, BAND_LOGOS, BAND_NAME_MAX, bandSvg, cleanBand, type Band } from './bandLogo';
+import { BUS_AT, busSvg, busTier } from './ui/busArt';
+import type { SongFilter } from './library/songFilter';
 import { goalDone, goalsFor, hashOf, type Goal } from './game/goals';
 import { LESSON_PASS, LESSON_TEMPOS, lessonEntry, LESSONS } from './game/lessons';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
@@ -73,7 +76,7 @@ import { ShopScreen } from './ui/shopScreen';
 import { cssHex, rollWorn, type UltraLook, type Worn } from './game/shopLook';
 import { isRandom, RANDOM_KINDS } from '../server/shop.mjs';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
-import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, quickPay, BLUE_ACCURACY, type TourCandidate } from './game/campaign';
+import { festSongs, TOUR_RULES, type TourRule, buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, quickPay, BLUE_ACCURACY, type TourCandidate } from './game/campaign';
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
 import { CAMPAIGN_NAMES } from './game/campaignContent';
 import { tourVenue } from './game/campaignStory';
@@ -1224,6 +1227,7 @@ function restartSong(): void {
     }
   }
   setGoals();
+  campBand = campRun ? prefs.band(campRun.profileId) : undefined;
   unison = mp?.mode === 'coop' ? new Unison(mp.lanes.map((L) => L.chart.ultra ?? [])) : null;
   player.restart();
   hud.setStats(judge.stats);
@@ -2706,6 +2710,8 @@ async function loadWeak(id: string | null): Promise<void> {
   }
 }
 
+/** Zespół właściciela kampanii na ekranie sceny; bierzemy go raz na utwór, bo ekran rysuje się od nowa przy zmianie. */
+let campBand: Band | undefined;
 let lesson: { index: number; tempo: number } | null = null;
 let lessonTempo = 0;
 const schoolMenu = new ListMenu(ui.root, 'playerpick schoolmenu', () => t('school.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
@@ -2926,10 +2932,19 @@ function campaignPartOf(entry: LibraryEntry, instrument: string, difficulty: str
 }
 
 /** Utwory do kampanii: gracza (bez wbudowanych, metronomu i ukrytych), z tą partią, także wygenerowaną „(auto)” (autor 2026-12-18). */
-function campaignPool(instrument: string, difficulty: string): TourCandidate[] {
+/** Pula zapisanej trasy: jej filtr i zawsze utwory, które już na niej są. */
+function campaignPoolOf(c: CampaignState): TourCandidate[] {
+  const all = campaignPool(c.instrument, c.difficulty);
+  if (!c.pool) return all;
+  const fits = new Set(campaignPool(c.instrument, c.difficulty, c.pool).map((x) => x.id));
+  const onTour = new Set(c.songs.map((x) => x.id));
+  return all.filter((x) => fits.has(x.id) || onTour.has(x.id));
+}
+function campaignPool(instrument: string, difficulty: string, filter: SongFilter = {}): TourCandidate[] {
   const pool: TourCandidate[] = [];
+  const ctx = songSelect.filterContext();
   for (const e of library.entries) {
-    if (!isPlayerSong(e, library.entries) || audioUnsupported(e) || library.isHidden(e)) continue;
+    if (!isPlayerSong(e, library.entries) || audioUnsupported(e) || library.isHidden(e) || !matchesFilter(e, filter, ctx)) continue;
     const p = campaignPartOf(e, instrument, difficulty);
     if (!p) continue;
     if (!p.generated && p.rating != null) {
@@ -2952,7 +2967,7 @@ async function loadCampaign(id: string): Promise<CampaignState> {
   const who = campProfile();
   if (!who) throw new Error('session');
   let c = await profiles.campaign(who.profile.id, id);
-  const pool = campaignPool(c.instrument, c.difficulty);
+  const pool = campaignPoolOf(c);
   const stages = Array.from({ length: c.stages }, (_, s) => c.songs.filter((x) => x.stage === s).sort((a, b) => a.pos - b.pos).map((x) => x.id));
   const { tour, swaps } = repairTour({ stages, seed: c.seed }, pool);
   void tour;
@@ -2971,10 +2986,11 @@ const rerolledSongs = new Set<string>();
 /** Wymiana utworu za 500 UC (autor 2026-12-18, 0.4.60): losowy z tej samej części puli; płaci i pilnuje konta serwer. */
 async function rerollCampaignSong(c: CampaignState, s: CampaignSongState): Promise<{ camp: CampaignState } | { error: TKey }> {
   const who = campProfile();
-  const free = rerollChoices(campaignPool(c.instrument, c.difficulty), c.stages, s.stage, new Set(c.songs.map((x) => x.id)), rerolledSongs);
+  const free = rerollChoices(campaignPoolOf(c), c.stages, s.stage, new Set(c.songs.map((x) => x.id)), rerolledSongs);
   const pick = free[Math.floor(Math.random() * free.length)];
   if (!who) return { error: 'camp.loadErr' };
   if (!pick) return { error: 'camp.rerollNone' };
+  if (c.rule === 'noswap') return { error: 'rule.noswapNo' };
   try {
     const camp = await profiles.updateCampaign(who.profile.id, c.id, { reroll: { old: s.id, song: { id: pick.id, title: pick.title, artist: pick.artist } } });
     rerolledSongs.add(s.id);
@@ -2993,6 +3009,12 @@ const campaignScreen = new CampaignScreen(ui.root, {
   },
   open: (id) => loadCampaign(id),
   create: () => openNewCampaign(),
+  band: () => openBand(),
+  bus: (n) => busOf(n),
+  bandHtml: () => {
+    const b = prefs.band(campProfile()?.profile.id ?? null);
+    return b ? `${bandSvg(b)}<span>${esc(b.name)}</span>` : `<span class="none">${esc(t('band.create'))}</span>`;
+  },
   remove: async (id) => {
     const who = campProfile();
     if (!who) return;
@@ -3042,6 +3064,18 @@ const campaignScreen = new CampaignScreen(ui.root, {
 const campStory = new CampaignStoryScreen(ui.root, {
   venue: (c, stage) => venueOf(c, stage),
   lang: () => (settings.language === 'pl' ? 'pl' : 'en'),
+  festSongs: (c, stage) => festFor(c, stage),
+  road: async (c, stage, choice) => {
+    const who = campProfile();
+    if (!who) return { error: 'camp.loadErr' };
+    const songs = choice === 'fest' ? festFor(c, stage)?.map((s) => ({ id: s.id, title: s.title, artist: s.artist })) : undefined;
+    try {
+      return { camp: await profiles.updateCampaign(who.profile.id, c.id, { road: { stage, choice, songs } }) };
+    } catch {
+      return { error: 'camp.loadErr' };
+    }
+  },
+  bus: () => busOf(campaignScreen.tours),
   done: () => {
     // Ekran etapu pod spodem dostaje propozycję albo odpowiedź na nią.
     const c = campStory.state;
@@ -3055,6 +3089,50 @@ const campStory = new CampaignStoryScreen(ui.root, {
   changed: () => syncMenuMusic(),
   sfx,
 });
+/** Utwory na festiwal: ta sama propozycja przy każdym otwarciu strony. */
+function festFor(c: CampaignState, stage: number): TourCandidate[] | null {
+  const used = new Set([...c.songs.map((s) => s.id), ...c.events.flatMap((e) => (e.type === 'gig' ? [e.song.id] : []))]);
+  return festSongs(campaignPoolOf(c), c.stages, stage, used, c.songs.filter((s) => s.stage === stage).length, c.seed);
+}
+const bandColor = (): string => BAND_COLORS[prefs.band(campProfile()?.profile.id ?? null)?.color ?? 0];
+function busOf(tours: number): { art: string; name: string; next: string } {
+  const tier = busTier(tours);
+  const need = BUS_AT[tier + 1];
+  return { art: busSvg(tier, bandColor()), name: t(`bus.${tier}` as TKey), next: need === undefined ? t('bus.top') : t('bus.next', { n: need - tours }) };
+}
+
+/** Zespół gracza (0.6.22): nazwa, znak i kolor. */
+const bandMenu = new ListMenu(ui.root, 'playerpick bandmenu', () => t('band.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+bandMenu.hintKey = 'mods.hint';
+bandMenu.subtitle = () => t('band.sub');
+function openBand(): void {
+  const who = campProfile()?.profile.id ?? null;
+  if (!who) return sfx('error');
+  sfx('confirm');
+  const now: Band = { ...(prefs.band(who) ?? { name: '', logo: 0, color: 0 }) };
+  const save = () => prefs.setBand(who, cleanBand(now));
+  const step = (k: 'logo' | 'color', n: number, st: number) => ((now[k] = (now[k] + st + n) % n), save(), sfx('move'), bandMenu.render());
+  const rename = () => {
+    sfx('confirm');
+    textPrompt.open(t('band.nameTitle'), now.name, (v) => {
+      now.name = v.trim().slice(0, BAND_NAME_MAX);
+      save();
+      sfx('confirm');
+      popScreen();
+    });
+    pushScreen(textPrompt);
+  };
+  bandMenu.items = [
+    { label: () => t('band.name'), value: () => now.name || t('band.none'), run: rename },
+    { label: () => t('band.logo'), value: () => '', valueIcon: () => bandSvg(now), run: () => step('logo', BAND_LOGOS.length, 1) },
+    { label: () => t('band.color'), value: () => '', valueIcon: () => `<i class="band-c" style="background:${BAND_COLORS[now.color]}"></i>`, run: () => step('color', BAND_COLORS.length, 1) },
+    { label: () => t('band.done'), run: () => (sfx('confirm'), popScreen()) },
+  ];
+  bandMenu.onAdjust = (st) => (bandMenu.selected === 1 ? step('logo', BAND_LOGOS.length, st) : bandMenu.selected === 2 ? step('color', BAND_COLORS.length, st) : undefined);
+  bandMenu.selected = 0;
+  pushScreen(bandMenu);
+}
+
 /** Obejrzane w tej sesji: odpowiedź serwera sprzed oznaczenia nie otwiera historyjki drugi raz. */
 const storySeen = new Set<string>();
 
@@ -3087,7 +3165,7 @@ async function offerGig(c: CampaignState, after: number): Promise<CampaignState 
     else {
       const bet = eventKind(c.seed, after, c.stages, c.events.flatMap((e) => (e.type === 'gig' ? [e.kind] : []))) === 'bet';
       const rivals = bet ? new Set((await profiles.campaignRivals(who.profile.id, c.id)).filter((r) => r.table === table).map((r) => r.id)) : null;
-      pick = pickEventSong(campaignPool(c.instrument, c.difficulty), c.stages, after, used, rivals);
+      pick = pickEventSong(campaignPoolOf(c), c.stages, after, used, rivals);
     }
     if (!pick) return null;
     const id = pick.id;
@@ -3342,6 +3420,7 @@ async function submitCampaignResult(run: CampRun, body: { failed?: boolean; star
     const vars = { stage, uc: formatScore(r.paid), stars: stageStars(songs), need: STAGE_STARS };
     let note = t(r.paid ? 'camp.notePaid' : 'camp.noteNoPay', vars);
     if (r.finished) note = t('camp.noteFinished', { uc: formatScore(r.campaign.ultcoins) });
+    else if (r.short) note = t('rule.short');
     else if (r.cleared) note = t('camp.noteCleared', { stage: r.cleared, uc: formatScore(r.sponsor) });
     if (r.rival) note += ` · ${t('camp.noteRival', { uc: formatScore(r.rival) })}`;
     else if (body.rivalScore && (body.score ?? 0) <= body.rivalScore) note += ` · ${t('camp.noteRivalLost')}`;
@@ -3475,7 +3554,11 @@ function openNewCampaign(): void {
   let diff: Difficulty = last.difficulty as Difficulty;
   if (!diffs.includes(diff)) diff = 'medium';
   let rules: RulesetId = prefs.rules(who.profile.id);
-  const poolSize = () => campaignPool(inst, diff).length;
+  let poolFilter: SongFilter = {};
+  let rule: TourRule | undefined;
+  const ruleList = [undefined, 'noswap', 'blue'] as const;
+  const ruleName = (r: TourRule | undefined) => (r ? `${t(`rule.${r}`)} · ${t('rule.pay', { mult: TOUR_RULES[r].toLocaleString(settings.language === 'pl' ? 'pl-PL' : 'en-US') })}` : t('rule.none'));
+  const poolSize = () => campaignPool(inst, diff, poolFilter).length;
   const rows: ((st: number) => void)[] = [];
   const items: MenuItem[] = [];
   items.push({
@@ -3494,14 +3577,14 @@ function openNewCampaign(): void {
     label: () => t('camp.instrument'),
     value: () => t(`inst.${inst}` as Key),
     run: () => undefined,
-    list: () => ({ labels: insts.map((i) => `${t(`inst.${i}` as Key)} (${campaignPool(i, diff).length})`), cur: insts.indexOf(inst), pick: (i) => (inst = insts[i]!) }),
+    list: () => ({ labels: insts.map((i) => `${t(`inst.${i}` as Key)} (${campaignPool(i, diff, poolFilter).length})`), cur: insts.indexOf(inst), pick: (i) => (inst = insts[i]!) }),
   });
   rows.push((st) => (inst = insts[(insts.indexOf(inst) + st + insts.length) % insts.length]!));
   items.push({
     label: () => t('camp.difficulty'),
     value: () => t(`diff.${diff}` as Key),
     run: () => undefined,
-    list: () => ({ labels: diffs.map((d) => `${t(`diff.${d}` as Key)} (${campaignPool(inst, d).length})`), cur: diffs.indexOf(diff), pick: (i) => (diff = diffs[i]!) }),
+    list: () => ({ labels: diffs.map((d) => `${t(`diff.${d}` as Key)} (${campaignPool(inst, d, poolFilter).length})`), cur: diffs.indexOf(diff), pick: (i) => (diff = diffs[i]!) }),
   });
   rows.push((st) => (diff = diffs[(diffs.indexOf(diff) + st + diffs.length) % diffs.length]!));
   items.push({
@@ -3518,15 +3601,34 @@ function openNewCampaign(): void {
       const shape = tourShape(n);
       return shape ? t('camp.songsN', { n, stages: shape.stages }) : t('camp.tooFew', { n, min: MIN_SONGS });
     },
-    cls: () => 'cmp-info-row',
-    run: () => undefined,
+    run: () => {
+      sfx('confirm');
+      filterScreen.start({
+        songs: songSelect.filterSongs(),
+        ctx: songSelect.filterContext(),
+        filter: poolFilter,
+        groups: ['extra', 'genre', 'decade', 'list', 'length'],
+        done: (f) => ((poolFilter = f), popScreen()),
+      });
+      pushScreen(filterScreen);
+    },
   });
   rows.push(() => undefined);
+  // Trasy z zasadą od drugiej kampanii (0.6.22).
+  if (campaignScreen.tours > 0) {
+    items.push({
+      label: () => t('rule.row'),
+      value: () => ruleName(rule),
+      run: () => undefined,
+      list: () => ({ labels: ruleList.map((r) => (r ? `${ruleName(r)} · ${t(`rule.${r}.d`)}` : ruleName(r))), cur: ruleList.indexOf(rule), pick: (i) => (rule = ruleList[i]) }),
+    });
+    rows.push((st) => (rule = ruleList[(ruleList.indexOf(rule) + st + ruleList.length) % ruleList.length]));
+  }
   items.push({ label: () => t('camp.start'), run: () => void startNewCampaign() });
   let busy = false;
   async function startNewCampaign(): Promise<void> {
     if (busy) return;
-    const pool = campaignPool(inst, diff);
+    const pool = campaignPool(inst, diff, poolFilter);
     const tour = buildTour(pool, newSeed());
     if (!tour) {
       sfx('error');
@@ -3541,6 +3643,8 @@ function openNewCampaign(): void {
         instrument: inst,
         difficulty: diff,
         rules,
+        rule,
+        ...(filterCount(poolFilter) ? { pool: poolFilter } : {}),
         seed: tour.seed,
         stages: tour.stages.map((ids) => ids.map((id) => ({ id, title: byId.get(id)!.title, artist: byId.get(id)!.artist }))),
       });
@@ -5643,7 +5747,7 @@ function frame(now: number): void {
         farewell:!practice && failedAt===null && (mode==='results' ||
           (mode==='play' && playing && vocal==='dance' && resultAt!==null && songTime>=resultAt-3.5)),
         vocal,
-        song:{title:currentEntry.title,artist:currentEntry.artist,left:player.duration-songTime,length:player.duration},
+        song:{band:campRun?campBand:undefined,title:currentEntry.title,artist:currentEntry.artist,left:player.duration-songTime,length:player.duration},
         solo:concert?chart.solos?.find(s=>songTime>=s.time && songTime<s.end):undefined,
       });
     } else if (isClub(backdrop)) {
@@ -5822,6 +5926,7 @@ requestAnimationFrame(frame);
   openLobby,
   openHighScores,
   openShow,
+  openBand,
   openSchool,
   startLesson,
   openWeak,

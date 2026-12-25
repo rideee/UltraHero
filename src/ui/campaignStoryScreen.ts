@@ -4,7 +4,7 @@
 
 import { t, type TKey } from '../i18n';
 import { gigAfter, stageEvent, type CampaignGig, type CampaignState } from '../profiles';
-import { BET_WIN, CHARITY_FAME, FINALE_MULT, GREAT_STARS, STAGE_STARS, gigPay, gigStage, stageGrade, stageStars, sponsorAdvance, type StageGrade } from '../game/campaign';
+import { FEST_PAY, roadAt, BET_WIN, CHARITY_FAME, FINALE_MULT, GREAT_STARS, STAGE_STARS, gigPay, gigStage, stageGrade, stageStars, sponsorAdvance, type StageGrade } from '../game/campaign';
 import { gigText } from '../game/campaignGigs';
 import { dealText, finaleText, introText, nextText, pressText, roadText, sponsorOf, stageText, venueTier, type Lang } from '../game/campaignStory';
 import { contractArt, gigArt, vanArt, venueArt } from './campaignArt';
@@ -12,6 +12,11 @@ import { ucHtml } from './campaignScreen';
 import { esc, formatScore, formatTime, Screen, starsHtml, type Nav } from './screens';
 
 export interface StoryActions {
+  /** Utwory na festiwal zamiast spokojnego klubu na etap `stage` (od 0); null = nie ma wyboru. */
+  festSongs(c: CampaignState, stage: number): { title: string; artist: string }[] | null;
+  road(c: CampaignState, stage: number, choice: 'fest' | 'calm'): Promise<{ camp: CampaignState } | { error: TKey }>;
+  /** Bus zespołu (gotowy obrazek i nazwa). */
+  bus(): { art: string; name: string };
   venue(c: CampaignState, stage: number): string;
   lang(): Lang;
   /** Długość utworu (ms), jeśli znana; `has` = jest w bibliotece i da się zagrać. */
@@ -62,7 +67,7 @@ export class CampaignStoryScreen extends Screen {
       const ans = (e.target as HTMLElement).closest<HTMLElement>('[data-answer]');
       if (ans) {
         this.accept = ans.dataset.answer === 'yes';
-        return void this.answer();
+        return void (this.atFork ? this.takeRoad() : this.answer());
       }
       if ((e.target as HTMLElement).closest('.st-next')) this.nav('confirm');
     });
@@ -76,6 +81,7 @@ export class CampaignStoryScreen extends Screen {
     this.error = '';
     this.busy = false;
     this.pages = this.build(c, after);
+    this.accept = true;
     const at = this.pages.findIndex((p) => p.id === 'gig');
     this.page = from === 'start' || at < 0 ? 0 : Math.min(this.pages.length - 1, at + (from === 'afterGig' ? 1 : 0));
   }
@@ -106,6 +112,51 @@ export class CampaignStoryScreen extends Screen {
   private offer(): CampaignGig | null {
     const g = this.c && this.pages[this.page]?.id === 'gig' ? gigAfter(this.c, this.after) : undefined;
     return g?.state === 'offer' ? g : null;
+  }
+
+  /** Rozstaje (0.6.22): droga na etap `after`, dopóki nie zagrano na nim żadnego utworu. */
+  private fork(): { title: string; artist: string }[] | null {
+    const c = this.c;
+    if (!c || this.after < 1 || this.after >= c.stages || c.finished || c.stage !== this.after || roadAt(c.events, this.after)) return null;
+    if (c.songs.some((s) => s.stage === this.after && s.plays > 0)) return null;
+    return this.actions.festSongs(c, this.after);
+  }
+  private get atFork(): boolean {
+    return this.pages[this.page]?.id === 'road' && !!this.fork();
+  }
+
+  private async takeRoad(): Promise<void> {
+    const c = this.c!;
+    if (this.busy) return;
+    this.busy = true;
+    const r = await this.actions.road(c, this.after, this.accept ? 'fest' : 'calm');
+    this.busy = false;
+    if ('error' in r) return this.fail(r.error);
+    this.c = r.camp;
+    this.error = '';
+    if (!this.isOpen) return;
+    this.actions.sfx('confirm');
+    this.page++;
+    this.render();
+    this.actions.changed();
+  }
+
+  private roadPage(c: CampaignState, after: number): Page {
+    const fest = this.fork();
+    const chosen = roadAt(c.events, after);
+    const calm = c.songs.filter((s) => s.stage === after).sort((a, b) => a.pos - b.pos);
+    const list = (songs: { title: string; artist: string }[]): string => songs.map((s) => `<div><b>${esc(s.title)}</b> <i>${esc(s.artist)}</i></div>`).join('');
+    const mult = FEST_PAY.toLocaleString(this.actions.lang() === 'pl' ? 'pl-PL' : 'en-US');
+    const bus = this.actions.bus();
+    return {
+      id: 'road',
+      title: t(fest ? 'road.title' : 'story.road'),
+      art: fest ? '' : `<div class="st-bus">${bus.art}<span>${esc(bus.name)}</span></div>`,
+      body: fest
+        ? par(t('road.text')) +
+          `<div class="st-fork"><div class="st-songs"><span>${esc(t('road.fest'))} · ${esc(t('road.festPay', { mult }))}</span>${list(fest)}</div><div class="st-songs"><span>${esc(t('road.calm'))}</span>${list(calm)}</div></div>`
+        : par(roadText(c.seed, after, this.actions.lang())) + (chosen ? `<div class="st-gigst">${esc(t(chosen === 'fest' ? 'road.wasFest' : 'road.wasCalm', { mult }))}</div>` : ''),
+    };
   }
 
   private async answer(): Promise<void> {
@@ -244,7 +295,7 @@ export class CampaignStoryScreen extends Screen {
           `<div class="st-deal">${esc(dealText(c.seed, stage, lang, sp.name))}</div><div class="st-pay"><span>${esc(t('story.advance'))}</span>${ucHtml(ev?.sponsor ?? sponsorAdvance(after, grade))}</div>`,
       });
       if (gig) pages.push(this.gigPage(c, gig));
-      pages.push({ id: 'road', title: t('story.road'), art: vanArt(c.seed + after * 13), body: par(roadText(c.seed, after, lang)) });
+      pages.push(this.roadPage(c, after));
       pages.push(this.venuePage(c, after));
       return pages;
     }
@@ -267,13 +318,14 @@ export class CampaignStoryScreen extends Screen {
     this.page = Math.min(this.page, this.pages.length - 1);
     const pg = this.pages[this.page]!;
     const last = this.page === this.pages.length - 1;
-    const offer = this.offer();
+    const fork = this.atFork;
+    const offer = fork || this.offer();
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame"><div class="hx-title">${esc(pg.title)}</div>` +
       `<div class="st-main">${pg.art ? `<div class="st-art">${pg.art}</div>` : ''}<div class="st-text">${pg.body}</div></div>` +
       `<div class="st-foot"><div class="st-dots">${this.pages.map((_, i) => `<span data-page="${i}" class="${i === this.page ? 'on' : ''}"></span>`).join('')}</div>` +
       (offer
-        ? `<div class="st-answer">${this.error ? `<em>${esc(this.error)}</em>` : ''}<div data-answer="yes" class="${this.accept ? 'on' : ''}">${esc(t('gig.accept'))}</div><div data-answer="no" class="${this.accept ? '' : 'on'}">${esc(t('gig.decline'))}</div></div>`
+        ? `<div class="st-answer">${this.error ? `<em>${esc(this.error)}</em>` : ''}<div data-answer="yes" class="${this.accept ? 'on' : ''}">${esc(t(fork ? 'road.fest' : 'gig.accept'))}</div><div data-answer="no" class="${this.accept ? '' : 'on'}">${esc(t(fork ? 'road.calm' : 'gig.decline'))}</div></div>`
         : `<div class="st-next">${esc(t(last ? (this.after >= c.stages ? 'story.end' : 'story.play') : 'story.next'))}</div>`) +
       `</div></div><div class="screen-hint">${esc(t(offer ? 'gig.hint' : 'story.hint'))}</div>`;
   }
@@ -288,14 +340,14 @@ export class CampaignStoryScreen extends Screen {
 
   nav(n: Nav): void {
     if (this.busy) return;
-    if (this.offer()) {
+    if (this.offer() || this.atFork) {
       // Przyciski stoją obok siebie: ← → wybiera (↑ ↓ też, dla gitary), strony pod PgUp / PgDn.
       if (n === 'up' || n === 'down' || n === 'left' || n === 'right') {
         this.accept = n === 'left' || n === 'right' ? n === 'left' : !this.accept;
         this.actions.sfx('move');
         return this.render();
       }
-      if (n === 'confirm') return void this.answer();
+      if (n === 'confirm') return void (this.atFork ? this.takeRoad() : this.answer());
     }
     if (n === 'up' || n === 'down') return this.el.querySelector('.st-text')?.scrollBy({ top: n === 'up' ? -24 : 24 });
     if (n === 'left' || n === 'pageUp') return this.go(this.page - 1);

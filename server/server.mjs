@@ -305,7 +305,18 @@ export function cleanCampaign(body) {
     }
     stages.push(songs);
   }
-  return { name, instrument: body.instrument, difficulty: body.difficulty, seed: body.seed, stages, rules: body.rules === 'classic' ? 'classic' : 'simple' };
+  return { name, instrument: body.instrument, difficulty: body.difficulty, seed: body.seed, stages, rules: body.rules === 'classic' ? 'classic' : 'simple', rule: body.rule === 'noswap' || body.rule === 'blue' ? body.rule : undefined, pool: cleanPool(body.pool) };
+}
+
+/** Filtr puli utworów trasy (0.6.22): grupy z `songFilter.ts` i krótkie teksty; stosuje go gra. */
+function cleanPool(v) {
+  if (!v || typeof v !== 'object') return undefined;
+  const out = {};
+  for (const g of ['genre', 'decade', 'extra', 'length', 'list']) {
+    const list = Array.isArray(v[g]) ? v[g].filter((x) => str(x, 60) && x).slice(0, 20) : [];
+    if (list.length) out[g] = list;
+  }
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Wynik utworu w kampanii: gwiazdki i wynik z gry; wypłatę liczy serwer. */
@@ -402,6 +413,7 @@ export function cleanPrefs(body) {
   if (body.rules === 'classic' || body.rules === 'simple') out.rules = body.rules;
   if (body.rulesSeen === true) out.rulesSeen = true;
   if (body.goals === false) out.goals = false;
+  if (body.band && str(body.band.name, 24) && body.band.name.trim()) out.band = { name: body.band.name.trim(), logo: num(body.band.logo, 0, 7) ? Math.floor(body.band.logo) : 0, color: num(body.band.color, 0, 5) ? Math.floor(body.band.color) : 0 };
   // Szkoła gitary: zaliczone tempa lekcji (suma 1, 2, 4).
   if (body.lessons && typeof body.lessons === 'object') out.lessons = Object.fromEntries(Object.entries(body.lessons).filter(([k, v]) => /^[a-z]{1,12}$/.test(k) && Number.isInteger(v) && v > 0 && v < 8).slice(0, 40));
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
@@ -957,10 +969,11 @@ export function startServer(opts) {
     if (path === '/api/campaigns' || path.startsWith('/api/campaigns/')) {
       const p = store.session(bearer(req));
       if (!p) return sendJson(res, 401, { error: 'session' });
-      if (path === '/api/campaigns' && method === 'GET') return sendJson(res, 200, { campaigns: store.campaigns(p.id), ultcoins: store.ultcoins(p.id) });
+      if (path === '/api/campaigns' && method === 'GET') return sendJson(res, 200, { campaigns: store.campaigns(p.id), ultcoins: store.ultcoins(p.id), tours: store.toursDone(p.id) });
       if (path === '/api/campaigns' && method === 'POST') {
         const c = cleanCampaign(await readJson(req));
         if (!c) return sendJson(res, 400, { error: 'campaign' });
+        if (c.rule && !store.toursDone(p.id)) return sendJson(res, 400, { error: 'rule' });
         const id = store.createCampaign(p.id, c);
         log.add({ type: 'campaignStart', nick: p.nick, name: c.name, instrument: c.instrument, difficulty: c.difficulty, songs: c.stages.flat().length });
         return sendJson(res, 200, { id, campaign: store.campaign(p.id, id) });
@@ -1029,6 +1042,12 @@ export function startServer(opts) {
           const out = store.rerollCampaignSong(p.id, id, body.reroll.old, song);
           if (out !== 'ok') return sendJson(res, out === 'song' ? 400 : 409, { error: out });
           log.add({ type: 'campaignReroll', nick: p.nick, name: c.name, stage: was.stage + 1, old: was.title, title: song.title, artist: song.artist });
+        }
+        if (body.road !== undefined) {
+          const songs = Array.isArray(body.road?.songs) ? body.road.songs.slice(0, 5).map(songRef) : [];
+          if (!Number.isInteger(body.road?.stage) || !['fest', 'calm'].includes(body.road.choice) || songs.some((s) => !s)) return sendJson(res, 400, { error: 'road' });
+          const out = store.chooseRoad(p.id, id, { stage: body.road.stage, choice: body.road.choice, songs });
+          if (out !== 'ok') return sendJson(res, out === 'song' ? 400 : 409, { error: out });
         }
         if (Number.isInteger(body.seen)) store.campaignStorySeen(p.id, id, body.seen);
         return sendJson(res, 200, { campaign: store.campaign(p.id, id) });

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { isRandom, poolOf, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
 import { CAMPAIGNS_DONE, progressOf, SHOP_N, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
-import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, goalPay, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
+import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, goalPay, isBlue, roadAt, roundPay, tourMult, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -188,6 +188,11 @@ export class Store {
     // 0.6.7: zestaw zasad kampanii (autor 2026-12-25), stały przez całą trasę; dawne trasy grają po staremu.
     if (!this.db.prepare('PRAGMA table_info(campaigns)').all().some((c) => c.name === 'rules')) {
       this.db.exec("ALTER TABLE campaigns ADD COLUMN rules TEXT NOT NULL DEFAULT 'simple'");
+    }
+    // 0.6.22: zasada trasy i filtr puli utworów (JSON filtra z gry).
+    if (!this.db.prepare('PRAGMA table_info(campaigns)').all().some((c) => c.name === 'tour_rule')) {
+      this.db.exec('ALTER TABLE campaigns ADD COLUMN tour_rule TEXT');
+      this.db.exec('ALTER TABLE campaigns ADD COLUMN pool TEXT');
     }
     // 0.4.24: analiza gry przy wyniku (autor 2026-12-17, plan 0.5 krok 3), JSON z gry po `cleanAnalysis`.
     if (!this.db.prepare('PRAGMA table_info(scores)').all().some((c) => c.name === 'analysis')) {
@@ -870,6 +875,8 @@ function campaignRow(c) {
     instrument: c.instrument,
     difficulty: c.difficulty,
     rules: c.rules === 'classic' ? 'classic' : 'simple',
+    ...(c.tour_rule ? { rule: c.tour_rule } : {}),
+    ...(c.pool ? { pool: JSON.parse(c.pool) } : {}),
     seed: Number(c.seed),
     stages: Number(c.stages),
     stage: Number(c.stage),
@@ -926,8 +933,8 @@ Object.assign(Store.prototype, {
     const now = Date.now();
     this.tx(() => {
       this.db
-        .prepare('INSERT INTO campaigns (id, profile_id, name, instrument, difficulty, seed, stages, created, last_play, rules) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(id, pid, c.name, c.instrument, c.difficulty, c.seed, c.stages.length, now, now, c.rules ?? 'simple');
+        .prepare('INSERT INTO campaigns (id, profile_id, name, instrument, difficulty, seed, stages, created, last_play, rules, tour_rule, pool) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, pid, c.name, c.instrument, c.difficulty, c.seed, c.stages.length, now, now, c.rules ?? 'simple', c.rule ?? null, c.pool ? JSON.stringify(c.pool) : null);
       const ins = this.db.prepare('INSERT INTO campaign_songs (campaign_id, song_id, stage, pos, title, artist) VALUES (?, ?, ?, ?, ?, ?)');
       c.stages.forEach((songs, stage) => songs.forEach((s, pos) => ins.run(id, s.id, stage, pos, s.title, s.artist)));
     });
@@ -950,11 +957,16 @@ Object.assign(Store.prototype, {
       if (stage > Number(c.stage) && c.finished == null) return 'locked';
       const now = Date.now();
       const out = { paid: 0, rival: 0, sponsor: 0, grade: null, cleared: null, finished: false };
-      if (r.failed) {
+      const mult = tourMult(c.tour_rule, JSON.parse(c.events || '[]'), stage);
+      // Trasa „wszystko na niebiesko”: zwykłe ukończenie nie zalicza utworu, ale nie jest też przegraną.
+      out.short = !r.failed && c.tour_rule === 'blue' && !isBlue(r);
+      if (out.short) {
+        this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
+      } else if (r.failed) {
         this.db.prepare('UPDATE campaign_songs SET plays = plays + 1, fails = fails + (passed = 0), last = ? WHERE campaign_id = ? AND song_id = ?').run(now, id, r.songId);
       } else {
         const old = s.passed ? Number(s.stars) : 0;
-        out.paid = payImprovement(old, r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs, c.rules);
+        out.paid = roundPay(payImprovement(old, r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs, c.rules) * mult);
         this.db
           .prepare(
             `UPDATE campaign_songs SET plays = plays + 1, passed = 1, stars = MAX(stars, ?), score = MAX(score, ?), accuracy = MAX(accuracy, ?),
@@ -964,7 +976,7 @@ Object.assign(Store.prototype, {
         if (out.paid) this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, out.paid, 'song', r.songId, now);
         // Rywal-duch (0.4.63): premia raz na utwór; wynik rywala musi być w bazie (inny gracz, ta partia, bez modyfikatorów).
         if (r.rivalScore && r.score > r.rivalScore && !s.rival && this.rivalExists(pid, `${r.songId}|${c.instrument}|${c.difficulty}`, r.rivalScore, c.rules)) {
-          out.rival = rivalPay(r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs, c.rules);
+          out.rival = roundPay(rivalPay(r.stars, c.difficulty, stage + 1, this.songLengthMs(r.songId) ?? r.lengthMs, c.rules) * mult);
           this.db.prepare('UPDATE campaign_songs SET rival = 1 WHERE campaign_id = ? AND song_id = ?').run(id, r.songId);
           this.ultcoinLog(pid, id, out.rival, 'rival', r.songId, now);
         }
@@ -1046,7 +1058,7 @@ Object.assign(Store.prototype, {
   /** Słabe miejsca gracza (0.6.21): najgorsze sekcje z ostatniego grania każdej partii z `days` dni. */
   weakSpots(pid, days = 60, limit = 40) {
     const rows = this.db
-      .prepare('SELECT s.key, s.date, s.sections, p.title, p.artist, p.instrument, p.difficulty FROM scores s JOIN parts p ON p.key = s.key WHERE s.profile_id = ? AND s.date >= ? AND s.sections IS NOT NULL ORDER BY s.date DESC')
+      .prepare('SELECT s.key, s.date, s.sections, p.title, p.artist, p.instrument, p.difficulty FROM scores s JOIN parts p ON p.profile_id = s.profile_id AND p.key = s.key WHERE s.profile_id = ? AND s.date >= ? AND s.sections IS NOT NULL ORDER BY s.date DESC')
       .all(pid, Date.now() - days * 864e5);
     const seen = new Set();
     const out = [];
@@ -1249,7 +1261,7 @@ Object.assign(Store.prototype, {
       const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
       const old = c && this.db.prepare('SELECT * FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, oldId);
       if (!old || this.db.prepare('SELECT 1 FROM campaign_songs WHERE campaign_id = ? AND song_id = ?').get(id, song.id)) return 'song';
-      if (old.passed || (!c.finished && Number(old.stage) > Number(c.stage))) return 'locked';
+      if (c.tour_rule === 'noswap' || old.passed || (!c.finished && Number(old.stage) > Number(c.stage))) return 'locked';
       if (this.ultcoins(pid) < REROLL_COST) return 'money';
       this.keepLost(id, oldId);
       this.db
@@ -1258,6 +1270,33 @@ Object.assign(Store.prototype, {
       this.db.prepare('INSERT INTO ultcoin_log (profile_id, campaign_id, amount, reason, song_id, t) VALUES (?, ?, ?, ?, ?, ?)').run(pid, id, -REROLL_COST, 'reroll', song.id, Date.now());
       return 'ok';
     });
+  },
+
+  /**
+   * Droga na bieżący etap (0.6.22): spokojny klub zostawia utwory, festiwal daje trudniejsze (losuje gra) i większą wypłatę.
+   * Raz na etap, zanim zagra się pierwszy utwór. Zwraca 'ok', 'state' albo 'song'.
+   */
+  chooseRoad(pid, id, { stage, choice, songs }) {
+    return this.tx(() => {
+      const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ? AND profile_id = ?').get(id, pid);
+      const events = c ? JSON.parse(c.events || '[]') : [];
+      if (!c || c.finished != null || stage < 1 || stage !== Number(c.stage) || roadAt(events, stage)) return 'state';
+      const now = this.db.prepare('SELECT song_id, plays FROM campaign_songs WHERE campaign_id = ? AND stage = ? ORDER BY pos').all(id, stage);
+      if (now.some((s) => Number(s.plays) > 0)) return 'state';
+      if (choice === 'fest') {
+        const used = new Set([...this.db.prepare('SELECT song_id FROM campaign_songs WHERE campaign_id = ?').all(id).map((s) => s.song_id), ...events.filter((e) => e.type === 'gig').map((e) => e.song.id)]);
+        if (songs.length !== now.length || songs.some((s) => used.has(s.id)) || new Set(songs.map((s) => s.id)).size !== songs.length) return 'song';
+        const put = this.db.prepare('UPDATE campaign_songs SET song_id = ?, title = ?, artist = ? WHERE campaign_id = ? AND song_id = ?');
+        now.forEach((s, i) => put.run(songs[i].id, songs[i].title, songs[i].artist, id, s.song_id));
+      }
+      this.db.prepare('UPDATE campaigns SET events = ? WHERE id = ?').run(JSON.stringify([...events, { type: 'road', stage, choice, t: Date.now() }]), id);
+      return 'ok';
+    });
+  },
+
+  /** Trasy z zasadą odblokowuje pierwsza ukończona kampania (liczy się też usunięta). */
+  toursDone(pid) {
+    return Number(this.db.prepare('SELECT COUNT(*) AS n FROM campaigns WHERE profile_id = ? AND finished IS NOT NULL').get(pid).n) + Number(this.db.prepare("SELECT COUNT(*) AS n FROM campaign_awards WHERE profile_id = ? AND id LIKE 'done:%' AND substr(id, 6) NOT IN (SELECT id FROM campaigns)").get(pid).n);
   },
 
   /** Usunięcie kampanii (wyniki w `scores` i zarobione Ultcoiny zostają). */

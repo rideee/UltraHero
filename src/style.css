@@ -7496,3 +7496,20 @@ body.mp .hud-goals { display: none; }
 .sch-t.got { color: #ffd23f; }
 .sch-t.on { border-color: #43deff; }
 .schoolmenu .menu-sub, .weakmenu .menu-sub { max-width: 370px; min-height: 26px; margin-inline: auto; white-space: normal; text-align: center; }
+
+/* Zespół i bus w kampanii, rozstaje (0.6.22). */
+.band-logo { width: 1.5em; height: 1.5em; vertical-align: middle; }
+.cmp-crew { display: flex; align-items: center; gap: 12px; margin: 2px 4px 5px; padding: 4px 10px; background: rgba(12, 26, 48, 0.75); border: 1px solid #28435f; border-radius: 5px; font-family: 'Exo 2', sans-serif; }
+.cmp-bus { flex: 0 0 92px; }
+.bus-art { display: block; width: 100%; height: auto; }
+.cmp-crewt { font-size: 9.6px; line-height: 1.5; color: #a9bfd2; }
+.cmp-crewt b, .cmp-crewt i { display: block; font-style: normal; font-weight: 400; }
+.cmp-crewt b { color: #dcecf7; }
+.cmp-band { font-weight: 700; font-size: 12.5px; color: #fff; }
+.cmp-band .band-logo { margin-right: 5px; }
+.cmp-band .none { font-weight: 400; font-size: 10px; color: #6ff0ff; }
+.st-bus { display: grid; align-content: center; height: 100%; padding: 14px; box-sizing: border-box; background: linear-gradient(#0b1733, #1b2448 62%, #0a1024 62%); text-align: center; font: 10px 'Exo 2', sans-serif; color: #dcecf7; }
+.st-bus span { margin-top: 12px; }
+.st-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.band-c { display: inline-block; width: 34px; height: 12px; border-radius: 3px; }
+.bandmenu .band-logo { width: 18px; height: 18px; }

@@ -320,7 +320,7 @@ export function playerPage(store, nick) {
     .prepare('SELECT pt.artist, COUNT(*) AS n FROM scores s JOIN parts pt ON pt.profile_id = s.profile_id AND pt.key = s.key WHERE s.profile_id = ? GROUP BY pt.artist ORDER BY n DESC, pt.artist LIMIT 5')
     .all(p.id)
     .map((r) => ({ artist: r.artist, plays: Number(r.n) }));
-  return { rarity: rarityOf(store), artists, wallet: store.walletCounts(p.id), nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), ultcoins: { bank: store.ultcoins(p.id), earned: store.ultcoinRanking().find((r) => r.nick === p.nick)?.earned ?? 0 }, campaigns: store.publicCampaigns(p.id), recent, records };
+  return { rarity: rarityOf(store), artists, wallet: store.walletCounts(p.id), tours: store.toursDone(p.id), ...(store.prefs(p.id)?.band ? { band: store.prefs(p.id).band } : {}), nick: p.nick, joined: p.created, finished, progress: store.progress(p.id), look: store.look(p.id), ultcoins: { bank: store.ultcoins(p.id), earned: store.ultcoinRanking().find((r) => r.nick === p.nick)?.earned ?? 0 }, campaigns: store.publicCampaigns(p.id), recent, records };
 }
 
 /** Szczegóły profilu dla administratora: ustawienia, sesje, liczba wyników. */

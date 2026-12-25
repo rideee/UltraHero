@@ -56,6 +56,16 @@ export function payImprovement(oldStars, newStars, difficulty, stage, lengthMs =
   return newStars > oldStars ? songPay(newStars, difficulty, stage, lengthMs, rules) - songPay(oldStars, difficulty, stage, lengthMs, rules) : 0;
 }
 
+/** Trasy z zasadą (0.6.22), od drugiej kampanii: bez wymiany utworów albo utwór zaliczają tylko niebieskie gwiazdki. */
+export const TOUR_RULES = { noswap: 1.1, blue: 1.5 };
+/** Festiwal zamiast spokojnego klubu: trudniejsze utwory na etapie i tyle razy większa wypłata. */
+export const FEST_PAY = 1.25;
+export const isBlue = (r) => r.stars >= 5 && r.accuracy >= BLUE_ACCURACY;
+/** Wybrana droga na etap `stage` (od 0): 'fest', 'calm' albo undefined. */
+export const roadAt = (events, stage) => events.find((e) => e.type === 'road' && e.stage === stage)?.choice;
+export const tourMult = (rule, events, stage) => (TOUR_RULES[rule] ?? 1) * (roadAt(events, stage) === 'fest' ? FEST_PAY : 1);
+export const roundPay = (n) => round5(n);
+
 /** Suma najlepszych gwiazdek z przejść bez przegranej. */
 export const stageStars = (songs) => songs.reduce((a, s) => a + (s.passed ? s.stars : 0), 0);
 

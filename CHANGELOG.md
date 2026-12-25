@@ -12,6 +12,14 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.22
+
+- **Crossroads in the campaign:** after a stage you choose the road: the festival has harder songs and pays ×1.25, the quiet club keeps to the plan.
+- **Your band:** a name, a sign and a colour, shown on the stage screen during the campaign and on your player page.
+- **The band's bus** gets better with every few finished tours, from an old van to a double-decker coach.
+- **Tours with a rule** from the second campaign on: no swaps (pay ×1.1) or all in blue, where only blue stars clear a song (pay ×1.5).
+- **Songs for the tour** can be filtered by genre, decade, favourites or a saved setlist.
+
 ## 0.6.21
 
 - **Song goals:** three small tasks before every song in solo play and the campaign, chosen from the notes and your earlier plays. Completed ones give UC and experience.
@@ -1487,6 +1495,14 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.22
+
+- **Rozstaje w kampanii:** po etapie wybierasz drogę: festiwal ma trudniejsze utwory i płaci ×1,25, a spokojny klub trzyma się planu.
+- **Twój zespół:** nazwa, znak i kolor, widoczne na ekranie sceny w kampanii i na stronie gracza.
+- **Bus zespołu** co kilka ukończonych tras jest lepszy, od starego vana po piętrowy autokar.
+- **Trasy z zasadą** od drugiej kampanii: bez wymiany utworów (wypłata ×1,1) albo na niebiesko, gdzie utwór zaliczają tylko niebieskie gwiazdki (wypłata ×1,5).
+- **Utwory na trasę** można przefiltrować po gatunku, dekadzie, ulubionych albo zapisanej setliście.
 
 ## 0.6.21
 

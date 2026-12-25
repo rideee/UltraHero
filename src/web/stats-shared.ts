@@ -134,6 +134,9 @@ export interface PlayerPage {
   /** Ilu graczy ma każde osiągnięcie, najczęściej grani wykonawcy, liczby do pasków postępu (0.5.80). */
   rarity?: { players: number; got: Record<string, number> };
   artists?: { artist: string; plays: number }[];
+  /** Zespół gracza i ukończone trasy (0.6.22). */
+  band?: { name: string; logo: number; color: number };
+  tours?: number;
   wallet?: { earned: number; spent: number; tours: number; items: number };
   recent: PlayerScore[];
   records: PlayerScore[];

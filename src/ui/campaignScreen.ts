@@ -5,14 +5,14 @@
 import { currentDevice, iconToken, language, t, type TKey } from '../i18n';
 import { keyLabel } from '../input/input';
 import type { CampaignGig, CampaignState, CampaignStats, CampaignSummary, CampaignSongState } from '../profiles';
-import { CHARITY_FAME, lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, rivalPay, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
+import { roadAt, roundPay, tourMult, CHARITY_FAME, lengthMult, PER_STAGE, REROLL_COST, STAGE_STARS, rivalPay, songPay, stagePassed, stageStars, type Difficulty } from '../game/campaign';
 import { esc, formatScore, formatTime, nickHtml, Screen, starsHtml, type Nav } from './screens';
 import { lockIcon, ucIcon } from './icons';
 import { songInfoHtml, type SongInfo } from './songInfo';
 
 export interface CampaignActions {
   /** Kampanie gracza i stan konta Ultcoinów. */
-  load(): Promise<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number }>;
+  load(): Promise<{ campaigns: (CampaignSummary & { songs: number })[]; ultcoins: number; tours?: number }>;
   /** Pełny stan kampanii (po naprawie utworów, których nie ma w bibliotece). */
   open(id: string): Promise<CampaignState>;
   create(): void;
@@ -35,6 +35,10 @@ export interface CampaignActions {
   reroll(c: CampaignState, song: CampaignSongState): Promise<{ camp: CampaignState } | { error: TKey }>;
   /** Długość utworu (ms), jeśli znana. */
   length(songId: string): number | undefined;
+  /** Zespół gracza: znak i nazwa jako HTML albo zachęta; bus po tylu trasach. */
+  bandHtml(): string;
+  bus(tours: number): { art: string; name: string; next: string };
+  band(): void;
   /** Nick gracza, do którego należą kampanie. */
   owner(): string;
   back(): void;
@@ -69,6 +73,8 @@ export class CampaignScreen extends Screen {
   view: View = 'list';
   private list: (CampaignSummary & { songs: number })[] | null = null;
   private ultcoins = 0;
+  /** Ukończone trasy (bus zespołu i trasy z zasadą). */
+  tours = 0;
   private sel = 0;
   private confirmDel: string | null = null;
   private error = '';
@@ -100,6 +106,7 @@ export class CampaignScreen extends Screen {
     super(parent, 'campaign');
     this.el.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
+      if (el.closest('[data-band]')) return this.actions.band();
       if (this.infoOpen) {
         if (!el.closest('.si-box')) this.closeInfo();
         return;
@@ -365,6 +372,7 @@ export class CampaignScreen extends Screen {
       if (token !== this.token) return;
       this.list = r.campaigns;
       this.ultcoins = r.ultcoins;
+      this.tours = r.tours ?? 0;
     } catch {
       if (token !== this.token) return;
       this.list = [];
@@ -403,6 +411,7 @@ export class CampaignScreen extends Screen {
 
   // --- Lista kampanii ---
   private renderList(): void {
+    const bus = this.actions.bus(this.tours);
     const rows: string[] = [];
     rows.push(`<div class="cmp-row cmp-new" data-i="0"><span class="cmp-mark"></span><span class="cmp-newl">${esc(t('camp.new'))}</span></div>`);
     if (this.list === null) rows.push(`<div class="cmp-note">${esc(t('camp.loading'))}</div>`);
@@ -414,7 +423,7 @@ export class CampaignScreen extends Screen {
         const del = this.confirmDel === c.id ? `<div class="cmp-del">${esc(t('camp.delConfirm', { name: c.name }))}</div>` : '';
         rows.push(
           `<div class="cmp-row" data-i="${i}"><span class="cmp-mark"></span>` +
-            `<span class="cmp-n"><b>${esc(c.name)}</b><i>${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))} · ${esc(t(`rules.${c.rules ?? 'simple'}` as TKey))}</i></span>` +
+            `<span class="cmp-n"><b>${esc(c.name)}</b><i>${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))} · ${esc(t(`rules.${c.rules ?? 'simple'}` as TKey))}${c.rule ? ` · ${esc(t(`rule.${c.rule}`))}` : ''}</i></span>` +
             `<span class="cmp-w">${where}</span><span class="cmp-s">★ ${c.stars ?? 0}</span>${ucHtml(c.ultcoins, 'cmp-uc')}` +
             `<span class="cmp-d">${esc(new Date(c.lastPlay).toLocaleDateString())}</span>${del}</div>`,
         );
@@ -422,6 +431,7 @@ export class CampaignScreen extends Screen {
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame"><div class="hx-title">${esc(t('camp.title'))}</div>` +
       `<div class="cmp-top"><span class="cmp-who">${nickHtml(this.actions.owner())}</span>${ucHtml(this.ultcoins, 'cmp-bank')}</div>` +
+      `<div class="cmp-crew"><div class="cmp-bus">${bus.art}</div><div class="cmp-crewt"><div class="cmp-band" data-band>${this.actions.bandHtml()}</div><b>${esc(bus.name)}</b><i>${esc(bus.next)}</i></div></div>` +
       `<div class="hx-list cmp-list">${rows.join('')}</div></div>` +
       `<div class="screen-hint">${esc(t('camp.listHint'))}</div>`;
     this.markSel();
@@ -531,7 +541,7 @@ export class CampaignScreen extends Screen {
     }).join('');
     const statsTab = `<span data-stage="${c.stages}" class="cs-tab ${this.onStats ? 'on' : ''}">${esc(t('camp.stats'))}</span>`;
     const top =
-      `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))} · ${esc(t(`rules.${c.rules ?? 'simple'}` as TKey))}</span>` +
+      `<div class="cmp-top"><span class="cmp-who">${esc(t(`inst.${c.instrument}` as TKey))} · ${esc(t(`diff.${c.difficulty}` as TKey))} · ${esc(t(`rules.${c.rules ?? 'simple'}` as TKey))}${c.rule ? ` · ${esc(t(`rule.${c.rule}`))}` : ''}</span>` +
       `<div class="cmp-tabs">${tabs}${statsTab}</div>${ucHtml(c.bank, 'cmp-bank')}</div>`;
     if (this.onStats) {
       this.el.innerHTML =
@@ -548,11 +558,11 @@ export class CampaignScreen extends Screen {
         this.loadArt(c, s.id);
         const art = this.arts.get(s.id);
         const best = s.passed ? s.stars : 0;
-        const next = best < 5 ? songPay(best + 1, diff, stageNo, len, c.rules) - songPay(best, diff, stageNo, len, c.rules) : 0;
+        const next = best < 5 ? roundPay((songPay(c.rule === 'blue' ? 5 : best + 1, diff, stageNo, len, c.rules) - songPay(best, diff, stageNo, len, c.rules)) * tourMult(c.rule, c.events, this.stage)) : 0;
         const pay = s.paid ? ucHtml(s.paid, 'cmp-paid') : '<span class="cmp-paid none">–</span>';
         const mult = lengthMult(len);
         const long = mult > 1;
-        const hint = missing ? t('camp.missing') : best >= 5 ? t('camp.maxed') : t('camp.nextStar', { uc: formatScore(next) });
+        const hint = missing ? t('camp.missing') : best >= 5 ? t('camp.maxed') : t(c.rule === 'blue' ? 'camp.blueStar' : 'camp.nextStar', { uc: formatScore(next) });
         const rv = s.rival ? t('camp.rivalDone') : this.rivals.has(s.id) ? t('camp.rival', { nick: this.rivals.get(s.id)!.nick }) : '';
         const tried = s.plays ? t('camp.plays', { n: s.plays, fails: s.fails }) : t('camp.notPlayed');
         return (
@@ -577,7 +587,7 @@ export class CampaignScreen extends Screen {
     this.el.innerHTML =
       `<div class="hx-frame cmp-frame cmp-stage"><div class="hx-title">${esc(c.name)}</div>` +
       top +
-      `<div class="cmp-venue"><span>${esc(t('camp.stageN', { n: stageNo }))}</span><b>${esc(this.actions.venue(c, this.stage))}</b><span class="cmp-earned">${ucHtml(earned)}</span></div>` +
+      `<div class="cmp-venue"><span>${esc(t('camp.stageN', { n: stageNo }))}</span><b>${esc(this.actions.venue(c, this.stage))}${roadAt(c.events, this.stage) === 'fest' ? ` · ${esc(t('road.fest'))}` : ''}</b><span class="cmp-earned">${ucHtml(earned)}</span></div>` +
       `<div class="cmp-songs">${list}${this.stageGigs().map((g, k) => this.gigRow(c, g, songs.length + k)).join('')}</div>` +
       `<div class="cmp-goal${cleared || passedAll ? ' ok' : ''}"><div class="cmp-bar"><i style="width:${(cleared ? 1 : pct) * 100}%"></i></div><span>${esc(goal)}</span></div></div>` +
       `<div class="cmp-infobox" hidden></div><div class="cmp-infobox cmp-swapbox" hidden></div><div class="screen-hint">${esc(t('camp.stageHint', { fav: this.favKeyName() }))}</div>`;
@@ -621,7 +631,7 @@ export class CampaignScreen extends Screen {
   }
 
   key(e: KeyboardEvent): boolean {
-    if (this.view !== 'stage' || e.repeat || !this.actions.favoriteKeys().includes(e.code)) return false;
+    if (e.repeat || !this.actions.favoriteKeys().includes(e.code)) return false;
     e.preventDefault();
     this.nav('fav');
     return true;
@@ -639,6 +649,7 @@ export class CampaignScreen extends Screen {
       this.actions.sfx('move');
       return this.renderList();
     }
+    if (n === 'fav') return this.actions.band();
     const c = this.sel > 0 ? this.list?.[this.sel - 1] : undefined;
     if (n === 'confirm') {
       if (this.sel === 0) return this.list ? this.actions.create() : this.actions.sfx('error');
