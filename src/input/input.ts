@@ -352,6 +352,29 @@ export class InputManager {
 
   /** Pad, którym gracz w slocie ostatnio grał (do wibracji). */
   private lastPad: (number | null)[] = [];
+  /** Czym gracz w slocie grał ostatnio: tylko wtedy zniknięcie pada zatrzymuje grę. */
+  private lastSource: ('keyboard' | 'gamepad')[] = [];
+  private padIds = new Map<number, string>();
+
+  /** Pad, którym gra slot, a którego już nie ma (odłączony albo rozładowany); null = wszystko podłączone. */
+  lostPad(slot: number): { index: number; id: string } | null {
+    const index = this.slots[slot]?.padIndex ?? (this.lastSource[slot] === 'gamepad' ? this.lastPad[slot] : null) ?? null;
+    if (index === null || allGamepads().some((g) => g?.index === index && g.connected)) return null;
+    return { index, id: this.padIds.get(index) ?? '' };
+  }
+
+  /** Puszcza przyciski pada, który zniknął: wciśnięty próg nie zostaje „wiszący”. */
+  dropPad(index: number): void {
+    const prev = this.padButtons.get(index);
+    this.padButtons.delete(index);
+    prev?.forEach((down, i) => {
+      if (!down) return;
+      this.slots.forEach((sl, slot) => {
+        if (!sl.gamepad || (sl.padIndex !== null && sl.padIndex !== index)) return;
+        for (const a of GAME_ACTIONS) if (sl.gamepad[a].includes(i)) this.emit(slot, a, false, performance.now(), 'gamepad', i);
+      });
+    });
+  }
 
   /** Krótka wibracja pada gracza (pudło; autor 2026-12-16). Bez pada albo bez wibracji nic nie robi. */
   rumble(slot: number, strong = 0.55, ms = 90): void {
@@ -369,6 +392,7 @@ export class InputManager {
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       const prev = this.padButtons.get(gp.index) ?? [];
+      if (!this.padIds.has(gp.index) || this.padIds.get(gp.index) !== gp.id) this.padIds.set(gp.index, gp.id);
       // Przyciski i wirtualne przyciski gałek (z histerezą: wciśnięcie od 0,5, puszczenie poniżej 0,35).
       const size = Math.max(STICK_FIRST + STICK_COUNT, prev.length, ...this.extraCodes.map((c) => c + 1));
       const now: boolean[] = new Array(size).fill(false);
@@ -431,6 +455,7 @@ export class InputManager {
   private emit(slot: number, action: GameAction, pressed: boolean, time: number, source: InputEvent['source'], code: string | number = ''): void {
     const st = this.state[slot];
     if (!st) return;
+    if (pressed) this.lastSource[slot] = source;
     if (action === 'whammy' && source === 'keyboard') st.keyWhammy = pressed;
     const fret = FRET_ACTIONS.indexOf(action);
     if (fret >= 0) {

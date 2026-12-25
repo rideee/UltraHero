@@ -57,8 +57,9 @@ import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, applyDisplay, backgroundHere, displayOf, isClub, loadSettings, saveSettings as store, useLevel, type Settings } from './settings';
 import { lowerBound, type Chart } from './game/chart';
 import { AnalysisRecorder, calibSuggestion } from './game/analysis';
-import { PRACTICE_RATES, PRACTICE_STEPS, nextPracticeRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
+import { PRACTICE_RATES, PRACTICE_STEPS, moveRange, nextPracticeRate, rangeHere, stepRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
+import { evenGain, loudness } from './audio/loudness';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
@@ -586,6 +587,10 @@ function layoutLanes(): void {
 }
 
 function applyAudioAndStatus(): void {
+  if (loudness.on !== settings.evenVolume) {
+    loudness.on = settings.evenVolume;
+    player.setGain(evenGain(currentEntry.stems));
+  }
   audio.setVolume(settings.masterVolume * settings.musicVolume, settings.muted);
   menuAudio.setSfxVolume(settings.masterVolume * settings.sfxVolume, settings.muted);
   hud.setVolume(settings.masterVolume);
@@ -884,6 +889,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
       return loadFailed(entry, e);
     }
     const wasPlaying = player.playing || mode === 'play';
+    const gain = evenGain(stems);
     // Modyfikator tempa (autor 2026-12-17, 0.4.21): ścieżki rozciągnięte bez zmiany wysokości, jak w ćwiczeniach.
     const rate = mode === 'play' ? wantedTempo() : 1;
     if (rate !== 1) {
@@ -903,7 +909,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     if (old !== entry) releaseIfUnused(old);
     const parts = entry.parts;
     part = parts.find((p) => wanted && p.instrument === wanted.instrument && p.difficulty === wanted.difficulty) ?? parts[0];
-    player = new SongPlayer(audio, stems, { rate });
+    player = new SongPlayer(audio, stems, { rate, gain });
     chart = chartFor(entry, part);
     if (mp) setLaneCharts(entry);
     if (gameBackground() === 'underground') {
@@ -1384,12 +1390,55 @@ function enterPlay(): void {
   void loading.then(() => { if (mode === 'play') playWhenReady(); });
 }
 
+/** Pady graczy, które zniknęły w trakcie utworu (0.6.17); puste = zwykła pauza. */
+let lostPads: { slot: number; id: string; index: number; back: boolean }[] = [];
+let lostCheckAt = 0;
+const padName = (id: string) => guitarOf(id)?.name ?? (id.replace(/\s*\(.*$/, '').trim() || t('pad.unknown'));
+/** Odłączony pad albo gitara: pauza dla wszystkich i napis, czyje to urządzenie. */
+function checkLostPads(now: number): void {
+  if (now < lostCheckAt || testSong || autoplay || (mode !== 'play' && !(mode === 'paused' && lostPads.length))) return;
+  lostCheckAt = now + 200;
+  if (mode === 'play') {
+    if (!player.playing) return;
+    const lost = Array.from({ length: input.slotCount }, (_, slot) => slot)
+      .filter((slot) => !mp?.lanes[slot]?.meter.failed)
+      .flatMap((slot) => { const p = input.lostPad(slot); return p ? [{ slot, ...p, back: false }] : []; });
+    if (!lost.length) return;
+    enterPause();
+    lostPads = lost; for (const p of lost) input.dropPad(p.index);
+    sfx('error');
+    return pauseMenu.render();
+  }
+  let changed = false;
+  for (const p of lostPads) {
+    // Po ponownym podłączeniu ten sam pad może dostać inny numer.
+    const seat = mp?.memory.players[p.slot];
+    if (seat && input.lostPad(p.slot)) {
+      const taken = new Set(mp!.memory.players.map((x) => x.padIndex));
+      const again = allGamepads().find((g) => g?.connected && g.id === p.id && !taken.has(g.index));
+      if (again) {
+        seat.padIndex = again.index;
+        applyInput();
+      }
+    }
+    const back = !input.lostPad(p.slot) || (!mp && allGamepads().some((g) => g?.connected && g.id === p.id));
+    if (back !== p.back) {
+      p.back = back;
+      changed = true;
+    }
+  }
+  if (changed && top() === pauseMenu) pauseMenu.render();
+}
+
 function enterPause(): void {
   if (mode !== 'play') return;
   if (testSong) return endTestSong(false);
   mode = 'paused';
   player.pause();
-  pauseMenu.items = practice ? [...PAUSE_ITEMS.slice(0, 2), PRACTICE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
+  lostPads = [];
+  pauseRate = practice?.rate ?? 1;
+  const own = !practice && !mp && !campRun && !setRun && rangeHere(chart, songTime);
+  pauseMenu.items = practice ? [...PAUSE_ITEMS.slice(0, 2), RATE_ITEM, PRACTICE_ITEM, WHOLE_ITEM, ...PAUSE_ITEMS.slice(2)] : own ? [...PAUSE_ITEMS.slice(0, 2), HERE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
   pauseMenu.selected = 0;
   setStack([pauseMenu]);
 }
@@ -1503,8 +1552,29 @@ mainMenu.menus = () => {
   };
 };
 
+/** Tempo ćwiczeń ustawiane w pauzie; nowe tempo wymaga przygotowania dźwięku, więc działa po wznowieniu. */
+let pauseRate = 1;
+function resumePractice(): void {
+  sfx('confirm');
+  if (!practice || Math.abs(pauseRate - practice.rate) < 1e-6) return enterPlay();
+  practiceRate = pauseRate;
+  startPractice(currentEntry, part, { from: practice.from, to: practice.to, rate: pauseRate }, practice.label);
+}
+const RATE_ITEM: MenuItem = { label: () => t('pr.tempo'), value: () => `◀ ${Math.round(pauseRate * 100)}% ▶`, run: () => resumePractice() };
+/** ĆWICZ TO MIEJSCE: ostatnie 10 sekund przed pauzą, w pętli. */
+const HERE_ITEM: MenuItem = {
+  label: () => t('pause.here'),
+  run: () => {
+    const r = rangeHere(chart, songTime);
+    if (!r) return sfx('error');
+    sfx('confirm');
+    practiceMemory = { key: `${currentEntry.id}|${part.instrument}|${part.difficulty}`, ...r };
+    startPractice(currentEntry, part, { ...r, rate: practiceRate }, rangeLabel(r));
+  },
+};
+const WHOLE_ITEM: MenuItem = { label: () => t('pause.whole'), run: () => (sfx('confirm'), playSong(currentEntry, part)) };
 const PAUSE_ITEMS: MenuItem[] = [
-  { label: () => t('pause.resume'), run: () => (sfx('confirm'), enterPlay()) },
+  { label: () => t('pause.resume'), run: () => (practice ? resumePractice() : (sfx('confirm'), enterPlay())) },
   { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || announceRetry(), enterPlay()) },
   { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
   { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), campRun ? openCampaignAfterSong() : pushScreen(songSelect)) },
@@ -1517,12 +1587,22 @@ const pauseMenu = new ListMenu(
   'pausemenu',
   () => t('pause.title'),
   [...PAUSE_ITEMS],
-  () => (sfx('back'), enterPlay()),
+  () => (sfx('back'), practice ? resumePractice() : enterPlay()),
   () => sfx('move'),
 );
 pauseMenu.hintKey = 'pause.hint';
+pauseMenu.subtitle = () => lostPads.map((p) => {
+  const name = padName(p.id), nick = mp?.lanes[p.slot]?.name;
+  return `${nick ? `${nick}: ` : ''}${t(p.back ? 'pause.padBack' : 'pause.padLost', { name })}`;
+}).join(' · ');
 // Grafika autora „PAUZA” (po polsku); po angielsku zostaje napis.
 pauseMenu.onAdjust = (step) => {
+  if (pauseMenu.items[pauseMenu.selected] === RATE_ITEM) {
+    const next = stepRate(pauseRate, step);
+    sfx(next === pauseRate ? 'error' : 'move');
+    pauseRate = next;
+    return pauseMenu.render();
+  }
   setMasterVolume(settings.masterVolume + step * 0.05);
   sfx('move');
 };
@@ -2959,6 +3039,7 @@ function watchPads(): void {
   padsSeen = new Set(now.keys());
 }
 function checkGuitar(now: number): void {
+  checkLostPads(now);
   if (now < guitarCheckAt) return;
   guitarCheckAt = now + 1000;
   watchPads();
@@ -3327,14 +3408,16 @@ function openMpSetlistSummary(run: NonNullable<typeof setRun>): void {
 
 const practiceMenu = new ListMenu(ui.root, 'practicemenu', () => t('pr.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
 practiceMenu.hintKey = 'pr.hint';
+practiceMenu.repeatAdjust = true;
 /** Ostatnie tempo ćwiczeń (do następnego ćwiczenia w tej sesji). */
 let practiceRate = 0.75;
 /** Ostatni krok rosnącego tempa (0 = wyłączone). */
 let practiceStep = 0;
 /** Ćwiczenie przygotowuje nowe tempo (pętla w `frame` czeka). */
 let practiceBusy = false;
-/** Ostatnio wybrane sekcje (utwór, partia, od, do), żeby „ZMIEŃ ĆWICZENIE” zaczynało od bieżących. */
-let practiceMemory: { key: string; a: number; b: number } | null = null;
+/** Ostatni fragment (utwór, partia, od, do w sekundach), żeby „ZMIEŃ ĆWICZENIE” zaczynało od bieżącego. */
+let practiceMemory: { key: string; from: number; to: number } | null = null;
+const rangeLabel = (r: { from: number; to: number }) => `${formatClock(r.from)} – ${formatClock(r.to)}`;
 
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.round(sec));
@@ -3371,18 +3454,23 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
     return;
   }
   const key = `${entry.id}|${p.instrument}|${p.difficulty}`;
-  let a = 0;
-  let b = sections.length - 1;
-  if (practiceMemory?.key === key && practiceMemory.b < sections.length) ({ a, b } = practiceMemory);
+  // Sekcje to skróty, a początek i koniec można przesunąć co sekundę (0.6.17).
+  const last = full.notes[full.notes.length - 1]!;
+  const end = Math.max((entry.lengthMs ?? 0) / 1000, last.time + (last.length ?? 0) + 1);
+  let own = practiceMemory?.key === key ? { from: practiceMemory.from, to: practiceMemory.to } : { from: sections[0].time, to: sections[sections.length - 1].end };
+  let a = Math.max(0, sections.findIndex((s) => s.end > own.from + 0.01));
+  let b = Math.max(a, sections.findIndex((s) => s.end >= own.to - 0.01));
   let r = Math.max(0, PRACTICE_RATES.findIndex((x) => Math.abs(x - practiceRate) < 1e-6));
   let st = Math.max(0, PRACTICE_STEPS.findIndex((x) => Math.abs(x - practiceStep) < 1e-6));
   const go = () => {
     sfx('confirm');
     practiceRate = PRACTICE_RATES[r];
     practiceStep = PRACTICE_STEPS[st];
-    practiceMemory = { key, a, b };
-    const range = { from: sections[a].time, to: sections[b].end, rate: PRACTICE_RATES[r] };
-    const label = a === b ? sectionLabel(sections, a) : `${sectionLabel(sections, a)} – ${sectionLabel(sections, b)}`;
+    if (!full.notes.some((n) => n.time >= own.from && n.time < own.to)) return sfx('error');
+    practiceMemory = { key, ...own };
+    const range = { ...own, rate: PRACTICE_RATES[r] };
+    const whole = Math.abs(own.from - sections[a].time) < 0.01 && Math.abs(own.to - sections[b].end) < 0.01;
+    const label = !whole ? rangeLabel(own) : a === b ? sectionLabel(sections, a) : `${sectionLabel(sections, a)} – ${sectionLabel(sections, b)}`;
     const begin = () => startPractice(entry, p, range, label);
     if (fromPause) begin();
     else choosePlayerAndPlay(entry, p, begin, true);
@@ -3391,6 +3479,8 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
   practiceMenu.items = [
     { label: () => t('pr.from'), value: () => sectionLabel(sections, a), run: go },
     { label: () => t('pr.to'), value: () => sectionLabel(sections, b), run: go },
+    { label: () => t('pr.start0'), value: () => formatClock(own.from), run: go },
+    { label: () => t('pr.end0'), value: () => formatClock(own.to), run: go },
     { label: () => t('pr.tempo'), value: () => `${Math.round(PRACTICE_RATES[r] * 100)}%`, run: go },
     { label: () => t('pr.auto'), value: () => (PRACTICE_STEPS[st] ? `+${Math.round(PRACTICE_STEPS[st] * 100)}%` : t('pr.autoOff')), run: go },
     { label: () => t('pr.start'), run: go },
@@ -3400,11 +3490,14 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
     if (practiceMenu.selected === 0) {
       a = (a + d + n) % n;
       if (b < a) b = a;
+      own = { from: sections[a].time, to: sections[b].end };
     } else if (practiceMenu.selected === 1) {
       b = (b + d + n) % n;
       if (a > b) a = b;
-    } else if (practiceMenu.selected === 2) r = (r + d + PRACTICE_RATES.length) % PRACTICE_RATES.length;
-    else if (practiceMenu.selected === 3) st = (st + d + PRACTICE_STEPS.length) % PRACTICE_STEPS.length;
+      own = { from: sections[a].time, to: sections[b].end };
+    } else if (practiceMenu.selected === 2 || practiceMenu.selected === 3) own = moveRange(own, practiceMenu.selected === 2 ? 'from' : 'to', d, end);
+    else if (practiceMenu.selected === 4) r = PRACTICE_RATES.indexOf(stepRate(PRACTICE_RATES[r], d));
+    else if (practiceMenu.selected === 5) st = (st + d + PRACTICE_STEPS.length) % PRACTICE_STEPS.length;
     else return;
     sfx('move');
     practiceMenu.render();
@@ -3435,7 +3528,7 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
       if (old !== entry) releaseIfUnused(old);
       part = entry.parts.find((x) => x.instrument === wanted.instrument && x.difficulty === wanted.difficulty) ?? entry.parts[0];
       // Zegar startuje przed fragmentem (nuty muszą dojechać), dźwięk od początku rozbiegu.
-      player = new SongPlayer(audio, cut, { rate: range.rate, offset: span.offset, startAt: Math.min(span.offset, range.from - LEAD_IN) });
+      player = new SongPlayer(audio, cut, { rate: range.rate, offset: span.offset, startAt: Math.min(span.offset, range.from - LEAD_IN), gain: evenGain(stems) });
       practice = { ...range, label, step: practiceStep };
       practiceBusy = false;
       chart = practiceChart(chartFor(entry, part), range.from, range.to);
@@ -3969,7 +4062,7 @@ results.onPractice = (i) => {
   if (!s) return sfx('error');
   sfx('confirm');
   const label = sectionLabel(resultSections, i);
-  practiceMemory = { key: `${currentEntry.id}|${part.instrument}|${part.difficulty}`, a: i, b: i };
+  practiceMemory = { key: `${currentEntry.id}|${part.instrument}|${part.difficulty}`, from: s.time, to: s.end };
   startPractice(currentEntry, part, { from: s.time, to: s.end, rate: practiceRate }, label);
 };
 
@@ -4204,7 +4297,7 @@ function onAction(e: InputEvent): void {
     if (e.action === 'pause' && sc === pauseMenu) {
       padPressUsed = e.time;
       sfx('confirm');
-      return enterPlay();
+      return practice ? resumePractice() : enterPlay();
     }
     if (!NAV_ACTIONS.has(e.action) || e.time === padPressUsed) return;
     let nav: Nav = e.action as NavAction;

@@ -281,6 +281,13 @@ export class SettingsScreen extends Screen {
         reset: () => (s.musicVolume = d.musicVolume),
       },
       {
+        label: 'set.evenVolume',
+        desc: 'set.desc.evenVolume',
+        value: () => onOff(s.evenVolume),
+        adjust: () => (s.evenVolume = !s.evenVolume),
+        reset: () => (s.evenVolume = d.evenVolume),
+      },
+      {
         label: 'set.sfx',
         desc: 'set.desc.sfx',
         value: () => bar(s.sfxVolume),

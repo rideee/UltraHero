@@ -42,7 +42,7 @@ export class SongPlayer {
   constructor(
     private engine: AudioEngine,
     readonly stems: Stem[],
-    opts: { rate?: number; offset?: number; startAt?: number } = {},
+    opts: { rate?: number; offset?: number; startAt?: number; gain?: number } = {},
   ) {
     this.rate = opts.rate ?? 1;
     this.offset = opts.offset ?? 0;
@@ -50,6 +50,7 @@ export class SongPlayer {
     this.clock = new SongClock(engine, this.rate);
     this.clock.set(this.startAt);
     this.output = engine.ctx.createGain();
+    this.output.gain.value = opts.gain ?? 1;
     this.output.connect(engine.master);
     const ctx = engine.ctx;
     // Wolne vibrato dla whammy trzymanego bez ruchu (np. klawisz): jeden oscylator dla wszystkich ścieżek.
@@ -79,6 +80,11 @@ export class SongPlayer {
 
   get playing(): boolean {
     return this.clock.isPlaying;
+  }
+
+  /** Poprawka głośności całego utworu (`loudness.ts`). */
+  setGain(gain: number): void {
+    this.output.gain.setTargetAtTime(gain, this.engine.ctx.currentTime, 0.05);
   }
 
   /** Głośność jednej ścieżki (np. wyciszenie gitary przy pudle w kolejnych etapach). */

@@ -12,6 +12,13 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.17
+
+- **A disconnected guitar or pad pauses the song.** The pause says whose device it is and when it works again; with several players it pauses for everyone.
+- **Even song volume.** Quiet and loud recordings play at a similar level in songs, previews and menu music. Measured once before the song; can be turned off in the settings.
+- **PRACTICE THIS SPOT** in the pause menu loops the last 10 seconds. While practising, the pause also changes the speed and returns to the whole song.
+- Practice has its own start and end, moved by one second, and speeds from 30% to 100% in steps of 5%.
+
 ## 0.6.16
 
 - **Song filters.** Filter the library by genre, decade, difficulty, length, part, charter, lyrics, favourites and your own progress (not played, below 5 stars, no blue stars, no full combo). Several values work at once and each shows how many songs it leaves. Open them with the FILTERS button or Tab / X.
@@ -1454,6 +1461,13 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.17
+
+- **Odłączona gitara albo pad zatrzymuje utwór.** Pauza mówi, czyje to urządzenie i kiedy znów działa; przy kilku graczach zatrzymuje się gra wszystkich.
+- **Równa głośność utworów.** Ciche i głośne nagrania grają podobnie głośno w utworach, podglądach i muzyce w menu. Gra mierzy utwór raz, przed startem; można to wyłączyć w ustawieniach.
+- **ĆWICZ TO MIEJSCE** w pauzie zapętla ostatnie 10 sekund. W ćwiczeniach pauza zmienia też tempo i pozwala wrócić do całego utworu.
+- Ćwiczenia mają własny początek i koniec, przesuwane co sekundę, oraz tempo od 30% do 100% co 5%.
 
 ## 0.6.16
 

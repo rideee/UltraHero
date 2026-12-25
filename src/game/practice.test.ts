@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chart } from './chart';
-import { practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection } from './practice';
+import { moveRange, rangeHere, stepRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection } from './practice';
 
 const notesEvery = (from: number, to: number, step = 1) =>
   Array.from({ length: Math.floor((to - from) / step) }, (_, i) => ({ time: from + i * step, lane: i % 5 }));
@@ -63,5 +63,24 @@ describe('tempo rośnie samo w ćwiczeniach', () => {
     expect(nextPracticeRate(0.95, 0.1)).toBe(1);
     expect(nextPracticeRate(1, 0.1)).toBeNull();
     expect(nextPracticeRate(0.6, 0)).toBeNull();
+  });
+});
+
+
+describe('Dowolne miejsce i tempo co 5% (0.6.17)', () => {
+  const chart = { notes: [5, 20, 21, 40].map((time) => ({ time, lane: 0, length: 0, kind: 'strum' })), beats: [] } as unknown as Chart;
+  it('ĆWICZ TO MIEJSCE bierze ostatnie 10 s, a bez nut nic', () => {
+    expect(rangeHere(chart, 22)).toEqual({ from: 12, to: 22 });
+    expect(rangeHere(chart, 2)).toBeNull();
+    expect(rangeHere(chart, 35)).toBeNull();
+    expect(rangeHere(chart, 99)).toEqual({ from: 30.5, to: 40.5 });
+  });
+  it('przesuwa początek i koniec w granicach utworu', () => {
+    expect(moveRange({ from: 10, to: 13 }, 'from', 5, 60)).toEqual({ from: 11, to: 13 });
+    expect(moveRange({ from: 0, to: 13 }, 'from', -1, 60)).toEqual({ from: 0, to: 13 });
+    expect(moveRange({ from: 10, to: 59.5 }, 'to', 1, 60)).toEqual({ from: 10, to: 60 });
+  });
+  it('tempo', () => {
+    expect([stepRate(0.75, 1), stepRate(0.75, -1), stepRate(1, 1), stepRate(0.3, -1)]).toEqual([0.8, 0.7, 1, 0.3]);
   });
 });

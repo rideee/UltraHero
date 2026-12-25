@@ -45,6 +45,8 @@ export interface Settings extends Graphics {
   /** Głośność ogólna 0–1 (mnoży muzykę i efekty); pod ręką w menu pauzy. */
   masterVolume: number;
   musicVolume: number;
+  /** Równa głośność utworów (0.6.17). */
+  evenVolume: boolean;
   /** Głośność dźwięków menu 0…1. */
   sfxVolume: number;
   language: Language;
@@ -170,6 +172,7 @@ function defaults(): Settings {
     muted: false,
     masterVolume: 1,
     musicVolume: 0.8,
+    evenVolume: true,
     sfxVolume: 0.6,
     language: defaultLanguage(),
     background: DEFAULT_BACKGROUND,

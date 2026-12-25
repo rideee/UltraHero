@@ -579,7 +579,7 @@ input[type='range']::-moz-range-thumb {
   backdrop-filter: blur(2px);
 }
 .pausemenu .menu-box {
-  top: 110px;
+  top: 82px;
 }
 body.game-paused .hud-hint {
   visibility: hidden;
@@ -3049,7 +3049,7 @@ body.on-main-menu .mute-badge {
   box-shadow: 0 0 6px rgba(111, 180, 255, 0.6);
 }
 .practicemenu .menu-box {
-  top: 120px;
+  top: 76px;
 }
 
 /* Wyniki z podziałem na sekcje (autor 2026-12-11, 0.3.5): zakładki WYNIK / SEKCJE w panelu wyników. */

@@ -4,8 +4,32 @@
  */
 import { lowerBound, type Chart } from './chart';
 
-/** Tempa do wyboru (1 = normalne). */
-export const PRACTICE_RATES = [1, 0.9, 0.75, 0.6, 0.5] as const;
+/** Tempa do wyboru co 5% (1 = normalne; autor 2026-12-25, 0.6.17). */
+export const PRACTICE_RATES: readonly number[] = Array.from({ length: 15 }, (_, i) => (100 - i * 5) / 100);
+/** Tempo o `step` kroków dalej (w górę = szybciej), w granicach listy. */
+export function stepRate(rate: number, step: number): number {
+  const i = PRACTICE_RATES.reduce((best, r, k) => (Math.abs(r - rate) < Math.abs(PRACTICE_RATES[best] - rate) ? k : best), 0);
+  return PRACTICE_RATES[Math.max(0, Math.min(PRACTICE_RATES.length - 1, i - step))];
+}
+/** ĆWICZ TO MIEJSCE: tyle sekund przed chwilą pauzy, najmniej tyle długości. */
+export const HERE_SECONDS = 10;
+export const MIN_RANGE = 2;
+
+/** Fragment kończący się w chwili `at`; null, gdy nie ma w nim nut. */
+export function rangeHere(chart: Chart, at: number): { from: number; to: number } | null {
+  const last = chart.notes[chart.notes.length - 1];
+  if (!last) return null;
+  const to = Math.max(4, Math.min(at, last.time + (last.length ?? 0) + 0.5));
+  const from = Math.max(0, to - HERE_SECONDS);
+  const i = lowerBound(chart.notes, from);
+  return i < chart.notes.length && chart.notes[i].time < to ? { from, to } : null;
+}
+
+/** Własny początek i koniec: przesuwane, ale nigdy bliżej siebie niż `MIN_RANGE`. */
+export function moveRange(r: { from: number; to: number }, side: 'from' | 'to', step: number, end: number): { from: number; to: number } {
+  if (side === 'from') return { from: Math.max(0, Math.min(r.to - MIN_RANGE, r.from + step)), to: r.to };
+  return { from: r.from, to: Math.min(end, Math.max(r.from + MIN_RANGE, r.to + step)) };
+}
 /** Tempo rośnie samo o tyle po czystym przejściu fragmentu (autor 2026-12-17, 0.4.24); 0 = wyłączone. */
 export const PRACTICE_STEPS = [0, 0.05, 0.1] as const;
 

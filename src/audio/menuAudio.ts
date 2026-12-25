@@ -1,3 +1,4 @@
+import { evenGain } from './loudness';
 import type { Stem } from './songPlayer';
 
 /**
@@ -123,8 +124,9 @@ export class MenuAudio {
     const fadeIn = Math.min(0.8, len / 4);
     const fadeOut = Math.min(PREVIEW_FADE_OUT, len / 3);
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(0.9, t0 + fadeIn);
-    gain.gain.setValueAtTime(0.9, t0 + len - fadeOut);
+    const level = 0.9 * evenGain(stems);
+    gain.gain.linearRampToValueAtTime(level, t0 + fadeIn);
+    gain.gain.setValueAtTime(level, t0 + len - fadeOut);
     gain.gain.linearRampToValueAtTime(0, t0 + len);
     const sources = stems.map((s) => {
       const src = ctx.createBufferSource();
@@ -178,7 +180,7 @@ export class MenuAudio {
     gain.connect(this.music);
     const t0 = ctx.currentTime + 0.05;
     gain.gain.setValueAtTime(0, t0);
-    gain.gain.linearRampToValueAtTime(0.8, t0 + 1.5);
+    gain.gain.linearRampToValueAtTime(0.8 * evenGain(stems), t0 + 1.5);
     const sources = stems.map((s) => {
       const src = ctx.createBufferSource();
       src.buffer = s.buffer;
