@@ -2,9 +2,9 @@
 const pl = {
   play: 'GRAJ', playServer: 'GRAJ Z SERWEREM', playLocal: 'GRAJ LOKALNIE', playLocalSub: 'Własne utwory i profile z tego komputera',
   download: 'POBIERZ GRĘ', install: 'ZAINSTALUJ GRĘ', installing: 'Instaluję {v}… {p}%', update: 'AKTUALIZUJ', cancel: 'ANULUJ', settings: 'USTAWIENIA', quit: 'WYJDŹ', back: 'WRÓĆ',
-  installed: 'Zainstalowana wersja', none: 'Gra nie jest jeszcze pobrana', ready: 'Gra jest gotowa do zainstalowania', readyVersion: 'Wersja {v}', upToDate: 'Masz najnowszą wersję', older: 'To starsza wersja. Do {v} wrócisz w ustawieniach.',
+  installed: 'Zainstalowana wersja', none: 'Gra nie jest jeszcze pobrana', ready: 'Gra jest gotowa do zainstalowania', readyVersion: 'Wersja {v}', upToDate: 'aktualna', older: 'To starsza wersja. Do {v} wrócisz w ustawieniach.',
   available: 'Dostępna wersja {v}', size: '{n} MB', beside: 'plik gry leży obok launchera', notes: 'Co nowego', nothing: 'Na GitHubie nie ma jeszcze wersji gry dla launchera.',
-  checking: 'Sprawdzam aktualizacje…', again: 'Sprawdź ponownie', offline: 'Nie udało się sprawdzić aktualizacji. Sprawdź internet.',
+  checking: 'Sprawdzam aktualizacje…', again: 'Odśwież', offline: 'Nie udało się sprawdzić aktualizacji. Sprawdź internet.',
   limit: 'GitHub chwilowo nie przyjmuje kolejnych zapytań. Spróbuj za godzinę.',
   downloading: 'Pobieram {v}… {p}%', checkingPack: 'Sprawdzam i rozpakowuję…', starting: 'Uruchamiam grę…',
   blocked: 'Wersja {v} wymaga nowego launchera.', newLauncher: 'Jest nowy launcher {v}.', updateLauncher: 'AKTUALIZUJ LAUNCHER', getLauncher: 'Pobieram launcher {v}… {p}%', get: 'POBIERZ',
@@ -34,9 +34,9 @@ type Text = Record<keyof typeof pl, string>;
 const en: Text = {
   play: 'PLAY', playServer: 'PLAY WITH SERVER', playLocal: 'PLAY LOCALLY', playLocalSub: 'Your songs and profiles on this computer',
   download: 'DOWNLOAD THE GAME', install: 'INSTALL THE GAME', installing: 'Installing {v}… {p}%', update: 'UPDATE', cancel: 'CANCEL', settings: 'OPTIONS', quit: 'QUIT', back: 'BACK',
-  installed: 'Installed version', none: 'The game is not downloaded yet', ready: 'The game is ready to install', readyVersion: 'Version {v}', upToDate: 'You have the newest version', older: 'This is an older version. Go back to {v} in the options.',
+  installed: 'Installed version', none: 'The game is not downloaded yet', ready: 'The game is ready to install', readyVersion: 'Version {v}', upToDate: 'up to date', older: 'This is an older version. Go back to {v} in the options.',
   available: 'Version {v} is available', size: '{n} MB', beside: 'the game file is next to the launcher', notes: 'What is new', nothing: 'GitHub has no version of the game for the launcher yet.',
-  checking: 'Checking for updates…', again: 'Check again', offline: 'Could not check for updates. Check your internet connection.',
+  checking: 'Checking for updates…', again: 'Refresh', offline: 'Could not check for updates. Check your internet connection.',
   limit: 'GitHub is not taking more requests for now. Try again in an hour.',
   downloading: 'Downloading {v}… {p}%', checkingPack: 'Checking and unpacking…', starting: 'Starting the game…',
   blocked: 'Version {v} needs a new launcher.', newLauncher: 'There is a new launcher {v}.', updateLauncher: 'UPDATE THE LAUNCHER', getLauncher: 'Downloading launcher {v}… {p}%', get: 'DOWNLOAD',

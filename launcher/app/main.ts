@@ -74,10 +74,11 @@ function news(): string {
 
 function versionBox(): string {
   const { offer } = state;
+  const newest = !offer && !state.checking && !state.checkError && !!state.current && state.current === state.games[0]?.version;
   const status = state.checking ? t('checking')
     : offer ? `<b>${t(offer.beside && !state.current ? 'readyVersion' : 'available', { v: offer.version })}</b> · ${offer.beside ? t('beside') : t('size', { n: Math.round(offer.size / 1e6) })}${offer.page ? ` · ${button('page:offer', t('notes'), 'link')}` : ''}`
-      : `${state.checkError ? t(state.checkError === 'limit' ? 'limit' : 'offline') : !state.current ? t('nothing') : state.current === state.games[0].version ? t('upToDate') : t('older', { v: state.games[0].version })} ${button('check', t('again'), 'link')}`;
-  return `<section class="version"><div>${state.current ? `${t('installed')} <strong>${state.current}</strong>` : `<strong>${t(offer?.beside ? 'ready' : 'none')}</strong>`}</div><div class="status">${status}</div></section>`;
+      : `${state.checkError ? t(state.checkError === 'limit' ? 'limit' : 'offline') : !state.current ? t('nothing') : newest ? '' : t('older', { v: state.games[0].version })} ${button('check', t('again'), 'link')}`;
+  return `<section class="version"><div>${state.current ? `${t('installed')} <strong>${state.current}</strong>${newest ? ` (${t('upToDate')})` : ''}` : `<strong>${t(offer?.beside ? 'ready' : 'none')}</strong>`}</div><div class="status">${status}</div></section>`;
 }
 
 function actions(): string {

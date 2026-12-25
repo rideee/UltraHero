@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.15 — w repo, nie wydana
+
+Przegląd ekranu Informacje przed wydaniem (kampania, sklep, launcher), nowa galeria README z danymi demonstracyjnymi (zrzuty z 0.6.14), launcher 1.3.1: „(aktualna)” przy wersji i „Odśwież” zamiast „Sprawdź ponownie”. Rozgrywka bez zmian.
+
 ## Gra 0.6.14 — w repo, nie wydana
 
 Krzywizna monitora domyślnie PŁASKI (bez zagięcia), a dla wygiętych tylko tyle, ile wynika z geometrii (1000R na 49 calach: brzeg 1,21 raza dalej zamiast 1,39). Kamera ujęć ustępuje na bok na każdym szerokim ekranie, także płaskim. Sprawdzone na zrzutach w 32:9 (płaski i 1000R) i odczytem rzutu na 16:9. Wrażenie w ruchu na prawdziwym wygiętym monitorze ocenia tylko autor. Niesprawdzone: 21:9 z wygiętym ekranem, Mac.

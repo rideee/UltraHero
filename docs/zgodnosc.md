@@ -8,6 +8,7 @@ Która wydana aplikacja (.exe) może grać z własnej kopii gry z którym serwer
 
 | Wersja .exe | Wydana | api | rules |
 |---|---|---|---|
+| 0.6.15 | 2026-12-25 | 2 | 2 |
 | 0.5.74 | 2026-12-23 | 1 | 1 |
 | 0.5.69 | 2026-12-23 | 1 | 1 |
 | 0.5.57 | 2026-12-23 | – | – |

@@ -12,6 +12,11 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.15
+
+- The ABOUT screen describes the campaign, the shop and the launcher.
+- New screenshots in the README files.
+
 ## 0.6.14
 
 - Nobody's picture is bent by default: MONITOR CURVATURE starts at FLAT, and on 16:9 it never does anything.
@@ -1442,6 +1447,11 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.15
+
+- Ekran INFORMACJE opisuje kampanię, sklep i launcher.
+- Nowe zrzuty w plikach README.
 
 ## 0.6.14
 

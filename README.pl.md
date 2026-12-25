@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.6.14 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.15 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -38,7 +38,7 @@
 
 - **The Underground.** Każdy profil zaczyna od tej sceny i zapamiętuje Twój wybór. W grze wieloosobowej tło wybiera pierwszy gracz. W klubie 3D gra pięcioosobowy zespół: muzycy trzymają tempo utworu, wokaliści śpiewają, gdy jest wokal, a bez niego tańczą. Ekran za nimi pokazuje czas do końca, tytuł i wykonawcę, a kamery zaglądają zza pleców zespołu także na publiczność i tancerki. W **Ustawienia → Tło** możesz też wybrać stałą panoramę, czerń lub klub Legacy z teledyskami.
 - **Tor 3D.** Progi pozostają wysunięte i podświetlone podczas trzymania nuty. Białe światło wyróżnia HOPO, faktura na czubku oznacza tap, a brzegi toru świecą w wybranym kolorze Ultra.
-- **Kampania i sklep.** Wyrusz w trasę z utworami ze swojej biblioteki. Zdobywaj gwiazdki, żeby odblokować kolejne etapy. Za Ultcoiny kupisz motywy toru, kolory Ultra, efekty trafień, style nicku i tytuły. Wygląd nie wpływa na punktację.
+- **Kampania i sklep.** Wyrusz w trasę z utworami ze swojej biblioteki, samodzielnie albo z maksymalnie trójką znajomych. Zdobywaj gwiazdki, żeby odblokować kolejne etapy. Za Ultcoiny kupisz motywy toru, kolory Ultra, efekty trafień, style nicku i tytuły. Wygląd nie wpływa na punktację.
 - **Setlisty i rywale.** Ułóż kolejkę utworów na grę solo lub ze znajomymi. Zmierz się z zapisanym występem i śledź różnicę punktów podczas gry.
 - **Analiza występu.** Po utworze sprawdź wyczucie rytmu, pudła na poszczególnych progach i rodzaje nut. W trybie ćwiczeń powtórz fragmenty, na których tracisz punkty.
 - **Twoja muzyka.** Czyta utwory w formacie Clone Hero: folder z `notes.chart` albo `notes.mid` i `song.ini`, plik `.zip` albo `.sng`. Utwory z osobnymi ścieżkami (gitara, bas, perkusja, wokal) grają razem, równo.
@@ -60,7 +60,7 @@
 
 ## Zrzuty ekranu
 
-Zrzuty z Ultra Hero 0.5.8 z przykładowymi profilami, utworami i wynikami.
+Zrzuty z Ultra Hero 0.6.14 z przykładowymi profilami, utworami i wynikami.
 
 | | |
 |:-:|:-:|
