@@ -12,6 +12,12 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.19
+
+- **Show by request** (PLAY menu): before every song the game proposes five songs, each for a different reason, such as an artist, a decade or something you have not played yet. In multiplayer everyone votes with their frets.
+- **New modifiers:** all HOPOs, all taps and open notes played as green. Each set keeps its own scores.
+- **Song speed from 50% to 150%** in steps of 5%. A slowed down song pays no UC.
+
 ## 0.6.18
 
 - **Replays.** Watch any play again on the same track and stage: WATCH on the results screen (F4 / View) or in the details of a score. ← → skips five seconds, the pause shows the exact time.
@@ -1467,6 +1473,12 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.19
+
+- **Koncert na życzenie** (menu GRAJ): przed każdym utworem gra proponuje pięć piosenek, każdą z innego powodu, np. wykonawca, dekada albo coś jeszcze niegranego. W grze wieloosobowej wszyscy głosują progami.
+- **Nowe modyfikatory:** wszystko HOPO, wszystko tap i nuty open grane zielonym. Każdy zestaw ma osobne wyniki.
+- **Tempo utworu od 50% do 150%** co 5%. Zwolniony utwór nie daje UC.
 
 ## 0.6.18
 

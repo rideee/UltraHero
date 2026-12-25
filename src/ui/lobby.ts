@@ -17,7 +17,7 @@ import { difficultyLabel, instrumentLabel, type LibraryEntry, type Part } from '
 import type { Settings } from '../settings';
 import { esc, nickHtml, Screen, type Nav } from './screens';
 import { deviceIcon, strumIcon } from './playIcons';
-import { cleanMods, MOD_FLAGS, modsSummary as summary, TEMPOS, type ModFlag, type Mods } from '../game/modifiers';
+import { cleanMods, KIND_MODS, MOD_FLAGS, modsSummary as summary, TEMPOS, toggleMod, type ModFlag, type Mods } from '../game/modifiers';
 import { profileDevice } from '../game/playStyle';
 import { allGamepads } from '../input/desktopPads';
 import { isGuitarId } from '../input/knownGuitars';
@@ -139,7 +139,7 @@ export class LobbyScreen extends Screen {
     this.mode = mem?.mode === 'coop' ? 'coop' : 'versus';
     this.fail = mem?.fail !== false;
     this.rules = camp ? camp.rules : cleanRuleset(mem?.rules);
-    this.tempo = (TEMPOS as readonly number[]).includes(mem?.tempo ?? 1) ? (mem?.tempo ?? 1) : 1;
+    this.tempo = TEMPOS.includes(mem?.tempo ?? 1) ? (mem?.tempo ?? 1) : 1;
     this.players = (mem?.players ?? [])
       .filter((p) => p.device === 'keyboard' || (p.padIndex !== null && pads.has(p.padIndex)))
       .slice(0, MAX_PLAYERS)
@@ -599,11 +599,9 @@ export class LobbyScreen extends Screen {
           cur: null,
           multi: true,
           isOn: (v) => cur[v as ModFlag] === true,
-          label: (v) => t(`mods.${v as ModFlag}`) + (v === 'allStrum' && !strum ? ` (${t('mods.noStrum')})` : ''),
+          label: (v) => t(`mods.${v as ModFlag}`) + (KIND_MODS.includes(v as ModFlag) && !strum ? ` (${t('mods.noStrum')})` : ''),
           apply: (v) => {
-            const f = v as ModFlag;
-            const next: Mods = { ...cleanMods(p.mods), [f]: !cur[f] };
-            if (!next[f]) delete next[f];
+            const next: Mods = toggleMod(p.mods ?? {}, v as ModFlag);
             p.mods = next;
             if (p.playerId) this.d.prefs.setMods(p.playerId, { ...next, tempo: this.d.prefs.mods(p.playerId).tempo });
           },

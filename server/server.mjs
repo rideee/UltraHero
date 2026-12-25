@@ -160,7 +160,8 @@ const num = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >=
 const playStyle = (r) => ({ device: ['keyboard', 'gamepad', 'guitar'].includes(r?.device) ? r.device : 'keyboard', strum: r?.strum === true, mods: cleanModsKey(r?.mods) });
 
 /** Zestaw modyfikatorów wyniku (autor 2026-12-17, 0.4.21), ten sam zapis co `modsKey` w grze; pusty = bez. */
-const MOD_PARTS = ['classic', 'precision', 'sudden', 'allStrum', 't110', 't125', 't150'];
+const TEMPO_PCT = Array.from({ length: 21 }, (_, i) => 50 + i * 5).filter((p) => p !== 100);
+const MOD_PARTS = ['classic', 'precision', 'sudden', 'allStrum', 'allHopo', 'allTap', 'openGreen', ...TEMPO_PCT.map((p) => `t${p}`)];
 function cleanModsKey(v) {
   if (typeof v !== 'string' || !v) return '';
   const parts = [...new Set(v.split('+'))].filter((x) => MOD_PARTS.includes(x));
@@ -409,8 +410,8 @@ export function cleanPrefs(body) {
   if (typeof body.ghost === 'string' && body.ghost.length <= 160 && /^(none|mine|top|nick:.+)$/s.test(body.ghost)) out.ghost = body.ghost;
   if (body.mods && typeof body.mods === 'object') {
     const m = {};
-    for (const f of ['precision', 'sudden', 'allStrum']) if (body.mods[f] === true) m[f] = true;
-    if ([1.1, 1.25, 1.5].includes(body.mods.tempo)) m.tempo = body.mods.tempo;
+    for (const f of ['precision', 'sudden', 'allStrum', 'allHopo', 'allTap', 'openGreen']) if (body.mods[f] === true) m[f] = true;
+    if (TEMPO_PCT.some((p) => p / 100 === body.mods.tempo)) m.tempo = body.mods.tempo;
     out.mods = m;
   }
   if (body.highwayScaleV === 1) out.highwayScaleV = 1;

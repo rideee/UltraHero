@@ -1,3 +1,4 @@
+import type { Chart, ChartNote } from './chart';
 import { plainMods, rulesetOf } from './ruleset';
 
 /**
@@ -12,29 +13,69 @@ export interface Mods {
   sudden?: boolean;
   /** Wszystko strumem: HOPO i tapy trzeba strumować (tylko tryb ze strumem). */
   allStrum?: boolean;
+  /** Wszystkie nuty jako HOPO (tylko tryb ze strumem). */
+  allHopo?: boolean;
+  /** Wszystkie nuty jako tap (tylko tryb ze strumem). */
+  allTap?: boolean;
+  /** Nuty bez progu grane zielonym. */
+  openGreen?: boolean;
   /** Tempo utworu (1 = bez zmian), bez zmiany wysokości dźwięku. */
   tempo?: number;
 }
 
-export const TEMPOS = [1, 1.1, 1.25, 1.5] as const;
+/** Tempo od 50% do 150% co 5% (0.6.19); wolniejsze nie płaci UC. */
+export const TEMPOS: readonly number[] = Array.from({ length: 21 }, (_, i) => (50 + i * 5) / 100);
+export const stepTempo = (tempo: number, step: number): number => TEMPOS[Math.max(0, Math.min(TEMPOS.length - 1, Math.max(0, TEMPOS.indexOf(tempo)) + step))];
 /** Precyzja: okna Perfect / Good / OK razy tyle (±27 / ±54 / ±84 ms). */
 export const PRECISION_SCALE = 0.6;
 
-export type ModFlag = 'precision' | 'sudden' | 'allStrum';
-export const MOD_FLAGS: ModFlag[] = ['precision', 'sudden', 'allStrum'];
+export type ModFlag = 'precision' | 'sudden' | 'allStrum' | 'allHopo' | 'allTap' | 'openGreen';
+export const MOD_FLAGS: ModFlag[] = ['precision', 'sudden', 'allStrum', 'allHopo', 'allTap', 'openGreen'];
+/** Rodzaj nut: naraz działa jeden, i tylko w grze ze strumem. */
+export const KIND_MODS: ModFlag[] = ['allStrum', 'allHopo', 'allTap'];
+
+/** Włącza albo wyłącza modyfikator; nowy rodzaj nut wyłącza poprzedni. */
+export function toggleMod(m: Mods, f: ModFlag): Mods {
+  const out = cleanMods(m);
+  const on = !out[f];
+  if (KIND_MODS.includes(f)) for (const k of KIND_MODS) delete out[k];
+  if (on) out[f] = true;
+  else delete out[f];
+  return out;
+}
+
+const variants = new WeakMap<Chart, Map<string, Chart>>();
+const originals = new WeakMap<Chart, Chart>();
+/** Nuty zmienione modyfikatorem. Bez modyfikatora oddaje oryginał, także dla nut już zmienionych. */
+export function modChart(chart: Chart, m: Mods): Chart {
+  const base = originals.get(chart) ?? chart;
+  const c = cleanMods(m);
+  const kind = c.allTap ? 'tap' : c.allHopo ? 'hopo' : null;
+  if (!kind && !c.openGreen) return base;
+  const key = `${kind}|${c.openGreen === true}`;
+  const known = variants.get(base) ?? new Map<string, Chart>();
+  variants.set(base, known);
+  let out = known.get(key);
+  if (!out) {
+    const notes = base.notes.map((n): ChartNote => ({ ...n, kind: kind ?? n.kind, lane: c.openGreen && n.lane === 5 ? 0 : n.lane }));
+    known.set(key, (out = { ...base, notes }));
+    originals.set(out, base);
+  }
+  return out;
+}
 
 export function cleanMods(v: unknown): Mods {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
   const out: Mods = {};
-  for (const f of MOD_FLAGS) if (o[f] === true) out[f] = true;
-  if (typeof o.tempo === 'number' && (TEMPOS as readonly number[]).includes(o.tempo) && o.tempo !== 1) out.tempo = o.tempo;
+  for (const f of MOD_FLAGS) if (o[f] === true && !(KIND_MODS.includes(f) && KIND_MODS.some((k) => out[k]))) out[f] = true;
+  if (typeof o.tempo === 'number' && TEMPOS.includes(o.tempo) && o.tempo !== 1) out.tempo = o.tempo;
   return out;
 }
 
 /** Modyfikatory, które naprawdę działają w danym trybie (Wszystko strumem nic nie zmienia bez strumu). */
 export function activeMods(m: Mods, strum: boolean): Mods {
   const out = cleanMods(m);
-  if (!strum) delete out.allStrum;
+  if (!strum) for (const f of KIND_MODS) delete out[f];
   return out;
 }
 

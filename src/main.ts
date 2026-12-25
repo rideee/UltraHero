@@ -84,14 +84,16 @@ import type { RecentScore } from './ui/screens';
 import { dbGet, dbPut } from './library/db';
 import { MAX_LOG, readLog, type LoggedInput } from './game/inputLog';
 import { Playback, replay, Run } from './game/run';
-import { activeMods, MOD_FLAGS, modsKey, modsOfKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
+import { activeMods, KIND_MODS, MOD_FLAGS, modChart, stepTempo as nextTempo, toggleMod, modsKey, modsOfKey, modsSummary, PRECISION_SCALE, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, decoding, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
 import { FilterScreen } from './ui/filterScreen';
-import { filterCount, matchesFilter } from './library/songFilter';
+import { ShowScreen } from './ui/showScreen';
+import { propose, SHOW_COUNTS, type ShowSong } from './game/show';
+import { decadeOf, filterCount, genreOf, matchesFilter } from './library/songFilter';
 import { gigAfter, ProfileClient } from './profiles';
 import { Karaoke } from './ui/karaoke';
 import { LiveFeed } from './live';
@@ -930,12 +932,12 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
     player = new SongPlayer(audio, stems, { rate, gain });
     chart = chartFor(entry, part);
     if (mp) setLaneCharts(entry);
+    restartSong();
     if (gameBackground() === 'underground') {
       askSinger(entry);
       // Szukanie śpiewu w całym nagraniu trwa ułamek sekundy, więc teraz, a nie w trakcie grania.
       vocalNow(-60);
     }
-    restartSong();
     if (wasPlaying && mode === 'play') playWhenReady();
     if (mode === 'play') hud.toast(mp ? `${entry.title} · ${entry.artist}` : `${entry.title} · ${entry.artist} · ${partLabel(part)}`);
   }).catch((e) => loadFailed(entry, e)).finally(() => loadingEntries.delete(entry));
@@ -990,7 +992,7 @@ function showResults(): void {
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
-      const rec = { ...table[key]!.scores[place]!, setlist: setRun?.items[setRun.index]?.entry === currentEntry ? setRun.key : undefined, campaign: campRun && campRun.song.id === currentEntry.id ? campRun.camp.id : undefined, analysis: soloAnalysis ?? undefined, timeline: tl, inputs: inputsOf(judge), play: playTimer.idOf(player.profile.id), sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
+      const rec = { ...table[key]!.scores[place]!, setlist: setRun && !setRun.show && setRun.items[setRun.index]?.entry === currentEntry ? setRun.key : undefined, campaign: campRun && campRun.song.id === currentEntry.id ? campRun.camp.id : undefined, analysis: soloAnalysis ?? undefined, timeline: tl, inputs: inputsOf(judge), play: playTimer.idOf(player.profile.id), sections: secStats.map((x) => { const nm = resultSections[x.index]!.name; return { name: nm ? sectionName(nm).slice(0, 80) : null, hit: x.hit, total: x.total }; }) };
       // Najpierw czas gry: serwer liczy postęp z wyniku razem z domkniętym podejściem.
       const pid = player.profile.id;
       const info = { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty };
@@ -1154,6 +1156,12 @@ function restartSong(): void {
   hud.setHint('');
   const lane0 = mp?.lanes.find((L) => L.highway === highway);
   const rules = rulesNow();
+  // Modyfikatory rodzaju nut zmieniają same nuty, więc tor, ocena i wyniki widzą to samo.
+  if (mp) for (const L of mp.lanes) {
+    L.chart = modChart(L.chart, L.mods);
+    if (L.highway === highway) chart = L.chart;
+  }
+  else chart = modChart(chart, soloMods);
   judge = newJudge(chart, lane0 ? lane0.mods : soloMods, rules, player.rate);
   baseScore = judge.baseScore();
   resultShown = false;
@@ -1567,6 +1575,7 @@ mainMenu.menus = () => {
       go('menu.solo', () => ((multiMode = false), pushScreen(songSelect))),
       ...(profiles.available ? [go('menu.campaign', () => openCampaigns())] : []),
       go('menu.multi', () => ((multiMode = true), pushScreen(songSelect))),
+      go('menu.show', () => openShow()),
       go('menu.highScores', () => openHighScores()),
       back,
     ],
@@ -1995,20 +2004,17 @@ function openMods(owner: string | null, padMode: () => boolean): void {
   sfx('confirm');
   const m = () => prefs.mods(owner);
   const flip = (f: ModFlag) => {
-    const next: Mods = { ...m(), [f]: !m()[f] };
-    if (!next[f]) delete next[f];
-    prefs.setMods(owner, next);
+    prefs.setMods(owner, toggleMod(m(), f));
   };
   const tick = (on: boolean) => (on ? '<span class="mi-on">✔</span>' : '<span class="mi-off">✖</span>');
   const flagItem = (f: ModFlag): MenuItem => ({
     label: () => t(`mods.${f}`),
-    value: () => (f === 'allStrum' && padMode() ? t('mods.noStrum') : t(m()[f] ? 'set.on' : 'set.off')),
+    value: () => (KIND_MODS.includes(f) && padMode() ? t('mods.noStrum') : t(m()[f] ? 'set.on' : 'set.off')),
     valueIcon: () => tick(m()[f] === true),
     run: () => (flip(f), sfx('move'), modsMenu.render()),
   });
   const stepTempo = (st: number) => {
-    const i = Math.max(0, TEMPOS.indexOf(tempoOf(m()) as (typeof TEMPOS)[number]));
-    prefs.setMods(owner, { ...m(), tempo: TEMPOS[(i + st + TEMPOS.length) % TEMPOS.length] });
+    prefs.setMods(owner, { ...m(), tempo: nextTempo(tempoOf(m()), st) });
   };
   modsMenu.items = [
     ...MOD_FLAGS.map(flagItem),
@@ -2145,6 +2151,8 @@ let setRun: {
   started: number;
   auto?: boolean;
   private: boolean;
+  /** Koncert na życzenie (0.6.19): utwory dochodzą po głosowaniach, a przebieg nie trafia do tabel setlist. */
+  show?: { total: number; songs: Map<string, LibraryEntry> };
   /** Gra wieloosobowa (0.4.41): ustawienia z lobby, klucze setlisty graczy (ich partie), wyniki torów i gracze. */
   mp?: LobbyMemory;
   mpKeys?: string[];
@@ -2492,6 +2500,7 @@ function startSetlist(): void {
     return;
   }
   const first = setlist[0]!;
+  showPlan = null;
   // Wielu graczy (0.4.41): lobby jak przy zwykłym utworze, GRAJ zaczyna zestaw.
   if (multiMode) return openLobby(first.entry, first.part, [...setlist]);
   // „Kto gra?” bez wiersza RYWAL (jak w ćwiczeniach); GRAJ zaczyna zestaw.
@@ -2501,7 +2510,8 @@ function startSetlist(): void {
 }
 
 function beginSetRun(items: SetItem[], mpMem?: LobbyMemory): void {
-  setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now(), private: !setPublic };
+  setRun = { items, index: 0, results: [], key: setlistKey(setRefs(items)), name: runName(items), table: currentTable(), started: Date.now(), private: !setPublic, ...(showPlan ? { name: t('show.name'), show: showPlan } : {}) };
+  showPlan = null;
   if (mpMem) {
     // Każdy gracz gra swoim instrumentem i poziomem (najbliższa partia utworu), więc ma własny klucz setlisty.
     setRun.mp = mpMem;
@@ -2542,8 +2552,9 @@ function setNoteText(): string | null {
   if (!setRun) return null;
   const paid = quickPaid && !setRun.mp ? `${payOf(quickPaid)} · ` : '';
   const pos = setRun.index + 1;
-  const total = setRun.items.length;
+  const total = setTotal();
   if (setRun.index >= total - 1) return paid + t('sl.last', { pos, total });
+  if (!setRun.items[setRun.index + 1]) return paid + t('show.next', { pos, total });
   const title = setRun.items[setRun.index + 1]!.entry.title;
   return paid + (setBreak() && setLeft > 0 ? t('sl.next', { pos, total, title, sec: setLeft }) : t('sl.nextWait', { pos, total, title }));
 }
@@ -2561,7 +2572,7 @@ function stopSetCountdown(): void {
 
 function startSetCountdown(): void {
   stopSetCountdown();
-  if (!setRun || setRun.index >= setRun.items.length - 1 || !setBreak()) {
+  if (!setRun || setRun.show || setRun.index >= setRun.items.length - 1 || !setBreak()) {
     setLeft = 0;
     setResultsNote(setNoteText());
     return;
@@ -2580,7 +2591,8 @@ function startSetCountdown(): void {
 function nextSetSong(): void {
   stopSetCountdown();
   if (!setRun) return;
-  if (setRun.index >= setRun.items.length - 1) return openSetlistSummary();
+  if (setRun.index >= setTotal() - 1) return openSetlistSummary();
+  if (!setRun.items[setRun.index + 1]) return openShowRound();
   playSetItem(setRun.index + 1);
 }
 
@@ -2595,6 +2607,92 @@ function skipSetSong(): void {
   }
   nextSetSong();
 }
+
+/** Ile utworów ma zestaw; koncert na życzenie dokłada je po drodze. */
+const setTotal = (): number => setRun!.show?.total ?? setRun!.items.length;
+
+// Koncert na życzenie (0.6.19, autor 2026-12-25).
+let showPlan: { total: number; songs: Map<string, LibraryEntry> } | null = null;
+let showCount = 1;
+const showScreen = new ShowScreen(ui.root, sfx);
+const showMenu = new ListMenu(ui.root, 'playerpick showmenu', () => t('show.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+showMenu.subtitle = () => t(filterCount(songSelect.filter) ? 'show.subFilter' : 'show.sub');
+showMenu.hintKey = 'mods.hint';
+function openShow(): void {
+  sfx('confirm');
+  const rows = [() => (multiMode = !multiMode), (st: number) => (showCount = (showCount + st + SHOW_COUNTS.length) % SHOW_COUNTS.length)];
+  const change = (i: number, st: number) => (rows[i]?.(st), sfx('move'), showMenu.render());
+  showMenu.items = [
+    { label: () => t('show.players'), value: () => t(multiMode ? 'show.multi' : 'show.solo'), run: () => change(0, 1) },
+    { label: () => t('show.songs'), value: () => String(SHOW_COUNTS[showCount]), run: () => change(1, 1) },
+    { label: () => t('show.start'), run: () => startShow() },
+  ];
+  showMenu.onAdjust = (st) => showMenu.selected < 2 && change(showMenu.selected, st);
+  showMenu.selected = 2;
+  multiMode = false;
+  pushScreen(showMenu);
+}
+
+/** Utwory gracza do propozycji, z filtrami z listy utworów. */
+function showSongs(): ShowSong[] {
+  const ctx = songSelect.filterContext();
+  return songSelect.filterSongs()
+    .filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e) && matchesFilter(e, songSelect.filter, ctx))
+    .map((e) => ({ id: e.id, title: e.title, artist: e.artist, genre: genreOf(e.genre), decade: decadeOf(e.year), lengthMs: e.lengthMs, favorite: songSelect.favorites.has(e.id), unplayed: ctx.progress!(e).includes('unplayed') }));
+}
+
+function startShow(): void {
+  songSelect.favorites = prefs.favorites(favoritesOwner());
+  const songs = new Map(library.entries.map((e) => [e.id, e]));
+  if (showSongs().length < SHOW_COUNTS[showCount]!) {
+    sfx('error');
+    return menuNote(t('show.few'), 4000);
+  }
+  sfx('confirm');
+  showPlan = { total: SHOW_COUNTS[showCount]!, songs };
+  openShowRound();
+}
+
+/** Głosowanie na następny utwór: pierwszy wybiera się z listy, potem głosują wszyscy progami. */
+function openShowRound(): void {
+  const plan = setRun?.show ?? showPlan;
+  if (!plan) return;
+  const index = setRun ? setRun.items.length : 0;
+  const proposals = propose(showSongs(), new Set(setRun?.items.map((x) => x.entry.id)));
+  if (!proposals.length) return openSetlistSummary();
+  const lanes = setRun?.mp && mp ? mp.lanes : [];
+  showScreen.start({
+    proposals,
+    index,
+    total: plan.total,
+    voters: lanes.map((L) => ({ name: L.name, color: L.color })),
+    keyVote: (code) => {
+      for (const L of lanes) {
+        if (setRun!.mp!.players[L.slot]?.device !== 'keyboard') continue;
+        const fret = FRET_ACTIONS.findIndex((a) => L.controls.bindings.keyboard[a as GameAction].includes(code));
+        if (fret >= 0) return { slot: lanes.indexOf(L), fret };
+      }
+      return null;
+    },
+    back: () => popScreen(),
+    pick: (i) => {
+      const entry = plan.songs.get(proposals[i]!.song.id)!;
+      const p = partNear(entry, ...lastPartOf());
+      popScreen();
+      if (setRun) {
+        setRun.items.push({ entry, part: p });
+        return playSetItem(index);
+      }
+      if (multiMode) return openLobby(entry, p, [{ entry, part: p }]);
+      choosePlayerAndPlay(entry, p, () => beginSetRun([{ entry, part: p }]), true);
+    },
+  });
+  pushScreen(showScreen);
+}
+const lastPartOf = (): [string, string] => {
+  const { instrument, difficulty } = prefs.lastPart(soloPlayer() ?? favoritesOwner());
+  return [instrument, difficulty];
+};
 
 function cancelSetRun(): void {
   stopSetCountdown();
@@ -3338,7 +3436,8 @@ function openSetlistSummary(): void {
     setlistSummary.board = runs.filter((r) => r.table === rec.table);
     if (setlistSummary.isOpen) setlistSummary.render();
   };
-  if (run.auto) {
+  if (run.show) show([rec]);
+  else if (run.auto) {
     // Autoplay: przebieg bez zapisu (jak zwykłe wyniki), tabela tylko do podglądu.
     setlistSummary.notSaved = true;
     if (profiles.available) void profiles.setlistBoard(rec.key).then((runs) => show([...runs, rec].sort((a, b) => b.score - a.score)), () => show([rec]));
@@ -3417,7 +3516,7 @@ function openMpSetlistSummary(run: NonNullable<typeof setRun>): void {
   setlistSummary.current = null;
   setlistSummary.board = null;
   setlistSummary.notSaved = !!run.auto;
-  if (!run.auto) {
+  if (!run.auto && !run.show) {
     players.forEach((p, pi) => {
       const res = run.items.map((_, i) => rowsOf(i)[pi]);
       const items = run.items.map((it) => {
@@ -3803,7 +3902,7 @@ const mpResults = new MpResultsScreen(
     sfx('confirm');
     if (campRun) return openCampaignAfterSong();
     // Setlista (0.4.41): DALEJ = następny utwór albo podsumowanie po ostatnim.
-    if (setRun?.mp) return setRun.index >= setRun.items.length - 1 ? openSetlistSummary() : nextSetSong();
+    if (setRun?.mp) return nextSetSong();
     openSongSelectFromMenu();
   },
   () => {
@@ -3816,7 +3915,7 @@ const mpResults = new MpResultsScreen(
 );
 // Wspólna kalibracja (autor 2026-12-17, 0.4.25): notka w lobby, czyja kalibracja obowiązuje.
 // Setlista w lobby (0.4.41): nagłówek z nazwą i liczbą utworów; każdy gracz gra swoją partią (najbliższą w utworze).
-lobby.setlistLabel = () => (lobbySetlist ? t('sl.lobby', { name: runName(lobbySetlist), n: lobbySetlist.length }) : null);
+lobby.setlistLabel = () => (showPlan ? t('show.name') : lobbySetlist ? t('sl.lobby', { name: runName(lobbySetlist), n: lobbySetlist.length }) : null);
 lobby.calibNote = () => {
   if (!settings.sharedCalib) return '';
   const main = profiles.sessions[0];
@@ -3847,7 +3946,7 @@ function showMpResults(): void {
       const session = L.playerId ? profiles.session(L.playerId) : null;
       if (session) {
         const place = addScore(session.scores, key, meta, rec);
-        const setKey = setRun?.mp && setRun.items[setRun.index]?.entry === currentEntry ? setRun.mpKeys?.[i] : undefined;
+        const setKey = setRun?.mp && !setRun.show && setRun.items[setRun.index]?.entry === currentEntry ? setRun.mpKeys?.[i] : undefined;
         if (place >= 0) {
           const sent = { ...session.scores[key]!.scores[place]!, setlist: setKey, inputs: inputsOf(L.judge), play: playIds[i], analysis: L.analysis.result() ?? undefined, ...(!camp ? {} : L.playerId === camp.profileId ? { campaign: camp.camp.id } : { tour: { id: camp.camp.id, gig: camp.gig?.stage } }) };
           const mine = L.playerId === camp?.profileId;
@@ -4163,7 +4262,7 @@ const results = new ResultsScreen(
   () => {
     sfx('confirm');
     // Setlista: DALEJ = następny utwór od razu albo podsumowanie po ostatnim.
-    if (setRun) return setRun.index >= setRun.items.length - 1 ? openSetlistSummary() : nextSetSong();
+    if (setRun) return nextSetSong();
     if (campRun) return openCampaignAfterSong();
     openSongSelectFromMenu();
   },
@@ -4426,6 +4525,13 @@ function onAction(e: InputEvent): void {
       padPressUsed = e.time;
       sfx('confirm');
       return practice ? resumePractice() : enterPlay();
+    }
+    // Głosowanie: progi głosują, a z przycisków menu zostaje tylko wyjście.
+    if (sc === showScreen && showScreen.voting) {
+      const f = FRET_ACTIONS.indexOf(e.action);
+      if (f >= 0) showScreen.vote(e.slot, f);
+      else if (e.action === 'fav') showScreen.nav('fav');
+      return;
     }
     if (!NAV_ACTIONS.has(e.action) || e.time === padPressUsed) return;
     let nav: Nav = e.action as NavAction;
@@ -5502,6 +5608,8 @@ requestAnimationFrame(frame);
   lobby,
   openLobby,
   openHighScores,
+  openShow,
+  showScreen,
   openProfiles,
   profiles,
   prefs,

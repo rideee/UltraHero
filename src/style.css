@@ -7441,3 +7441,18 @@ body.calib-video .banner-title {
 .flt-clear {margin-top: auto; justify-content: center}
 /* Powtórka z okna szczegółów wyniku (0.6.18). */
 .hx-watch {display: block; margin: 6px auto 0; padding: 4px 16px; font: 700 9px/1.2 'Exo 2', sans-serif; color: #05131f; background: var(--ice); border: 0; border-radius: 4px}
+
+/* Koncert na życzenie (0.6.19): pięć propozycji w kolorach progów. */
+.showvote .hx-frame {position: absolute; left: 70px; right: 70px; top: 22px; display: flex; flex-direction: column; gap: 6px; padding: 9px 16px 14px}
+.sv-row {display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 150px; align-items: center; gap: 10px; min-height: 42px; padding: 0 12px 0 8px; border: .7px solid #365a78; border-left: 3px solid var(--f); border-radius: 5px; background: #0e2036cc; transition: opacity .2s}
+.sv-fret {width: 23px; height: 23px; display: grid; place-items: center; border-radius: 50%; background: #071322; border: 2.5px solid var(--f); color: #fff; font: 700 10px/1 'Exo 2', sans-serif}
+.sv-song b {display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: #fff}
+.sv-song span {font-size: 8.5px; color: #a9c3da}
+.sv-row small {text-align: right; font-size: 9px; color: var(--ice)}
+.sv-votes {display: flex; gap: 4px}
+.sv-votes em {padding: 2px 6px; border: 1px solid var(--c); border-radius: 9px; font: 700 8px/1.2 'Exo 2', sans-serif; background: #071322}
+.sv-row.sel, .sv-row.win {border-color: var(--ice); border-left-color: var(--f); background: var(--focus)}
+.sv-row.lost {opacity: .35}
+/* Długie listy wyboru w lobby (tempo co 5%) przewijają się. */
+.lobby .lb-pick {max-height: 290px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4f86a8 transparent}
+.lm-pick .lm-list {max-height: 250px; overflow-y: auto}

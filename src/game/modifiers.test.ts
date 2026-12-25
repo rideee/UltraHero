@@ -1,13 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { Judge } from './judge';
-import { activeMods, cleanMods, modsKey, PRECISION_SCALE } from './modifiers';
+import type { Chart } from './chart';
+import { activeMods, cleanMods, modChart, modsKey, modsOfKey, PRECISION_SCALE, stepTempo, toggleMod } from './modifiers';
 
 describe('modyfikatory', () => {
   it('klucz zestawu i czyszczenie', () => {
     expect(modsKey({})).toBe('');
     expect(modsKey({ tempo: 1 })).toBe('');
     expect(modsKey({ sudden: true, precision: true, tempo: 1.25 })).toBe('precision+sudden+t125');
-    expect(cleanMods({ tempo: 1.3, precision: 'tak', allStrum: true })).toEqual({ allStrum: true });
+    expect(cleanMods({ tempo: 1.33, precision: 'tak', allStrum: true })).toEqual({ allStrum: true });
+    expect(cleanMods({ allHopo: true, allTap: true, tempo: 0.7 })).toEqual({ allHopo: true, tempo: 0.7 });
+    expect(modsOfKey('classic+allTap+openGreen+t70')).toEqual({ allTap: true, openGreen: true, tempo: 0.7 });
+    expect(toggleMod({ allStrum: true, precision: true }, 'allTap')).toEqual({ allTap: true, precision: true });
+    expect(toggleMod({ allTap: true }, 'allTap')).toEqual({});
+    expect([stepTempo(1, 1), stepTempo(1, -1), stepTempo(1.5, 1), stepTempo(0.5, -1)]).toEqual([1.05, 0.95, 1.5, 0.5]);
+  });
+
+  it('rodzaj nut i nuty open', () => {
+    const c = { notes: [{ time: 1, lane: 5, kind: 'strum' }, { time: 2, lane: 2, kind: 'tap' }], beats: [] } as unknown as Chart;
+    const h = modChart(c, { allHopo: true, openGreen: true });
+    expect(h.notes.map((n) => [n.lane, n.kind])).toEqual([[0, 'hopo'], [2, 'hopo']]);
+    expect(modChart(c, { allHopo: true, openGreen: true })).toBe(h);
+    expect([modChart(h, {}), modChart(h, { precision: true })]).toEqual([c, c]);
+    expect(modChart(h, { allTap: true }).notes[0]).toMatchObject({ lane: 5, kind: 'tap' });
     expect(activeMods({ allStrum: true, tempo: 1.1 }, false)).toEqual({ tempo: 1.1 });
   });
 

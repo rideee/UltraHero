@@ -1020,7 +1020,9 @@ Object.assign(Store.prototype, {
       const repeat = !!this.db.prepare("SELECT 1 FROM ultcoin_log WHERE profile_id = ? AND reason = 'quick' AND song_id = ? AND t >= ?").get(pid, songId, today);
       // Kilkunastosekundowe utwory nie są sposobem na zarobek.
       const length = this.songLengthMs(songId);
-      const paid = length !== null && length < 60e3 ? 0 : quickPay(rec, difficulty, repeat, rulesOf(rec.mods));
+      // Zwolnione tempo to nauka utworu, więc nie zarabia (0.6.19).
+      const slow = /(^|\+)t(\d\d)(\+|$)/.test(rec.mods ?? '');
+      const paid = slow || (length !== null && length < 60e3) ? 0 : quickPay(rec, difficulty, repeat, rulesOf(rec.mods));
       this.ultcoinLog(pid, null, paid, 'quick', songId, now);
       return paid;
     });

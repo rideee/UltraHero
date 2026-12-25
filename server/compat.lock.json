@@ -6,7 +6,7 @@
     "src/game/ruleset.ts": "6b6b99c634363505",
     "src/game/scoring.ts": "d7ed39be63edb922",
     "src/game/judge.ts": "fea66696d0f8b465",
-    "src/game/modifiers.ts": "7fdd290c4a9679f5",
+    "src/game/modifiers.ts": "5d9588bbd0b63d46",
     "src/game/difficulty.ts": "995bce9f2eaf5dfc",
     "server/campaignRules.mjs": "93c503399138a342"
   },

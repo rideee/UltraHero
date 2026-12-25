@@ -54,6 +54,9 @@ export function modsWeb(mods: string, short = false): string {
     precision: ['Precyzja', 'Precision', 'PREC', 'PREC'],
     sudden: ['Nagła śmierć', 'Sudden death', 'NŚ', 'SD'],
     allStrum: ['Wszystko strumem', 'All strums', 'WS', 'AS'],
+    allHopo: ['Wszystko HOPO', 'All HOPOs', 'WH', 'AH'],
+    allTap: ['Wszystko tap', 'All taps', 'WT', 'AT'],
+    openGreen: ['Open na zielonym', 'Open as green', 'OZ', 'OG'],
   };
   return plainMods(mods)
     .split('+')
