@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.6.15 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.16 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -309,7 +309,7 @@ On a gamepad the sticks move through menus like the D-pad. New control profiles 
 - **Code:** GPL-3.0-or-later ([LICENSE](LICENSE)).
 - [Band models, rigs, animation clips and equipment](assets/band/README.md) by Michał Kątnik (rideee), created with Meshy and the scripts in `tools/`, CC BY 4.0. The whole band is in this repository, so every build shows the same concert.
 - **Own art, logo, icons, charts and the club stage:** CC BY-SA 4.0, by the author (the club, band and crowd were generated with Gemini and animated with Wan 2.2).
-- **Bundled music:** *Rock Theme Song* by Umplix and *Megasong* by Emma_MA, both CC0 (OpenGameArt).
+- **Bundled music:** *Rock Theme Song* by Umplix, CC0 (OpenGameArt).
 - **3D characters** adapted from [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).
 - **Fonts:** Exo 2, Barlow Semi Condensed, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Built with** three.js, Vite, TypeScript and Electron.

@@ -1,6 +1,6 @@
 # Czego nie mamy, a ma YARG
 
-Porównanie z 2026-12-25: Ultra Hero 0.6.15 i YARG 0.15.0 (`YARG` f5bfbe6, `YARG.Core` 6450892), na podstawie kodu obu gier. Samego YARG nie uruchamiałem. Nic z tej listy nie jest zaczęte, każdy punkt można wybrać osobno.
+Porównanie z 2026-12-25: Ultra Hero 0.6.15 i YARG 0.15.0 (`YARG` f5bfbe6, `YARG.Core` 6450892), na podstawie kodu obu gier. Samego YARG nie uruchamiałem. Decyzja autora (2026-12-25): punkty 1–8 robimy w wersjach 0.6.x, punkt 9 skreślony.
 
 ## W skrócie
 
@@ -14,7 +14,6 @@ Porównanie z 2026-12-25: Ultra Hero 0.6.15 i YARG 0.15.0 (`YARG` f5bfbe6, `YARG
 | 6 | Nowe modyfikatory i płynne tempo | mała | więcej sposobów na znany utwór |
 | 7 | Wspólne frazy Ultra w kooperacji | średnia | nagroda za zagranie frazy razem |
 | 8 | Drobne wygody | mała | podgląd naciśnięć, mniej błysków, głośność ścieżek |
-| 9 | Tremolo i wielki finał | duża | prawie żaden sprawdzony utwór ich nie używa |
 
 ## Jak YARG filtruje utwory
 
@@ -81,7 +80,7 @@ Gdy kilku graczy ma frazę w tym samym miejscu i wszyscy ją zagrają, dostają 
 - własne playlisty (dziś są setlisty i ulubione)
 - grany utwór w statusie na Discordzie, tylko w aplikacji i domyślnie wyłączone
 
-## 9. Tremolo i wielki finał
+## Skreślone: tremolo i wielki finał
 
 YARG obsługuje pasy tremolo i trylu oraz finał z dowolnym graniem. W 1971 sprawdzonych plikach pasy na gitarze na ekspercie ma **jeden** utwór, a oznaczonego finału nie ma **żaden**. Plików `.sng` w tym pomiarze nie było. Dlatego jest to na końcu, choć w planie 0.6 stało wyżej.
 
@@ -95,17 +94,6 @@ YARG obsługuje pasy tremolo i trylu oraz finał z dowolnym graniem. W 1971 spra
 ## Co mamy, a czego w kodzie YARG nie znalazłem
 
 Kampania ze sklepem i osiągnięciami, wspólny serwer z profilami i stroną /stats, granie w przeglądarce, uzupełnianie brakujących poziomów, analiza wyczucia rytmu po utworze, rywal z zapisanym przebiegiem punktów. Tego nie trzeba gonić, raczej łączyć z nowymi rzeczami, np. filtr w kampanii i powtórki na /stats.
-
-## Proponowane wydania
-
-| Wersja | Zawartość |
-|---|---|
-| 0.7.0 | filtry, szukanie, LOSUJ |
-| 0.7.1 | pauza po odłączeniu, wyrównanie głośności |
-| 0.7.2 | ćwiczenie od dowolnego miejsca, tempo co 5% |
-| 0.7.3 | powtórki |
-| 0.7.4 | koncert na życzenie, filtr w setliście i kampanii |
-| później | modyfikatory, wspólne frazy, wygody |
 
 Cele utworu i granie na żywo przez serwer z `plan-rozwoju.md` nadal są dobrymi pomysłami. YARG nie ma celów utworu, więc nic tu nie zmieniają. Można je wstawić między te wydania.
 

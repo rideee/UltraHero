@@ -1,6 +1,6 @@
 # Plan rozwoju gry
 
-Propozycje do przeczytania (2026-12-23, po 0.5.81). Nic z tej listy nie jest zaczęte. Każdy punkt można wybrać osobno.
+Propozycje do przeczytania (2026-12-23, po 0.5.81). Decyzja autora (2026-12-25): wszystko robimy w wersjach 0.6.x.
 
 ## Gdzie gra stoi
 
@@ -36,19 +36,6 @@ Krótkie lekcje z ćwiczeniami, które gra układa sama: jeden próg, akordy, st
 - Przyda się też przy nowej gitarze.
 - Dodatek: „Twoje słabe miejsca”, czyli lista najgorszych fragmentów z ostatnich tygodni z przyciskiem ĆWICZ.
 
-### 4. Zdolności Ultra (średnia praca, wymaga wyważenia)
-
-Do wyboru przed utworem, jedna naraz, coś jak moce w Guitar Hero: Warriors of Rock:
-
-| Zdolność | Działanie |
-|---|---|
-| Klasyczna | jak dziś, mnożnik ×2 |
-| Tarcza | w Ultra jedno pudło nie zrywa combo |
-| Porwanie tłumu | publiczność rośnie szybciej, mnożnik mniejszy |
-| Długi oddech | Ultra trwa dłużej, mnożnik mniejszy |
-
-Wyniki z inną zdolnością muszą mieć osobną tabelę, tak jak dziś modyfikatory. Tabel robi się wtedy więcej, dlatego jest to dopiero czwarte.
-
 ### 5. Kampania z wyborem drogi (średnia praca)
 
 - **Rozstaje:** po etapie wybór z dwóch miejsc, np. spokojny klub albo festiwal z trudniejszymi utworami i większą wypłatą.
@@ -82,7 +69,7 @@ Gra zapisuje naciśnięcia, a potem odtwarza cały występ ze sceną i kamerami.
 
 ## Skreślone przez autora
 
-Perkusja jako instrument, bitwa, wyzwanie dnia, nowe sceny, bar, klient w Godocie, dźwięki w sklepie, wygląd paska publiczności w sklepie, kolejne modele 3D sceny, granie bez serwera z dosyłaniem wyników.
+Zdolności Ultra, Perkusja jako instrument, bitwa, wyzwanie dnia, nowe sceny, bar, klient w Godocie, dźwięki w sklepie, wygląd paska publiczności w sklepie, kolejne modele 3D sceny, granie bez serwera z dosyłaniem wyników.
 
 ## Odłożone
 

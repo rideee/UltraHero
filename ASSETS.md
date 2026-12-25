@@ -27,7 +27,6 @@ Opcjonalna paczka testowa z 0.5.11 pozostaje poza repozytorium i standardowym bu
 
 | Plik | Utwór | Autor | Źródło | Licencja |
 |---|---|---|---|---|
-| `assets/songs/megasong/song.mp3` | Megasong | Emma_MA | https://opengameart.org/content/megasong | CC0 1.0 |
 | `assets/songs/rock-theme-song/song.wav` | Rock Theme Song | Umplix | https://opengameart.org/content/rock-theme-song | CC0 1.0 |
 | `assets/songs/rock-theme-song/source/rock_theme_song.mid` | Rock Theme Song (MIDI) | Umplix | https://opengameart.org/content/rock-theme-song | CC0 1.0 |
 

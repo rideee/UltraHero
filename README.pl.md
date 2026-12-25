@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.6.15 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.16 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -309,7 +309,7 @@ Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania s�
 - **Kod:** GPL-3.0-or-later ([LICENSE](LICENSE)).
 - [Modele zespołu, szkielety, animacje i sprzęt](assets/band/README.md) — Michał Kątnik (rideee), wykonane w Meshy i skryptami z `tools/`, CC BY 4.0. Cały zespół jest w tym repozytorium, więc każda wersja gry pokazuje ten sam koncert.
 - **Własne grafiki, logo, ikony, charty i scena klubu:** CC BY-SA 4.0, autor gry (klub, zespół i publiczność wygenerowane w Gemini, animacje w Wan 2.2).
-- **Muzyka w grze:** *Rock Theme Song* (Umplix) i *Megasong* (Emma_MA), obie CC0 (OpenGameArt).
+- **Muzyka w grze:** *Rock Theme Song* (Umplix), CC0 (OpenGameArt).
 - **Modele postaci 3D** na podstawie [Universal Base Characters](https://quaternius.com/packs/universalbasecharacters.html) — Quaternius (CC0 1.0).
 - **Czcionki:** Exo 2, Barlow Semi Condensed, VT323, Jersey 10, New Rocker (SIL Open Font License).
 - **Zbudowane na** three.js, Vite, TypeScript i Electronie.

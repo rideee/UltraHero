@@ -12,6 +12,13 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.16
+
+- **Song filters.** Filter the library by genre, decade, difficulty, length, part, charter, lyrics, favourites and your own progress (not played, below 5 stars, no blue stars, no full combo). Several values work at once and each shows how many songs it leaves. Open them with the FILTERS button or Tab / X.
+- **Better search.** It ignores accents and punctuation (`acdc` finds AC/DC), forgives typos when nothing matches exactly, and understands fields: `genre: metal; year: 198; charter: neversoft`.
+- **Random song** and three new sort orders: year, length and my stars. Random setlist songs follow the filters too.
+- Removed the built-in Megasong, which had no notes.
+
 ## 0.6.15
 
 - The ABOUT screen describes the campaign, the shop and the launcher.
@@ -1447,6 +1454,13 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.16
+
+- **Filtry utworów.** Bibliotekę można zawęzić po gatunku, latach, trudności, długości, partii, autorze nut, tekście, ulubionych i własnych postępach (niegrane, poniżej 5 gwiazdek, bez niebieskich gwiazdek, bez pełnego combo). Można łączyć wiele wartości, a przy każdej widać liczbę utworów. Otwiera je przycisk FILTRY albo Tab / X.
+- **Lepsze szukanie.** Nie zwraca uwagi na polskie znaki i interpunkcję (`acdc` znajduje AC/DC), wybacza literówki, gdy nic nie pasuje dokładnie, i rozumie pola: `gatunek: metal; rok: 198; autor: neversoft`.
+- **Losowy utwór** i trzy nowe sortowania: rok, długość i moje gwiazdki. Losowe utwory setlisty też trzymają się filtrów.
+- Usunięty wbudowany utwór Megasong, który nie miał nut.
 
 ## 0.6.15
 

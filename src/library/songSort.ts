@@ -5,7 +5,7 @@ import type { LibraryEntry } from './entry';
  * Sortowanie i filtr listy utworów (autor 2026-12-11): wykonawca, tytuł, ostatnio grane, najczęściej grane,
  * ostatnio dodane, trudność, a na końcu cyklu „tylko ulubione”. Metronom zawsze na końcu listy.
  */
-export const SONG_SORTS = ['artist', 'title', 'recent', 'most', 'added', 'difficulty', 'favorites'] as const;
+export const SONG_SORTS = ['artist', 'title', 'recent', 'most', 'added', 'difficulty', 'year', 'length', 'stars', 'favorites'] as const;
 export type SongSort = (typeof SONG_SORTS)[number];
 
 export interface PlayStats {
@@ -32,12 +32,16 @@ export function playStats(scores: ScoreTable): Map<string, PlayStats> {
   return out;
 }
 
+/** Rok z pliku („2004 (Live)” = 2004), 0 = nieznany. */
+const yearOf = (e: LibraryEntry): number => Number(/(19|20)\d\d/.exec(e.year)?.[0] ?? 0);
 const text = (s: string) => s.toLocaleLowerCase();
 const byArtist = (a: LibraryEntry, b: LibraryEntry) => text(a.artist).localeCompare(text(b.artist)) || text(a.title).localeCompare(text(b.title));
 
 export interface SortContext {
   favorites: ReadonlySet<string>;
   stats: Map<string, PlayStats>;
+  /** Gwiazdki gracza w partii, którą by zagrał (0.6.16), -1 = bez wyniku. */
+  stars?(e: LibraryEntry): number;
   /** Trudność utworu dla wybranego instrumentu (0–6), -1 = brak. */
   difficulty(e: LibraryEntry): number;
 }
@@ -55,6 +59,9 @@ export function sortSongs(list: readonly LibraryEntry[], sort: SongSort, ctx: So
     recent: (a, b) => stat(b).last - stat(a).last || byArtist(a, b),
     most: (a, b) => stat(b).count - stat(a).count || stat(b).last - stat(a).last || byArtist(a, b),
     added: (a, b) => (b.addedAt ?? 0) - (a.addedAt ?? 0) || byArtist(a, b),
+    year: (a, b) => yearOf(b) - yearOf(a) || byArtist(a, b),
+    length: (a, b) => (a.lengthMs || 9e9) - (b.lengthMs || 9e9) || byArtist(a, b),
+    stars: (a, b) => (ctx.stars?.(b) ?? -1) - (ctx.stars?.(a) ?? -1) || byArtist(a, b),
     difficulty: (a, b) => {
       // Od najłatwiejszych; utwory bez podanej trudności na końcu.
       const da = ctx.difficulty(a);
@@ -114,6 +121,18 @@ export function groupOf(e: LibraryEntry, sort: SongSort, ctx: SortContext, now =
     case 'difficulty': {
       const d = ctx.difficulty(e);
       return d < 0 ? { key: '9', label: '?', textKey: null } : { key: String(d), label: '★'.repeat(Math.max(1, d)), textKey: null };
+    }
+    case 'year': {
+      const y = yearOf(e);
+      return y ? { key: String(y), label: String(y), textKey: null } : { key: '0', label: '?', textKey: null };
+    }
+    case 'length': {
+      const m = e.lengthMs ? Math.floor(e.lengthMs / 60000) : -1;
+      return { key: String(m).padStart(3, '0'), label: m < 0 ? '?' : `${m}:00+`, textKey: null };
+    }
+    case 'stars': {
+      const n = ctx.stars?.(e) ?? -1;
+      return n < 0 ? { key: '9', label: '', textKey: 'ss.grp.never' } : { key: String(8 - n), label: n ? '★'.repeat(n) : '0 ★', textKey: null };
     }
     default: {
       const l = letterOf(e.artist);

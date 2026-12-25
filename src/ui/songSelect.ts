@@ -8,6 +8,8 @@ import type { BoardRow } from '../profiles';
 import { currentDevice, iconToken, t, type TKey } from '../i18n';
 import { favHeartIcon, favHeartOutline, gaugeIcon, micIcon, sortIcon, originIcon, robotIcon, stemIcon } from './icons';
 import { ratingLevel } from '../game/difficulty';
+import { filterCount, matchesFilter, searchSongs, type FilterContext, type Progress, type SongFilter } from '../library/songFilter';
+import { filterSummary } from './filterScreen';
 import { groupOf, playStats, SONG_SORTS, sortSongs, type SongGroup, type SongSort, type SortContext } from '../library/songSort';
 import { keyLabel } from '../input/input';
 import { esc, formatScore, formatTime, marquee, nickHtml, Screen, starsHtml, type Nav } from './screens';
@@ -41,6 +43,8 @@ export interface SongSelectActions {
   canPractice(): boolean;
   /** Setlista (0.4.30, tylko solo): przycisk SETLISTA otwiera ją z zaznaczonym utworem do dodania. */
   setlist(entry: LibraryEntry, part: Part): void;
+  /** Ekran filtrów (0.6.16). */
+  filters(): void;
   /** Liczba utworów w setliście (napis na przycisku). */
   setlistCount(): number;
   /** Dorzucenie utworu do bieżącej setlisty bez wchodzenia w menu setlisty (0.4.39). */
@@ -94,6 +98,11 @@ function bestStars(best: { stars: number; accuracy: number } | null): string {
   return `<span class="ss-int">${starsHtml(Math.max(0, Math.min(5, best.stars)), 5, isUltraBest(best))}</span>`;
 }
 
+/** Lejek w siatce pikseli jak pozostałe ikonki listy. */
+const filterIcon = (): string => '<svg class="flt-ic" viewBox="0 0 9 9" aria-hidden="true"><path d="M0 0h9v2H8v1H7v1H6v4H5v1H4V8H3V4H2V3H1V2H0z" fill="currentColor"/></svg>';
+/** Menu listy: najpierw FILTRY i LOSOWY UTWÓR, potem sortowania. */
+const MENU_FIRST = 2;
+
 const PREVIEW_DELAY = 450;
 /** Wysokość wiersza listy z odstępem (px sztuki): lista rysuje tylko widoczne wiersze. */
 const ROW_H = 26;
@@ -130,6 +139,8 @@ export class SongSelect extends Screen {
   /** Ulubione profilu domyślnego (ustawia main.ts). */
   favorites: ReadonlySet<string> = new Set();
   sort: SongSort = 'artist';
+  /** Filtry biblioteki (0.6.16), do zamknięcia gry. */
+  filter: SongFilter = {};
   /** Menu sortowania na środku ekranu (Tab / pad X; autor 2026-12-11): podświetlona pozycja albo null = zamknięte. */
   private sortMenu: number | null = null;
   private sortBox!: HTMLDivElement;
@@ -193,6 +204,7 @@ export class SongSelect extends Screen {
       <div class="ss-head">
         <span class="ss-title"></span>
         <input class="ss-search" type="search" spellcheck="false">
+        <button class="ss-filter ss-pix" data-act="filters"></button>
         <button class="ss-sort ss-pix" data-act="sort"></button>
         <span class="ss-count"></span>
       </div>
@@ -222,7 +234,7 @@ export class SongSelect extends Screen {
     this.sortBox.addEventListener('click', (e) => {
       e.stopPropagation();
       const item = (e.target as HTMLElement).closest<HTMLElement>('[data-sort]');
-      if (item) this.applySort(SONG_SORTS[Number(item.dataset.sort)]);
+      if (item) this.applyMenu(Number(item.dataset.sort));
       else this.closeSortMenu();
     });
     this.fileInput = this.el.querySelector('.ss-file')!;
@@ -600,7 +612,7 @@ export class SongSelect extends Screen {
   private openSortMenu(): void {
     this.showTip(null);
     if (this.confirmDelete) return;
-    this.sortMenu = SONG_SORTS.indexOf(this.sort);
+    this.sortMenu = MENU_FIRST + SONG_SORTS.indexOf(this.sort);
     this.actions.sfx('confirm');
     this.renderSortMenu();
   }
@@ -636,7 +648,7 @@ export class SongSelect extends Screen {
 
   private moveSortMenu(step: number): void {
     if (this.sortMenu === null) return;
-    const next = Math.max(0, Math.min(SONG_SORTS.length - 1, this.sortMenu + step));
+    const next = Math.max(0, Math.min(MENU_FIRST + SONG_SORTS.length - 1, this.sortMenu + step));
     if (next === this.sortMenu) return;
     this.sortMenu = next;
     this.actions.sfx('move');
@@ -653,12 +665,66 @@ export class SongSelect extends Screen {
         return this.moveSortMenu(n === 'pageUp' ? -99 : 99);
       case 'confirm':
       case 'right':
-        return this.applySort(SONG_SORTS[this.sortMenu!]);
+        return this.applyMenu(this.sortMenu!);
       case 'back':
       case 'alt':
       case 'left':
         return this.closeSortMenu();
     }
+  }
+
+  /** Pozycja menu listy: filtry, losowy utwór albo sortowanie. */
+  private applyMenu(i: number): void {
+    if (i >= MENU_FIRST) return this.applySort(SONG_SORTS[i - MENU_FIRST]);
+    this.sortMenu = null;
+    this.renderSortMenu();
+    if (i === 0) this.actions.filters();
+    else this.random();
+  }
+
+  /** Losowy utwór z tego, co zostało po szukaniu i filtrach. */
+  random(): void {
+    const pool = this.filtered.map((e, i) => (e.origin !== 'metronome' && i !== this.selected && !audioUnsupported(e) ? i : -1)).filter((i) => i >= 0);
+    if (!pool.length) return this.actions.sfx('error');
+    this.actions.sfx('confirm');
+    this.select(pool[Math.floor(Math.random() * pool.length)], true);
+    this.list.scrollTop = Math.max(0, this.selected * ROW_H - (this.list.clientHeight - ROW_H) / 2);
+    this.renderRows();
+  }
+
+  setFilter(f: SongFilter): void {
+    this.filter = f;
+    this.selected = 0;
+    if (this.isOpen) this.render();
+  }
+
+  /** Najlepszy wynik w partii, którą gracz by zagrał, z jego tabeli. */
+  private bestOf(e: LibraryEntry) {
+    const p = this.partFor(e);
+    return { list: this.scores[scoreKey(e.id, p.instrument, p.difficulty)]?.scores ?? [], best: bestScore(this.scores, scoreKey(e.id, p.instrument, p.difficulty), this.table()) };
+  }
+
+  filterContext(): FilterContext {
+    return {
+      favorites: this.favorites,
+      instrument: (e) => this.partFor(e).instrument,
+      progress: (e) => {
+        const { list, best } = this.bestOf(e);
+        const out: Progress[] = [];
+        if (!best) out.push('unplayed');
+        else {
+          if (best.stars < 5) out.push('under5');
+          if (!isUltraBest(best)) out.push('noblue');
+          if (!list.some((r) => r.feats?.fc)) out.push('nofc');
+        }
+        return out;
+      },
+    };
+  }
+
+  /** Utwory do filtrowania: bez ukrytych i metronomu. */
+  filterSongs(): LibraryEntry[] {
+    return this.library.entries.filter((e) => !this.library.isHidden(e) && e.origin !== 'metronome' && e.parts.length > 0);
   }
 
   /** Nowe sortowanie: lista od góry (autor 2026-12-11), zaznaczony pierwszy utwór. */
@@ -680,10 +746,14 @@ export class SongSelect extends Screen {
     if (this.sortMenu === null) return;
     const items = SONG_SORTS.map(
       (s, i) =>
-        `<div class="ss-sortitem${i === this.sortMenu ? ' on' : ''}${s === this.sort ? ' cur' : ''}" data-sort="${i}">` +
+        `<div class="ss-sortitem${i + MENU_FIRST === this.sortMenu ? ' on' : ''}${s === this.sort ? ' cur' : ''}" data-sort="${i + MENU_FIRST}">` +
         `<span class="ss-sortmark">${s === 'favorites' ? favHeartIcon() : ''}</span>${esc(t(`ss.sort.${s}` as TKey))}</div>`,
     ).join('');
-    this.sortBox.innerHTML = `<div class="ss-sorttitle">${esc(t('ss.sortTitle'))}</div>${items}<div class="ss-sorthint">${esc(t('ss.sortMenuHint'))}</div>`;
+    const n = filterCount(this.filter);
+    const extra = [t('ss.filters') + (n ? ` (${n})` : ''), t('ss.random')]
+      .map((s, i) => `<div class="ss-sortitem${i === this.sortMenu ? ' on' : ''}" data-sort="${i}"><span class="ss-sortmark">${i ? '⚄' : filterIcon()}</span>${esc(s)}</div>`)
+      .join('');
+    this.sortBox.innerHTML = `${extra}<div class="ss-sorttitle ss-sortsplit">${esc(t('ss.sortTitle'))}</div>${items}<div class="ss-sorthint">${esc(t('ss.sortMenuHint'))}</div>`;
   }
 
   /** Nazwa klawisza „ulubiony” do podpowiedzi (pad: View). */
@@ -714,6 +784,8 @@ export class SongSelect extends Screen {
           return this.practice();
         case 'setlist':
           return this.setlist();
+        case 'filters':
+          return this.actions.filters();
         case 'sort':
           return this.openSortMenu();
         case 'inst':
@@ -786,13 +858,18 @@ export class SongSelect extends Screen {
   render(): void {
     this.el.querySelector('.ss-title')!.textContent = t('ss.title');
     this.search.placeholder = t('ss.search');
-    const q = this.search.value.trim().toLocaleLowerCase();
+    const q = this.search.value.trim();
     const all = this.library.entries.filter((e) => !this.library.isHidden(e));
-    const found = q ? all.filter((e) => `${e.title} ${e.artist} ${e.album}`.toLocaleLowerCase().includes(q)) : all;
+    const filters = filterCount(this.filter);
+    const fctx = this.filterContext();
+    // Metronom nie pasuje do żadnego filtra, więc znika z przefiltrowanej listy.
+    const kept = filters ? all.filter((e) => e.origin !== 'metronome' && matchesFilter(e, this.filter, fctx)) : all;
+    const found = q ? searchSongs(kept, q) : kept;
     const ctx: SortContext = {
       favorites: this.favorites,
       stats: this.sort === 'recent' || this.sort === 'most' ? playStats(this.scores) : new Map(),
       difficulty: (e) => e.intensity[this.partFor(e).instrument] ?? -1,
+      stars: (e) => this.bestOf(e).best?.stars ?? -1,
     };
     this.filtered = sortSongs(found, this.sort, ctx);
     const now = Date.now();
@@ -806,11 +883,15 @@ export class SongSelect extends Screen {
     const sortBtn = this.el.querySelector<HTMLElement>('.ss-sort')!;
     sortBtn.innerHTML = `<span class="ss-sortmark">${this.sort === 'favorites' ? favHeartIcon() : sortIcon()}</span><span class="ss-sortname">${esc(t(`ss.sort.${this.sort}` as TKey))}</span>`;
     sortBtn.title = t('ss.sortHint');
+    const filterBtn = this.el.querySelector<HTMLElement>('.ss-filter')!;
+    filterBtn.innerHTML = `${filterIcon()}<span>${esc(t('ss.filters'))}</span>${filters ? `<b>${filters}</b>` : ''}`;
+    filterBtn.classList.toggle('on', filters > 0);
+    filterBtn.title = filters ? filterSummary(this.filter) : t('ss.filters');
 
     this.spacer.style.height = `${this.filtered.length * ROW_H + 4}px`;
     this.renderRows();
     if (!this.filtered.length) {
-      this.rows.innerHTML = `<div class="ss-empty">${esc(t(this.sort === 'favorites' && !q ? 'ss.noFavorites' : all.length ? 'ss.noMatch' : 'ss.empty', { fav: this.favKeyName() }))}</div>`;
+      this.rows.innerHTML = `<div class="ss-empty">${esc(t(filters ? 'ss.noFilter' : this.sort === 'favorites' && !q ? 'ss.noFavorites' : all.length ? 'ss.noMatch' : 'ss.empty', { fav: this.favKeyName() }))}</div>`;
     }
     this.renderDetails();
     this.renderFooter();

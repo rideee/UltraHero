@@ -145,7 +145,7 @@ export const parseSections = (s) => {
 };
 /** Zestaw zasad z klucza modyfikatorów (jak `rulesetOf` w grze). */
 const rulesOf = (mods) => (String(mods ?? '').split('+').includes('classic') ? 'classic' : 'simple');
-const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum, ...(r.mods ? { mods: r.mods } : {}) });
+const scoreRec = (r) => ({ score: r.score, stars: r.stars, rank: r.rank, accuracy: r.accuracy, maxCombo: r.max_combo, date: r.date, device: r.device ?? 'keyboard', strum: !!r.strum, ...(r.mods ? { mods: r.mods } : {}), ...(r.feats?.includes('"fc":true') ? { feats: { fc: true } } : {}) });
 export const DEVICES = ['keyboard', 'gamepad', 'guitar'];
 
 /** Wiersz `setlist_runs` → przebieg setlisty dla klienta (bez id profilu). */

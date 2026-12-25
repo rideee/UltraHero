@@ -157,7 +157,6 @@ Status: **planowanie** (nic jeszcze nie budujemy). Punkty oznaczone **(P)** to p
   - **folder** (lub ZIP z folderem): `song.ini` + `notes.chart` lub `notes.mid` + audio + okładka;
   - **plik `.sng`**: pojedynczy kontener Clone Hero/YARG z tymi samymi danymi w środku (metadane zamiast `song.ini`, chart, audio, okładka; zawartość zamaskowana prostym XOR-em, bez szyfrowania). Rozpakowujemy go w przeglądarce.
 - **Utwory przykładowe w grze** (zatwierdzone 2026-12-09): dwa wbudowane utwory na licencji CC0, żeby dało się zagrać od razu po uruchomieniu. Pliki w `assets/songs/`, opis w `ASSETS.md`.
-  - **Megasong** (Emma_MA, OpenGameArt, mp3 192 kb/s, 3:44): metal w klimacie retro gier, pełnej długości. Chart układamy sami (gitara i bas, wszystkie poziomy).
   - **Rock Theme Song** (Umplix, OpenGameArt, wav 24-bit, 0:30, 120 BPM, MIDI ze ścieżkami Guitar, Bass, Drumset): z MIDI robimy dokładny chart gitary i basu. Samouczek i test kalibracji.
   - W buildzie gry audio konwertujemy do `.ogg`/`.opus` (mniejsze pliki).
   - Własne charty do nich: CC BY-SA 4.0. Autorów i źródła wpisujemy w `ASSETS.md`, mimo że CC0 tego nie wymaga.
@@ -342,3 +341,4 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - 0.6.12: pozy publiczności muszą wyglądać naturalnie z boku i z tyłu, bo stamtąd patrzy kamera. W pierwszych rzędach tylko najlepsze modele. Zaokrąglenie obrazu wybiera gracz. W GRAJ pierwsza jest szybka gra solo.
 - 0.6.13: zagięcie sceny wybiera się krzywizną monitora (np. 1000R), nie procentami. Ręce publiczności mają być gładkie także w środku sali.
 - 0.6.14: obraz nie jest nikomu domyślnie zaginany (większość graczy ma płaskie 16:9). Krzywiznę wybiera sam gracz z wygiętym monitorem.
+- Zakres po 0.6.15 (autor 2026-12-25): wszystko z `plan-yarg.md` i `plan-rozwoju.md` w wersjach 0.6.x, bez przerw. Skreślone: zdolności Ultra, tremolo i wielki finał, utwór Megasong. Na sam koniec: launcher na Maca i Linuksa oraz podpisy. Chart Forge zostaje osobnym programem, launcher prowadzi do jego strony.

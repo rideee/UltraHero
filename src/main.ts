@@ -86,6 +86,8 @@ import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
 import { memoryFiles, type ScanFile } from './library/scan';
 import { SongSelect } from './ui/songSelect';
+import { FilterScreen } from './ui/filterScreen';
+import { filterCount, matchesFilter } from './library/songFilter';
 import { gigAfter, ProfileClient } from './profiles';
 import { Karaoke } from './ui/karaoke';
 import { LiveFeed } from './live';
@@ -1541,10 +1543,23 @@ const songSelect = new SongSelect(ui.root, library, {
   favoriteKeys: () => settings.favoriteKeys,
   practice: (entry, p) => void openPractice(entry, p, false),
   canPractice: () => !multiMode,
+  filters: () => openFilters(),
   setlist: (entry, p) => openSetlist(entry, p),
   setlistCount: () => setlist.length,
   setlistAdd: (entry, p) => quickAddToSetlist(entry, p),
 });
+/** Filtry biblioteki (0.6.16): wracają do listy utworów. */
+const filterScreen = new FilterScreen(ui.root, sfx);
+function openFilters(): void {
+  filterScreen.start({
+    songs: songSelect.filterSongs(),
+    ctx: songSelect.filterContext(),
+    filter: songSelect.filter,
+    done: (f) => (songSelect.setFilter(f), popScreen()),
+  });
+  sfx('confirm');
+  pushScreen(filterScreen);
+}
 songSelect.scores = scores;
 songSelect.table = () => currentTable();
 songSelect.sort = settings.songSort;
@@ -2190,7 +2205,9 @@ function quickAddToSetlist(entry: LibraryEntry, p: Part): void {
 
 function addRandom(favOnly: boolean): void {
   const favs = new Set(prefs.favorites(favoritesOwner()));
-  const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e) && e.parts.length && (!favOnly || favs.has(e.id)));
+  // Losowanie trzyma się filtrów z listy utworów (0.6.16).
+  const fctx = songSelect.filterContext();
+  const pool = library.entries.filter((e) => isPlayerSong(e, library.entries) && !audioUnsupported(e) && e.parts.length && (!favOnly || favs.has(e.id)) && (favOnly || !filterCount(songSelect.filter) || matchesFilter(e, songSelect.filter, fctx)));
   if (!pool.length) {
     sfx('error');
     menuNote(t(favOnly ? 'sl.noFav' : 'sl.empty'), 2500);
