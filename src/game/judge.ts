@@ -9,7 +9,6 @@ import { SOLO_BONUS_PER_NOTE,
   ULTRA_PHRASE_GAIN,
 } from './scoring';
 import { RULES, type Ruleset } from './ruleset';
-import type { InputLog } from './inputLog';
 
 /**
  * Ocena gry. Czysta logika bez przeglądarki: dostaje czasy uderzeń (sekundy utworu, już po kalibracji)
@@ -194,8 +193,6 @@ export class Judge {
   /** Progi mogą zagrać HOPO / tap (zmiana progów albo trafiony strum; zeruje je zagrane HOPO i pudło). */
   private armed = false;
   private strumWait = 0;
-  /** Zapis naciśnięć (gra ustawia go przed utworem). */
-  log: InputLog | null = null;
 
   private readonly clock: BeatClock;
   /** Indeks pierwszej grupy, która może być jeszcze nieoceniona. */
@@ -328,7 +325,6 @@ export class Judge {
 
   /** Strum w chwili `t` z wciśniętymi progami `held`. */
   strum(t: number, held: number): JudgeEvent[] {
-    this.log?.add('strum', t, held);
     const events = this.advance(t);
     this.held = held;
     if (this.pendingStrum !== null) this.overstrum(this.pendingStrum, events);
@@ -393,7 +389,6 @@ export class Judge {
    * albo zagrać HOPO (przy trwającym combo) lub tap samym progiem.
    */
   fretChange(t: number, held: number): JudgeEvent[] {
-    this.log?.add('frets', t, held);
     const events = this.advance(t);
     // Zejście z trzymanego progu tuż przed nutą, którą ten próg już grał.
     if (this.pendingStrum === null) this.heldHit(t, this.held, -this.w.ok, events);
@@ -424,7 +419,6 @@ export class Judge {
    * w zasięgu to pudło; wciśnięcie innego progu, gdy nuta jest w zasięgu, nic nie psuje (kotwiczenie).
    */
   tap(t: number, lane: number, held: number): JudgeEvent[] {
-    this.log?.add('tap', t, (lane << 5) | held);
     const events = this.advance(t);
     const bit = 1 << lane;
     if (this.tryHit(t, (g) => (g.mask & bit) !== 0 && this.match(g, held, g.kind !== 'strum'), events)) return events;
@@ -434,7 +428,6 @@ export class Judge {
 
   /** Gamepad mode: strum gra nuty open (progi nie mają znaczenia); bez nuty open w zasięgu nic nie robi. */
   openStrum(t: number): JudgeEvent[] {
-    this.log?.add('open', t);
     const events = this.advance(t);
     this.tryHit(t, (g) => (g.mask & OPEN_BIT) !== 0, events, true);
     return events;
@@ -444,7 +437,6 @@ export class Judge {
   activateUltra(): JudgeEvent[] {
     if (this.ultraActive || this.ultraMeter < ULTRA_MIN_TO_ACTIVATE - 1e-9) return [];
     this.ultraActive = true;
-    this.log?.add('ultra', this.lastFrame ?? 0);
     return [{ kind: 'ultraOn' }];
   }
 
@@ -455,7 +447,6 @@ export class Judge {
   frame(t: number, held: number, whammy = 0, auto = false): JudgeEvent[] {
     const events = auto ? this.autoplay(t) : this.advance(t);
     if (!auto) {
-      this.log?.setWhammy(t, whammy > 0.25);
       if (this.pendingStrum !== null && this.times.strumEmpty > 0) this.tryPending(t, held, events);
       if (this.pendingStrum === null) this.heldHit(t, held, 0, events);
       this.held = held;

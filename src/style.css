@@ -170,7 +170,7 @@ input[type='range']::-moz-range-thumb {
 .hud-status {
   position: absolute;
   right: 6px;
-  top: 34px;
+  top: 50px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1495,7 +1495,7 @@ body.game-paused .hud-hint {
   letter-spacing: 0.5px;
 }
 .hud-status {
-  font-size: 11px;
+  font-size: 8.5px;
   letter-spacing: 0.5px;
 }
 .hud-ultra-ready {
@@ -7439,3 +7439,5 @@ body.calib-video .banner-title {
 .flt-g.sel, .flt-v.sel {color: #fff; border-color: var(--ice); background: var(--focus); box-shadow: inset 2px 0 var(--ice)}
 .flt-v.none, .flt-g.none {opacity: .55}
 .flt-clear {margin-top: auto; justify-content: center}
+/* Powtórka z okna szczegółów wyniku (0.6.18). */
+.hx-watch {display: block; margin: 6px auto 0; padding: 4px 16px; font: 700 9px/1.2 'Exo 2', sans-serif; color: #05131f; background: var(--ice); border: 0; border-radius: 4px}

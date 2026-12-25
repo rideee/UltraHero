@@ -79,9 +79,12 @@ import { progressDiff, progressOf, type Progress, type ScoreFeats } from '../ser
 import { DIFFICULTIES } from './formats/model';
 import { PlayTimer, type PlayStart } from './game/playTime';
 import { ghostLean, ghostOptions, ghostScoreAt, pickGhost, tableStrum, TimelineRecorder, type Ghost, type GhostChoice } from './game/ghost';
-import { cleanRuleset, RULES, RULESETS, withRuleset, type RulesetId } from './game/ruleset';
-import { InputLog, MAX_LOG } from './game/inputLog';
-import { activeMods, MOD_FLAGS, modsKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
+import { cleanRuleset, RULES, rulesetOf, RULESETS, withRuleset, type RulesetId } from './game/ruleset';
+import type { RecentScore } from './ui/screens';
+import { dbGet, dbPut } from './library/db';
+import { MAX_LOG, readLog, type LoggedInput } from './game/inputLog';
+import { Playback, replay, Run } from './game/run';
+import { activeMods, MOD_FLAGS, modsKey, modsOfKey, modsSummary, PRECISION_SCALE, TEMPOS, tempoOf, type ModFlag, type Mods } from './game/modifiers';
 import { audioUnsupported, chartFor, decoding, partLabel, partStem, prepareEntry, releaseEntry, type LibraryEntry, type Part } from './library/entry';
 import { Library } from './library/library';
 import { fetchBuiltInFiles, readDrop } from './library/drop';
@@ -333,6 +336,13 @@ let part: Part = currentEntry.parts[0];
 let player = new SongPlayer(audio, []);
 let chart: Chart = chartFor(currentEntry, part);
 let judge = newJudge(chart);
+/** Przebieg gry każdego sędziego: stała siatka klatek i zapis naciśnięć (`run.ts`). */
+const runs = new WeakMap<Judge, Run>();
+function runOf(j: Judge): Run {
+  let r = runs.get(j);
+  if (!r) runs.set(j, (r = new Run(j)));
+  return r;
+}
 highway.setChart(chart, judge.noteState, judge.tailState);
 /** Wynik bazowy bieżącej partii (do gwiazdek) i czy pokazano już podsumowanie. */
 let baseScore = judge.baseScore();
@@ -343,6 +353,10 @@ let resultAt: number | null = null;
 let autoplayUsed = false;
 /** Tryb ćwiczeń (autor 2026-12-11): fragment, tempo, pętla; null = zwykła gra. Wyniki się nie zapisują. */
 let practice: (PracticeRange & { label: string; step: number }) | null = null;
+/** Oglądana powtórka (0.6.18); null = zwykła gra. */
+let watching: { log: LoggedInput[]; mods: string; nick: string; play: Playback | null; back: { stack: Screen[]; mode: Mode; shown: boolean; failed: number | null } } | null = null;
+/** Ostatnia zagrana gra solo, do OBEJRZYJ na wynikach. */
+let lastPlay: SavedPlay | null = null;
 /**
  * Pasek publiczności solo (autor 2026-12-17, 0.4.1) i czy gracz może przegrać (wiersz PRZEGRANA w „Kto gra?”,
  * zapisany w profilu gracza; w grze wieloosobowej wybór w lobby dla całej gry). W ćwiczeniach nie ma przegranej.
@@ -453,6 +467,7 @@ function newJudge(c: Chart, m: Mods = {}, rules: RulesetId = 'simple', rate = 1)
 /** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
 function wantedTempo(): number {
   if (testSong) return 1;
+  if (watching) return tempoOf(modsOfKey(watching.mods));
   return mp ? (mp.memory.tempo ?? 1) : campRun ? tempoOf(gigMods(campRun.gig?.kind)) : tempoOf(prefs.mods(soloOwner()));
 }
 
@@ -468,14 +483,17 @@ function currentTable(): string {
 
 /** Zestaw zasad tej gry (0.6.7): kampania ma swój na całą trasę, lobby jeden dla wszystkich, solo z ustawień gracza. */
 function rulesNow(): RulesetId {
+  if (watching) return rulesetOf(watching.mods);
   return campRun ? cleanCampRules(campRun.camp.rules) : mp ? cleanRuleset(mp.memory.rules) : prefs.rules(soloOwner());
 }
 const cleanCampRules = (v: RulesetId | undefined): RulesetId => (v === 'classic' ? 'classic' : 'simple');
 
 /** Zapis naciśnięć do wyniku. */
 function inputsOf(j: Judge): string | undefined {
-  const text = j.log?.toString() ?? '';
-  return text.length > 1 && text.length <= MAX_LOG ? text : undefined;
+  const { log } = runOf(j);
+  if (log.empty) return undefined;
+  const text = log.toString();
+  return text.length <= MAX_LOG ? text : undefined;
 }
 
 /** Klucz modyfikatorów wyniku (tempo = faktyczne tempo odtwarzania). */
@@ -594,7 +612,7 @@ function applyAudioAndStatus(): void {
   audio.setVolume(settings.masterVolume * settings.musicVolume, settings.muted);
   menuAudio.setSfxVolume(settings.masterVolume * settings.sfxVolume, settings.muted);
   hud.setVolume(settings.masterVolume);
-  hud.setStatus(autoplay ? ['AUTOPLAY'] : []);
+  hud.setStatus(watching ? [t('watch.badge', { nick: watching.nick || t('watch.you') })] : autoplay ? ['AUTOPLAY'] : []);
   muteBadge.textContent = t('hud.muted');
   muteBadge.style.display = settings.muted ? '' : 'none';
   document.body.classList.toggle('muted', settings.muted);
@@ -927,6 +945,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
 /** Wyniki po ostatniej nucie: zapis najlepszych (bez autoplay i metronomu) i ekran wyników. */
 function showResults(): void {
   if (testSong) return endTestSong(true);
+  if (watching) return endWatch();
   if (mp) return showMpResults();
   resultShown = true;
   const st = judge.stats;
@@ -989,7 +1008,10 @@ function showResults(): void {
   void playTimer.end('finished');
   if (profiles.available && place < 0) loadBoard(key);
   songSelect.clearRecords();
+  lastPlay = { entry: currentEntry, part, nick: player?.profile.nick ?? '', mods: modsOf(), score: Math.floor(st.score), date: Date.now(), inputs: autoplayUsed ? undefined : inputsOf(judge) };
+  if (!profiles.available) saveLocalReplay(lastPlay);
   results.data = {
+    watch: !!lastPlay.inputs && currentEntry.origin !== 'metronome',
     title: currentEntry.title,
     partText: partLabel(part),
     score: st.score,
@@ -1123,23 +1145,26 @@ function restartSong(): void {
   // Stan postępu bez serwera przed zapisem wyniku (dymki osiągnięć po wyniku).
   if (!profiles.available && !localProg) localProg = localProgress();
   // Kampania ma własny wybór przegranej, niezależny od solo.
-  failOn = campRun?.fail ?? prefs.failOn(soloOwner());
+  failOn = !watching && (campRun?.fail ?? prefs.failOn(soloOwner()));
   failedAt = null;
   suddenFail = false;
-  soloMods = campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
+  soloMods = watching ? modsOfKey(watching.mods) : campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
   const lane0 = mp?.lanes.find((L) => L.highway === highway);
   const rules = rulesNow();
   judge = newJudge(chart, lane0 ? lane0.mods : soloMods, rules, player.rate);
-  judge.log = new InputLog();
   baseScore = judge.baseScore();
   resultShown = false;
   resultAt = null;
   // Autoplay nie przechodzi na kolejne podejście ani utwór.
   autoplay = false;
   autoplayUsed = false;
+  if (watching) {
+    watching.play = new Playback(judge, watching.log);
+    playerInputSeen = true;
+  }
   applyAudioAndStatus();
   if (mode === 'play') hud.setBanner('');
   highway.setChart(chart, judge.noteState, judge.tailState);
@@ -1150,7 +1175,6 @@ function restartSong(): void {
         L.chart = chart;
       } else {
         L.judge = newJudge(L.chart, L.mods, rules, player.rate);
-        L.judge.log = new InputLog();
         L.highway.setChart(L.chart, L.judge.noteState, L.judge.tailState);
       }
       L.baseScore = L.judge.baseScore();
@@ -1231,11 +1255,11 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       if (!autoplay) {
         if (!testSong && prefs.missSound(lane ? lane.owner : soloOwner())) menuAudio.playMiss();
         const prof = lane ? lane.controls : controls();
-        if (prof?.rumble !== false) input.rumble(lane?.slot ?? 0);
+        if (prof?.rumble !== false && !watching) input.rumble(lane?.slot ?? 0);
       }
       energy = Math.max(0, energy - (e.kind === 'miss' ? 0.12 : 0.05) / (mp ? mp.lanes.length : 1));
       // Nagła śmierć (modyfikator): pierwsze pudło lub overstrum kończy grę gracza; w ćwiczeniach nie.
-      if (!autoplay && !autoplayUsed && !practice && !m.failed && (lane ? lane.mods : soloMods).sudden) {
+      if (!autoplay && !autoplayUsed && !practice && !watching && !m.failed && (lane ? lane.mods : soloMods).sudden) {
         m.value = 0;
         m.failed = true;
         if (!lane) suddenFail = true;
@@ -1396,7 +1420,7 @@ let lostCheckAt = 0;
 const padName = (id: string) => guitarOf(id)?.name ?? (id.replace(/\s*\(.*$/, '').trim() || t('pad.unknown'));
 /** Odłączony pad albo gitara: pauza dla wszystkich i napis, czyje to urządzenie. */
 function checkLostPads(now: number): void {
-  if (now < lostCheckAt || testSong || autoplay || (mode !== 'play' && !(mode === 'paused' && lostPads.length))) return;
+  if (now < lostCheckAt || testSong || watching || autoplay || (mode !== 'play' && !(mode === 'paused' && lostPads.length))) return;
   lostCheckAt = now + 200;
   if (mode === 'play') {
     if (!player.playing) return;
@@ -1437,8 +1461,8 @@ function enterPause(): void {
   player.pause();
   lostPads = [];
   pauseRate = practice?.rate ?? 1;
-  const own = !practice && !mp && !campRun && !setRun && rangeHere(chart, songTime);
-  pauseMenu.items = practice ? [...PAUSE_ITEMS.slice(0, 2), RATE_ITEM, PRACTICE_ITEM, WHOLE_ITEM, ...PAUSE_ITEMS.slice(2)] : own ? [...PAUSE_ITEMS.slice(0, 2), HERE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
+  const own = !practice && !watching && !mp && !campRun && !setRun && rangeHere(chart, songTime);
+  pauseMenu.items = watching ? [PAUSE_ITEMS[0], PAUSE_ITEMS[1], SEEK_ITEM, WATCH_END_ITEM] : practice ? [...PAUSE_ITEMS.slice(0, 2), RATE_ITEM, PRACTICE_ITEM, WHOLE_ITEM, ...PAUSE_ITEMS.slice(2)] : own ? [...PAUSE_ITEMS.slice(0, 2), HERE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
   pauseMenu.selected = 0;
   setStack([pauseMenu]);
 }
@@ -1560,6 +1584,9 @@ function resumePractice(): void {
   practiceRate = pauseRate;
   startPractice(currentEntry, part, { from: practice.from, to: practice.to, rate: pauseRate }, practice.label);
 }
+/** Powtórka: chwila utworu (← → co 5 s) i powrót tam, skąd ją włączono. */
+const SEEK_ITEM: MenuItem = { label: () => t('watch.pos'), value: () => `◀ ${formatClock(Math.max(0, songTime))} / ${formatClock(player.duration)} ▶`, run: () => (sfx('confirm'), enterPlay()) };
+const WATCH_END_ITEM: MenuItem = { label: () => t('watch.end'), run: () => (sfx('back'), endWatch()) };
 const RATE_ITEM: MenuItem = { label: () => t('pr.tempo'), value: () => `◀ ${Math.round(pauseRate * 100)}% ▶`, run: () => resumePractice() };
 /** ĆWICZ TO MIEJSCE: ostatnie 10 sekund przed pauzą, w pętli. */
 const HERE_ITEM: MenuItem = {
@@ -1575,7 +1602,7 @@ const HERE_ITEM: MenuItem = {
 const WHOLE_ITEM: MenuItem = { label: () => t('pause.whole'), run: () => (sfx('confirm'), playSong(currentEntry, part)) };
 const PAUSE_ITEMS: MenuItem[] = [
   { label: () => t('pause.resume'), run: () => (practice ? resumePractice() : (sfx('confirm'), enterPlay())) },
-  { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || announceRetry(), enterPlay()) },
+  { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || watching || announceRetry(), enterPlay()) },
   { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
   { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), campRun ? openCampaignAfterSong() : pushScreen(songSelect)) },
   { label: () => t('pause.mainMenu'), run: () => (sfx('back'), toMainMenu()) },
@@ -1597,6 +1624,11 @@ pauseMenu.subtitle = () => lostPads.map((p) => {
 }).join(' · ');
 // Grafika autora „PAUZA” (po polsku); po angielsku zostaje napis.
 pauseMenu.onAdjust = (step) => {
+  if (pauseMenu.items[pauseMenu.selected] === SEEK_ITEM) {
+    sfx('move');
+    seekWatch(step * 5);
+    return pauseMenu.render();
+  }
   if (pauseMenu.items[pauseMenu.selected] === RATE_ITEM) {
     const next = stepRate(pauseRate, step);
     sfx(next === pauseRate ? 'error' : 'move');
@@ -1690,6 +1722,19 @@ highScores.onTab = () => {
 };
 
 function openHighScores(): void {
+  highScores.watchOf = (d, found) => {
+    if (d.team) return null;
+    const src = found ?? (d as RecentScore);
+    if (src.replay && src.key && src.nick) {
+      const at = partOfKey(src.key), { key, nick, date } = src;
+      return at && (() => {
+        profiles.replay(key, nick, date).then((inputs) => watchPlay({ ...at, nick, mods: src.mods ?? '', score: src.score, inputs })).catch(() => (sfx('error'), menuNote(t('watch.none'), 3000)));
+      });
+    }
+    const r = localReplays.find((x) => x.score === d.score && Math.abs(x.date - d.date) < 2000);
+    const at = r && partOfKey(r.key);
+    return at ? () => void watchPlay({ ...at, ...r }) : null;
+  };
   highScores.table = scores;
   highScores.boards = null;
   highScores.teams = profiles.available ? null : Object.values(teams);
@@ -3404,6 +3449,86 @@ function openMpSetlistSummary(run: NonNullable<typeof setRun>): void {
   sfx('confirm');
 }
 
+// --- Powtórki (0.6.18, autor 2026-12-25) --------------------------------------------
+
+interface SavedPlay {
+  entry: LibraryEntry;
+  part: Part;
+  nick: string;
+  mods: string;
+  score: number;
+  date: number;
+  inputs?: string;
+}
+type LocalReplay = Omit<SavedPlay, 'entry' | 'part' | 'inputs'> & { key: string; inputs: string };
+/** Tyle ostatnich powtórek trzyma gra bez serwera. */
+const LOCAL_REPLAYS = 50;
+let localReplays: LocalReplay[] = [];
+void dbGet<LocalReplay[]>('kv', 'replays').then((r) => (localReplays = Array.isArray(r) ? r : [])).catch(() => undefined);
+function saveLocalReplay(p: SavedPlay): void {
+  if (!p.inputs || p.entry.origin === 'metronome') return;
+  localReplays = [{ key: scoreKey(p.entry.id, p.part.instrument, p.part.difficulty), nick: p.nick, mods: p.mods, score: p.score, date: p.date, inputs: p.inputs }, ...localReplays].slice(0, LOCAL_REPLAYS);
+  void dbPut('kv', localReplays, 'replays').catch(() => undefined);
+}
+
+/** Partia z klucza wyniku; id utworu może mieć w sobie kreskę. */
+function partOfKey(key: string): { entry: LibraryEntry; part: Part } | null {
+  const [difficulty, instrument, ...id] = key.split('|').reverse();
+  const entry = library.entries.find((e) => e.id === id.reverse().join('|'));
+  const p = entry?.parts.find((x) => x.instrument === instrument && x.difficulty === difficulty);
+  return entry && p ? { entry, part: p } : null;
+}
+
+/** Oglądanie zapisanej gry: ten sam tor i scena, a naciśnięcia z zapisu. Wraca na ekran, z którego ją włączono. */
+async function watchPlay(p: Omit<SavedPlay, 'date'>): Promise<void> {
+  if (!p.inputs) return sfx('error');
+  sfx('confirm');
+  stopSetCountdown();
+  const back = { stack: [...stack], mode, shown: resultShown, failed: failedAt };
+  playerId ??= profiles.profile?.id ?? null;
+  watching = { log: readLog(p.inputs), mods: p.mods, nick: p.nick, play: null, back };
+  setStack([]);
+  menuAudio.stopPreview();
+  mode = 'play';
+  deviceOfControls();
+  hideMenuNote();
+  hud.setBanner('');
+  player.pause();
+  await loadEntry(p.entry, p.part);
+  if (!watching) return;
+  // Nuty utworu mogły się od tamtej gry zmienić: wtedy powtórka pokazuje co innego niż wynik.
+  const same = Math.floor(replay(chart.notes, { rules: RULES[rulesNow()], rate: player.rate, ultra: chart.ultra, beats: chart.beats, solos: chart.solos, windowScale: soloMods.precision ? PRECISION_SCALE : 1, allStrum: soloMods.allStrum === true }, p.inputs).stats.score) === p.score;
+  hud.toast(same ? t('watch.hint') : t('watch.changed'), 6000);
+}
+
+/** Skok w powtórce: silnik liczy grę od początku do nowej chwili, w ułamku sekundy. */
+function seekWatch(step: number): void {
+  if (!watching?.play) return;
+  const to = Math.max(0, Math.min(player.duration - 1, songTime + step));
+  judge = newJudge(chart, soloMods, rulesNow(), player.rate);
+  watching.play = new Playback(judge, watching.log);
+  watching.play.advance(to);
+  highway.setChart(chart, judge.noteState, judge.tailState);
+  player.seek(to);
+  songTime = to;
+  sectionIdx = -1;
+  resultAt = null;
+  hud.setStats(judge.stats);
+}
+
+function endWatch(): void {
+  const w = watching;
+  if (!w) return;
+  watching = null;
+  player.pause();
+  hud.toast('', 1);
+  mode = w.back.mode;
+  resultShown = w.back.shown;
+  failedAt = w.back.failed;
+  applyAudioAndStatus();
+  setStack(w.back.stack);
+}
+
 // --- Tryb ćwiczeń (0.3.3, autor 2026-12-11) ---------------------------------------
 
 const practiceMenu = new ListMenu(ui.root, 'practicemenu', () => t('pr.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
@@ -4057,6 +4182,9 @@ results.onCalibrate = (ms) => {
   sfx('confirm');
   prefs.setCalibration(soloOwner(), ms);
 };
+results.onWatch = () => {
+  if (lastPlay) void watchPlay(lastPlay);
+};
 results.onPractice = (i) => {
   const s = resultSections[i];
   if (!s) return sfx('error');
@@ -4333,6 +4461,11 @@ function onAction(e: InputEvent): void {
     if (calibrationResult === null && (e.action === 'up' || e.action === 'down')) return calibrationTap(e);
   }
   if (e.source === 'gamepad' && e.pressed && !NAV_ACTIONS.has(e.action)) padPressUsed = e.time;
+  if (watching && mode === 'play') {
+    if (e.pressed && (e.action === 'left' || e.action === 'right')) seekWatch(e.action === 'left' ? -5 : 5);
+    else if (e.pressed && e.action === 'pause') enterPause();
+    return;
+  }
   if (NAV_ACTIONS.has(e.action)) return;
   const strum = e.pressed && (e.action === 'strumUp' || e.action === 'strumDown');
   const fret = FRET_ACTIONS.indexOf(e.action);
@@ -4344,7 +4477,7 @@ function onAction(e: InputEvent): void {
       const j = L?.judge ?? judge;
       if (e.pressed && e.action === 'pause') return enterPause();
       if (L?.meter.failed) return;
-      if (e.pressed && e.action === 'ultra') return handleJudgeEvents(j.activateUltra(), L);
+      if (e.pressed && e.action === 'ultra') return handleJudgeEvents(runOf(j).activateUltra(), L);
       if (autoplay) return;
       const t = songTimeOf(e) - calibLag(L);
       // Diagnostyka F3: co ocena zrobiła z ostatnim uderzeniem (autor 2026-12-11).
@@ -4359,16 +4492,16 @@ function onAction(e: InputEvent): void {
       if ((L?.controls ?? controls()).gamepadMode) {
         if (fret >= 0 && e.pressed) {
           noteInput();
-          judged('tap', j.tap(t, fret, e.held));
+          judged('tap', runOf(j).tap(t, fret, e.held));
         } else if (strum) {
           // Strum w gamepad mode gra nuty open.
-          judged('strum (open)', j.openStrum(t));
+          judged('strum (open)', runOf(j).openStrum(t));
         }
       } else if (strum) {
         noteInput();
-        judged('strum', j.strum(t, e.held));
+        judged('strum', runOf(j).strum(t, e.held));
       } else if (fret >= 0) {
-        judged('próg', j.fretChange(t, e.held));
+        judged('próg', runOf(j).fretChange(t, e.held));
       }
       return;
     }
@@ -4464,6 +4597,13 @@ window.addEventListener(
     }
     if (input.capturing) return;
     useDevice('keyboard');
+    if (watching && mode === 'play') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') seekWatch(e.code === 'ArrowLeft' ? -5 : 5);
+      else if (!e.repeat && ['Escape', 'Enter', 'Space', 'Backspace'].includes(e.code)) enterPause();
+      return;
+    }
     if (mode === 'start') {
       if (e.repeat) return;
       e.preventDefault();
@@ -4707,7 +4847,7 @@ function updateTeamUltra(): void {
   if (!mp || mp.mode !== 'coop') return;
   const active = mp.lanes.filter((L) => L.judge.ultraActive).length;
   const f = teamUltraFactor(active);
-  for (const L of mp.lanes) L.judge.ultraFactor = f;
+  for (const L of mp.lanes) runOf(L.judge).setUltraFactor(f);
   if (f > teamFactorShown && active > 1 && mode === 'play') hud.showSection(t('ultra.team', { n: f }));
   teamFactorShown = f;
 }
@@ -4867,7 +5007,7 @@ function reportFrames(kind: 'song' | 'test'): FrameReport | null {
 
 /** Utwór próbny testu wydajności: gra się sam, a to, co się w nim dzieje, układa `testScript`. */
 let testSong: { ultras: number; bubble: boolean } | null = null;
-const whammyNow = () => (testSong ? testScript.whammy(songTime) : input.whammy);
+const whammyNow = () => (watching?.play ? (watching.play.whammy ? 0.7 : 0) : testSong ? testScript.whammy(songTime) : input.whammy);
 function startTestSong(): void {
   underground?.hold();
   primed = false;
@@ -5066,17 +5206,18 @@ function frame(now: number): void {
   runTestSong();
   updateTeamUltra();
 
-  if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !testSong && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
+  if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !testSong && !watching && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
     playTimer.tick(dt, playStart, (id) => !!mp?.lanes.some((L) => L.playerId === id && L.meter.failed && mp!.memory.fail));
   if (mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - calibLag();
     if (mp) {
       for (const L of mp.lanes) {
         const lt = autoplay ? songTime : songTime - calibLag(L);
-        handleJudgeEvents(L.judge.frame(lt, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
+        handleJudgeEvents(runOf(L.judge).frame(lt, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
       }
     }
-    else handleJudgeEvents(judge.frame(judgeTime, input.held, whammyNow(), autoplay));
+    else if (watching?.play) handleJudgeEvents(watching.play.advance(songTime));
+    else handleJudgeEvents(runOf(judge).frame(judgeTime, input.held, whammyNow(), autoplay));
     const finished = mp ? mp.lanes.every((L) => L.judge.finished) : judge.finished;
     const hasNotes = mp ? mp.lanes.some((L) => L.chart.notes.length > 0) : chart.notes.length > 0;
     if (practice) {
@@ -5110,14 +5251,14 @@ function frame(now: number): void {
   }
   if (mode === 'calibrate' && player.playing && player.duration > 0 && songTime > player.duration) player.restart();
 
-  highway.held = input.held;
+  highway.held = watching?.play ? watching.play.held : input.held;
   highway.whammy = whammyNow();
   updateWhammyAudio();
   highway.baseMultiplier = baseMultiplier(judge.stats.combo);
   highway.ultraActive = judge.ultraActive;
   hud.setScore(judge.stats.score);
-  if (mode === 'play' && !mp && !practice) timeline.sample(songTime, judge.stats.score);
-  if (campRun && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
+  if (mode === 'play' && !mp && !practice && !watching) timeline.sample(songTime, judge.stats.score);
+  if (campRun && !watching && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
     if (mp) for (const L of mp.lanes) L.crowdSum = (L.crowdSum ?? 0) + L.meter.value * dt;
     else crowdSum += meter.value * dt;
     crowdTime += dt;
@@ -5204,7 +5345,7 @@ function frame(now: number): void {
   screenDim.classList.toggle('pause', mode === 'paused' && sc === pauseMenu);
   document.body.classList.toggle('hide-cursor', lastKeyInput > lastMouseMove || (mode === 'play' && !sc && now - lastMouseMove > 1500));
   // Automatyczne Ultra (domyślnie, wyłączane w ustawieniach): pełny pasek od razu je włącza.
-  if (mode === 'play' && !mp && prefs.autoUltra(soloOwner()) && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive) handleJudgeEvents(judge.activateUltra());
+  if (mode === 'play' && !mp && !watching && prefs.autoUltra(soloOwner()) && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive) handleJudgeEvents(runOf(judge).activateUltra());
   // Napis tylko przy pełnym pasku (autor); włączyć Ultra można już od połowy (znacznik na pasku).
   hud.setUltraReady(mode === 'play' && judge.ultraMeter >= 1 - 1e-6 && !judge.ultraActive ? t('ultra.ready') : null);
   if (mp) {
@@ -5222,7 +5363,7 @@ function frame(now: number): void {
       L.highway.setCrowd(practice || L.meter.failed ? null : L.meter.value, L.meter.warning);
       L.highway.setMultiplier(L.judge.multiplier, L.judge.stats.combo);
       const full = L.judge.ultraMeter >= 1 - 1e-6 && !L.judge.ultraActive;
-      if (mode === 'play' && prefs.autoUltra(L.owner) && full) handleJudgeEvents(L.judge.activateUltra(), L);
+      if (mode === 'play' && prefs.autoUltra(L.owner) && full) handleJudgeEvents(runOf(L.judge).activateUltra(), L);
       L.hud.setUltraReady(mode === 'play' && full);
       L.hud.showKeys(mode === 'paused' || (mode === 'play' && songTime < KEYS_HINT_SECONDS));
       if (L.highway !== highway) {

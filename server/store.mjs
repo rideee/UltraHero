@@ -715,6 +715,13 @@ export class Store {
    * Rywale do pojedynku z duchem (0.4.27): wyniki partii z przebiegiem, od najlepszego. Od 0.4.29 (autor 2026-12-17)
    * każdy wynik, nie tylko najlepszy gracza, ze szczegółami do tabeli wyboru (do 500).
    */
+  /** Dokładny zapis gry (wersja 2) wskazanego wyniku albo null. */
+  replayOf(key, nick, date) {
+    return this.db
+      .prepare("SELECT i.data FROM scores s JOIN profiles p ON p.id = s.profile_id JOIN score_inputs i ON i.score_id = s.id WHERE s.key = ? AND p.nick = ? AND s.date BETWEEN ? AND ? AND i.data LIKE '2%' ORDER BY ABS(s.date - ?) LIMIT 1")
+      .get(key, nick, date - 2000, date + 2000, date)?.data ?? null;
+  }
+
   ghosts(key) {
     const rows = this.db
       .prepare(`SELECT s.score, s.date, s.strum, s.mods, s.timeline, s.accuracy, s.stars, s.rank, s.max_combo, s.device, p.nick FROM scores s JOIN profiles p ON p.id = s.profile_id WHERE s.key = ? AND s.timeline IS NOT NULL ORDER BY s.score DESC, s.date ASC, s.id ASC LIMIT 500`)

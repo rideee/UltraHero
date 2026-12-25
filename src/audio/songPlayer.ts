@@ -149,6 +149,14 @@ export class SongPlayer {
     if (wasPlaying) this.play();
   }
 
+  /** Skok do chwili utworu (powtórki); gra dalej, jeśli grało. */
+  seek(t: number): void {
+    const wasPlaying = this.playing;
+    this.stopSources();
+    this.clock.set(t);
+    if (wasPlaying) this.play();
+  }
+
   /** Zatrzymuje dźwięk i odłącza węzły (przy zmianie utworu). */
   dispose(): void {
     this.pause();

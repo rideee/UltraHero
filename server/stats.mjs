@@ -237,7 +237,7 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false, s
   const tours = new Map();
   const entries = db
     .prepare(
-      `SELECT s.id, s.profile_id, s.key, s.campaign, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, s.sections, s.analysis, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
+      `SELECT s.id, s.profile_id, s.key, s.campaign, s.score, s.stars, s.rank, s.accuracy, s.max_combo, s.date, s.device, s.strum, s.mods, s.sections, s.analysis, EXISTS (SELECT 1 FROM score_inputs i WHERE i.score_id = s.id AND i.data LIKE '2%') AS replay, p.nick, p.deleted, pt.title, pt.artist, pt.instrument, pt.difficulty
        ${from} ORDER BY s.date DESC, s.id DESC LIMIT ? OFFSET ?`,
     )
     .all(...args, size, pg * size)
@@ -252,6 +252,8 @@ export function scoreList(db, { q = '', page = 0, size = 50, sections = false, s
       device: r.device ?? 'keyboard',
       strum: !!r.strum,
       ...(r.mods ? { mods: r.mods } : {}),
+      // Powtórkę gra pobiera osobno, po partii, nicku i dacie.
+      ...(r.replay ? { replay: true, key: r.key } : {}),
       nick: r.nick,
       deleted: !!r.deleted,
       title: r.title,

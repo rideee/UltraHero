@@ -344,7 +344,7 @@ function cleanScore(body) {
   return {
     key,
     info: { title: info.title, artist: info.artist ?? '', instrument: info.instrument, difficulty: info.difficulty },
-    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, tour: cleanTourGuest(rec.tour), crowd: num(rec.feats?.crowd, 0, 1) ? rec.feats.crowd : 0, inputs: typeof rec.inputs === 'string' && /^1[A-Za-z0-9+/=]{1,300000}$/.test(rec.inputs) ? rec.inputs : undefined, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
+    rec: { score: Math.floor(rec.score), stars: Math.floor(rec.stars), rank: rec.rank, accuracy: rec.accuracy, maxCombo: Math.floor(rec.maxCombo), date: Date.now(), ...playStyle(rec), sections: cleanSections(rec.sections), analysis: cleanAnalysis(rec.analysis), timeline: cleanTimeline(rec.timeline), setlist: typeof rec.setlist === 'string' && SETLIST_KEY.test(rec.setlist) ? rec.setlist : undefined, feats: cleanFeats(rec.feats), campaign: typeof rec.campaign === 'string' && CAMPAIGN_ID.test(rec.campaign) ? rec.campaign : undefined, tour: cleanTourGuest(rec.tour), crowd: num(rec.feats?.crowd, 0, 1) ? rec.feats.crowd : 0, inputs: typeof rec.inputs === 'string' && /^[12][A-Za-z0-9+/=]{1,300000}$/.test(rec.inputs) ? rec.inputs : undefined, play: typeof rec.play === 'string' && PLAY_ID.test(rec.play) ? rec.play : undefined },
   };
 }
 
@@ -1033,6 +1033,13 @@ export function startServer(opts) {
     if (path === '/api/ghosts' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';
       return sendJson(res, 200, { ghosts: str(key, 600) && key ? store.ghosts(key) : [] });
+    }
+    // Powtórka wyniku (0.6.18): sam zapis naciśnięć, publiczny jak wynik.
+    if (path === '/api/replay' && method === 'GET') {
+      const q = new URL(req.url, 'http://x').searchParams;
+      const key = q.get('key') ?? '', nick = q.get('nick') ?? '';
+      const inputs = str(key, 600) && str(nick, 60) ? store.replayOf(key, nick, Number(q.get('date')) || 0) : null;
+      return inputs ? sendJson(res, 200, { inputs }) : sendJson(res, 404, { error: 'missing' });
     }
     if (path === '/api/scores/all' && method === 'GET') return sendJson(res, 200, { parts: store.allBoards() });
     if (path === '/api/coop' && method === 'POST') {

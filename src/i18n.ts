@@ -814,6 +814,15 @@ const pl = {
   'pr.end0': 'KONIEC',
   'set.evenVolume': 'RÓWNA GŁOŚNOŚĆ UTWORÓW',
   'set.desc.evenVolume': 'Ciche i głośne nagrania grają podobnie głośno. Gra mierzy utwór raz, przed startem.',
+  'res.watch': 'OBEJRZYJ',
+  'hs.d.hintWatch': '{nav} przewijanie · {confirm} obejrzyj · {back} zamknij',
+  'watch.badge': 'POWTÓRKA · {nick}',
+  'watch.you': 'Twoja gra',
+  'watch.pos': 'CHWILA',
+  'watch.end': 'ZAKOŃCZ POWTÓRKĘ',
+  'watch.hint': '← → przewija o 5 sekund, pauza kończy powtórkę',
+  'watch.changed': 'Nuty tego utworu zmieniły się od tamtej gry, więc powtórka może się różnić od wyniku',
+  'watch.none': 'Nie udało się pobrać powtórki',
   'pause.practice': 'ZMIEŃ ĆWICZENIE',
   'ss.practice': 'ĆWICZ',
   'ss.setlist': 'SETLISTA {n}',
@@ -2381,6 +2390,15 @@ const en: Partial<Record<Key, string>> = {
   'pr.end0': 'END',
   'set.evenVolume': 'EVEN SONG VOLUME',
   'set.desc.evenVolume': 'Quiet and loud recordings play at a similar level. The game measures a song once, before it starts.',
+  'res.watch': 'WATCH',
+  'hs.d.hintWatch': '{nav} scroll · {confirm} watch · {back} close',
+  'watch.badge': 'REPLAY · {nick}',
+  'watch.you': 'Your play',
+  'watch.pos': 'TIME',
+  'watch.end': 'END REPLAY',
+  'watch.hint': '← → skips 5 seconds, pause ends the replay',
+  'watch.changed': 'The notes of this song changed since that play, so the replay may differ from the score',
+  'watch.none': 'The replay could not be downloaded',
   'pause.practice': 'CHANGE PRACTICE',
   'ss.practice': 'PRACTICE',
   'ss.setlist': 'SETLIST {n}',
@@ -3033,7 +3051,7 @@ const en: Partial<Record<Key, string>> = {
   'res.notSavedMetronome': 'The metronome is a test song: its score is not saved.',
   'res.notSavedZero': 'A score of 0 is not saved.',
   'res.continue': 'CONTINUE',
-  'res.replay': 'REPLAY',
+  'res.replay': 'PLAY AGAIN',
   'res.tabStats': 'SCORE',
   'res.tabSections': 'SECTIONS',
   'res.tabAnalysis': 'ANALYSIS',
@@ -3179,7 +3197,7 @@ export function iconToken(name: string): string {
 
 /** Nazwy przycisków menu podstawiane w tekstach jako {nav}, {adjust}, {confirm}, {back}, {alt}, {del}. */
 const BUTTONS: Record<Device, Record<string, string>> = {
-  keyboard: { nav: '↑ ↓', adjust: '← →', tabs: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn', add: 'Insert' },
+  keyboard: { nav: '↑ ↓', adjust: '← →', tabs: '← →', confirm: 'Enter', back: 'Backspace', alt: 'Tab', del: 'Del', page: 'PgUp PgDn', add: 'Insert', fav: 'F4' },
   gamepad: {
     nav: `${iconToken('dpad')} ↑ ↓`,
     adjust: `${iconToken('dpad')} ← →`,
@@ -3189,7 +3207,7 @@ const BUTTONS: Record<Device, Record<string, string>> = {
     alt: iconToken('X'),
     del: iconToken('Y'),
     page: `${iconToken('LB')} + ${iconToken('dpad')}`,
-    add: iconToken('RB'),
+    add: iconToken('RB'), fav: iconToken('view'),
   },
 };
 /** Gitara (autor 2026-12-16): pikselowe progi i strum zamiast nazw kolorów. */
@@ -3204,7 +3222,7 @@ const GUITAR_BUTTONS: Record<string, string> = {
   del: iconToken('g3'),
   page: `${iconToken('g4')} + ${iconToken('strum')}`,
   // Dorzucenie do setlisty w wyborze utworu (0.4.39): pomarańczowy + zielony.
-  add: `${iconToken('g4')} + ${iconToken('g0')}`,
+  add: `${iconToken('g4')} + ${iconToken('g0')}`, fav: iconToken('view'),
 };
 
 /** Przyciski bieżącego urządzenia; na klawiaturze „wróć” to też prawy przycisk myszy. */

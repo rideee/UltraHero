@@ -612,6 +612,11 @@ export class ProfileClient {
     return (await this.call<{ setlists: PlayedSetlist[] }>('GET', `/api/setlists?q=${encodeURIComponent(q)}`)).setlists;
   }
 
+  /** Zapis gry do powtórki (0.6.18). */
+  async replay(key: string, nick: string, date: number): Promise<string> {
+    return (await this.call<{ inputs: string }>('GET', `/api/replay?${new URLSearchParams({ key, nick, date: String(date) })}`)).inputs;
+  }
+
   async ghosts(key: string): Promise<Ghost[]> {
     return (await this.call<{ ghosts: Ghost[] }>('GET', `/api/ghosts?key=${encodeURIComponent(key)}`)).ghosts;
   }

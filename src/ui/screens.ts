@@ -482,6 +482,8 @@ export interface ResultData {
   ghost?: { nick: string; score: number } | null;
   /** Setlista (0.4.30): napis o następnym utworze i odliczaniu (zmienia go `ResultsScreen.setNote`). */
   setlist?: string | null;
+  /** Grę da się obejrzeć jeszcze raz (0.6.18). */
+  watch?: boolean;
   title: string;
   partText: string;
   score: number;
@@ -564,6 +566,8 @@ export class ResultsScreen extends Screen {
   onPractice: (index: number) => void = () => {};
   /** Zastosuj proponowaną kalibrację (ms). */
   onCalibrate: (ms: number) => void = () => {};
+  /** OBEJRZYJ: powtórka tej gry (0.6.18). */
+  onWatch: () => void = () => {};
   /** Zakładka panelu: wynik, sekcje albo analiza (← →). */
   private view: ResView = 'stats';
   private calibApplied = false;
@@ -580,6 +584,7 @@ export class ResultsScreen extends Screen {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act;
       if (act === 'continue') this.onContinue();
       if (act === 'replay') this.onReplay();
+      if (act === 'watch') this.onWatch();
       if (act === 'tab') this.setView((e.target as HTMLElement).closest<HTMLElement>('[data-act]')!.dataset.arg as ResView);
       if (act === 'calib') this.applyCalib();
       if (act === 'sec') {
@@ -719,6 +724,7 @@ export class ResultsScreen extends Screen {
   }
 
   render(): void {
+    const watch = this.data?.watch ? ` <button data-act="watch">${esc(t('res.watch'))} (${esc(btn('fav'))})</button>` : '';
     const d = this.data;
     if (!d) return;
     const fresh = d !== this.shownData;
@@ -745,10 +751,10 @@ export class ResultsScreen extends Screen {
       `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div>` +
       `<div class="rs-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div></div>` +
       (this.view === 'sections'
-        ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
+        ? `<div class="screen-hint"><button data-act="practice">${esc(t('res.practice'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${watch} · ${esc(t('res.tabsHint'))}</div>`
         : this.view === 'analysis' && d.calib && !this.calibApplied
-          ? `<div class="screen-hint"><button data-act="calib">${esc(t('an.apply'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button> · ${esc(t('res.tabsHint'))}</div>`
-          : `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${hasSecs ? ` · ${esc(t('res.tabsHint'))}` : ''}</div>`);
+          ? `<div class="screen-hint"><button data-act="calib">${esc(t('an.apply'))} (${esc(btn('confirm'))})</button> <button data-act="continue">${esc(t('res.continue'))} (${esc(btn('back'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${watch} · ${esc(t('res.tabsHint'))}</div>`
+          : `<div class="screen-hint"><button data-act="continue">${esc(t('res.continue'))} (${esc(btn('confirm'))})</button> <button data-act="replay">${esc(t('res.replay'))} (${esc(btn('alt'))})</button>${watch}${hasSecs ? ` · ${esc(t('res.tabsHint'))}` : ''}</div>`);
     if (this.view === 'sections') this.el.querySelector('.res-sec.sel')?.scrollIntoView({ block: 'nearest' });
     // Za długi tytuł na belce przesuwa się jak na liście utworów.
     const tl = this.el.querySelector<HTMLElement>('.rs-title');
@@ -757,6 +763,12 @@ export class ResultsScreen extends Screen {
       tl.style.setProperty('--rs-shift', `${box.clientWidth - tl.scrollWidth}px`);
       tl.classList.add('run');
     }
+  }
+
+  key(e: KeyboardEvent): boolean {
+    if (e.code !== 'F4' || !this.data?.watch) return false;
+    if (!e.repeat) this.onWatch();
+    return true;
   }
 
   nav(n: Nav): void {
@@ -780,6 +792,7 @@ export class ResultsScreen extends Screen {
     }
     if (n === 'confirm' || n === 'back') this.onContinue();
     else if (n === 'alt') this.onReplay();
+    else if (n === 'fav' && this.data?.watch) this.onWatch();
   }
 }
 
@@ -801,6 +814,9 @@ export interface RecentScore {
   artist: string;
   instrument: string;
   difficulty: string;
+  /** Jest dokładny zapis gry; `key` = partia, pod którą serwer go trzyma. */
+  replay?: boolean;
+  key?: string;
 }
 
 export interface RecentPage {
@@ -832,6 +848,8 @@ interface ScoreDetail {
   /** Analiza gry (0.4.24), przychodzi z serwera razem z sekcjami. */
   analysis?: Analysis | null;
   team?: TeamPlayer[];
+  /** Obejrzyj tę grę (0.6.18); brak = nie ma dokładnego zapisu. */
+  watch?: (() => void) | null;
 }
 
 /** Odmiana „wynik / wyniki / wyników”. */
@@ -902,7 +920,8 @@ export class HighScoresScreen extends Screen {
     this.el.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
       if (this.detail) {
-        if (!el.closest('.hx-detail-box')) this.closeDetail();
+        if (el.closest('[data-watch]')) this.detail.watch?.();
+        else if (!el.closest('.hx-detail-box')) this.closeDetail();
         return;
       }
       if (this.tablePick !== null) {
@@ -1334,6 +1353,7 @@ export class HighScoresScreen extends Screen {
       const box = this.el.querySelector<HTMLElement>('.hx-dbody');
       if (n === 'up' || n === 'down') box?.scrollBy(0, n === 'up' ? -20 : 20);
       else if (n === 'pageUp' || n === 'pageDown') box?.scrollBy(0, n === 'pageUp' ? -80 : 80);
+      else if (n === 'confirm' && this.detail.watch) this.detail.watch();
       else if (n === 'back' || n === 'confirm') this.closeDetail();
       return;
     }
@@ -1364,6 +1384,7 @@ export class HighScoresScreen extends Screen {
     const d = this.details[this.sel];
     if (!d) return;
     this.detail = d;
+    d.watch ??= this.watchOf(d);
     this.renderDetail();
     if (d.sections === undefined) void this.findSections(d);
   }
@@ -1373,6 +1394,9 @@ export class HighScoresScreen extends Screen {
     this.detailToken++;
     this.renderDetail();
   }
+
+  /** Powtórka wyniku: `found` to ten sam wynik z serwera (albo nic, gdy gra działa bez niego). */
+  watchOf: (d: Pick<ScoreDetail, 'score' | 'date' | 'nick' | 'instrument' | 'difficulty' | 'mods' | 'title' | 'team'>, found?: RecentScore) => (() => void) | null = () => null;
 
   /** Sekcje są tylko w bazie serwera: szukamy tej gry w liście wyników (po tytule, potem data, gracz i partia). */
   private async findSections(d: ScoreDetail): Promise<void> {
@@ -1390,6 +1414,7 @@ export class HighScoresScreen extends Screen {
       // brak serwera: zostaje „brak danych”
     }
     if (token !== this.detailToken || this.detail !== d) return;
+    d.watch = this.watchOf(d, found);
     d.sections = found?.sections?.length ? found.sections : null;
     d.analysis = found?.analysis ?? null;
     if (found) {
@@ -1457,7 +1482,8 @@ export class HighScoresScreen extends Screen {
       `<div class="hx-dbody"><div class="hx-dwhen">${esc(t('hs.d.when', { date }))}</div>${who}<div class="hx-dcells">${cells}</div>` +
       (d.analysis ? `<div class="hx-dsech">${esc(t('res.tabAnalysis'))}</div><div class="hx-dan">${analysisHtml(d.analysis)}</div>` : '') +
       `<div class="hx-dsech">${esc(t('hs.d.sections'))}</div><div class="hx-dsec">${secHtml}</div></div>` +
-      `<div class="hx-dhint">${esc(t('hs.d.hint'))}</div></div>`;
+      (d.watch ? `<button class="hx-watch" data-watch>▶ ${esc(t('res.watch'))}</button>` : '') +
+      `<div class="hx-dhint">${esc(t(d.watch ? 'hs.d.hintWatch' : 'hs.d.hint'))}</div></div>`;
   }
 }
 

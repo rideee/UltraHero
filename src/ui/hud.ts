@@ -289,7 +289,7 @@ export class Hud {
 
   /** Mały stan w rogu (np. wyciszenie, gamepad mode). */
   setStatus(items: string[]): void {
-    this.status.innerHTML = items.map((i) => `<span>${i}</span>`).join('');
+    this.status.replaceChildren(...items.map((i) => Object.assign(document.createElement('span'), { textContent: i })));
   }
 
   /** Podpowiedź u dołu ekranu; pusty tekst chowa. */

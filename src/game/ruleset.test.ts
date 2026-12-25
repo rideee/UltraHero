@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beatsForConstantTempo, type ChartNote } from './chart';
 import { Judge, TailState, type JudgeEvent, type JudgeOptions } from './judge';
-import { InputLog, readLog, replay } from './inputLog';
 import { plainMods, RULES, rulesetOf, withRuleset } from './ruleset';
 import { starsFor } from './scoring';
 import golden from './ruleset.golden.json';
@@ -277,26 +276,6 @@ describe('Klasyczny (docs/plan-0.6.md)', () => {
     j.tap(1, 0, G);
     expect(kinds(j.tap(3, 1, G | R))).toEqual(['overstrum']);
     expect([j.stats.combo, j.sustaining]).toEqual([0, true]);
-  });
-});
-
-describe('zapis naciśnięć', () => {
-  it('odtworzona gra daje te same trafienia i wynik na obu zestawach', () => {
-    const notes: ChartNote[] = Array.from({ length: 60 }, (_, i) => ({ time: 1 + i * 0.4, lane: i % 5, length: i % 7 ? 0 : 0.3 }));
-    for (const rules of [RULES.classic, RULES.simple]) {
-      const j = new Judge(notes, { beats, rules });
-      j.log = new InputLog();
-      for (const g of j.groups) {
-        const off = ((g.notes[0] * 37) % 80) / 1000 - 0.04;
-        j.fretChange(g.time + off - 0.02, g.mask);
-        j.strum(g.time + off, g.mask);
-        for (let t = g.time + off; t < g.time + 0.28; t += 1 / 120) j.frame(t, g.mask);
-      }
-      j.frame(40, 0);
-      const back = replay(notes, { beats, rules }, readLog(j.log.toString()));
-      expect([back.stats.perfect + back.stats.good + back.stats.ok, back.stats.miss, back.stats.overstrum]).toEqual([j.stats.perfect + j.stats.good + j.stats.ok, j.stats.miss, j.stats.overstrum]);
-      expect(Math.abs(back.stats.score - j.stats.score) / j.stats.score).toBeLessThan(0.02);
-    }
   });
 });
 

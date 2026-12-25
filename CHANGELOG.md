@@ -12,6 +12,12 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.18
+
+- **Replays.** Watch any play again on the same track and stage: WATCH on the results screen (F4 / View) or in the details of a score. ← → skips five seconds, the pause shows the exact time.
+- **A play can be reproduced to the point.** The engine now runs on a fixed 4 ms grid regardless of the monitor, and every press is saved with it. Plays from this version on have replays, older ones do not.
+- The results button that starts the song again is now called PLAY AGAIN in English.
+
 ## 0.6.17
 
 - **A disconnected guitar or pad pauses the song.** The pause says whose device it is and when it works again; with several players it pauses for everyone.
@@ -1461,6 +1467,11 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.18
+
+- **Powtórki.** Każdą grę można obejrzeć jeszcze raz na tym samym torze i scenie: OBEJRZYJ na wynikach (F4 / View) albo w szczegółach wyniku. ← → przewija o pięć sekund, a pauza pokazuje dokładną chwilę.
+- **Grę da się odtworzyć co do punktu.** Silnik działa teraz na stałej siatce 4 ms niezależnie od monitora i zapisuje z nią każde naciśnięcie. Powtórki mają gry od tej wersji, starsze nie.
 
 ## 0.6.17
 

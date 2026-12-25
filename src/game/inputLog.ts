@@ -1,11 +1,9 @@
 /**
- * Zapis naciśnięć gry (0.6.4, autor 2026-12-25): co dostał silnik i kiedy, więc przy następnej zmianie zasad wynik da się
- * przeliczyć. Zdarzenie = różnica czasu w ms i (wartość × 8 + rodzaj), oba jako liczby zmiennej długości; całość base64.
+ * Zapis naciśnięć gry (0.6.4, autor 2026-12-25): co dostał silnik i kiedy, więc grę da się obejrzeć jeszcze raz, a po zmianie
+ * zasad przeliczyć. Zdarzenie = różnica czasu w ms i (wartość × 8 + rodzaj), oba jako liczby zmiennej długości; całość base64.
+ * Pierwszy znak to wersja: 2 (od 0.6.18) odtwarza się co do punktu, 1 tylko w przybliżeniu.
  */
-import type { ChartNote } from './chart';
-import { Judge, type JudgeOptions } from './judge';
-
-export const LOG_KIND = { strum: 0, frets: 1, tap: 2, open: 3, ultra: 4, whammy: 5 } as const;
+export const LOG_KIND = { strum: 0, frets: 1, tap: 2, open: 3, ultra: 4, whammy: 5, late: 6, held: 7 } as const;
 export type LogKind = keyof typeof LOG_KIND;
 /** Dłuższy zapis (bardzo długi utwór) nie idzie na serwer. */
 export const MAX_LOG = 300_000;
@@ -13,7 +11,6 @@ export const MAX_LOG = 300_000;
 export class InputLog {
   private bytes: number[] = [];
   private last = 0;
-  private whammy = false;
 
   private num(v: number): void {
     while (v > 127) {
@@ -23,38 +20,35 @@ export class InputLog {
     this.bytes.push(v);
   }
 
-  add(kind: LogKind, t: number, value = 0): void {
-    const ms = Math.round(t * 1000);
+  /** `ms` = pełne milisekundy czasu utworu. */
+  add(kind: LogKind, ms: number, value = 0): void {
     const d = ms - this.last;
     this.last = ms;
     this.num(d >= 0 ? d * 2 : -d * 2 - 1);
     this.num(value * 8 + LOG_KIND[kind]);
   }
 
-  /** Whammy zapisujemy tylko przy zmianie. */
-  setWhammy(t: number, on: boolean): void {
-    if (on === this.whammy) return;
-    this.whammy = on;
-    this.add('whammy', t, on ? 1 : 0);
+  get empty(): boolean {
+    return this.bytes.length === 0;
   }
 
   toString(): string {
-    let s = '1';
     let bin = '';
     for (const b of this.bytes) bin += String.fromCharCode(b);
-    s += btoa(bin);
-    return s;
+    return `2${btoa(bin)}`;
   }
 }
 
 export interface LoggedInput {
-  t: number;
+  ms: number;
+  /** Klatka silnika (co 4 ms), po której zdarzenie zaszło. */
+  tick: number;
   kind: LogKind;
   value: number;
 }
 
 export function readLog(text: string): LoggedInput[] {
-  if (text[0] !== '1') return [];
+  if (text[0] !== '1' && text[0] !== '2') return [];
   const bin = atob(text.slice(1));
   const names = Object.keys(LOG_KIND) as LogKind[];
   const out: LoggedInput[] = [];
@@ -65,38 +59,25 @@ export function readLog(text: string): LoggedInput[] {
     for (;;) {
       const b = bin.charCodeAt(i++);
       v += (b & 127) * m;
-      if (b < 128) return v;
+      if (b < 128 || i >= bin.length) return v;
       m *= 128;
     }
   };
   let ms = 0;
+  let late = 0;
   while (i < bin.length) {
     const d = num();
     ms += d % 2 ? -(d + 1) / 2 : d / 2;
     const x = num();
-    out.push({ t: ms / 1000, kind: names[x & 7]!, value: x >> 3 });
+    const kind = names[x & 7]!;
+    const value = Math.floor(x / 8);
+    if (kind === 'late') {
+      late = value;
+      continue;
+    }
+    // W wersji 1 whammy miało samo 0 / 1, bez mnożnika Ultra.
+    out.push({ ms, tick: Math.floor(ms / 4) + late, kind, value: kind === 'whammy' && text[0] === '1' ? 4 + value : value });
+    late = 0;
   }
   return out;
-}
-
-/** Odtwarza zapisaną grę na podanych zasadach (klatki co 1/120 s). */
-export function replay(notes: ChartNote[], opts: JudgeOptions, log: LoggedInput[]): Judge {
-  const j = new Judge(notes, opts);
-  const end = (j.groups.at(-1)?.time ?? 0) + (j.groups.at(-1)?.length ?? 0) + 3;
-  let k = 0;
-  let held = 0;
-  let whammy = 0;
-  for (let t = Math.min(0, log[0]?.t ?? 0); t < end; t += 1 / 120) {
-    while (k < log.length && log[k]!.t <= t) {
-      const e = log[k++]!;
-      if (e.kind === 'strum') j.strum(e.t, (held = e.value));
-      else if (e.kind === 'frets') j.fretChange(e.t, (held = e.value));
-      else if (e.kind === 'tap') j.tap(e.t, e.value >> 5, (held = e.value & 31));
-      else if (e.kind === 'open') j.openStrum(e.t);
-      else if (e.kind === 'ultra') j.activateUltra();
-      else whammy = e.value;
-    }
-    j.frame(t, held, whammy);
-  }
-  return j;
 }

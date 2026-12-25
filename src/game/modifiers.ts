@@ -49,6 +49,16 @@ export function modsKey(m: Mods): string {
   return parts.join('+');
 }
 
+/** Zestaw z klucza wyniku (`precision+t125`); nazwa zasad na początku nie przeszkadza. */
+export function modsOfKey(key: string | undefined): Mods {
+  const parts = (key ?? '').split('+');
+  const out: Mods = {};
+  for (const f of MOD_FLAGS) if (parts.includes(f)) out[f] = true;
+  const tempo = parts.find((p) => /^t\d+$/.test(p));
+  if (tempo) out.tempo = Number(tempo.slice(1)) / 100;
+  return cleanMods(out);
+}
+
 export function hasMods(m: Mods): boolean {
   return modsKey(m) !== '';
 }
