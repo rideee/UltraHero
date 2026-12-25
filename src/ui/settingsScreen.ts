@@ -1,3 +1,4 @@
+import { MIX_PARTS } from '../audio/stemMix';
 import { RULESETS } from '../game/ruleset';
 import { LANGUAGES, t, type TKey } from '../i18n';
 import { BACKGROUNDS, CURVES, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
@@ -105,11 +106,16 @@ function keyList(codes: string[]): string {
 }
 
 /** Zakładki (autor 2026-12-23, 0.5.73): lista była za długa. Co nie jest obrazem, należy do gry. */
-const TABS = ['game', 'picture'] as const;
+const TABS = ['game', 'sound', 'picture'] as const;
+const SOUND = new Set<TKey>(['set.master', 'set.music', 'set.evenVolume', 'set.sfx', 'set.missMute', 'set.missSound', 'set.volUp', 'set.volDown', ...MIX_PARTS.map((p): TKey => `set.mix.${p}`)]);
 const PICTURE = new Set<TKey>([
   'set.fullscreen', 'set.background', 'set.quality', 'set.test', 'set.scene', 'set.crowd', 'set.dancers', 'set.backShots', 'set.stageLights',
-  'set.smoothing', 'set.models3D', 'set.curve', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg',
+  'set.smoothing', 'set.models3D', 'set.curve', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg', 'set.calm',
 ]);
+const tabOf = (label: TKey): (typeof TABS)[number] => (PICTURE.has(label) ? 'picture' : SOUND.has(label) ? 'sound' : 'game');
+
+/** Aplikacja ma numer z portalu Discorda; pytana raz, bo odpowiedź czeka na jej główny proces. */
+const discordHere = desktopBridge()?.discordAvailable?.() === true;
 
 export class SettingsScreen extends Screen {
   private tab: (typeof TABS)[number] = 'game';
@@ -287,6 +293,13 @@ export class SettingsScreen extends Screen {
         adjust: () => (s.evenVolume = !s.evenVolume),
         reset: () => (s.evenVolume = d.evenVolume),
       },
+      ...MIX_PARTS.map((p): Row => ({
+        label: `set.mix.${p}`,
+        desc: 'set.desc.mix',
+        value: () => bar(s.stemMix[p]),
+        adjust: (st) => (s.stemMix[p] = clamp(s.stemMix[p] + st * 0.1)),
+        reset: () => (s.stemMix[p] = 1),
+      })),
       {
         label: 'set.sfx',
         desc: 'set.desc.sfx',
@@ -649,6 +662,28 @@ export class SettingsScreen extends Screen {
         reset: () => undefined,
       },
       {
+        label: 'set.calm',
+        desc: 'set.desc.calm',
+        value: () => onOff(s.calmLights),
+        adjust: () => (s.calmLights = !s.calmLights),
+        reset: () => (s.calmLights = d.calmLights),
+      },
+      {
+        label: 'set.inputs',
+        desc: 'set.desc.inputs',
+        value: () => onOff(s.showInputs),
+        adjust: () => (s.showInputs = !s.showInputs),
+        reset: () => (s.showInputs = d.showInputs),
+      },
+      {
+        label: 'set.discord',
+        desc: 'set.desc.discord',
+        visible: () => discordHere,
+        value: () => onOff(s.discord),
+        adjust: () => (s.discord = !s.discord),
+        reset: () => (s.discord = d.discord),
+      },
+      {
         label: 'set.colorblind',
         desc: 'set.desc.colorblind',
         player: true,
@@ -734,7 +769,7 @@ export class SettingsScreen extends Screen {
    * gracza (z kropką), niżej ustawienia przy komputerze; w każdej grupie kolejność z `allRows`. */
   private get rows(): Row[] {
     const top = (r: Row) => r.label === 'set.tabs' || r.label === 'set.owner';
-    const shown = this.allRows.filter((r) => (top(r) || PICTURE.has(r.label) === (this.tab === 'picture')) && (!r.visible || r.visible()));
+    const shown = this.allRows.filter((r) => (top(r) || tabOf(r.label) === this.tab) && (!r.visible || r.visible()));
     const owner = shown.filter(top);
     // WSPÓLNA KALIBRACJA (przy komputerze) stoi pod ZESTAWEM SPRZĘTU, nad kalibracjami (autor 2026-12-17, 0.4.26).
     const shared = shown.filter((r) => r.label === 'set.sharedCalib');

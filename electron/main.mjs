@@ -1,6 +1,7 @@
 // Ultra Hero: aplikacja na komputer (Electron). Uruchamia ten sam serwer co Docker (tryb local)
 // na 127.0.0.1 i pokazuje grę we własnym oknie. Folder z utworami gracz wybiera w grze.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { DISCORD_APP, DiscordStatus } from './discord.mjs';
 import { app, BrowserWindow, dialog, ipcMain, screen, shell, Menu } from 'electron';
 import { savedBounds } from './window.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -332,6 +333,9 @@ app.whenReady().then(async () => {
   win.on('leave-full-screen', fullscreenChanged);
 
   // Menu WYJDŹ Z GRY.
+  const discord = new DiscordStatus();
+  ipcMain.on('discord-available', (e) => (e.returnValue = !!DISCORD_APP));
+  ipcMain.on('playing', (_e, song) => discord.set(song && typeof song === 'object' ? song : null));
   ipcMain.on('quit', () => app.quit());
   // F11 pełny ekran, F5 odświeżenie, F12 narzędzia (do zgłaszania błędów).
   win.webContents.on('before-input-event', (e, input) => {

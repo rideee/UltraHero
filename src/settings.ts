@@ -1,3 +1,4 @@
+import { FULL_MIX, type StemMix } from './audio/stemMix';
 import { DEFAULT_RULESET, type RulesetId } from './game/ruleset';
 import type { CalibSet } from './playerPrefs';
 import type { Mods } from './game/modifiers';
@@ -47,6 +48,14 @@ export interface Settings extends Graphics {
   musicVolume: number;
   /** Równa głośność utworów (0.6.17). */
   evenVolume: boolean;
+  /** Głośność części zespołu w utworach z osobnymi plikami (0.6.20). */
+  stemMix: StemMix;
+  /** Mniej błysków i pulsowania świateł. */
+  calmLights: boolean;
+  /** Podgląd wciśnięć obok toru. */
+  showInputs: boolean;
+  /** Status w Discordzie (tylko aplikacja). */
+  discord: boolean;
   /** Głośność dźwięków menu 0…1. */
   sfxVolume: number;
   language: Language;
@@ -173,6 +182,10 @@ function defaults(): Settings {
     masterVolume: 1,
     musicVolume: 0.8,
     evenVolume: true,
+    stemMix: { ...FULL_MIX },
+    calmLights: false,
+    showInputs: false,
+    discord: false,
     sfxVolume: 0.6,
     language: defaultLanguage(),
     background: DEFAULT_BACKGROUND,

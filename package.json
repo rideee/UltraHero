@@ -1,6 +1,6 @@
 {
   "name": "ultra-hero",
-  "version": "0.6.19",
+  "version": "0.6.20",
   "private": true,
   "description": "Gra rytmiczna z gitarą, nowoczesnym interfejsem i scenami 3D (Three.js)",
   "license": "GPL-3.0-or-later",
@@ -69,6 +69,7 @@
       "electron/preload.cjs",
       "electron/storage.mjs",
       "electron/window.mjs",
+      "electron/discord.mjs",
       "electron/icon.png",
       "native/gameinput/build/gameinput.node",
       "package.json",

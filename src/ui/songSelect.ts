@@ -704,8 +704,12 @@ export class SongSelect extends Screen {
     return { list: this.scores[scoreKey(e.id, p.instrument, p.difficulty)]?.scores ?? [], best: bestScore(this.scores, scoreKey(e.id, p.instrument, p.difficulty), this.table()) };
   }
 
+  /** Zapisane setlisty gracza, do filtra „Moje setlisty”. */
+  lists: () => ReadonlyMap<string, ReadonlySet<string>> = () => new Map();
+
   filterContext(): FilterContext {
     return {
+      lists: this.lists(),
       favorites: this.favorites,
       instrument: (e) => this.partFor(e).instrument,
       progress: (e) => {

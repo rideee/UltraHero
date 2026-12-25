@@ -20,6 +20,7 @@ export interface FilterRequest {
 /** Napis wartości; wspólny z podsumowaniem filtra na liście utworów. */
 export function filterLabel(group: FilterGroup, value: string): string {
   switch (group) {
+    case 'list':
     case 'charter': return value;
     case 'decade': return t('flt.decade.v', { y: value });
     case 'level': return t('flt.level.v', { n: value });
@@ -62,7 +63,7 @@ export class FilterScreen extends Screen {
   }
 
   private get groups(): readonly FilterGroup[] {
-    return (this.req?.groups ?? FILTER_GROUPS).filter((g) => g !== 'progress' || this.req?.ctx.progress);
+    return (this.req?.groups ?? FILTER_GROUPS).filter((g) => (g !== 'progress' || this.req?.ctx.progress) && (g !== 'list' || this.req?.ctx.lists?.size));
   }
 
   start(req: FilterRequest): void {

@@ -12,6 +12,8 @@ export interface StageState {
   ultra: boolean;
   /** Kolory Ultra gracza, który je włączył (sklep). */
   ultraLook: UltraLook;
+  /** Mniej błysków (0.6.20): światła nie pulsują w rytmie. */
+  calm?: boolean;
 }
 
 /**

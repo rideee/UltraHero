@@ -12,6 +12,14 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.20
+
+- **Unison phrases in co-op:** when the parts have an Ultra phrase in the same place and everyone hits it, each player gets another quarter of the Ultra meter.
+- **Volume of my part, vocals, drums and the rest of the band** in songs with separate instrument files. Settings have a new SOUND tab.
+- **Input viewer:** pressed frets, strum, whammy and the timing of the last note next to the track, also in replays.
+- **Fewer flashes:** stage lights that do not pulse and no red track after a miss.
+- **Saved setlists work as playlists:** a new group in the song filters.
+
 ## 0.6.19
 
 - **Show by request** (PLAY menu): before every song the game proposes five songs, each for a different reason, such as an artist, a decade or something you have not played yet. In multiplayer everyone votes with their frets.
@@ -1473,6 +1481,14 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.20
+
+- **Wspólne frazy w kooperacji:** gdy partie mają frazę Ultra w tym samym miejscu i zagrają ją wszyscy, każdy dostaje dodatkową ćwierć paska Ultra.
+- **Głośność mojej partii, wokalu, perkusji i reszty zespołu** w utworach z osobnymi plikami instrumentów. Ustawienia mają nową zakładkę DŹWIĘK.
+- **Podgląd wciśnięć:** progi, strum, whammy i różnica od ostatniej nuty obok toru, także w powtórkach.
+- **Mniej błysków:** światła sceny nie pulsują, a tor nie robi się czerwony po pudle.
+- **Zapisane setlisty działają jak playlisty:** nowa grupa w filtrach utworów.
 
 ## 0.6.19
 

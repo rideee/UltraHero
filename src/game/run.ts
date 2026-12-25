@@ -89,6 +89,12 @@ export class Run extends Ticker {
     return e;
   }
 
+  /** Premia do wskaźnika Ultra, w pełnych procentach. */
+  addUltra(gain: number): void {
+    this.judge.addUltra(gain);
+    this.log.add('ultra', this.now, Math.round(gain * 100));
+  }
+
   /** Wspólne Ultra w kooperacji zależy od innych graczy, więc też trafia do zapisu. */
   setUltraFactor(f: number): void {
     if (f === this.judge.ultraFactor) return;
@@ -141,7 +147,10 @@ export class Playback extends Ticker {
       case 'frets': out.push(...j.fretChange(t, (this.held = e.value))); break;
       case 'tap': out.push(...j.tap(t, e.value >> 5, (this.held = e.value & 31))); break;
       case 'open': out.push(...j.openStrum(t)); break;
-      case 'ultra': out.push(...j.activateUltra()); break;
+      case 'ultra':
+        if (e.value) j.addUltra(e.value / 100);
+        else out.push(...j.activateUltra());
+        break;
       case 'held': this.held = e.value; break;
       case 'whammy': j.ultraFactor = e.value >> 1; this.whammy = (e.value & 1) === 1; break;
       default: break;

@@ -7456,3 +7456,18 @@ body.calib-video .banner-title {
 /* Długie listy wyboru w lobby (tempo co 5%) przewijają się. */
 .lobby .lb-pick {max-height: 290px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4f86a8 transparent}
 .lm-pick .lm-list {max-height: 250px; overflow-y: auto}
+
+/* Podgląd wciśnięć (0.6.20). */
+.input-viewer {
+  position: fixed; z-index: 998; bottom: 10px; right: 60%;
+  display: grid; grid-template-columns: repeat(5, 2.1em); gap: 0.35em; padding: 0.5em 0.6em;
+  font: 700 clamp(11px, 1.35vh, 26px)/1 'Exo 2', sans-serif; font-variant-numeric: tabular-nums;
+  color: #cfe9f7; background: rgba(6, 8, 22, 0.82); border: 1px solid rgba(120, 200, 255, 0.3); border-radius: 6px; pointer-events: none;
+}
+.input-viewer[hidden] { display: none; }
+.input-viewer b { height: 2.1em; border: 2px solid var(--c); border-radius: 50%; opacity: 0.45; }
+.input-viewer b.on { background: var(--c); opacity: 1; }
+.input-viewer i { grid-column: 1 / -1; height: 0.4em; border-radius: 0.2em; background: #24344e; }
+.input-viewer .iv-strum.on { background: #fff; }
+.input-viewer .iv-whammy { background: #43deff; transform-origin: left; transform: scaleX(0); }
+.input-viewer .iv-ms { grid-column: 1 / -1; height: 1em; text-align: center; }

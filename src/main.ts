@@ -60,6 +60,9 @@ import { AnalysisRecorder, calibSuggestion } from './game/analysis';
 import { PRACTICE_RATES, PRACTICE_STEPS, moveRange, nextPracticeRate, rangeHere, stepRate, practiceAudioSpan, practiceChart, practiceSections, sectionStats, weakestSection, type PracticeRange, type PracticeSection } from './game/practice';
 import { practiceStems } from './audio/practiceAudio';
 import { evenGain, loudness } from './audio/loudness';
+import { stemVolume } from './audio/stemMix';
+import { InputViewer } from './ui/inputViewer';
+import { Unison, UNISON_GAIN } from './game/unison';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
@@ -169,6 +172,7 @@ const ui = new UiLayer(app);
 const hud = new Hud(ui.root);
 const debug = new DebugPanel(ui.root);
 const fpsCounter = new FpsCounter(document.body);
+const inputViewer = new InputViewer(document.body);
 /** Płynność (0.5.70): odświeżanie monitora i ostrość sceny dobierana do czasu karty. */
 const refresh = new Refresh();
 const sceneScale = new SceneScale();
@@ -612,6 +616,7 @@ function applyAudioAndStatus(): void {
     player.setGain(evenGain(currentEntry.stems));
   }
   audio.setVolume(settings.masterVolume * settings.musicVolume, settings.muted);
+  applyMix();
   menuAudio.setSfxVolume(settings.masterVolume * settings.sfxVolume, settings.muted);
   hud.setVolume(settings.masterVolume);
   hud.setStatus(watching ? [t('watch.badge', { nick: watching.nick || t('watch.you') })] : autoplay ? ['AUTOPLAY'] : []);
@@ -1099,7 +1104,16 @@ function muteStem(stem: string, on: boolean): void {
   if (on === mutedStems.has(stem)) return;
   if (on) mutedStems.add(stem);
   else mutedStems.delete(stem);
-  player.setStemVolume(stem, on ? 0.12 : 1);
+  player.setStemVolume(stem, mixOf(stem) * (on ? 0.12 : 1));
+}
+/** Głośność ścieżki z ustawień części zespołu; „moja partia” to partie wszystkich graczy. */
+function mixOf(stem: string): number {
+  const mine = (mp ? mp.lanes.map((L) => L.part) : [part]).map(stemOfPart);
+  return stemVolume(stem, player.stems.length, mine, settings.stemMix);
+}
+function applyMix(): void {
+  if (mode === 'calibrate') return;
+  for (const st of player.stems) player.setStemVolume(st.name, mixOf(st.name) * (mutedStems.has(st.name) ? 0.12 : 1));
 }
 
 /** Whammy na trzymanym sustainie zmienia dźwięk ścieżki partii (bez niej całego utworu); autor 2026-12-16. */
@@ -1133,7 +1147,8 @@ function restartSong(): void {
   // Nowe podejście; powtórki fragmentu w ćwiczeniach to jedno.
   if (!(practice && playTimer.kind === 'practice')) void playTimer.end('quit');
   input.resetUsage();
-  for (const stem of [...mutedStems]) muteStem(stem, false);
+  mutedStems.clear();
+  applyMix();
   sectionIdx = -1;
   beatClock = new BeatClock(chart.beats);
   energy = 0.5;
@@ -1194,9 +1209,11 @@ function restartSong(): void {
       L.hud.setScore(0);
     }
   }
+  unison = mp?.mode === 'coop' ? new Unison(mp.lanes.map((L) => L.chart.ultra ?? [])) : null;
   player.restart();
   hud.setStats(judge.stats);
 }
+let unison: Unison | null = null;
 
 /** Najkrótsza solówka, która liczy się do osiągnięcia „Bezbłędna solówka”. */
 const SOLO_CLEAN_MIN = 10;
@@ -1234,7 +1251,11 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       if (mutedStems.size) muteStem(stemOfPart(lane?.part ?? part), false);
       hw.flashHit(e.group.mask, songTime, e.grade === 'perfect');
       if (lane) lane.hud.showGrade(e.grade);
-      else hud.showGrade(e.grade, Math.round((e.offset * 1000) / player.rate));
+      else {
+        const ms = Math.round((e.offset * 1000) / player.rate);
+        hud.showGrade(e.grade, ms);
+        inputViewer.offset(ms);
+      }
       energy = Math.min(1, energy + (e.grade === 'perfect' ? 0.035 : 0.02) / (mp ? mp.lanes.length : 1));
       const combo = j.stats.combo;
       if (combo > 0 && combo % 50 === 0) {
@@ -1243,6 +1264,13 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       }
     } else if (e.kind === 'phrase') {
       h.flashUltra();
+      if (lane && mp?.mode === 'coop' && unison) {
+        const alive = mp.lanes.flatMap((L, i) => (L.meter.failed ? [] : [i]));
+        if (unison.hit(mp.lanes.indexOf(lane), e.group.phrase, alive)) {
+          for (const i of alive) runOf(mp.lanes[i]!.judge).addUltra(UNISON_GAIN);
+          hud.showSection(t('ultra.unison'));
+        }
+      }
     } else if (e.kind === 'ultraOn') {
       h.flashUltra();
       stage.ultraBurst(hw.ultraColors);
@@ -1671,14 +1699,17 @@ const songSelect = new SongSelect(ui.root, library, {
 });
 /** Filtry biblioteki (0.6.16): wracają do listy utworów. */
 const filterScreen = new FilterScreen(ui.root, sfx);
-function openFilters(): void {
+songSelect.lists = () => new Map(mySaved.map((l) => [l.name, new Set(l.items.map((x) => x.id))]));
+async function openFilters(): Promise<void> {
+  sfx('confirm');
+  await refreshMySaved();
+  if (top() !== songSelect) return;
   filterScreen.start({
     songs: songSelect.filterSongs(),
     ctx: songSelect.filterContext(),
     filter: songSelect.filter,
     done: (f) => (songSelect.setFilter(f), popScreen()),
   });
-  sfx('confirm');
   pushScreen(filterScreen);
 }
 songSelect.scores = scores;
@@ -2047,8 +2078,8 @@ let setName = '';
 let mySaved: SavedSetlistInfo[] = [];
 /** Zapisana setlista gracza o tej samej nazwie (wielkość liter bez znaczenia); każdy gracz ma własne nazwy. */
 const savedMatch = (): SavedSetlistInfo | null => (setName ? (mySaved.find((x) => x.name.toLowerCase() === setName.toLowerCase()) ?? null) : null);
-function refreshMySaved(): void {
-  void fetchSetlists('mine', '')
+function refreshMySaved(): Promise<void> {
+  return fetchSetlists('mine', '')
     .then((l) => {
       mySaved = l;
       if (setlistMenu.isOpen) buildSetlistMenu();
@@ -4605,6 +4636,7 @@ function onAction(e: InputEvent): void {
         }
       } else if (strum) {
         noteInput();
+        inputViewer.strum(performance.now());
         judged('strum', runOf(j).strum(t, e.held));
       } else if (fret >= 0) {
         judged('próg', runOf(j).fretChange(t, e.held));
@@ -4962,6 +4994,14 @@ const start = performance.now();
 let last = start;
 /** Koniec gry dla „Teraz gra”: tryb wyszedł z gry i pauzy (wyniki, menu). */
 let wasPlaying = false;
+/** Status w Discordzie (aplikacja, tylko po włączeniu); powtórki i utwór próbny też są grą na scenie, kalibracja nie. */
+let discordOn = false;
+function discordNow(entry: LibraryEntry | null): void {
+  const send = settings.discord && entry && entry.origin !== 'metronome';
+  if (!send && !discordOn) return;
+  discordOn = !!send;
+  desktopBridge()?.setPlaying?.(send ? { title: entry.title, artist: entry.artist, leftMs: Math.max(0, (player.duration - songTime) / player.rate) * 1000 } : null);
+}
 function trackPlaying(): void {
   const on = mode === 'play' || mode === 'paused';
   if (wasPlaying && !on) {
@@ -4974,7 +5014,9 @@ function trackPlaying(): void {
     }
     live.announceStop();
     void playTimer.end('quit');
+    discordNow(null);
   }
+  if (on && !wasPlaying) discordNow(currentEntry);
   wasPlaying = on;
 }
 window.addEventListener('pagehide', () => {
@@ -5208,6 +5250,12 @@ function trackEdge(): number | null {
   return (v.offsetX + last.bottomRight() * v.renderW * v.scale) / (window.devicePixelRatio || 1);
 }
 
+/** Lewy brzeg toru solo przy dole ekranu, w pikselach strony. */
+function trackLeft(): number {
+  const v = pixels.viewport;
+  return (v.offsetX + highway.bottomLeft() * v.renderW * v.scale) / (window.devicePixelRatio || 1);
+}
+
 /** Gotowe napisy, żeby zapis klatek nie tworzył nowych w trakcie utworu. */
 const starNames = Array.from({ length: 12 }, (_, i) => `${i >> 1}${i % 2 ? '+' : ''}`);
 const indexNames: string[] = [];
@@ -5359,6 +5407,8 @@ function frame(now: number): void {
 
   highway.held = watching?.play ? watching.play.held : input.held;
   highway.whammy = whammyNow();
+  highway.calm = settings.calmLights;
+  inputViewer.update(settings.showInputs && mode === 'play' && !mp, highway.held, highway.whammy, now, trackLeft());
   updateWhammyAudio();
   highway.baseMultiplier = baseMultiplier(judge.stats.combo);
   highway.ultraActive = judge.ultraActive;
@@ -5415,6 +5465,7 @@ function frame(now: number): void {
       energy: sceneEnergy,
       ultra: mode === 'play' && (mp ? mp.lanes.some((L) => L.judge.ultraActive) : judge.ultraActive),
       ultraLook: ultraStageLook(),
+      calm: settings.calmLights,
     };
     if (backdrop === 'underground') {
       underground ??= new Underground();
@@ -5458,6 +5509,7 @@ function frame(now: number): void {
     for (const L of mp.lanes) {
       L.highway.held = input.heldOf(L.slot);
       L.highway.whammy = input.whammyOf(L.slot);
+      L.highway.calm = settings.calmLights;
       L.highway.baseMultiplier = baseMultiplier(L.judge.stats.combo);
       L.highway.ultraActive = L.judge.ultraActive;
       L.hud.setScore(L.judge.stats.score);

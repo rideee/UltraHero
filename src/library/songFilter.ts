@@ -4,7 +4,7 @@
 import { ratingLevel } from '../game/difficulty';
 import type { LibraryEntry } from './entry';
 
-export const FILTER_GROUPS = ['progress', 'genre', 'decade', 'level', 'length', 'instrument', 'extra', 'charter'] as const;
+export const FILTER_GROUPS = ['progress', 'genre', 'decade', 'level', 'length', 'instrument', 'extra', 'list', 'charter'] as const;
 export type FilterGroup = (typeof FILTER_GROUPS)[number];
 /** Zaznaczone wartości: w grupie wystarczy jedna (lub), między grupami muszą pasować wszystkie (i). */
 export type SongFilter = Partial<Record<FilterGroup, string[]>>;
@@ -16,6 +16,8 @@ export interface FilterContext {
   /** Postępy gracza w partii, którą by zagrał; bez tej funkcji grupy nie ma. */
   progress?(e: LibraryEntry): readonly Progress[];
   favorites?: ReadonlySet<string>;
+  /** Zapisane setlisty gracza jako playlisty (0.6.20): nazwa i utwory. */
+  lists?: ReadonlyMap<string, ReadonlySet<string>>;
   /** Instrument, którego dotyczy trudność. */
   instrument?(e: LibraryEntry): string;
 }
@@ -80,6 +82,7 @@ export function valuesOf(e: LibraryEntry, group: FilterGroup, ctx: FilterContext
     case 'length': return one(lengthOf(e.lengthMs));
     case 'instrument': return [...new Set(e.parts.map((p) => p.instrument))];
     case 'extra': return [...(ctx.favorites?.has(e.id) ? ['favorite'] : []), ...(e.lyrics ? ['lyrics'] : [])];
+    case 'list': return [...(ctx.lists ?? [])].filter(([, ids]) => ids.has(e.id)).map(([name]) => name);
     case 'charter': return one(e.charter.trim());
   }
 }

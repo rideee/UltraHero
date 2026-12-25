@@ -548,7 +548,7 @@ export class Underground {
     const live=cue && !this.reduced.matches && this.ready.has('rhythm');
     this.director.frame(camera,time,beat,width,height,live?cue:{playing:false,seconds:0});
     accent.setRGB(...ultraBeam(state.ultraLook,time*1000),T.SRGBColorSpace);
-    const hit=Math.exp(-5*(beat-Math.floor(beat)));
+    const hit=state.calm ? .25 : Math.exp(-5*(beat-Math.floor(beat)));
     const color=(i:number)=>ultra?accent:i%2?cyan:violet;
     this.spots.forEach((spot,i)=>{
       spot.color.set(0xffeadc).lerp(accent,ultra?.46:0);
@@ -569,7 +569,7 @@ export class Underground {
     this.fixtures.forEach((set,i)=>set(sweep(i),color(i),.48+hit*.18+(ultra?.23:0)));
     const waiting=cue?.waiting ?? false;
     const mood={energy,ultra,solo:Boolean(cue?.solo)};
-    this.screen.show(cue?.song,beat,waiting?.12:.34+energy*.5+(ultra?.25:0),accent);
+    this.screen.show(cue?.song,state.calm?0:beat,waiting?.12:.34+energy*.5+(ultra?.25:0),accent);
     this.clock.show();
     this.podiums.forEach((set,i)=>set(0,ultra?accent:i?violet:cyan,.2+hit*.08+(ultra?.12:0)));
     // The hall sees the lamps of the stage: the two colours in turns, in Ultra the bought one.
@@ -592,6 +592,6 @@ export class Underground {
         this.vocalists[i](time,this.afterSinging[i].next(act,time),beat,feeling);
       });
     }
-    this.tubes.update(beat,energy,hit,k=>ultra?accent:k%6<3?cyan:violet);
+    this.tubes.update(state.calm?beat/8:beat,energy,hit,k=>ultra?accent:k%6<3?cyan:violet);
   }
 }

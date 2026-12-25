@@ -433,6 +433,11 @@ export class Judge {
     return events;
   }
 
+  /** Premia do wskaźnika Ultra (wspólna fraza w kooperacji). */
+  addUltra(gain: number): void {
+    this.ultraMeter = Math.min(1, this.ultraMeter + gain);
+  }
+
   /** Włącza Ultra, jeśli wskaźnik jest naładowany co najmniej do połowy. */
   activateUltra(): JudgeEvent[] {
     if (this.ultraActive || this.ultraMeter < ULTRA_MIN_TO_ACTIVATE - 1e-9) return [];

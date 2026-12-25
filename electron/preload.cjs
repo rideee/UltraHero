@@ -48,6 +48,8 @@ contextBridge.exposeInMainWorld('ultraHeroDesktop', {
   setDisplay: (display) => ipcRenderer.invoke('set-display', display),
   guitarsAvailable: () => ipcRenderer.sendSync('guitar-available'),
   quit: () => ipcRenderer.send('quit'),
+  discordAvailable: () => ipcRenderer.sendSync('discord-available'),
+  setPlaying: (song) => ipcRenderer.send('playing', song),
   onGuitars: (cb) => {
     ipcRenderer.on('guitars', (_e, json) => cb(json));
   },

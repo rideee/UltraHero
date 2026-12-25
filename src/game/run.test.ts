@@ -43,6 +43,7 @@ function play(rules: 'classic' | 'simple', seed: number, pad: boolean) {
     run.setUltraFactor(t % 20 > 12 ? 3 : 2);
     run.frame(t, held, t % 3 > 1.5 ? 0.8 : 0);
     if (t % 7 < 0.05) run.activateUltra();
+    if (t % 11 < 0.03) run.addUltra(0.25);
   }
   return run;
 }
@@ -56,7 +57,10 @@ describe('Zapis i powtórka gry', () => {
       expect(run.judge.stats.miss).toBeGreaterThan(5);
       expect(back.stats).toEqual(run.judge.stats);
       expect([...back.noteState]).toEqual([...run.judge.noteState]);
-      expect(back.ultraMeter).toBe(run.judge.ultraMeter);
+      // Ultra może jeszcze trwać i się zużywać, więc wskaźnik porównujemy w tej samej chwili.
+      const same = new Playback(new Judge(notes, options(rules)), readLog(run.log.toString()));
+      same.advance((run.tick! * 4) / 1000);
+      expect(same.judge.ultraMeter).toBe(run.judge.ultraMeter);
     }
   });
   it('klatki powtórki nie mają znaczenia, można też skoczyć w dowolne miejsce', () => {

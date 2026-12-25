@@ -43,6 +43,9 @@ export interface DesktopBridge {
   /** Obraz na tym komputerze (0.5.71), wspólny z launcherem; tylko to, co już ktoś ustawił. */
   getDisplay?(): Partial<Display> | null;
   setDisplay?(display: Display): Promise<void>;
+  /** Status w Discordzie (0.6.20): czy aplikacja ma jego numer i co teraz gra. */
+  discordAvailable?(): boolean;
+  setPlaying?(song: { title: string; artist: string; leftMs: number } | null): void;
   /** Zamyka aplikację (menu WYJDŹ). */
   quit?(): void;
 }

@@ -318,8 +318,10 @@ export class Highway {
 
   /** Rozbłysk krążków trafionych progów i iskry (więcej przy Perfect i w Ultra). */
   /** Pudło (autor 2026-12-16): linia trafień i krawędzie toru na chwilę czerwone. */
+  /** Mniej błysków (0.6.20): bez czerwonego toru po pudle i z krótszym błyskiem progów. */
+  calm = false;
   flashMiss(t: number): void {
-    this.lastMiss = t;
+    if (!this.calm) this.lastMiss = t;
   }
   private lastMiss = -Infinity;
 
@@ -390,8 +392,14 @@ export class Highway {
 
   /** Prawy brzeg toru przy dolnej krawędzi ekranu (ułamek szerokości obrazu), po `place`. */
   bottomRight(): number {
-    const a = new THREE.Vector3(HALF + 0.1, 0, -1).project(this.camera);
-    const b = new THREE.Vector3(HALF + 0.1, 0, 0).project(this.camera);
+    return this.bottomEdge(HALF + 0.1);
+  }
+  bottomLeft(): number {
+    return this.bottomEdge(-HALF - 0.1);
+  }
+  private bottomEdge(x: number): number {
+    const a = new THREE.Vector3(x, 0, -1).project(this.camera);
+    const b = new THREE.Vector3(x, 0, 0).project(this.camera);
     return (1 + a.x + ((b.x - a.x) * (-1 - a.y)) / (b.y - a.y)) / 2;
   }
 
@@ -614,7 +622,7 @@ export class Highway {
         this.fretBase[lane].visible = this.fretHit[lane].visible = false;
         const since = t - this.lastHit[lane];
         const bit = 1 << lane;
-        const flash = since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME);
+        const flash = since < 0 ? 0 : Math.max(0, 1 - since / FLASH_TIME) * (this.calm ? 0.35 : 1);
         const key = gems.press(lane, !!(this.held & bit), flash, !!(sustaining & bit));
         this.sparks.followKey(laneX(lane), key);
       }
