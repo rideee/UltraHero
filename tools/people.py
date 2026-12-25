@@ -5,7 +5,7 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 -
         -- <folder of the sources> <name> <out.blend>
 
 <folder>/<source>/ holds one unpacked model each: the author's Meshy exports (fanm, fanw, male2, blonde, barman, goth, voc2,
-club, stage, drummer, rocker) and two characters made of MakeHuman's own assets (makehuman, dancingw; links in ASSETS.md). The recipe of
+club, stage, drummer, rocker) and a character made of MakeHuman's own assets (makehuman; link in ASSETS.md). The recipe of
 every person is in PEOPLE. The new texture gives the head nearly half of the space, so a face stays a face with few triangles.
 A second picture holds the normals of the sources in the space of the body (not of the surface): folds of the clothes and
 strands of hair that the lighter mesh has lost.
@@ -24,7 +24,7 @@ from mathutils import kdtree
 ROOT, WHO, OUT = sys.argv[sys.argv.index('--') + 1:]
 STAR = WHO.startswith('dancer')
 SIZE = 2048 if STAR else 1536
-COUNTS = (40000, 20000, 9000) if STAR else (24000, 10000, 4500)     # triangles of the three shapes
+COUNTS = (40000, 20000, 9000) if STAR else (24000, 12000, 7000, 2800)     # triangles of the shapes
 POINTS = 4000000
 IMAGES = {'Male_casualsuit01': 'male_casualsuit01_diffuse.png', 'old_caucasian_female': 'old_lightskinned_female_diffuse.png', 'Shoes05': 'shoes05_diffuse.png',
           'eyebrow008': 'eyebrow008.png', 'Eye_brown': 'brown_eye.png', 'high-poly': 'brown_eye.png', 'Material.003': 'brown_eye.png',
@@ -155,7 +155,6 @@ MASKS = dict(
            lambda p, c, t: (p[:, 2] > 1.19) * (p[:, 2] < 1.56) * (abs(p[:, 0]) < .2) * (p[:, 1] < .1) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.19) * (p[:, 2] > .77) * (abs(p[:, 0]) < .25) * (1 - skin(c))),
     drummer=(lambda p, c, t: (p[:, 2] > 1.66) * (1 - skin(c)), lambda p, c, t: (p[:, 2] > .97) * (p[:, 2] < 1.67) * (abs(p[:, 0]) < .39) * (1 - skin(c)) * ((p[:, 2] > 1.36) | (abs(p[:, 0]) < .27)), lambda p, c, t: (p[:, 2] < .97) * (p[:, 2] > .12) * (abs(p[:, 0]) < .35) * (1 - skin(c))),
     rocker=(none, lambda p, c, t: (p[:, 2] > 1.13) * (p[:, 2] < 1.63) * (abs(p[:, 0]) < .45) * (1 - skin(c)), lambda p, c, t: (p[:, 2] < 1.1) * (p[:, 2] > .5) * (abs(p[:, 0]) < .26) * (1 - skin(c))),
-    dancingw=(none, lambda p, c, t: (t == 'sport_bra01.png') * 1., lambda p, c, t: (t == 'Jogging_Pants_2_diffuse.jpg') * 1.),
     makehuman=(lambda p, c, t: hairline(p) * (t == 'old_lightskinned_female_diffuse.png'), lambda p, c, t: (t == 'male_casualsuit01_diffuse.png') * (p[:, 2] > 1.1), lambda p, c, t: (t == 'male_casualsuit01_diffuse.png') * (p[:, 2] < 1.07)),
 )
 
@@ -174,7 +173,7 @@ def source(name, rule=None, scale=1., by=(0, 0, 0), about=(0, 0, 1.6)):
         # Her face came out paler than the rest of her.
         k = (skin(src['C']) * (src['mask'].max(1) < .1) * smooth(1.5, 1.6, src['P'][:, 2]))[:, None]
         src['C'] = src['C'] * (1 - k) + np.clip(src['C'] * [1.06, .96, .89], 0, 1) * k
-    if name not in ('makehuman', 'dancingw'):
+    if name != 'makehuman':
         # Dark eyes, brows and lips are no hair.
         x, y, z = src['P'].T
         src['mask'][(abs(x) < .058) & (y < -.02) & (z > 1.6) & (z < 1.785), 0] = 0
@@ -260,24 +259,6 @@ def collar(z, y=.012, rx=.08, ry=.084, drop=.035, colour=SHIRT):
     return made(shell(at, 60, 8), colour, (0, 1, 0))
 
 
-def sporty(by=(.95, .91, .97)):
-    """Body in a top and leggings, up to the chin. The body goes on under the clothes and only takes their colour there,
-    so nothing opens at the edges."""
-    s = tone(source('dancingw', lambda p, c, t: (p[:, 2] < 1.655) & (t != 'ponytail01_diffuse.png')), by)
-    # The white top gets a colour in the game: grey leaves no white line along its edge.
-    s['C'] = np.where(s['mask'][:, 1:2] > .5, s['C'] * .32, s['C'])
-    # Cells of 6 mm around the cloth: quicker than asking for the nearest point four million times.
-    cell = lambda pts: tuple(np.floor((pts + [1.5, 1.5, .5]) / .006).astype(int).T)
-    filled = np.zeros((500, 500, 450), bool)
-    filled[cell(s['P'][s['mask'].max(1) > .5])] = True
-    for axis in range(3):
-        filled = filled | np.roll(filled, 1, axis) | np.roll(filled, -1, axis)
-    seen = ~((s['T'] == 'young_lightskinned_female_diffuse3.png') & filled[cell(s['P'])])
-    for k in ('P', 'N', 'C', 'T', 'mask'):
-        s[k] = s[k][seen]
-    return s
-
-
 def suit():
     """Clothes, shoes and hands; any head fits into the open collar."""
     return source('makehuman', lambda p, c, t: (t == 'male_casualsuit01_diffuse.png') | (t == 'shoes05_diffuse.png') | (abs(p[:, 0]) > .46))
@@ -294,8 +275,6 @@ PEOPLE = dict(
     goth=lambda: [source('goth')],
     crop=lambda: [source('voc2')],
     blonde=lambda: [source('blonde')],
-    tank=lambda: [sporty(), face_of('club', (0, .02, .0), 1.02)],
-    wavy=lambda: [sporty(), face_of('blonde', (0, .02, .0), 1.02)],
     dancer=lambda: [source('stage')],
     dancer2=lambda: [source('blonde')],
 )
@@ -319,12 +298,13 @@ body.select_set(True)
 
 
 def lighter(o, count, face_share):
-    """Fewer triangles, more of them left on the face."""
+    """Fewer triangles, more of them left on the face and on the arms: a bent elbow without enough of them is a sharp corner."""
     g = o.vertex_groups.new(name='spare')
     for v in o.data.vertices:
         x, y, z = v.co
         face = z > 1.62 and abs(x) < .1 and y < 0
-        g.add([v.index], 1 - face_share if face else .75 if z > 1.55 or abs(x) > .36 else 1., 'REPLACE')
+        bare = .19 < abs(x) and .75 < z < 1.5
+        g.add([v.index], 1 - face_share if face else .3 if bare else .75 if z > 1.55 or abs(x) > .36 else 1., 'REPLACE')
     for _ in range(4):
         n = len(o.data.polygons)
         if n <= count * 1.04:
@@ -492,7 +472,7 @@ linear = np.where(C > .04045, ((C + .055) / 1.055) ** 2.4, C / 12.92)
 print('SHADES', WHO, [round(float(np.median(lum(linear[K[:, i] > .6]))), 4) if (K[:, i] > .6).any() else 0 for i in range(3)], 'covered', round(float(done.mean()), 2))
 
 counts = [len(mesh.polygons)]
-for name, count in (('Mid', COUNTS[1]), ('Far', COUNTS[2])):
+for name, count in zip(('Mid', 'Far', 'Last'), COUNTS[1:]):
     o = body.copy()
     o.data = mesh.copy()
     o.name = name

@@ -340,3 +340,4 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - Publiczność nie może straszyć z bliska: dłonie mają stawy, pozy są naturalne. Oszczędności dla karty nie mogą być widoczne.
 - Ekrany szersze niż 16:9 nie rozciągają sceny na brzegach.
 - 0.6.12: pozy publiczności muszą wyglądać naturalnie z boku i z tyłu, bo stamtąd patrzy kamera. W pierwszych rzędach tylko najlepsze modele. Zaokrąglenie obrazu wybiera gracz. W GRAJ pierwsza jest szybka gra solo.
+- 0.6.13: zagięcie sceny wybiera się krzywizną monitora (np. 1000R), nie procentami. Ręce publiczności mają być gładkie także w środku sali.

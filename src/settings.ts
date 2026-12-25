@@ -94,7 +94,7 @@ export interface Settings extends Graphics {
   /** Płynność na tym komputerze (0.5.70): ostrość sceny, limit klatek (0 = jak monitor) i licznik klatek (F3). */
   sceneDetail: SceneDetail;
   frameLimit: number;
-  /** Zaokrąglenie obrazu sceny na ekranie szerszym niż 16:9, w procentach (0.6.12). */
+  /** Krzywizna monitora w mm (1000R), 0 = płaski: do niej dopasowuje się scena na ekranie szerszym niż 16:9. */
   curve: number;
   showFps: boolean;
   fpsPlace: FpsPlace;
@@ -193,7 +193,7 @@ function defaults(): Settings {
     scene: 'profile',
     sceneDetail: 'auto',
     frameLimit: 0,
-    curve: 100,
+    curve: 1000,
     showFps: false,
     fpsPlace: 'track',
     defaultsV: 3,
@@ -222,8 +222,8 @@ export function defaultSettings(): Settings {
   return defaults();
 }
 
-/** Od płaskiego obrazu (0) do mocniejszego niż domyślne zaokrąglenia. */
-export const CURVES = [0, 25, 50, 75, 100, 125];
+/** Krzywizny monitorów w sklepach: im mniejsza liczba, tym mocniej wygięty. */
+export const CURVES = [0, 3800, 3000, 2300, 1800, 1500, 1000, 800];
 
 /** Obraz na tym komputerze (0.5.71): w aplikacji leży w jej pliku, bo te same ustawienia zmienia launcher. */
 export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'curve'>;
@@ -237,7 +237,7 @@ export function applyDisplay(s: Settings, from: Partial<Display>): void {
   const d = { ...displayOf(s), ...from };
   s.sceneDetail = SCENE_DETAILS.includes(d.sceneDetail) ? d.sceneDetail : 'auto';
   s.frameLimit = d.frameLimit >= MIN_LIMIT && d.frameLimit <= 1000 ? Math.round(d.frameLimit) : 0;
-  s.curve = CURVES.includes(d.curve) ? d.curve : 100;
+  s.curve = CURVES.includes(d.curve) ? d.curve : 1000;
   s.showFps = d.showFps === true;
   s.fpsPlace = FPS_PLACES.includes(d.fpsPlace) ? d.fpsPlace : 'track';
   s.models3D = d.models3D !== false;

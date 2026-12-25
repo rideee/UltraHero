@@ -22,14 +22,22 @@ export interface ConcertCue {
 }
 
 // The same section keeps its guitarist through all frames and camera cuts.
+/** The camera sees more to the sides, the shader of `PixelRenderer` presses it back with what this returns. */
+export function bendLens(camera:T.PerspectiveCamera,bend:number):number[] {
+  const e=camera.projectionMatrix.elements,[scale,moved]=bendProjection(e[0],e[8],bend),lens=[bend,e[0],e[8],scale,moved];
+  e[0]=scale; e[8]=moved;
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  return lens;
+}
+
 export class ConcertDirector {
   private section?: ConcertCue['solo'];
   private soloist: Shot = 'lead';
   private sequence: Shot[];
   /** Shots from behind the band, an option of the picture on this computer. */
   backShots = true;
-  /** How much of the bend of a wide screen the player wants, 1 = the shapes at the edges are natural. */
-  curve = 1;
+  /** Curvature of the monitor in millimetres (1000R), 0 = flat. */
+  curve = 1000;
 
   constructor(private guests: ReadonlySet<string>, private random = Math.random) {
     // A cut has to show something else: a shot close to the usual one only looks as if the game had stuttered.
@@ -78,7 +86,7 @@ export class ConcertDirector {
     const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' ? -1 : 1;
     const drift=Math.sin(time*.51);
     camera.aspect=w/h;
-    const bend=bendFor(w/h)*this.curve;
+    const bend=bendFor(w/h,this.curve);
     camera.clearViewOffset();
     camera.fov=verticalFovFor(43,w,h);
     if(shot==='wide'){
@@ -119,10 +127,7 @@ export class ConcertDirector {
       camera.setViewOffset(w,h,-side*w*kept,h*.067,w,h);
     }
     camera.updateProjectionMatrix();
-    const e=camera.projectionMatrix.elements,[scale,moved]=bendProjection(e[0],e[8],bend);
-    this.lens.splice(0,5,bend,e[0],e[8],scale,moved);
-    e[0]=scale; e[8]=moved;
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    this.lens.splice(0,5,...bendLens(camera,bend));
     return solo ? side : 0;
   }
 }

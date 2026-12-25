@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.13 — w repo, nie wydana
+
+Gładkie ręce publiczności także dalej od kamery (cztery kształty modeli), bez modeli `tank` i `wavy`, krzywizna monitora w R zamiast procentów, zagięcie także w wolnej kamerze. Obejrzane piksel w piksel w 5120×1440 zza zespołu i z wolnej kamery. Zmierzone w aplikacji (limit 120, RTX 4070, jakość wysoka, autoplay): „Raining Blood” 3 zgubione klatki po 12,5 ms, utwór próbny 0, test bez limitu średnio 197 kl./s. Publiczność w ujęciu zza zespołu ok. 0,5 ms przy limicie. Niesprawdzone: prawdziwa gitara, słabsza karta, Mac, monitory o innej krzywiźnie.
+
 ## Gra 0.6.12 — w repo, nie wydana
 
 Publiczność od nowa: pozy liczone staw po stawie na karcie (`Poses` w `crowd.ts`), nowe ruchy oceniane z boku i z tyłu, najlepsze modele w pierwszych rzędach. Ustawienie ZAOKRĄGLENIE OBRAZU, SZYBKA GRA SOLO nad KAMPANIĄ. Zmierzone w aplikacji (5120×1440, limit 120, RTX 4070, jakość wysoka, autoplay): „Raining Blood” bez zgubionej klatki w trakcie muzyki (jedna 2 s przed startem), utwór próbny 2. Pozy nie kosztują karty mierzalnie, cała publiczność w ujęciu zza zespołu ok. 0,5 ms. Test bez limitu: wysoka średnio 177 kl./s (w 0.6.11 193, przyczyna nieustalona, pozy to nie to). Niesprawdzone: prawdziwa gitara, słabsza karta, Mac (pozy wymagają zapisu do tekstury zmiennoprzecinkowej, `EXT_color_buffer_float`).

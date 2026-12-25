@@ -3,7 +3,6 @@ import { LANGUAGES, t, type TKey } from '../i18n';
 import { BACKGROUNDS, CURVES, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
 import { CROWD_SIZES, qualityOf, SMOOTHINGS, STAGE_LIGHTS, type Quality } from '../render/quality';
 import { limits, MIN_LIMIT, SCENE_DETAILS, stepLimit } from '../render/pace';
-import { bendFor } from '../render/viewport';
 import { frameText, savedFrames } from '../render/frameLog';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
@@ -573,8 +572,8 @@ export class SettingsScreen extends Screen {
         // Tylko tam, gdzie widać różnicę: ekran szerszy niż 16:9.
         label: 'set.curve',
         desc: 'set.desc.curve',
-        visible: () => concert() && bendFor(window.innerWidth / window.innerHeight) > 0.05,
-        value: () => choice(CURVES, s.curve, (v) => (v ? `${v}%` : t('set.off'))),
+        visible: () => concert() && window.innerWidth / window.innerHeight > 1.85,
+        value: () => choice(CURVES, s.curve, (v) => (v ? `${v}R` : t('set.curve.flat'))),
         adjust: (st) => (s.curve = cycle(CURVES, s.curve, st)),
         reset: () => (s.curve = d.curve),
       },

@@ -32,17 +32,16 @@ BODIES = dict(
     rock=dict(hip=(.10, .02, .90), knee=(.175, .0, .52), ankle=(.24, .01, .13), shoulder=(.20, .05, 1.49), elbow=(.303, .058, 1.235), wrist=(.41, -.01, 1.0), tip=(.475, -.03, .85), neck=1.55, head=1.65),
     blonde=dict(hip=(.095, .02, .95), knee=(.165, .0, .56), ankle=(.255, .0, .13), shoulder=(.175, .02, 1.515), elbow=(.262, .03, 1.265), wrist=(.37, -.005, 1.04), tip=(.44, -.03, .88), neck=1.565, head=1.67),
     shirt=dict(hip=(.109, -.032, .998), knee=(.181, -.008, .53), ankle=(.22, -.011, .116), shoulder=(.198, -.019, 1.51), elbow=(.353, -.034, 1.349), wrist=(.49, -.168, 1.21), tip=(.60, -.24, 1.06), neck=1.592, head=1.67),
-    tank=dict(hip=(.10, -.045, .97), knee=(.146, -.035, .53), ankle=(.182, -.012, .10), shoulder=(.19, -.02, 1.53), elbow=(.375, -.045, 1.315), wrist=(.475, -.205, 1.19), tip=(.585, -.30, 1.055), neck=1.58, head=1.665),
     jacket=dict(hip=(.09, .02, .96), knee=(.155, .02, .53), ankle=(.185, .05, .11), shoulder=(.19, .03, 1.53), elbow=(.31, .02, 1.31), wrist=(.44, -.02, 1.10), tip=(.54, -.04, .93), neck=1.56, head=1.66),
 )
 BODIES['dancer2'] = BODIES['blonde']     # the same model
-JOINTS = BODIES.get(WHO) or BODIES[dict(long='man', short='rock', plaid='shirt', curly='woman', wavy='tank')[WHO]]
+JOINTS = BODIES.get(WHO) or BODIES[dict(long='man', short='rock', plaid='shirt', curly='woman')[WHO]]
 DANCES = WHO.startswith('dancer')
-BARE = DANCES or WHO in ('goth', 'crop', 'blonde', 'tank', 'wavy')       # no sleeves
+BARE = DANCES or WHO in ('goth', 'crop', 'blonde')       # no sleeves
 ARM = .06 if BARE else .095                                              # thickness of an arm with its sleeve
 
 bpy.ops.wm.open_mainfile(filepath=SOURCE)
-bodies = [bpy.data.objects[n] for n in ('Near', 'Mid', 'Far')]
+bodies = [bpy.data.objects[n] for n in ('Near', 'Mid', 'Far', 'Last') if n in bpy.data.objects]
 
 # ---------------------------------------------------------------- skeleton
 J = {k: V(v) for k, v in JOINTS.items() if isinstance(v, tuple)}
@@ -95,7 +94,7 @@ def measure(s):
     return dict(size=size, elbow=elbow, start=start, end=end, a=a, n=n, w=w, low=low, high=high, thumb=top)
 
 
-WOMAN = WHO in ('goth', 'crop', 'blonde', 'tank', 'wavy', 'curly')
+WOMAN = WHO in ('goth', 'crop', 'blonde', 'curly')
 HANDS = {} if DANCES else {s: measure(s) for s in (-1, 1)}
 FINGERS = ('Fingers', 'Tips', 'Thumb')
 
@@ -421,7 +420,10 @@ def arm(p, n, x, y, z, pole=(.35, 1, -.2), lift=0., hand=None, palm=None, curl=.
     s = 1 if n == 'L' else -1
     c = p.R['Chest']
     at = lambda v: c @ V((v[0] * s, v[1], v[2])) if v else None
-    p.arm(n, p.P['Chest'] + c @ (side(sh, s) - bones['Chest'][0] + V((x * s, y, z)) * REACH), at(pole), lift, at(hand), at(palm), curl)
+    # A raised arm lifts the shoulder too. Measured from where it was, the arm would come out short and bend like a W.
+    inner = bones['Clavicle' + n][0]
+    shoulder = p.P['Chest'] + c @ (inner - bones['Chest'][0] + Q((0, 1, 0), -s * lift) @ (side(sh, s) - inner))
+    p.arm(n, shoulder + c @ (V((x * s, y, z)) * REACH), at(pole), lift, at(hand), at(palm), curl)
 
 
 def uneven(t, beats, at=0.):

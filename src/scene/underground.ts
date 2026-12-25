@@ -536,7 +536,8 @@ export class Underground {
 
   /** Holds one shot (the performance test); nothing gives the cuts back. */
   hold(shot?:Shot):void { this.director.only=shot; }
-  set curve(percent:number) { this.director.curve=percent/100; }
+  /** Curvature of the monitor in millimetres, 0 = flat. */
+  set curve(radius:number) { this.director.curve=radius; }
   get shot():Shot { return this.director.now; }
   /** How the picture of the last shot is bent on a wide screen. */
   get lens():readonly number[] { return this.director.lens; }

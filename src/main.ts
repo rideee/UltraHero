@@ -20,6 +20,8 @@ import './style.css';
 import './neon.css';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
+import { bendLens } from './scene/venueCamera';
+import { bendFor } from './render/viewport';
 import { Underground } from './scene/underground';
 import { warmUp } from './scene/warmUp';
 import { musicStarted, vocalAt, type Singer } from './scene/vocalCue';
@@ -4929,11 +4931,17 @@ function frame(now: number): void {
     const view = inspection;
     freeBeat += dt * 2;
     view.update(dt, renderW/renderH);
+    // Wolna kamera też widzi scenę tak, jak ujęcia koncertu na tym monitorze.
+    view.camera.updateProjectionMatrix();
+    const lens = bendLens(view.camera, bendFor(renderW / renderH, settings.curve));
     pixels.smoothing = settings.smoothing;
     if (stage.configure(settings)) primed = false;
     stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH, undefined, view.camera);
     showStageTools(stage);
-    pixels.render(undefined, undefined, gl => gl.render(stage.scene, view.camera));
+    pixels.render(undefined, undefined, (gl) => {
+      gl.render(stage.scene, view.camera);
+      pixels.lens = lens;
+    });
     requestAnimationFrame(frame);
     return;
   }

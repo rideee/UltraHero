@@ -12,6 +12,12 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.13
+
+- The audience farther from the camera has round elbows and smooth arms: the light shapes of the models keep more triangles in the arms, and a new, lightest shape is used only deep in the hall. Raised arms are straighter, the lifted shoulder is now counted in.
+- The two weakest models of the audience are gone.
+- MONITOR CURVATURE instead of the percentage: choose 1000R, 1500R, 1800R and so on, or a flat monitor, and the game fits the stage to it. It works in the free camera too.
+
 ## 0.6.12
 
 - The audience moves like people at a concert: raised arms swing from the shoulder and are nearly straight, seen from every side, instead of bent arms with drooping hands. Arms no longer go flat when somebody changes the movement: the graphics card now turns every joint in order instead of mixing two finished bodies.
@@ -1431,6 +1437,12 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.13
+
+- Publiczność dalej od kamery ma okrągłe łokcie i gładkie ręce: lekkie kształty modeli zachowują w rękach więcej trójkątów, a nowy, najlżejszy jest używany tylko w głębi sali. Uniesione ręce są prostsze, bo liczy się też uniesiony bark.
+- Zniknęły dwa najsłabsze modele publiczności.
+- KRZYWIZNA MONITORA zamiast procentów: wybierasz 1000R, 1500R, 1800R itd. albo płaski, a gra dopasowuje do niego scenę. Działa też w wolnej kamerze.
 
 ## 0.6.12
 

@@ -33,8 +33,6 @@ export const MODELS = [
   { name: 'curly', face: 'd', woman: true, shades: [.0126, .0103, .005] },
   { name: 'goth', face: 'e', woman: true, shades: [.4013, .0102, .0071] },
   { name: 'crop', face: 'f', woman: true, shades: [.014, .0045, .9327] },
-  { name: 'tank', face: 'g', woman: true, shades: [.0025, .0714, .0012] },
-  { name: 'wavy', face: 'h', woman: true, shades: [.3013, .0714, .0012] },
   { name: 'blonde', face: 'h', woman: true, shades: [.304, .0023, .1508] },
   { name: 'dancer', face: 'i', woman: true, shades: [.0061, 1, 1] },
   { name: 'dancer2', face: 'h', woman: true, shades: [.304, 1, 1] },
@@ -42,7 +40,7 @@ export const MODELS = [
 /** Shirts with buttons, which can be checked. */
 export const CHECKERED: ReadonlySet<string> = new Set(['shirt', 'plaid']);
 /** Plainer hair, ragged edges of the clothes: good enough in the depth of the hall, never near the camera (author 2026-12-25). */
-export const PLAIN: ReadonlySet<string> = new Set(['plaid', 'shirt', 'tank', 'wavy']);
+export const PLAIN: ReadonlySet<string> = new Set(['plaid', 'shirt']);
 export const FRONT = 7;
 const FANS = MODELS.filter((m) => !m.name.startsWith('dancer')).length;
 
@@ -72,14 +70,17 @@ const stand: { x: number; z: number; face: string }[] = [];
 export const APART = 2.2;
 function nextModel(x: number, z: number) {
   const fits = (m: number) => z > FRONT || !PLAIN.has(MODELS[m].name);
-  if (bag.filter(fits).length < 5) {
-    const more = Array.from({ length: FANS }, (_, i) => i);
-    for (let i = more.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [more[i], more[j]] = [more[j], more[i]]; }
-    bag.push(...more);
-  }
-  // The first in the queue whose face is farthest from its double.
   const room = (m: number) => Math.min(APART, ...stand.filter((o) => o.face === MODELS[m].face).map((o) => Math.hypot(o.x - x, o.z - z)));
-  const best = bag.filter(fits).reduce((a, b) => (room(b) > room(a) ? b : a));
+  const more = () => {
+    const all = Array.from({ length: FANS }, (_, i) => i);
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    bag.push(...all);
+  };
+  // The first in the queue whose face is farthest from its double. When all of them have one near, everybody comes again.
+  const choose = () => bag.filter(fits).reduce((a, b) => (room(b) > room(a) ? b : a));
+  if (!bag.some(fits)) more();
+  let best = choose();
+  if (room(best) < APART) { more(); best = choose(); }
   bag.splice(bag.indexOf(best), 1);
   stand.push({ x, z, face: MODELS[best].face });
   return best;
@@ -95,7 +96,7 @@ function person(x: number, z: number, kind: Kind, towards?: [number, number]): P
     turn: Math.atan2(tx - x, tz - z) + (random() - .5) * (towards ? .5 : .36),
     size: (woman ? .89 : .955) * (.95 + random() * .1), wide: .93 + random() * .15,
     hair: random() < (fair ? .25 : .6) ? undefined : pick(!fair ? DARK : random() < .16 ? DYED : HAIR), shirt: pick(checked ? CHECKED : name === 'jacket' ? LEATHER : SHIRTS), trousers: pick(TROUSERS),
-    print: buttoned ? Number(checked) : name === 'tank' || name === 'wavy' ? 0 : random() < .35 ? 0 : .5 + random() * .5, dye: name === 'crop' || random() < .7 ? 1 : 0,
+    print: buttoned ? Number(checked) : random() < .35 ? 0 : .5 + random() * .5, dye: name === 'crop' || random() < .7 ? 1 : 0,
     tone: Math.floor(random() * TONES.length), seed: Math.floor(random() * 40) + random(), late: (random() - .5) * .16,
   };
 }
@@ -171,9 +172,10 @@ export const tired = (kind: Kind, state: Moment, waiting: boolean): boolean => k
 
 export const movesFor = (kind: Kind, state: Moment) => MOVES[kind][state];
 
-/** Shape of a person seen from `far` metres: 0 the full one, 1 lighter, 2 the lightest. `detail` is what the graphics card can take. */
+/** Shape of a person seen from `far` metres: 0 the full one, 3 the lightest (dancers have three). `detail` is what the graphics card can take. */
 // 0.6.10: nearer than before (9 and 17 m). Triangles smaller than a pixel took half of the time of the card in the shots from behind the band.
-export const shapeAt = (far: number, detail: number, dancer: boolean) => dancer ? (detail < 1 || far > 12 ? 1 : 0) : far < 5.4 * detail ? 0 : far < 10.2 * detail ? 1 : 2;
+export const shapeAt = (far: number, detail: number, dancer: boolean) => dancer ? (detail < 1 || far > 12 ? 1 : 0) : far < 4.6 * detail ? 0 : far < 7.5 * detail ? 1 : far < 12.5 * detail ? 2 : 3;
+// 0.6.13: the shape for 10 m had so few triangles in the arms that a bent elbow was a sharp corner. A finer one there, a fourth and lighter one behind it.
 
 /** Takes detail away from the hall when pictures come slower than 45 a second for a few seconds in a row. */
 export class DetailGuard {

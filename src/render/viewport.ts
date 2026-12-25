@@ -83,9 +83,24 @@ export function verticalFovFor(baseFovDeg: number, renderW: number, renderH: num
  * Zagięcie sceny na szerokich ekranach (0.6.11, autor 2026-12-25: na brzegach 32:9 wszystko było rozciągnięte).
  * Zwykła perspektywa rozciąga rzeczy z dala od osi w poziomie bardziej niż w pionie. Scena rysuje się więc szerzej,
  * a przy przenoszeniu na ekran brzegi są ściskane. 0 = zwykły obraz, 1 = kształty bez zniekształceń. 16:9 zostaje bez zmian.
+ * `radius` = krzywizna monitora w mm (1000R = 1000), 0 = płaski (autor 2026-12-25, 0.6.13).
  */
-export function bendFor(aspect: number): number {
-  return 0.85 * Math.min(1, Math.max(0, (aspect - SAFE_ASPECT) / 1.1));
+const SCENE_FOV = 43;
+export function bendFor(aspect: number, radius = 0): number {
+  if (aspect <= SAFE_ASPECT) return 0;
+  // Wymiary w mm: szerokie monitory mają zwykle ok. 335 mm wysokości (49 cali 32:9, 34 cale 21:9).
+  const half = (335 * aspect) / 2, away = Math.max(600, half * 1.3), turn = radius ? half / radius : 0;
+  const across = radius ? radius * Math.sin(turn) : half, ahead = away - (radius ? radius * (1 - Math.cos(turn)) : 0);
+  // Brzeg płaskiego monitora widać pod kątem, więc rysunek musi być tam szerszy, żeby wyglądał naturalnie.
+  // Zakrzywiony monitor sam odwraca się do gracza i tego nie potrzebuje.
+  const wish = 1 / Math.cos(Math.atan2(across, ahead) - turn);
+  const x = Math.tan((SCENE_FOV * Math.PI) / 360) * aspect;
+  let low = 0, high = 1;
+  for (let i = 0; i < 24; i++) {
+    const k = (low + high) / 2;
+    if (Math.sqrt(1 + bent(x, k) ** 2) / Math.cosh(k * x) > wish) low = k; else high = k;
+  }
+  return high * Math.min(1, (aspect - SAFE_ASPECT) / 0.5);
 }
 
 /** Tangens kąta, pod którym widać miejsce `x` na płaskim obrazie, i odwrotnie. */

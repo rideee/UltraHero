@@ -19,7 +19,7 @@ interface Baked { frames: Float32Array; rows: number; joints: Float32Array; clip
 
 function bake(gltf: GLTF): Baked {
   const model = gltf.scene;
-  const [mesh, ...lighter] = ['Near', 'Mid', 'Far'].map((name) => model.getObjectByName(name) as T.SkinnedMesh);
+  const [mesh, ...lighter] = ['Near', 'Mid', 'Far', 'Last'].map((name) => model.getObjectByName(name) as T.SkinnedMesh).filter(Boolean);
   const { bones, boneInverses } = mesh.skeleton;
   model.updateMatrixWorld(true);
   const rest = bones[0].matrixWorld.clone().multiply(boneInverses[0]);
