@@ -110,7 +110,7 @@ const TABS = ['game', 'sound', 'picture'] as const;
 const SOUND = new Set<TKey>(['set.master', 'set.music', 'set.evenVolume', 'set.sfx', 'set.missMute', 'set.missSound', 'set.volUp', 'set.volDown', ...MIX_PARTS.map((p): TKey => `set.mix.${p}`)]);
 const PICTURE = new Set<TKey>([
   'set.fullscreen', 'set.background', 'set.quality', 'set.test', 'set.scene', 'set.crowd', 'set.dancers', 'set.backShots', 'set.stageLights',
-  'set.smoothing', 'set.models3D', 'set.curve', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg', 'set.calm',
+  'set.smoothing', 'set.models3D', 'set.curve', 'set.detail', 'set.half', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg', 'set.calm',
 ]);
 const tabOf = (label: TKey): (typeof TABS)[number] => (PICTURE.has(label) ? 'picture' : SOUND.has(label) ? 'sound' : 'game');
 
@@ -611,6 +611,13 @@ export class SettingsScreen extends Screen {
         value: () => choice(SCENE_DETAILS, s.sceneDetail, (v) => t(`set.detail.${v}` as TKey)),
         adjust: (st) => (s.sceneDetail = cycle(SCENE_DETAILS, s.sceneDetail, st)),
         reset: () => (s.sceneDetail = d.sceneDetail),
+      },
+      {
+        label: 'set.half',
+        desc: 'set.desc.half',
+        value: () => onOff(s.halfScene),
+        adjust: () => (s.halfScene = !s.halfScene),
+        reset: () => (s.halfScene = d.halfScene),
       },
       {
         // ← → co 5 FPS, Enter: lista tego, co monitor pokaże równo, i dowolna liczba (autor 2026-12-23).

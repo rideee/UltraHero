@@ -12,6 +12,15 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.24
+
+- **Smoother on fast monitors:** from about 165 frames per second the stage refreshes every other frame and the notes in every frame. At 5120×1440 and 240 Hz about 170 late frames in the 42-second test song became 7–10. The new setting STAGE EVERY OTHER FRAME turns it off.
+- **Lighter lamps:** the graphics card no longer computes lamps where they do not shine. The picture is the same and the stage takes 16–20% less time.
+- **Sharper stage at low sharpness:** faces and strings are clearer when the stage has fewer pixels than the screen.
+- **Songs kept on the disk:** in the app, with the game taken from this computer, songs you played from a server do not download again (up to 2 GB, the oldest give way).
+- **Results:** a FULL COMBO ribbon with rays, and the earned UC count up from zero.
+- **Lobby and WHO IS PLAYING?** show the players' pictures and nick styles.
+
 ## 0.6.23
 
 - **Play online:** a room for 2–4 people, each at their own computer. The host picks the song, everyone picks their own part and level, the song starts for all at once and the scores show live next to the track.
@@ -1500,6 +1509,15 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.24
+
+- **Płynniej na szybkich monitorach:** od ok. 165 klatek na sekundę scena odświeża się co drugą klatkę, a nuty w każdej. W 5120×1440 przy 240 Hz ok. 170 spóźnionych klatek w 42-sekundowym utworze próbnym spadło do 7–10. Nowe ustawienie SCENA CO DRUGĄ KLATKĘ to wyłącza.
+- **Lżejsze lampy:** karta graficzna nie liczy już lamp tam, gdzie nie świecą. Obraz jest ten sam, a scena rysuje się o 16–20% krócej.
+- **Wyraźniejsza scena przy niskiej ostrości:** twarze i struny są czytelniejsze, gdy scena ma mniej pikseli niż ekran.
+- **Utwory zostają na dysku:** w aplikacji, z grą braną z tego komputera, zagrane utwory z serwera nie pobierają się drugi raz (do 2 GB, najstarsze ustępują).
+- **Wyniki:** wstęga PEŁNE COMBO z promieniami, a zarobione UC liczą się od zera.
+- **Lobby i „Kto gra?”** pokazują awatary i style nicków graczy.
 
 ## 0.6.23
 

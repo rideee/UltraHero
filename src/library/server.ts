@@ -81,8 +81,9 @@ export async function fetchSinger(artist: string, year: string, token?: string):
   }
 }
 
-function fileUrl(path: string): string {
-  return `/api/songs/file?p=${encodeURIComponent(path)}`;
+/** `v` = data i rozmiar pliku: aplikacja po nich poznaje, że utwór na dysku jest aktualny (server/songCache.mjs). */
+function fileUrl(f: { path: string; size: number; mtime: number }): string {
+  return `/api/songs/file?p=${encodeURIComponent(f.path)}&v=${Math.round(f.mtime)}-${f.size}`;
 }
 
 const TRIES = 3;
@@ -156,10 +157,10 @@ export async function serverSongFiles(): Promise<ScanFile[]> {
     path: f.path,
     size: f.size,
     lastModified: f.mtime,
-    read: () => download(fileUrl(f.path)),
+    read: () => download(fileUrl(f)),
     readRange: async (start, end) => {
       if (end <= start) return new Uint8Array(0);
-      const data = await download(fileUrl(f.path), { headers: { Range: `bytes=${start}-${end - 1}` } });
+      const data = await download(fileUrl(f), { headers: { Range: `bytes=${start}-${end - 1}` } });
       // Serwer bez Range odda cały plik: tniemy sami.
       return data.length > end - start ? data.subarray(start, end) : data;
     },

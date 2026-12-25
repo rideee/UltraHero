@@ -631,10 +631,11 @@ async function sendFile(req, res, file, cache) {
  * @param {string} [opts.dataDir]  folder na profile i wyniki (bez niego profile są wyłączone)
  * @param {string} [opts.adminPassword]  hasło administratora (serwer domowy: zmienna ADMIN_PASSWORD);
  *   w trybie local administrator ustawia hasło sam przy pierwszym wejściu do panelu
+ * @param {import('./songCache.mjs').SongCache} [opts.relayCache]  aplikacja: utwory z serwera zapamiętane na dysku
  * @param {() => string|null} [opts.relayTo]  aplikacja: adres serwera gry, któremu podajemy wszystkie /api/…
  */
 export function startServer(opts) {
-  const { mode, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword, singerLookup = false, relayTo } = opts;
+  const { mode, distDir, port = 8080, host = '0.0.0.0', version = '0.0.0', songsName, dataDir, adminPassword, singerLookup = false, relayTo, relayCache } = opts;
   const store = dataDir ? new Store(dataDir) : null;
   const singers = store ? new Singers(store, { version, enabled: singerLookup }) : null;
   const playerTools = () => ({ songs: mode !== 'home' || store?.meta('playerSongs') === '1', rescan: mode !== 'home' || store?.meta('playerRescan') === '1' });
@@ -1448,7 +1449,7 @@ export function startServer(opts) {
       const method = req.method ?? 'GET';
       if (relayTo && path.startsWith('/api/')) {
         const to = relayTo();
-        return to ? relay(req, res, to) : sendJson(res, 502, { error: 'server-down' });
+        return to ? await relay(req, res, to, undefined, relayCache) : sendJson(res, 502, { error: 'server-down' });
       }
       if (path.startsWith('/api/') && (await api(req, res, path, method)) !== false) return;
       if (method !== 'GET' && method !== 'HEAD') return sendJson(res, 405, { error: 'method' });

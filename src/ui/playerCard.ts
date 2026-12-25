@@ -17,7 +17,8 @@ export interface PlayerCard {
   ultcoins?: number;
 }
 
-const face = (p: PlayerCard, cls: string): string =>
+/** Awatar gracza albo pierwsza litera nicku w jego kolorze. */
+export const face = (p: Pick<PlayerCard, 'nick' | 'color' | 'avatar'>, cls: string): string =>
   p.avatar ? `<img class="${cls}" src="${esc(p.avatar)}" alt="" draggable="false">` : `<b class="${cls} none" style="--who:${p.color}">${esc([...p.nick][0]?.toUpperCase() ?? '?')}</b>`;
 
 export const playerChip = (p: PlayerCard, open: boolean): string =>

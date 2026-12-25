@@ -110,6 +110,8 @@ export interface Settings extends Graphics {
   frameLimit: number;
   /** Krzywizna monitora w mm (1000R) na ekranie szerszym niż 16:9. 0 = płaski, domyślnie u każdego: obraz bez zagięcia. */
   curve: number;
+  /** Scena co drugą klatkę, nuty w każdej (0.6.24). */
+  halfScene: boolean;
   showFps: boolean;
   fpsPlace: FpsPlace;
   /** 1 = zapis po 0.3.47 (Klub domyślny, tor domyślnie 0,8 dla wszystkich). */
@@ -213,6 +215,7 @@ function defaults(): Settings {
     sceneDetail: 'auto',
     frameLimit: 0,
     curve: 0,
+    halfScene: true,
     showFps: false,
     fpsPlace: 'track',
     defaultsV: 3,
@@ -245,10 +248,10 @@ export function defaultSettings(): Settings {
 export const CURVES = [0, 3800, 3000, 2300, 1800, 1500, 1000, 800];
 
 /** Obraz na tym komputerze (0.5.71): w aplikacji leży w jej pliku, bo te same ustawienia zmienia launcher. */
-export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'curve'>;
+export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'curve' | 'halfScene'>;
 export const graphicsOf = ({ crowd, dancers, backShots, stageLights, smoothing, models3D }: Graphics): Graphics => ({ crowd, dancers, backShots, stageLights, smoothing, models3D });
 export const displayOf = (s: Settings): Display => ({
-  quality: s.quality, tested: s.tested, ...graphicsOf(s), sceneDetail: s.sceneDetail, frameLimit: s.frameLimit, showFps: s.showFps, fpsPlace: s.fpsPlace, curve: s.curve,
+  quality: s.quality, tested: s.tested, ...graphicsOf(s), sceneDetail: s.sceneDetail, frameLimit: s.frameLimit, showFps: s.showFps, fpsPlace: s.fpsPlace, curve: s.curve, halfScene: s.halfScene,
 });
 
 /** Przepisuje znane ustawienia; brakujące zostają, a złe wartości wracają do domyślnych. */
@@ -257,6 +260,7 @@ export function applyDisplay(s: Settings, from: Partial<Display>): void {
   s.sceneDetail = SCENE_DETAILS.includes(d.sceneDetail) ? d.sceneDetail : 'auto';
   s.frameLimit = d.frameLimit >= MIN_LIMIT && d.frameLimit <= 1000 ? Math.round(d.frameLimit) : 0;
   s.curve = CURVES.includes(d.curve) ? d.curve : 0;
+  s.halfScene = d.halfScene !== false;
   s.showFps = d.showFps === true;
   s.fpsPlace = FPS_PLACES.includes(d.fpsPlace) ? d.fpsPlace : 'track';
   s.models3D = d.models3D !== false;

@@ -41,6 +41,13 @@ Przyczyny: obrazki zegara i czasu wysyłane na kartę co sekundę oraz publiczno
 
 Pierwszeństwo procesów gry przed programami w tle. „Raining Blood”: 0 zgubionych klatek. „My Happy Ending”: 13 i 5 w dwóch przebiegach, za każdym razem w innych miejscach. Dlaczego karta zajęta w połowie i tak gubi klatki: zajętość to średnia, a liczy się każda klatka z osobna. Przy 120 kl./s ma ona 8,3 ms na przejście przez grę, silnik okna, kartę i system. Gdy choć jedno z nich raz się zatrzyma, monitor pokazuje poprzedni obraz, a wolna moc karty nie pomaga.
 
+### Po 0.6.24 (2026-12-25): punkty 3, 5 i 6 zrobione
+
+- **Scena rzadziej niż nuty (6):** od ok. 165 kl./s. Utwór próbny, 240 Hz, bez limitu, cztery przebiegi: 178 i 170 zgubionych klatek zwykle, 10 i 7 z rzadszą sceną. Średni czas karty 3,3 → 1,6 ms. Przy limicie 120 nic się nie zmienia, bo scena miałaby tylko 60 kl./s.
+- **Światło (3):** lampy liczą się tylko tam, gdzie świecą, bez zmiany obrazu: 16–20% krótsza klatka. Wypalanie światła w teksturach niepotrzebne.
+- **Wyostrzanie (5):** druga część FSR 1 (RCAS), bez mierzalnego kosztu.
+- **Procesor (4):** rzadsza scena zdejmuje połowę jego pracy przy scenie. Przeliczanie położeń nieruchomych rzeczy to 0,05 ms, więc zostaje jak było.
+
 ## Propozycja, od najlepszego stosunku zysku do pracy
 
 ### 1. Jedno ustawienie JAKOŚĆ i próba przy pierwszym uruchomieniu (zrobione, 0.5.72)

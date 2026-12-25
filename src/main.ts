@@ -73,7 +73,7 @@ import { LESSON_PASS, LESSON_TEMPOS, lessonEntry, LESSONS } from './game/lessons
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
-import { playerCardHtml, playerChip, type PlayerCard } from './ui/playerCard';
+import { face, playerCardHtml, playerChip, type PlayerCard } from './ui/playerCard';
 import { ShopScreen } from './ui/shopScreen';
 import { cssHex, rollWorn, type UltraLook, type Worn } from './game/shopLook';
 import { isRandom, RANDOM_KINDS } from '../server/shop.mjs';
@@ -112,7 +112,7 @@ import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
 import { iconize } from './ui/buttonIcons';
 import { setUltraColor } from './ui/ultraStar';
-import { CreditsScreen, esc, formatScore, HighScoresScreen, playIconsHtml, starsHtml, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
+import { nickHtml, CreditsScreen, esc, formatScore, HighScoresScreen, playIconsHtml, starsHtml, ListMenu, MainMenu, ResultsScreen, type MenuItem, type Nav, type ResultData, type Screen } from './ui/screens';
 import { fullscreenIcon, ghostIcon, macCmdGlyph, macCtrlGlyph, muteIcon, volumeIcon } from './ui/icons';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './fullscreen';
 import { type ControlProfile } from './input/controlProfiles';
@@ -324,6 +324,8 @@ const panorama = new THREE.TextureLoader().load(venueUrl);
 panorama.colorSpace = THREE.SRGBColorSpace;
 house.background = panorama;
 /** Koncert ze zwykłej kamery; na szerokim ekranie obraz jest po drodze zaginany, żeby nie rozciągał brzegów. */
+/** Poprzednia klatka pokazała obraz sceny jeszcze raz (HALF SCENE, 0.6.24). */
+let keptScene = false;
 function renderConcert(gl: THREE.WebGLRenderer, stage: Underground) {
   gl.render(stage.scene, stage.camera);
   pixels.lens = stage.lens;
@@ -1046,6 +1048,7 @@ function showResults(): void {
     title: currentEntry.title,
     partText: partLabel(part),
     score: st.score,
+    fullCombo: !autoplayUsed && !!feats.fc,
     newBest: place >= 0 && (!prevBest || Math.floor(st.score) > prevBest.score),
     maxCombo: st.maxCombo,
     accuracy: acc,
@@ -1945,6 +1948,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     items.push({
       label: () => t('ps.player'),
       value: () => profiles.sessions[pickPlayer].profile.nick,
+      valueHtml: () => `${whoFace(who())}${nickHtml(profiles.sessions[pickPlayer].profile.nick)}`,
       valueIcon: () => (pickPlayer === 0 ? '<span class="mi-star">★</span>' : ''),
       run: () => play(),
       list: () => ({
@@ -4298,6 +4302,7 @@ const lobby = new LobbyScreen(ui.root, {
   prefs,
   sessions: () => profiles.sessions.map((x) => ({ id: x.profile.id, nick: x.profile.nick })),
   color: laneColor,
+  face: (id) => whoFace(id),
   start: (m) => (lobbyStart ? lobbyStart(m) : lobbySetlist ? beginSetRun(lobbySetlist, m) : lobbyEntry && startMp(lobbyEntry, m)),
   back: () => popScreen(),
   changed: () => saveSettings(settings),
@@ -4637,11 +4642,17 @@ const shopScreen = new ShopScreen(ui.root, {
 // Skróty u góry po prawej (autor 2026-12-10): drobno, z ikonkami zamiast opisu.
 const shortKey = (code: string | undefined) =>
   code ? ({ NumpadAdd: '+', NumpadSubtract: '−', Minus: '-', Equal: '=' } as Record<string, string>)[code] ?? keyLabel(code) : '';
+const avatarOf = (s: { profile: { nick: string }; avatar?: number }): string | undefined => (s.avatar ? `/api/avatar?nick=${encodeURIComponent(s.profile.nick)}&v=${s.avatar}` : undefined);
+/** Mały awatar zalogowanego gracza do lobby i „Kto gra?” (0.6.24). */
+function whoFace(id: string | null): string {
+  const s = id ? profiles.session(id) : null;
+  return s ? face({ nick: s.profile.nick, color: playerColor(s.profile.id), avatar: avatarOf(s) }, 'who-face') : '';
+}
 /** Profil główny do przycisku i okienka z poziomem (0.5.65). */
 const mainPlayer = (): PlayerCard | null => {
   const s = profiles.available ? profiles.sessions[0] : undefined;
   return s
-    ? { nick: s.profile.nick, color: playerColor(s.profile.id), avatar: s.avatar ? `/api/avatar?nick=${encodeURIComponent(s.profile.nick)}&v=${s.avatar}` : undefined, progress: s.progress, ultcoins: s.ultcoins }
+    ? { nick: s.profile.nick, color: playerColor(s.profile.id), avatar: avatarOf(s), progress: s.progress, ultcoins: s.ultcoins }
     : null;
 };
 mainMenu.shortcuts = () => {
@@ -5943,7 +5954,11 @@ function frame(now: number): void {
     }
   }
   pixels.smoothing = settings.smoothing;
-  if (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop)) {
+  // Scena co drugą klatkę, nuty w każdej (0.6.24): tylko w utworze i tylko, gdy klatek jest co najmniej ok. 160 na sekundę,
+  // więc scena ma ich zawsze 80 i więcej. Pomiar w 5120×1440 przy 240 Hz: ok. 170 zgubionych klatek na 42 s → 7–10.
+  keptScene = settings.halfScene && inSong && backdrop === 'underground' && stageDrawn && !waitingForStage && Limiter.budget(refresh.interval, settings.frameLimit) < 6.3 && !keptScene;
+  pixels.keepScene = keptScene;
+  if (!keptScene && (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop))) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
@@ -6060,6 +6075,8 @@ function frame(now: number): void {
       }
       : backdrop === 'house' ? renderHouse : undefined,
   );
+  // Inne ekrany (próba jakości, wolna kamera) rysują scenę zawsze.
+  pixels.keepScene = false;
   if (inSong) {
     frameState.shot = backdrop === 'underground' ? underground?.shot ?? '' : backdrop;
     frameState.ultra = judge.ultraActive;

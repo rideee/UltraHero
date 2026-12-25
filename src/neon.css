@@ -498,3 +498,22 @@ body .screen .hx-tbl {max-width:190px}
 .cmp-row.shop-row {grid-template-columns:14px minmax(0,1fr) auto}
 .shop-fav {display:inline-flex;justify-content:center;color:#7f93b8}
 .shop-fav svg {width:10px;height:10px}
+
+/* Mały awatar w lobby i „Kto gra?” (0.6.24). */
+.who-face {display:inline-grid;place-items:center;width:11px;height:11px;margin-right:4px;border-radius:50%;object-fit:cover;vertical-align:-2px;flex:none}
+.who-face.none {background:color-mix(in srgb,var(--who) 45%,#0a1020);color:#fff;font-size:7px;line-height:1;font-weight:700;letter-spacing:0;text-shadow:none}
+body .lobby .lb-who {display:flex;align-items:center;min-width:0}
+body .lobby .lb-who .who-face {width:14px;height:14px}
+
+/* Zarobek na wynikach liczy się od zera, pełne combo ma wstęgę i rozbłysk (0.6.24). */
+.rs-uc {display:inline-block;font-weight:700;color:#ffd76a;font-variant-numeric:tabular-nums}
+.rs-uc.run {text-shadow:0 0 6px #ffc640}
+.rs-badge .rs-fc {position:absolute;z-index:2;left:50%;bottom:-3px;translate:-50% 0;padding:2px 9px 1px;border-radius:3px;background:linear-gradient(90deg,#0aa7d8,#7b49e0);box-shadow:0 0 0 1px #aef2ff,0 0 9px #39cfff;color:#fff;font:italic 700 8.5px/1.1 'Exo 2',sans-serif;letter-spacing:1px;white-space:nowrap}
+.rs-badge.fc::before {content:'';position:absolute;z-index:-1;left:50%;top:28px;width:150px;height:150px;translate:-50% -50%;border-radius:50%;background:repeating-conic-gradient(#7ce9ff55 0 6deg,transparent 6deg 24deg);mask:radial-gradient(#000 20%,transparent 68%)}
+@media (prefers-reduced-motion: no-preference) {
+  .rs-badge.fc:not(.still) .rs-fc {animation:fc-in .5s .45s cubic-bezier(.2,1.7,.4,1) both}
+  .rs-badge.fc:not(.still)::before {animation:fc-rays 7s linear infinite,fc-glow .8s .3s ease-out both}
+}
+@keyframes fc-in {from {scale:2.2;opacity:0}}
+@keyframes fc-rays {to {rotate:360deg}}
+@keyframes fc-glow {from {opacity:0;scale:.3}}

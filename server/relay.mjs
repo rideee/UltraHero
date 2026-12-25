@@ -18,13 +18,16 @@ export function ownWindow(req) {
   return !origin || origin === `http://${host}`;
 }
 
-export function relay(req, res, server, answerMs = ANSWER_MS) {
+/** `cache`: pamięć utworów na dysku (`SongCache`), tylko w aplikacji. */
+export async function relay(req, res, server, answerMs = ANSWER_MS, cache = null) {
   const fail = (status, error) => {
     if (res.headersSent) return res.destroy();
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({ error }));
   };
   if (!ownWindow(req)) return fail(403, 'foreign');
+  const key = cache?.key(req, server);
+  if (key && (await cache.serve(key, res))) return;
   // Sam adres i ścieżka z pytania: `//inny.host/api` nie zmieni serwera.
   const at = new URL(server);
   const ask = (at.protocol === 'https:' ? secure : plain)({
@@ -41,6 +44,7 @@ export function relay(req, res, server, answerMs = ANSWER_MS) {
     res.flushHeaders();
     answer.on('error', () => res.destroy());
     answer.on('aborted', () => res.destroy());
+    if (key) cache.keep(key, answer);
     answer.pipe(res);
   });
   ask.on('error', () => (clearTimeout(timer), fail(502, 'server-down')));

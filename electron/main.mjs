@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { constants, setPriority } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SongCache } from '../server/songCache.mjs';
 import { startServer } from '../server/server.mjs';
 import { compat, mismatch } from '../server/compat.mjs';
 import { addFolder, foldersConfig, foldersOf } from '../server/folders.mjs';
@@ -137,7 +138,7 @@ app.whenReady().then(async () => {
   loadStored();
   Menu.setApplicationMenu(null);
   const server = await start(PORTS, { mode: 'local', songsDir: songFolders, dataDir: join(app.getPath('userData'), 'data'), singerLookup: true });
-  const relay = await start(RELAY_PORTS, { mode: 'home', songsDir: () => null, relayTo: serverNow });
+  const relay = await start(RELAY_PORTS, { mode: 'home', songsDir: () => null, relayTo: serverNow, relayCache: new SongCache(join(app.getPath('userData'), 'songs-cache')) });
   // Okno tam, gdzie gracz je zostawił (0.6.8), o ile ten monitor jest podłączony.
   const place = savedBounds(config.window, screen.getAllDisplays().map((d) => d.workArea));
   const win = new BrowserWindow({
@@ -260,7 +261,7 @@ app.whenReady().then(async () => {
   // Strona może być z serwera, więc do pliku trafiają tylko znane nazwy i proste wartości; resztę sprawdza gra.
   const DISPLAY = {
     quality: 'string', tested: 'string', crowd: 'string', dancers: 'boolean', backShots: 'boolean', stageLights: 'string', smoothing: 'number',
-    sceneDetail: 'string', frameLimit: 'number', showFps: 'boolean', fpsPlace: 'string', models3D: 'boolean', curve: 'number',
+    sceneDetail: 'string', frameLimit: 'number', showFps: 'boolean', fpsPlace: 'string', models3D: 'boolean', curve: 'number', halfScene: 'boolean',
   };
   ipcMain.on('get-display', (e) => (e.returnValue = config.display ?? null));
   ipcMain.handle('set-display', (_e, display) => {

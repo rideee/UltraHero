@@ -1,3 +1,4 @@
+import './lightSkip';
 import * as T from 'three';
 import type { Act, Artist, Deck } from './performer';
 import { BASS_BEATS, GUITAR_BEATS, BeatPerformer, type Mood } from './beatPerformer';

@@ -3,7 +3,7 @@
  * i wkład każdego gracza.
  */
 import { t } from '../i18n';
-import { esc, formatScore, nickHtml, Screen, starsHtml, type Nav } from './screens';
+import { payNote, esc, formatScore, nickHtml, Screen, starsHtml, type Nav } from './screens';
 import { ucIcon } from './icons';
 import { ultraStyle } from './ultraStar';
 import type { MpMode } from './lobby';
@@ -97,7 +97,7 @@ export class MpResultsScreen extends Screen {
     const el = this.el.querySelector<HTMLElement>('.mr-setlist');
     if (!el) return;
     el.hidden = !text;
-    el.innerHTML = esc(text ?? '');
+    payNote(el, text ?? '', this.data ?? el);
   }
 
   nav(n: Nav): void {

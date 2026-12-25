@@ -37,6 +37,10 @@ export class PixelRenderer {
   private backMaterial: THREE.ShaderMaterial;
   /** Ostrość sceny 0,5–1 (`SceneScale`). */
   sceneScale = 1;
+  /** Ta klatka pokazuje poprzedni obraz sceny (0.6.24): nuty odświeżają się dalej. */
+  keepScene = false;
+  /** Wyostrzanie sceny, gdy ma mniej pikseli niż ekran. */
+  sharpen = true;
   private clock: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; running: WebGLQuery[] } | null;
 
   constructor(private canvas: HTMLCanvasElement) {
@@ -134,7 +138,7 @@ export class PixelRenderer {
     this.backTarget.texture.internalFormat = 'RGBA8';
     (this.backTarget as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
     this.backMaterial = new THREE.ShaderMaterial({
-      uniforms: { tSrc: { value: this.backTarget.texture }, part: { value: new THREE.Vector2(1, 1) }, edge: { value: new THREE.Vector2(1, 1) }, bend: { value: 0 }, lens: { value: new THREE.Vector4(1, 0, 1, 0) } },
+      uniforms: { tSrc: { value: this.backTarget.texture }, part: { value: new THREE.Vector2(1, 1) }, edge: { value: new THREE.Vector2(1, 1) }, texel: { value: new THREE.Vector2(1, 1) }, sharp: { value: 0 }, bend: { value: 0 }, lens: { value: new THREE.Vector4(1, 0, 1, 0) } },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
         void main() {
@@ -145,6 +149,8 @@ export class PixelRenderer {
         uniform sampler2D tSrc;
         uniform vec2 part;
         uniform vec2 edge;
+        uniform vec2 texel;
+        uniform float sharp;
         uniform float bend;
         uniform vec4 lens;
         varying vec2 vUv;
@@ -152,7 +158,19 @@ export class PixelRenderer {
           vec2 at = vUv;
           // Szeroki ekran: brzegi sceny ściśnięte z powrotem do naturalnych kształtów (bendFor w viewport.ts).
           if (bend > 0.0) at.x = (sinh(bend * (at.x * 2.0 - 1.0 + lens.y) / lens.x) / bend * lens.z - lens.w) * 0.5 + 0.5;
-          gl_FragColor = vec4(texture2D(tSrc, min(at * part, edge)).rgb, 1.0);
+          vec2 p = min(at * part, edge);
+          vec3 c = texture2D(tSrc, p).rgb;
+          // Powiększony obraz jest miękki: wyostrzenie z AMD FSR 1 (RCAS), ograniczone tak, żeby nie robiło obwódek.
+          if (sharp > 0.0) {
+            vec3 n = texture2D(tSrc, p + vec2(0.0, texel.y)).rgb, s = texture2D(tSrc, max(p - vec2(0.0, texel.y), 0.0)).rgb;
+            vec3 e = texture2D(tSrc, min(p + vec2(texel.x, 0.0), edge)).rgb, w = texture2D(tSrc, max(p - vec2(texel.x, 0.0), 0.0)).rgb;
+            vec3 lo = min(min(n, s), min(e, w)), hi = max(max(n, s), max(e, w));
+            vec3 a = min(lo, c) / (4.0 * hi + 1e-4), b = (1.0 - max(hi, c)) / (4.0 * lo - 4.0 - 1e-4);
+            vec3 l3 = max(-a, b);
+            float l = clamp(max(l3.r, max(l3.g, l3.b)), -0.1875, 0.0) * sharp;
+            c = clamp((l * (n + s + e + w) + c) / (4.0 * l + 1.0), 0.0, 1.0);
+          }
+          gl_FragColor = vec4(c, 1.0);
         }`,
       depthTest: false,
       depthWrite: false,
@@ -252,13 +270,15 @@ export class PixelRenderer {
       gl.clear();
       draw(gl);
     }
-    if (drawBackdrop) {
+    if (drawBackdrop && !this.keepScene) {
       const t = this.backTarget;
       const w = Math.max(1, Math.round(t.width * this.sceneScale)), h = Math.max(1, Math.round(t.height * this.sceneScale));
       t.viewport.set(0, 0, w, h);
       t.scissor.set(0, 0, w, h);
       t.scissorTest = true;
       this.backMaterial.uniforms.part.value.set(w / t.width, h / t.height);
+      this.backMaterial.uniforms.texel.value.set(1 / t.width, 1 / t.height);
+      this.backMaterial.uniforms.sharp.value = this.sharpen && this.sceneScale < 0.99 ? 0.6 : 0;
       this.backMaterial.uniforms.edge.value.set((w - 0.5) / t.width, (h - 0.5) / t.height);
       gl.setRenderTarget(t);
       gl.setClearColor(0x000000, 1);

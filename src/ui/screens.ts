@@ -130,6 +130,8 @@ export interface MenuItem {
    * wartość pikselową czcionką do prawej, innym kolorem.
    */
   value?: () => string;
+  /** Wartość jako gotowy HTML z kodu gry (nick w kolorze i awatar, 0.6.24). */
+  valueHtml?: () => string;
   /** Ikonka przy wartości (gotowy HTML z kodu gry, nie z danych gracza). */
   valueIcon?: () => string;
   /**
@@ -231,7 +233,7 @@ export class ListMenu extends Screen {
         (this.subtitle ? `<div class="menu-sub">${esc(this.subtitle())}</div>` : '') +
         this.items
           .map((it, i) => {
-            const body = it.value ? `<span class="mi-l">${esc(it.label())}</span><span class="mi-v"><span class="mi-vt">${esc(it.value())}</span>${it.valueIcon?.() ?? ''}</span>` : esc(it.label());
+            const body = it.value ? `<span class="mi-l">${esc(it.label())}</span><span class="mi-v"><span class="mi-vt">${it.valueHtml?.() ?? esc(it.value())}</span>${it.valueIcon?.() ?? ''}</span>` : esc(it.label());
             const row = `<div class="menu-item${it.value ? ' two' : ''}${i === this.selected ? ' sel' : ''}${it.cls ? ' ' + it.cls() : ''}" data-i="${i}">${body}</div>`;
             const g = it.group;
             const open = g && this.items[i - 1]?.group !== g ? `<div class="menu-group" data-group="${esc(g)}">` : '';
@@ -485,6 +487,8 @@ export interface ResultData {
   goalsPaid?: number;
   /** Setlista (0.4.30): napis o następnym utworze i odliczaniu (zmienia go `ResultsScreen.setNote`). */
   setlist?: string | null;
+  /** Wszystkie nuty bez pudła i zbędnego strumu (0.6.24). */
+  fullCombo?: boolean;
   /** Grę da się obejrzeć jeszcze raz (0.6.18). */
   watch?: boolean;
   title: string;
@@ -563,6 +567,28 @@ export function analysisHtml(a: Analysis, calib?: { current: number; suggested: 
 }
 
 /** Ekran wyników po utworze. */
+const paidNow = new WeakMap<object, string>();
+/** Napis z zarobkiem: kwoty „+N UC” liczą się od zera (0.6.24), każda raz na wynik (`owner`), bo napis setlisty zmienia się co sekundę. */
+export function payNote(el: HTMLElement, text: string, owner: object): void {
+  const sums = [...text.matchAll(/\+([\d,]+) UC/g)].map((m) => Number(m[1]!.replace(/,/g, '')));
+  el.innerHTML = esc(text).replace(/\+([\d,]+) UC/g, '<b class="rs-uc">+$1 UC</b>');
+  const all = sums.join();
+  if (!all || paidNow.get(owner) === all || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  paidNow.set(owner, all);
+  const start = performance.now();
+  const step = (now: number) => {
+    const boxes = el.querySelectorAll('.rs-uc');
+    const k = Math.min(1, Math.max(0, (now - start) / 1100));
+    if (!el.isConnected || paidNow.get(owner) !== all) return;
+    boxes.forEach((b, i) => {
+      b.textContent = `+${formatScore(sums[i]! * (1 - (1 - k) ** 3) + 1e-6)} UC`;
+      b.classList.toggle('run', k < 1);
+    });
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step(start);
+}
+
 export class ResultsScreen extends Screen {
   data: ResultData | null = null;
   /** „Ćwicz tę sekcję” (indeks sekcji z `data.sections`). */
@@ -666,7 +692,7 @@ export class ResultsScreen extends Screen {
     const el = this.el.querySelector<HTMLElement>('.rs-setlist');
     if (!el) return;
     el.hidden = !text;
-    el.innerHTML = esc(text ?? '');
+    payNote(el, text ?? '', this.data ?? el);
   }
 
   private statsHtml(d: ResultData): string {
@@ -754,8 +780,8 @@ export class ResultsScreen extends Screen {
     this.el.innerHTML =
       `<div class="rs${d.setlist ? ' with-note' : ''}">` +
       `<div class="rs-banner"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div></div>` +
-      `<div class="rs-badge rank-${d.rank}${fresh ? '' : ' still'}">` +
-      `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div><i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
+      `<div class="rs-badge rank-${d.rank}${d.fullCombo ? ' fc' : ''}${fresh ? '' : ' still'}">` +
+      `<div class="rs-badge-body">${wingSvg(false)}<div class="rs-shield"><span>${d.rank}</span></div>${wingSvg(true)}</div>${d.fullCombo ? `<em class="rs-fc">${esc(t('res.fullCombo'))}</em>` : ''}<i class="rs-spark s1">✦</i><i class="rs-spark s2">✦</i><i class="rs-spark s3">✦</i></div>` +
       `<div class="rs-panels"><section class="rs-panel rs-left${this.view !== 'stats' ? ' secs' : ''}">${tabs}${body}</section>` +
       `<section class="rs-panel rs-right">${this.boardHtml(d)}</section></div>` +
       `<div class="rs-setlist"${d.setlist ? '' : ' hidden'}>${esc(d.setlist ?? '')}</div></div>` +

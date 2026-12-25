@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.24 — w repo, nie wydana
+
+0.6.24 (2026-12-25): punkty 18–22 i 24 planu. Pomiary w aplikacji, 5120×1440, 240 Hz: rzadsza scena w obu kolejnościach 178/170 → 10/7 zgubionych klatek. Lampy: ta sama klatka z przodu 2,94 → 2,3 ms, zza zespołu 3,34 → 2,8 ms, największa różnica piksela 1/255. Wyostrzanie bez mierzalnego kosztu. Pamięć utworów sprawdzona w aplikacji z serwerem próbnym. Niesprawdzone: Mac, słabsza karta, cały utwór z rzadszą sceną.
+
 ## Gra 0.6.23 — w repo, nie wydana
 
 Pokoje na żywo i style interfejsu. Sprawdzone w dwóch przeglądarkach na jednym komputerze (start z różnicą 12 ms); przez internet i na padach nie.

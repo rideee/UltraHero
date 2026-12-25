@@ -69,6 +69,8 @@ export interface LobbyDeps {
   /** Zalogowani gracze (profil główny pierwszy). */
   sessions(): { id: string; nick: string }[];
   color(index: number, playerId: string | null): string;
+  /** Mały awatar gracza (gotowy HTML). */
+  face(playerId: string): string;
   start(memory: LobbyMemory): void;
   back(): void;
   changed(): void;
@@ -406,7 +408,7 @@ export class LobbyScreen extends Screen {
         .join('');
       cards.push(
         `<div class="lb-card${sel.p === i ? ' cur' : ''}${own ? ' own' : ''}"><div class="lb-head" style="color:${this.d.color(i, p.playerId)}">` +
-          `<span>${i + 1}. ${nickHtml(this.nameOf(p, i))}</span><small>${esc(this.deviceLabel(p))}</small></div>${body}</div>`,
+          `<span class="lb-who">${p.playerId ? this.d.face(p.playerId) : ''}${i + 1}. ${nickHtml(this.nameOf(p, i))}</span><small>${esc(this.deviceLabel(p))}</small></div>${body}</div>`,
       );
     }
     const playIdx = rows.findIndex((r) => r.kind === 'play');
