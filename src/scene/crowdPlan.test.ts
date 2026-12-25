@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AUDIENCE, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, PILLARS, PODIUM, shapeAt, tired, type Kind, type Moment } from './crowdPlan';
+import { FRONT, PLAIN, AUDIENCE, DANCERS, DetailGuard, loopBeats, MODELS, moment, movesFor, PILLARS, PODIUM, shapeAt, tired, type Kind, type Moment } from './crowdPlan';
 
 const calm = { energy: .5, ultra: false, solo: false };
 
@@ -26,6 +26,11 @@ describe('people in the hall', () => {
     AUDIENCE.forEach((a, i) => {
       for (const b of AUDIENCE.slice(i + 1)) if (Math.hypot(a.x - b.x, a.z - b.z) < 2.5) expect(look(a), `${a.x} ${a.z}`).not.toBe(look(b));
     });
+  });
+
+  it('show only the best models near the camera', () => {
+    for (const p of AUDIENCE.filter((a) => a.z <= FRONT)) expect(PLAIN.has(MODELS[p.model].name), `${p.x} ${p.z}`).toBe(false);
+    for (const [i] of MODELS.entries()) if (!MODELS[i].name.startsWith('dancer')) expect(AUDIENCE.filter((p) => p.model === i).length, MODELS[i].name).toBeGreaterThan(3);
   });
 
   it('do not cover the band in the usual picture (16:9, camera at 3.4 / 9.8)', () => {

@@ -41,6 +41,9 @@ export const MODELS = [
 ] as const;
 /** Shirts with buttons, which can be checked. */
 export const CHECKERED: ReadonlySet<string> = new Set(['shirt', 'plaid']);
+/** Plainer hair, ragged edges of the clothes: good enough in the depth of the hall, never near the camera (author 2026-12-25). */
+export const PLAIN: ReadonlySet<string> = new Set(['plaid', 'shirt', 'tank', 'wavy']);
+export const FRONT = 7;
 const FANS = MODELS.filter((m) => !m.name.startsWith('dancer')).length;
 
 /** Podiums of the dancers at the back wall, left and right of the neon sign. */
@@ -68,14 +71,15 @@ let bag: number[] = [];
 const stand: { x: number; z: number; face: string }[] = [];
 export const APART = 2.2;
 function nextModel(x: number, z: number) {
-  if (bag.length < 4) {
+  const fits = (m: number) => z > FRONT || !PLAIN.has(MODELS[m].name);
+  if (bag.filter(fits).length < 5) {
     const more = Array.from({ length: FANS }, (_, i) => i);
     for (let i = more.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [more[i], more[j]] = [more[j], more[i]]; }
     bag.push(...more);
   }
   // The first in the queue whose face is farthest from its double.
   const room = (m: number) => Math.min(APART, ...stand.filter((o) => o.face === MODELS[m].face).map((o) => Math.hypot(o.x - x, o.z - z)));
-  const best = bag.reduce((a, b) => (room(b) > room(a) ? b : a));
+  const best = bag.filter(fits).reduce((a, b) => (room(b) > room(a) ? b : a));
   bag.splice(bag.indexOf(best), 1);
   stand.push({ x, z, face: MODELS[best].face });
   return best;

@@ -306,6 +306,7 @@ house.background = panorama;
 function renderConcert(gl: THREE.WebGLRenderer, stage: Underground) {
   gl.render(stage.scene, stage.camera);
   pixels.lens = stage.lens;
+  stage.curve = settings.curve;
 }
 function renderHouse(gl: THREE.WebGLRenderer) {
   const {renderW, renderH} = pixels.viewport;
@@ -1467,7 +1468,7 @@ const mainMenu = new MainMenu(
 );
 mainMenu.onLeave = () => sfx('back');
 /**
- * Menu główne z podmenu (autor 2026-12-23, 0.5.63): GRAJ (kampania, solo, wielu graczy, wyniki), USTAWIENIA,
+ * Menu główne z podmenu (autor 2026-12-23, 0.5.63): GRAJ (solo, kampania, wielu graczy, wyniki), USTAWIENIA,
  * INFORMACJE (jak grać, o projekcie), PROFILE (mój profil, zarządzanie, wylogowanie), SKLEP, a w aplikacji WYJDŹ.
  */
 mainMenu.menus = () => {
@@ -1486,8 +1487,8 @@ mainMenu.menus = () => {
       ...(desktopBridge()?.quit ? [{ label: () => t('menu.quit'), run: () => (sfx('back'), desktopBridge()?.quit?.()) }] : []),
     ],
     play: [
-      ...(profiles.available ? [go('menu.campaign', () => openCampaigns())] : []),
       go('menu.solo', () => ((multiMode = false), pushScreen(songSelect))),
+      ...(profiles.available ? [go('menu.campaign', () => openCampaigns())] : []),
       go('menu.multi', () => ((multiMode = true), pushScreen(songSelect))),
       go('menu.highScores', () => openHighScores()),
       back,

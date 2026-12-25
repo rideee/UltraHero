@@ -429,23 +429,30 @@ def uneven(t, beats, at=0.):
     return .86 + .14 * math.sin(2 * math.pi * (t / beats * 3 + at)) * math.cos(2 * math.pi * (t / beats + at * 2))
 
 
-OVER = (.45, -.8, -.35)         # elbows of raised arms point forward and only a little outwards
+ELBOWS = (1, -.25, -.1)            # elbows of raised arms point to the side. Forward they look like the paws of a begging dog.
 MID = sh.x / REACH              # from the shoulder to the middle of the body
 
 
-def cheer(t):       # fist to the beat, the arm nearly straight at the top, the other one loose
+def low(p, n, t, x=.11, y=-.17, z=-.90, curl=.24):
+    """A loose arm at the side, it only swings a little."""
+    s = 1 if n == 'L' else -1
+    arm(p, n, x, y + .05 * wave(t, 4, .25 * s), z + .02 * wave(t, 2, .2 * s), (.5, 1, 0), 0, None, (-1, .1, 0), curl)
+
+
+def cheer(t):       # fist to the beat: the arm swings from the shoulder and is nearly straight all the time
     k = pulse(t) * uneven(t, 8)
-    p = stand(t, .02 + .03 * k, .03 * wave(t, 4), 3 + 4 * k, 3 * wave(t, 4), -6 + 6 * wave(t, 8, .1), 7 * k - 8, 3 * wave(t, 8))
-    arm(p, 'R', .10 + .04 * wave(t, 4), -.34 - .04 * k, .60 + .24 * k, OVER, .3, (0, -.18, 1), (-.8, -.6, 0), 1)
-    arm(p, 'L', .12, -.22 - .06 * k, -.82 + .05 * k)
+    p = stand(t, .012 + .022 * k, .03 * wave(t, 4), 1 + 3 * k, 3 * wave(t, 4), -8 + 6 * wave(t, 8, .1), 6 * k - 9, 3 * wave(t, 8))
+    arm(p, 'R', .13 + .04 * wave(t, 4), -.16 - .30 * (1 - k), .93 - .13 * (1 - k), ELBOWS, .34, None, (-.5, -1, 0), 1)
+    low(p, 'L', t)
     return p
 
 
-def reach(t):       # one open hand towards the stage, it gives with the beat
+def reach(t):       # one open hand high towards the stage, in one line with the arm
     k = pulse(t) * uneven(t, 8)
-    p = stand(t, .015 + .02 * k, .035 * wave(t, 8), 4 + 2 * k, -4 + 2 * wave(t, 8), 10 + 4 * wave(t, 8, .1), 4 * k - 7, -6 + 3 * wave(t, 8))
-    arm(p, 'L', .10 + .08 * wave(t, 8, .1), -.66 - .10 * k, .54 + .07 * k, (.6, .1, -1), .25, (0, -.8, .75), (-.2, -.5, -1), .16 + .12 * k)
-    arm(p, 'R', .12, -.24 + .03 * k, -.80 + .05 * k)
+    p = stand(t, .01 + .016 * k, .035 * wave(t, 8), 2 + 2 * k, -4 + 2 * wave(t, 8), 12 + 4 * wave(t, 8, .1), 4 * k - 9, -7 + 3 * wave(t, 8))
+    e = math.radians(56 + 14 * k + 4 * wave(t, 8, .3))
+    arm(p, 'L', .10 + .08 * wave(t, 8, .1), -.95 * math.cos(e), .95 * math.sin(e), ELBOWS, .30, None, (0, -math.sin(e), -math.cos(e)), .14 + .10 * k)
+    low(p, 'R', t)
     return p
 
 
@@ -468,14 +475,14 @@ def clap(t):        # in front of the chest
 
 
 def applaud(t):     # above the head, for the big moments
-    return clapping(t, .80, -.32, .32, .20, -9, (.8, -.3, -.5), (-.1, -.2, 1), .10)
+    return clapping(t, .86, -.16, .38, .17, -10, (1, .1, 0), None, .10)
 
 
 def bang(t):        # head down on the beat, horns up
     k = pulse(t - .06) * uneven(t, 8)
-    p = stand(t, .04 + .03 * k, .02 * wave(t, 8), 9 + 13 * k, 0, 5 * wave(t, 8), 24 * k - 12, 0, feet=.03)
-    arm(p, 'R', .08, -.44 - .08 * k, .62 - .10 * k, OVER, .25, (0, -.3, 1), (-.5, -1, 0), 1)
-    arm(p, 'L', .08, -.42, -.70 + .06 * k)
+    p = stand(t, .025 + .02 * k, .02 * wave(t, 8), 8 + 13 * k, 0, 5 * wave(t, 8), 24 * k - 12, 0, feet=.03)
+    for n in 'RL':
+        arm(p, n, .10, -.30 - .05 * k, -.84 + .05 * k, (.8, 1, 0), 0, None, (-1, .2, 0), 1)
     return p
 
 
@@ -483,7 +490,7 @@ def sway(t):        # weight from one foot to the other, hands low
     w = wave(t, 4)
     p = stand(t, .015 + .02 * pulse(t), .06 * w, 2, 6 * wave(t, 4, -.05), 9 * wave(t, 8), 4 * pulse(t) - 4, 8 * wave(t, 8, .2))
     for s, n in ((-1, 'R'), (1, 'L')):
-        arm(p, n, .03 + .04 * s * w, -.44 - .10 * wave(t, 4, .1 * s), -.62 + .07 * wave(t, 4, .25 * s), (.4, 1, -.2), 0, (-.25, -.9, -.1), (-1, 0, -.4), .42)
+        arm(p, n, .13 + .04 * s * w, -.20 - .12 * wave(t, 4, .1 * s), -.86 + .04 * abs(wave(t, 4, .25 * s)), (.6, 1, 0), 0, None, (-1, .1, 0), .26)
     return p
 
 
@@ -491,9 +498,9 @@ def jump(t):        # off the ground between the beats, both arms up
     u = t % 1
     high = max(0, 4 * (u - .18) * (.92 - u) / .5476) * .13 * uneven(math.floor(t), 4) if .18 < u < .92 else 0
     k = pulse(t)
-    p = stand(t, .06 * k * (high == 0) + .02, .01 * wave(t, 4), 3 + 3 * k, 0, 5 * wave(t, 4), 4 * k - 11, 0, jump=high)
-    arm(p, 'R', .08 + .04 * wave(t, 4), -.26 - .05 * k, .88 - .16 * k, OVER, .32, (0, -.12, 1), (-.8, -.6, 0), 1)
-    arm(p, 'L', .12 + .05 * wave(t, 4, .25), -.34 - .05 * k, .76 - .14 * pulse(t - .08), OVER, .28, (.1, -.2, 1), (-.4, -1, 0), .3)
+    p = stand(t, .035 * k * (high == 0) + .012, .01 * wave(t, 4), 2 + 3 * k, 0, 5 * wave(t, 4), 4 * k - 11, 0, jump=high)
+    arm(p, 'R', .12 + .04 * wave(t, 4), -.16 - .12 * k, .94 - .05 * k, ELBOWS, .36, None, (-.5, -1, 0), 1)
+    arm(p, 'L', .16 + .05 * wave(t, 4, .25), -.22 - .12 * k, .90 - .06 * pulse(t - .08), ELBOWS, .34, None, (-.3, -1, 0), .25)
     return p
 
 
@@ -501,7 +508,7 @@ def arms(t):        # both arms from side to side, for slow songs
     w = wave(t, 4)
     p = stand(t, .015 + .012 * pulse(t), .045 * w, 0, 5 * w, 0, -9, 5 * w)
     for s, n in ((-1, 'R'), (1, 'L')):
-        arm(p, n, -.02 + .22 * w * s, -.26 + .05 * s, .86 - .04 * abs(w) + .03 * s, OVER, .32, (.35 * w * s, -.15, 1), (-.3, -1, 0), .24 + .05 * s)
+        arm(p, n, .08 + .22 * w * s, -.16 + .04 * s, .92 - .04 * abs(w) + .02 * s, ELBOWS, .36, None, (-.2, -1, 0), .16 + .05 * s)
     return p
 
 

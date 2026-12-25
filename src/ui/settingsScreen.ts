@@ -1,8 +1,9 @@
 import { RULESETS } from '../game/ruleset';
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
+import { BACKGROUNDS, CURVES, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
 import { CROWD_SIZES, qualityOf, SMOOTHINGS, STAGE_LIGHTS, type Quality } from '../render/quality';
 import { limits, MIN_LIMIT, SCENE_DETAILS, stepLimit } from '../render/pace';
+import { bendFor } from '../render/viewport';
 import { frameText, savedFrames } from '../render/frameLog';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
@@ -108,7 +109,7 @@ function keyList(codes: string[]): string {
 const TABS = ['game', 'picture'] as const;
 const PICTURE = new Set<TKey>([
   'set.fullscreen', 'set.background', 'set.quality', 'set.test', 'set.scene', 'set.crowd', 'set.dancers', 'set.backShots', 'set.stageLights',
-  'set.smoothing', 'set.models3D', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg',
+  'set.smoothing', 'set.models3D', 'set.curve', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg',
 ]);
 
 export class SettingsScreen extends Screen {
@@ -567,6 +568,15 @@ export class SettingsScreen extends Screen {
         value: () => s.models3D ? '3D' : '2D',
         adjust: () => own(() => (s.models3D = !s.models3D)),
         reset: () => own(() => (s.models3D = d.models3D)),
+      },
+      {
+        // Tylko tam, gdzie widać różnicę: ekran szerszy niż 16:9.
+        label: 'set.curve',
+        desc: 'set.desc.curve',
+        visible: () => concert() && bendFor(window.innerWidth / window.innerHeight) > 0.05,
+        value: () => choice(CURVES, s.curve, (v) => (v ? `${v}%` : t('set.off'))),
+        adjust: (st) => (s.curve = cycle(CURVES, s.curve, st)),
+        reset: () => (s.curve = d.curve),
       },
       {
         label: 'set.detail',

@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.12 — w repo, nie wydana
+
+Publiczność od nowa: pozy liczone staw po stawie na karcie (`Poses` w `crowd.ts`), nowe ruchy oceniane z boku i z tyłu, najlepsze modele w pierwszych rzędach. Ustawienie ZAOKRĄGLENIE OBRAZU, SZYBKA GRA SOLO nad KAMPANIĄ. Zmierzone w aplikacji (5120×1440, limit 120, RTX 4070, jakość wysoka, autoplay): „Raining Blood” bez zgubionej klatki w trakcie muzyki (jedna 2 s przed startem), utwór próbny 2. Pozy nie kosztują karty mierzalnie, cała publiczność w ujęciu zza zespołu ok. 0,5 ms. Test bez limitu: wysoka średnio 177 kl./s (w 0.6.11 193, przyczyna nieustalona, pozy to nie to). Niesprawdzone: prawdziwa gitara, słabsza karta, Mac (pozy wymagają zapisu do tekstury zmiennoprzecinkowej, `EXT_color_buffer_float`).
+
 ## Gra 0.6.11 — w repo, nie wydana
 
 Nowe dłonie, ręce i ruchy publiczności (`tools/audience.py`, dziesięć modeli), zagięcie obrazu na ekranach szerszych niż 16:9 i pierwszeństwo procesów aplikacji. Zmierzone w aplikacji na pełnym ekranie 5120×1440, 240 Hz, limit 120, RTX 4070, jakość wysoka, autoplay: „Raining Blood” 0 zgubionych klatek, „My Happy Ending” 13 i 5 w dwóch przebiegach, utwór próbny 1. Zapis wszystkich wątków (trzy przebiegi, razem ok. 8 minut) nie złapał żadnej zguby: reszta przychodzi spoza gry i nie w stałych miejscach. Obejrzane w 32:9, 21:9 i 16:9. Niesprawdzone: prawdziwa gitara, słabsza karta, Mac.

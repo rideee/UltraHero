@@ -12,6 +12,13 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.12
+
+- The audience moves like people at a concert: raised arms swing from the shoulder and are nearly straight, seen from every side, instead of bent arms with drooping hands. Arms no longer go flat when somebody changes the movement: the graphics card now turns every joint in order instead of mixing two finished bodies.
+- Only the best models stand in the front rows, the plainer ones moved deeper into the hall.
+- PICTURE CURVE in the settings of the graphics: how much the stage is bent on a screen wider than 16:9, from none to 125%.
+- QUICK PLAY SOLO is now above CAMPAIGN in the menu.
+
 ## 0.6.11
 
 - The audience has new hands and arms: joints in the fingers and thumbs, wrists and elbows measured on every model, and new movements. Fists are fists, raised arms are nearly straight, claps meet above the head, and some people reach a hand towards the stage. No more stiff open palms beside the head.
@@ -1424,6 +1431,13 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.12
+
+- Publiczność rusza się jak ludzie na koncercie: uniesione ręce idą z barku i są prawie proste, z każdej strony, a nie zgięte z opadniętymi dłońmi. Ręce nie robią się już płaskie, gdy ktoś zmienia ruch: karta graficzna obraca teraz staw po stawie, zamiast mieszać dwa gotowe ciała.
+- W pierwszych rzędach stoją tylko najlepsze modele, prostsze przeszły w głąb sali.
+- ZAOKRĄGLENIE OBRAZU w ustawieniach grafiki: jak mocno scena jest zagięta na ekranie szerszym niż 16:9, od zera do 125%.
+- SZYBKA GRA SOLO jest teraz w menu nad KAMPANIĄ.
 
 ## 0.6.11
 

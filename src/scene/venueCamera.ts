@@ -28,6 +28,8 @@ export class ConcertDirector {
   private sequence: Shot[];
   /** Shots from behind the band, an option of the picture on this computer. */
   backShots = true;
+  /** How much of the bend of a wide screen the player wants, 1 = the shapes at the edges are natural. */
+  curve = 1;
 
   constructor(private guests: ReadonlySet<string>, private random = Math.random) {
     // A cut has to show something else: a shot close to the usual one only looks as if the game had stuttered.
@@ -76,7 +78,7 @@ export class ConcertDirector {
     const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' ? -1 : 1;
     const drift=Math.sin(time*.51);
     camera.aspect=w/h;
-    const bend=bendFor(w/h);
+    const bend=bendFor(w/h)*this.curve;
     camera.clearViewOffset();
     camera.fov=verticalFovFor(43,w,h);
     if(shot==='wide'){
