@@ -26,7 +26,7 @@ const pl = {
   notes3d: 'Nuty i progi', notes3dSub: '2D to klasyczne grafiki. Na liczbę klatek prawie nie wpływa.',
   limitFps: 'Limit klatek', limitSub: 'Przyciski to wartości, które ten monitor pokaże równo. W pole wpiszesz dowolną, od 30.', monitor: 'Jak monitor ({hz})', ownLimit: 'Własny limit',
   counter: 'Licznik klatek', counterSub: 'W grze włączysz go też klawiszem F3.', place: 'Miejsce licznika', atTrack: 'Obok toru', atTl: 'Lewy górny róg', atTop: 'Góra, środek', atTr: 'Prawy górny róg', atBl: 'Lewy dolny róg', atBottom: 'Dół, środek', atBr: 'Prawy dolny róg',
-  full: 'Pełny ekran', on: 'Włączony', off: 'Wyłączony', songs: 'Foldery z utworami', songsAdd: 'DODAJ FOLDER', songsMissing: 'nie ma go teraz', songsSub: 'Do grania lokalnie. Gra czyta też wszystkie podfoldery.',
+  full: 'Pełny ekran', on: 'Włączony', off: 'Wyłączony', forge: 'Chart Forge', forgeGet: 'STRONA POBIERANIA', forgeSub: 'Osobny program: dopisuje w plikach utworów brakujące poziomy, trudność i długość.', songs: 'Foldery z utworami', songsAdd: 'DODAJ FOLDER', songsMissing: 'nie ma go teraz', songsSub: 'Do grania lokalnie. Gra czyta też wszystkie podfoldery.',
   version: 'Pobrane wersje', versionSub: 'Po aktualizacji zostaje też poprzednia wersja. Folder: {dir}', use: 'UŻYJ', used: 'W UŻYCIU', sure: 'NA PEWNO?', lang: 'Język launchera',
   links: 'Skróty', linksSub: 'Kliknij, żeby dodać albo usunąć.', desktop: 'Pulpit', menu: 'Menu Start', askLinks: 'Dodać skróty do launchera?', add: 'DODAJ', later: 'NIE TERAZ', laterSub: 'Zmienisz to później w ustawieniach.',
 };
@@ -58,7 +58,7 @@ const en: Text = {
   notes3d: 'Notes and frets', notes3dSub: '2D means classic pictures. It hardly changes the frame rate.',
   limitFps: 'Frame limit', limitSub: 'The buttons are rates this monitor can show evenly. Type any other in the field, from 30.', monitor: 'As the monitor ({hz})', ownLimit: 'Your own limit',
   counter: 'Frame counter', counterSub: 'F3 turns it on in the game too.', place: 'Counter position', atTrack: 'Beside the track', atTl: 'Top left', atTop: 'Top, middle', atTr: 'Top right', atBl: 'Bottom left', atBottom: 'Bottom, middle', atBr: 'Bottom right',
-  full: 'Full screen', on: 'On', off: 'Off', songs: 'Song folders', songsAdd: 'ADD A FOLDER', songsMissing: 'not there now', songsSub: 'For playing locally. The game reads all subfolders too.',
+  full: 'Full screen', on: 'On', off: 'Off', forge: 'Chart Forge', forgeGet: 'DOWNLOAD PAGE', forgeSub: 'A separate program: fills in missing levels, difficulty and length in song files.', songs: 'Song folders', songsAdd: 'ADD A FOLDER', songsMissing: 'not there now', songsSub: 'For playing locally. The game reads all subfolders too.',
   version: 'Downloaded versions', versionSub: 'An update keeps the previous version too. Folder: {dir}', use: 'USE', used: 'IN USE', sure: 'ARE YOU SURE?', lang: 'Launcher language',
   links: 'Shortcuts', linksSub: 'Click to add or remove.', desktop: 'Desktop', menu: 'Start menu', askLinks: 'Add shortcuts to the launcher?', add: 'ADD', later: 'NOT NOW', laterSub: 'You can change this later in the options.',
 };

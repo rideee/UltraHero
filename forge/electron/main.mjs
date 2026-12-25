@@ -1,11 +1,11 @@
-// Ultra Hero Chart Forge: osobna aplikacja (Electron) do dopisywania łatwiejszych poziomów trudności
+// Ultra Hero Chart Forge: osobna aplikacja (Electron) do poprawiania plików utworów (poziomy, trudność, długość)
 // do chartów w bibliotece (foldery z notes.mid / notes.chart i pliki .sng). Autor 2026-12-16.
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { app, BrowserWindow, dialog, ipcMain, shell, Menu } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { forgeSong, isInside, scanLibrary } from '../dist/core.mjs';
+import { fixSong, forgeSong, isInside, metaValues, scanLibrary } from '../dist/core.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Własny numer wersji narzędzia (extraMetadata w forge/electron-builder.json); w trybie dev z tego pliku.
@@ -25,11 +25,11 @@ let busy = false;
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1180,
-    height: 800,
+    width: 1240,
+    height: 860,
     minWidth: 900,
     minHeight: 600,
-    backgroundColor: '#120c22',
+    backgroundColor: '#070b1c',
     title: 'Ultra Hero Chart Forge',
     icon: join(here, 'icon.png'),
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, nodeIntegration: false },
@@ -61,15 +61,15 @@ ipcMain.handle('scan', async (e, root) => {
   if (busy) throw new Error('busy');
   busy = true;
   try {
-    const items = await scanLibrary(root, (done, total) => e.sender.send('progress', { phase: 'scan', done, total }));
+    const { items, zips } = await scanLibrary(root, (done, total) => e.sender.send('progress', { phase: 'scan', done, total }));
     lastScan = { root, items: new Map(items.map((i) => [i.rel, i])) };
-    return items;
+    return { items, zips };
   } finally {
     busy = false;
   }
 });
 
-ipcMain.handle('forge', async (e, { root, rels, mode, outDir, backup }) => {
+ipcMain.handle('forge', async (e, { root, jobs, mode, outDir, backup }) => {
   if (busy) throw new Error('busy');
   if (root !== lastScan.root) throw new Error('rescan');
   if (mode === 'copy') {
@@ -80,12 +80,13 @@ ipcMain.handle('forge', async (e, { root, rels, mode, outDir, backup }) => {
   try {
     const results = [];
     let done = 0;
-    for (const rel of rels) {
+    for (const { rel, values } of jobs) {
       const item = lastScan.items.get(rel);
       if (!item) continue;
-      const r = await forgeSong(item, { root, mode, outDir, backup });
+      const opt = { root, mode, outDir, backup };
+      const r = await (values ? fixSong(item, metaValues(values), opt) : forgeSong(item, opt));
       results.push(r);
-      e.sender.send('progress', { phase: 'forge', done: ++done, total: rels.length, result: r });
+      e.sender.send('progress', { phase: 'forge', done: ++done, total: jobs.length, result: r });
     }
     return results;
   } finally {

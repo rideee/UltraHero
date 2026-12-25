@@ -28,7 +28,7 @@
 - [2. Home server (Docker)](#2-home-server-docker)
 - [3. From source (developers)](#3-from-source-developers)
 - [Songs](#songs)
-- [Chart Forge (difficulty generator)](#chart-forge-difficulty-generator)
+- [Chart Forge (song file repair)](#chart-forge-song-file-repair)
 - [Controls](#controls)
 - [Profiles, scores and the administrator](#profiles-scores-and-the-administrator)
 - [Licences and credits](#licences-and-credits)
@@ -232,17 +232,21 @@ Songs/
 
 The game ships with one example song (*Rock Theme Song* by Umplix, CC0) and a metronome track used for calibration. Other songs you add yourself; only use songs you have the right to use.
 
-## Chart Forge (difficulty generator)
+## Chart Forge (song file repair)
 
-**Ultra Hero Chart Forge** is a separate Windows app (its own release, `UltraHero-ChartForge-<version>.exe`) that writes the easier difficulties the game generates into the chart files themselves, so they also work in Clone Hero or YARG.
+**Ultra Hero Chart Forge** is a separate Windows app (its own release, `UltraHero-ChartForge-<version>.exe`) that repairs song files so that they are complete in every game, also in Clone Hero or YARG. It has three tabs:
 
-1. Choose your song library folder (or drop it on the window). The tool scans song folders (`notes.mid` / `notes.chart`) and `.sng` files and shows which difficulties each instrument has and which are missing.
+- **Levels:** writes the easier levels the game generates into the chart files themselves.
+- **Difficulty:** fills in the missing 0–6 rating of each instrument, worked out from the notes as in the game. On request it also replaces existing ratings.
+- **Length:** corrects a missing or wrong song length using the length of the recording.
+
+1. Choose your song library folder (or drop it on the window). The tool scans song folders (`notes.mid` / `notes.chart`) and `.sng` files and shows what is missing or wrong. ZIP archives are skipped.
 2. Pick the output: **To a new folder** (default: only changed songs are written there, keeping the folder layout, originals untouched) or **Replace the original files** (optionally keeping a `.bak` copy).
-3. Click **Generate**. Missing Hard, Medium and Easy are made from the hardest existing difficulty with the same rules as in the game; every written file is read back and checked.
+3. Untick what you do not want to change and click the button. Missing Hard, Medium and Easy are made from the hardest existing level with the same rules as in the game; every written file is read back and checked.
 
 From source: `npm run forge` (window), `npm run dist:forge` (portable .exe in `release-forge/`).
 
-![Chart Forge](docs/screenshots/chart-forge.png)
+![Chart Forge](docs/screenshots/en-chart-forge.webp)
 
 ## Controls
 

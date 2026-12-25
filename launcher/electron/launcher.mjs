@@ -418,7 +418,7 @@ app.whenReady().then(() => {
   });
   // Strona ma tylko te odnośniki; adresów z okna launcher nie przyjmuje.
   ipcMain.handle('page', (_e, which) => {
-    const url = which === 'repo' ? REPO : which === 'launcher' ? state.launcher?.page : which === 'offer' ? state.offer?.page : null;
+    const url = which === 'repo' ? REPO : which === 'forge' ? `${REPO}/releases?q=forge&expanded=true` : which === 'launcher' ? state.launcher?.page : which === 'offer' ? state.offer?.page : null;
     void shell.openExternal(url?.startsWith(REPO) ? url : PAGE);
   });
   ipcMain.on('quit', () => app.quit());

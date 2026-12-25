@@ -274,7 +274,7 @@ Po wydaniu 0.4.0 autor skupia się na rozgrywce. Bez perkusji, bez nowych scen, 
 6. **Poziom gracza i osiągnięcia** (zrobione w 0.4.43: doświadczenie i poziomy do 99, 20 osiągnięć liczonych wstecz z zapisanych wyników, złote dymki w grze, poziom przy nickach w menu, strona gracza na /stats)**.** Poziom z doświadczenia jak w Diablo (punkty za ukończone utwory, rosnące progi kolejnych poziomów, nie „1 utwór = 1 poziom”), liczony wstecz dla istniejących profili z zapisanych wyników. Osiągnięcia ogólne, niezależne od poziomu trudności: 100% celności, pełne combo, wszystkie frazy Ultra, bezbłędna solówka, liczba rozegranych utworów, godziny gry, pokonany duch, ukończona setlista, utwór z Nagłą śmiercią, utwór w tempie 125%, osiągnięcia za poziom gracza. **Bez** osiągnięć za dni z rzędu (zmuszają do wchodzenia) i za kooperację (nie każdy gra z kimś). Dymek w grze przy zdobyciu. /stats: profile z poziomem; strona profilu z ostatnio granymi, wszystkimi wynikami i rekordami, osiągnięciami.
 7. **Kampania** na wzór kariery z Guitar Hero 3 (autor 2026-12-17): 8 etapów po 5 utworów z biblioteki od najłatwiejszych do najtrudniejszych, próg 12 gwiazdek albo przejście wszystkich 5, przegrana zawsze włączona, Ultcoiny (płaci tylko poprawa gwiazdek), historyjki, sponsorzy i zdarzenia między etapami zamiast bisów, opcjonalny rywal-duch, wiele zapisanych kampanii na profil na serwerze. Pełny plan: `docs/kampania.md`.
 
-## Chart Forge: zakładka TRUDNOŚĆ (plan, autor 2026-12-18)
+## Chart Forge: zakładka TRUDNOŚĆ (plan, autor 2026-12-18; zrobione w Chart Forge 1.1.0)
 
 Chart Forge (`forge/`, osobny program obok gry, dziś generuje brakujące poziomy) dostaje drugą zakładkę: uzupełnianie trudności utworu w plikach biblioteki.
 
@@ -288,7 +288,7 @@ Chart Forge (`forge/`, osobny program obok gry, dziś generuje brakujące poziom
 - **Lista**: utwory z brakami na górze, kolumny: instrument, wartość w pliku, ocena gry, różnica; filtr „tylko brakujące / wszystkie / różnica ≥ 2”.
 - Testy tylko na kopiach w scratchpadzie; folderu autora program nie zmienia bez jego kliknięcia.
 
-## Chart Forge: zakładka DŁUGOŚĆ (plan, autor 2026-12-18)
+## Chart Forge: zakładka DŁUGOŚĆ (plan, autor 2026-12-18; zrobione w Chart Forge 1.1.0)
 
 Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (`song_length`). Gra od 0.4.60 sama liczy długość z nut, gdy wpis jest zły (`songLengthOf` w `src/formats/songPackage.ts`), ale plików nie zmienia; Forge naprawia je na stałe, więc poprawny czas zobaczą też inne programy (Clone Hero).
 

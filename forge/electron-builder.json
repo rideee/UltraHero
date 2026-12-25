@@ -4,7 +4,7 @@
   "extraMetadata": {
     "name": "ultrahero-chart-forge",
     "productName": "Ultra Hero Chart Forge",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "main": "forge/electron/main.mjs"
   },
   "directories": { "output": "release-forge" },
