@@ -1,3 +1,4 @@
+import type { Room, RoomSummary } from './ui/roomScreen';
 import type { TourRule } from '../server/campaignRules.mjs';
 import type { SongFilter } from './library/songFilter';
 import type { RulesetId } from './game/ruleset';
@@ -471,6 +472,12 @@ export class ProfileClient {
   goalsPaid = 0;
 
   /** Słabe miejsca gracza (0.6.21); starszy serwer ich nie zna. */
+  async rooms(profileId: string): Promise<RoomSummary[]> {
+    return (await this.call<{ rooms: RoomSummary[] }>('GET', '/api/rooms', undefined, this.campaignToken(profileId))).rooms;
+  }
+  async room(profileId: string, body: { action: string; client: string } & Record<string, unknown>): Promise<{ room?: Room | null }> {
+    return this.call('POST', '/api/room', body, this.campaignToken(profileId));
+  }
   async weak(profileId: string): Promise<WeakSpots> {
     const s = this.session(profileId);
     return s && this.available ? this.call<WeakSpots>('GET', '/api/weak', undefined, s.token) : { spots: [], last: {} };

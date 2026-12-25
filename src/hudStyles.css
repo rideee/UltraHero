@@ -1,0 +1,66 @@
+/* Style interfejsu ze sklepu (0.6.23): te same elementy w tych samych miejscach, inny krój i ramki. Bez masek i animacji. */
+.hs-demo { position: relative; width: 100%; height: 116px; margin: 0 0 8px; overflow: hidden; border-radius: 5px; background: linear-gradient(#0b1530, #181238 55%, #060a18); font-family: 'Exo 2', sans-serif; color: #fff; text-align: left; }
+.hs-hud { position: absolute; inset: 0; }
+.hs-demo .hud-score { position: absolute; left: 8px; top: 8px; }
+.hs-demo .hud-score-value { display: inline-block; padding: 1px 6px; font-size: 18px; letter-spacing: .5px; border-radius: 4px; background: linear-gradient(112deg, #18384be6, #091224ed); border: .65px solid #76eaff77; border-left: 2px solid #5aefff; }
+.hs-demo .hud-combo { font-size: 11px; }
+.hs-demo .hud-stars { position: absolute; right: 8px; top: 8px; font-size: 13px; color: #ffcf3f; white-space: nowrap; }
+.hs-demo .hud-progress { position: absolute; right: 8px; top: 27px; display: flex; gap: 5px; align-items: center; font-size: 8px; }
+.hs-demo .hud-progress-bar { width: 58px; height: 3px; border-radius: 2px; background: #140e28; }
+.hs-demo .hud-progress-bar i { display: block; width: 60%; height: 100%; background: linear-gradient(90deg, #9a7aff, #8ff0ff); }
+.hs-demo .hud-judgement { opacity: 1; animation: none; position: absolute; inset: auto 0 8px; text-align: center; font-size: 13px; font-weight: 700; color: #ffe066; }
+.hs-demo .hud-ultra { position: absolute; left: 50%; bottom: 32px; width: 120px; margin-left: -60px; height: 7px; box-sizing: border-box; border: 1px solid #7484ad; border-radius: 3px; background: #0c101c; }
+.hs-demo .hud-ultra-fill { width: 70%; height: 100%; background: linear-gradient(90deg, #5864ef, #6bf4ff); }
+
+/* Salon gier z lat 80. */
+body :is(.hud, .hs-hud).hs-hudArcade :is(.hud-score-value, .hud-stars, .hud-progress, .hud-combo, .hud-judgement, .hud-section, .hud-solo, .hud-countdown, .hud-ultra-ready),
+body .lane-info.hs-hudArcade :is(.lh-value, .lh-name), body .lane-hud.hs-hudArcade > div { font-family: 'Jersey 10', 'Exo 2', sans-serif; font-weight: 400; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-score-value, body .lane-info.hs-hudArcade .lh-value { padding: 0 7px; font-size: 23px; line-height: .95; letter-spacing: 1.5px; color: #ffe94a; text-shadow: 1.2px 1.2px 0 #d3127e; background: #06030f; border: 1.4px solid #ff3fa4; border-radius: 0; box-shadow: 0 0 0 1.2px #06030f, 0 0 0 2.2px #28e0ff; }
+body .lane-info.hs-hudArcade .lh-value { font-size: 19px; }
+body .lane-info.hs-hudArcade .lh-score { background: none; border: 0; box-shadow: none; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-combo { padding-top: 3px; font-size: 14px; color: #28e0ff; text-shadow: 1px 1px 0 #06030f; }
+body :is(.hud, .hs-hud).hs-hudArcade :is(.hud-progress-bar, .hud-progress-bar i) { border-radius: 0; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-progress { font-size: 10.5px; color: #ff8fcb; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-progress-bar { box-shadow: 0 0 0 1px #ff3fa4; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-progress-bar i { background: #28e0ff; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-judgement { letter-spacing: 1.5px; font-size: 17px; text-shadow: 1.2px 1.2px 0 #d3127e; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-ultra, body .lane-hud.hs-hudArcade .lh-ultra { border-color: #ff3fa4; border-radius: 0; background: #06030f; }
+body :is(.hud, .hs-hud).hs-hudArcade .hud-section { border: 1.2px solid #28e0ff; border-radius: 0; background: #06030fe0; box-shadow: none; }
+
+/* Magnetofon: szczotkowany metal, licznik taśmy i bursztynowe światło. */
+body :is(.hud, .hs-hud).hs-hudTape .hud-score-value, body .lane-info.hs-hudTape .lh-value { padding: 2px 7px; font-size: 17px; line-height: 1.05; letter-spacing: 3px; color: #ffc46b; text-shadow: 0 0 4px #ff8a00aa; background: linear-gradient(#1b140d, #070503 48%, #14100a 52%, #0a0704); border: 2.4px solid #b9b3a6; border-top-color: #e6e0d2; border-bottom-color: #77705f; border-radius: 3px; box-shadow: inset 0 1px 3px #000, 0 1px 4px #000a; }
+body .lane-info.hs-hudTape .lh-value { font-size: 14px; letter-spacing: 2px; }
+body .lane-info.hs-hudTape .lh-score { background: none; border: 0; box-shadow: none; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-combo { padding-top: 3px; color: #f0e6d2; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-progress { color: #f0e6d2; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-progress-bar { background: #1b140d; box-shadow: 0 0 0 1px #b9b3a6; border-radius: 1px; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-progress-bar i { background: linear-gradient(90deg, #a4541a, #ffb347); }
+body :is(.hud, .hs-hud).hs-hudTape .hud-judgement { font-weight: 700; text-shadow: 0 1px 3px #000; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-ultra, body .lane-hud.hs-hudTape .lh-ultra { border: 1.4px solid #b9b3a6; border-top-color: #e6e0d2; border-bottom-color: #77705f; border-radius: 2px; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-section { color: #2a2118; background: linear-gradient(#efe6d0, #d9cdb0); border: 1px solid #8d8168; border-top: 3px solid #c4552d; border-radius: 2px; }
+
+/* Minimalny: same cyfry i cienkie kreski. */
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-score-value, body .lane-info.hs-hudMinimal .lh-value, body .lane-info.hs-hudMinimal .lh-score { padding: 0; background: none; border: 0; box-shadow: none; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-score-value { font-size: 21px; font-weight: 400; letter-spacing: 0; color: #fff; text-shadow: 0 1px 3px #000; }
+body .lane-info.hs-hudMinimal .lh-value { font-size: 16px; letter-spacing: 0; text-shadow: 0 1px 3px #000; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-combo { font-size: 10px; color: #cfdbe6; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-counters { opacity: 0; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-progress { color: #cfdbe6; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-progress-bar { height: 1.4px; background: #ffffff40; box-shadow: none; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-progress-bar i { background: #fff; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-judgement { font-size: 11px; font-weight: 400; text-shadow: 0 1px 3px #000; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-ultra, body .lane-hud.hs-hudMinimal .lh-ultra { border-color: transparent; background: #0007; box-shadow: none; }
+body :is(.hud, .hs-hud).hs-hudMinimal .hud-section { background: none; border: 0; box-shadow: none; text-shadow: 0 1px 4px #000; }
+
+/* Plakat koncertowy: papier, tusz i czerwona farba. */
+body :is(.hud, .hs-hud).hs-hudPoster :is(.hud-score-value, .hud-combo, .hud-judgement, .hud-section, .hud-solo, .hud-countdown, .hud-ultra-ready), body .lane-info.hs-hudPoster .lh-value { font-family: 'New Rocker', 'Exo 2', sans-serif; font-weight: 400; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-score-value, body .lane-info.hs-hudPoster .lh-value { padding: 2px 9px; font-size: 18px; line-height: 1.05; letter-spacing: 1px; color: #1a1210; text-shadow: none; background: linear-gradient(100deg, #f3e6c8, #e2cfa4 60%, #efe0bd); border: 0; border-bottom: 3px solid #c4261d; border-radius: 1px; box-shadow: 1.5px 2px 0 #0009; transform: rotate(-1.6deg); }
+body .lane-info.hs-hudPoster .lh-value { font-size: 14px; padding: 1px 6px; }
+body .lane-info.hs-hudPoster .lh-score { background: none; border: 0; box-shadow: none; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-combo { padding-top: 4px; font-size: 13px; color: #f3e6c8; text-shadow: 1px 1px 0 #7c130d; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-progress { color: #f3e6c8; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-progress-bar { height: 4px; border-radius: 0; background: #1a1210; box-shadow: 0 0 0 1px #f3e6c8; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-progress-bar i { background: #c4261d; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-judgement { font-size: 16px; text-shadow: 1.4px 1.4px 0 #1a1210; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-ultra, body .lane-hud.hs-hudPoster .lh-ultra { border-color: #f3e6c8; border-radius: 0; background: #1a1210; }
+body :is(.hud, .hs-hud).hs-hudPoster .hud-section { color: #1a1210; background: #efe0bd; border: 0; border-bottom: 2px solid #c4261d; border-radius: 1px; box-shadow: 1.5px 2px 0 #0009; }

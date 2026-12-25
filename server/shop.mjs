@@ -3,7 +3,7 @@
  * Jak rzecz wygląda: tor w `src/game/shopLook.ts`, nick w `src/nicks.css`, nazwy `shop.<id>` w `src/i18n.ts`.
  * Sprzedanych id nie zmieniać ani nie usuwać: gracze mają je w bazie.
  */
-export const SHOP_KINDS = ['nick', 'badge', 'track', 'ultra', 'sparks', 'title', 'frame', 'banner'];
+export const SHOP_KINDS = ['nick', 'badge', 'track', 'ultra', 'sparks', 'hud', 'title', 'frame', 'banner'];
 /** Rodzaje widoczne tylko na stronie gracza (tło i ramka awatara: `src/looks.css`). */
 export const PAGE_KINDS = ['title', 'frame', 'banner'];
 /** Zamiast rzeczy można założyć `RANDOM`: gra losuje z kupionych na każdy utwór (autor 2026-12-18), od dwóch kupionych. */
@@ -171,6 +171,10 @@ export const SHOP_ITEMS = [
   { id: 'titleMisses', kind: 'title', price: 10000 },
   { id: 'titleNeighbours', kind: 'title', price: 15000 },
   { id: 'titleBasement', kind: 'title', price: 15000 },
+  { id: 'hudMinimal', kind: 'hud', price: 50000 },
+  { id: 'hudTape', kind: 'hud', price: 80000 },
+  { id: 'hudPoster', kind: 'hud', price: 100000 },
+  { id: 'hudArcade', kind: 'hud', price: 120000 },
   { id: 'titleImprov', kind: 'title', price: 15000 },
   { id: 'titleEncore', kind: 'title', price: 15000 },
   { id: 'titleChords', kind: 'title', price: 20000 },

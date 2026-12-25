@@ -18,6 +18,7 @@ import '@fontsource/new-rocker/latin-ext-400.css';
 import '@fontsource/jersey-10/latin-ext-400.css';
 import './style.css';
 import './neon.css';
+import { setHudStyle } from './hudStyles';
 import { loadGems } from './scene/gemAssets';
 import { FreeCamera } from './scene/freeCamera';
 import { bendLens } from './scene/venueCamera';
@@ -65,6 +66,7 @@ import { InputViewer } from './ui/inputViewer';
 import { Unison, UNISON_GAIN } from './game/unison';
 import { BAND_COLORS, BAND_LOGOS, BAND_NAME_MAX, bandSvg, cleanBand, type Band } from './bandLogo';
 import { BUS_AT, busSvg, busTier } from './ui/busArt';
+import { RoomBoard, RoomScreen, type Room, type RoomPlayer, type RoomRow } from './ui/roomScreen';
 import type { SongFilter } from './library/songFilter';
 import { goalDone, goalsFor, hashOf, type Goal } from './game/goals';
 import { LESSON_PASS, LESSON_TEMPOS, lessonEntry, LESSONS } from './game/lessons';
@@ -104,7 +106,7 @@ import { propose, SHOW_COUNTS, type ShowSong } from './game/show';
 import { decadeOf, filterCount, genreOf, matchesFilter } from './library/songFilter';
 import { gigAfter, ProfileClient } from './profiles';
 import { Karaoke } from './ui/karaoke';
-import { LiveFeed } from './live';
+import { LIVE_CLIENT, LiveFeed } from './live';
 import { ProfileScreen, type ProfileMode } from './ui/profileScreen';
 import { HowToScreen } from './ui/howToScreen';
 import { isPlayerSong } from './ui/songSelect';
@@ -479,7 +481,7 @@ function newJudge(c: Chart, m: Mods = {}, rules: RulesetId = 'simple', rate = 1)
 function wantedTempo(): number {
   if (testSong || lesson) return 1;
   if (watching) return tempoOf(modsOfKey(watching.mods));
-  return mp ? (mp.memory.tempo ?? 1) : campRun ? tempoOf(gigMods(campRun.gig?.kind)) : tempoOf(prefs.mods(soloOwner()));
+  return roomRun ? 1 : mp ? (mp.memory.tempo ?? 1) : campRun ? tempoOf(gigMods(campRun.gig?.kind)) : tempoOf(prefs.mods(soloOwner()));
 }
 
 /**
@@ -495,7 +497,7 @@ function currentTable(): string {
 /** Zestaw zasad tej gry (0.6.7): kampania ma swój na całą trasę, lobby jeden dla wszystkich, solo z ustawień gracza. */
 function rulesNow(): RulesetId {
   if (watching) return rulesetOf(watching.mods);
-  return campRun ? cleanCampRules(campRun.camp.rules) : mp ? cleanRuleset(mp.memory.rules) : prefs.rules(soloOwner());
+  return roomRun ? roomRun.rules : campRun ? cleanCampRules(campRun.camp.rules) : mp ? cleanRuleset(mp.memory.rules) : prefs.rules(soloOwner());
 }
 const cleanCampRules = (v: RulesetId | undefined): RulesetId => (v === 'classic' ? 'classic' : 'simple');
 
@@ -717,6 +719,8 @@ function applyPlayerPrefs(): void {
   // Ten sam kolor mają gwiazdki przy randze S, także na ekranach menu.
   setUltraColor([hud.element, ui.root], cssHex(look.light));
   hud.element.style.setProperty('--ultra-d', cssHex(look.fill));
+  setHudStyle(hud.element, wornBy(soloOwner()).hud);
+  for (const L of mp?.lanes ?? []) L.hud.setStyle(wornBy(L.owner).hud);
   layoutLanes();
 }
 
@@ -884,7 +888,10 @@ function loadFailed(entry: LibraryEntry, e: unknown): void {
   console.warn('Ultra Hero:', text, e);
   hud.toast(text);
   if (mode !== 'play') return;
-  if (campRun) openCampaignAfterSong();
+  if (roomRun) {
+    void roomAct('done', { failed: true });
+    openRoom();
+  } else if (campRun) openCampaignAfterSong();
   else openSongSelectFromMenu();
   menuNote(text);
 }
@@ -1074,6 +1081,11 @@ function showResults(): void {
   mode = 'results';
   setStack([results]);
   if (setRun) startSetCountdown();
+  if (roomRun) {
+    const total = roomScreen.room?.players.filter((p) => !p.done).length ?? 0;
+    void roomAct('done', { score: Math.floor(st.score), stars, accuracy: acc });
+    if (total > 1) menuNote(t('room.finalWait'));
+  }
   if (campDone) void submitCampaignResult(campDone, { stars, score: Math.floor(st.score), accuracy: acc, crowd: crowdOf(), rivalScore: !campDone.gig && ghost ? ghost.score : undefined });
   energy = ({ S: 1, A: 0.85, B: 0.65, C: 0.45 } as Record<string, number>)[rank] ?? 0.25;
   if (rank === 'S' || rank === 'A') {
@@ -1179,10 +1191,10 @@ function restartSong(): void {
   // Stan postępu bez serwera przed zapisem wyniku (dymki osiągnięć po wyniku).
   if (!profiles.available && !localProg) localProg = localProgress();
   // Kampania ma własny wybór przegranej, niezależny od solo.
-  failOn = !watching && (campRun?.fail ?? prefs.failOn(soloOwner()));
+  failOn = !watching && !roomRun && (campRun?.fail ?? prefs.failOn(soloOwner()));
   failedAt = null;
   suddenFail = false;
-  soloMods = lesson ? {} : watching ? modsOfKey(watching.mods) : campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
+  soloMods = lesson || roomRun ? {} : watching ? modsOfKey(watching.mods) : campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
@@ -1517,6 +1529,11 @@ function enterPause(): void {
   lostPads = [];
   pauseRate = practice?.rate ?? 1;
   goalsBox.classList.toggle('show', goals.length > 0);
+  if (roomRun) {
+    pauseMenu.items = [PAUSE_ITEMS[0], PAUSE_ITEMS[2], ROOM_LEAVE_ITEM];
+    pauseMenu.selected = 0;
+    return setStack([pauseMenu]);
+  }
   const own = !practice && !watching && !mp && !campRun && !setRun && rangeHere(chart, songTime);
   pauseMenu.items = lesson ? [PAUSE_ITEMS[0], PAUSE_ITEMS[1], PAUSE_ITEMS[2], LESSON_ITEM] : watching ? [PAUSE_ITEMS[0], PAUSE_ITEMS[1], SEEK_ITEM, WATCH_END_ITEM] : practice ? [...PAUSE_ITEMS.slice(0, 2), RATE_ITEM, PRACTICE_ITEM, WHOLE_ITEM, ...PAUSE_ITEMS.slice(2)] : own ? [...PAUSE_ITEMS.slice(0, 2), HERE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
   pauseMenu.selected = 0;
@@ -1524,6 +1541,7 @@ function enterPause(): void {
 }
 
 function toMainMenu(): void {
+  leaveRoom();
   lesson = null;
   songChoice = null;
   cancelSetRun();
@@ -1572,6 +1590,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   // Utwór spoza setlisty kończy setlistę (0.4.30).
   if (!setlistStarting) cancelSetRun();
   if (!campStarting) campRun = null;
+  if (!roomStarting) roomRun = null;
   settings.lastSong = entry.id;
   saveSettings(settings);
   const who = profiles.available ? (playerId && profiles.session(playerId)) || profiles.sessions[0] : null;
@@ -1625,6 +1644,7 @@ mainMenu.menus = () => {
       go('menu.solo', () => ((multiMode = false), pushScreen(songSelect))),
       ...(profiles.available ? [go('menu.campaign', () => openCampaigns())] : []),
       go('menu.multi', () => ((multiMode = true), pushScreen(songSelect))),
+      ...(logged ? [go('menu.rooms', () => openRooms())] : []),
       go('menu.show', () => openShow()),
       go('menu.school', () => openSchool()),
       go('menu.highScores', () => openHighScores()),
@@ -1661,6 +1681,7 @@ const HERE_ITEM: MenuItem = {
 };
 const LESSON_ITEM: MenuItem = { label: () => t('school.back'), run: () => (sfx('back'), openSchool()) };
 const WHOLE_ITEM: MenuItem = { label: () => t('pause.whole'), run: () => (sfx('confirm'), playSong(currentEntry, part)) };
+const ROOM_LEAVE_ITEM: MenuItem = { label: () => t('room.leave'), run: () => (sfx('back'), toMainMenu()) };
 const PAUSE_ITEMS: MenuItem[] = [
   { label: () => t('pause.resume'), run: () => (practice ? resumePractice() : (sfx('confirm'), enterPlay())) },
   { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || watching || announceRetry(), enterPlay()) },
@@ -1701,7 +1722,7 @@ pauseMenu.onAdjust = (step) => {
 };
 
 const songSelect = new SongSelect(ui.root, library, {
-  play: (entry, p) => (multiMode ? openLobby(entry, p) : choosePlayerAndPlay(entry, p)),
+  play: (entry, p) => (roomPick ? pickRoomSong(entry, p) : multiMode ? openLobby(entry, p) : choosePlayerAndPlay(entry, p)),
   back: () => popScreen(),
   preview: (entry) => void startPreview(entry),
   importFiles: (files) => void importFiles(files),
@@ -1715,7 +1736,7 @@ const songSelect = new SongSelect(ui.root, library, {
   remember: (id) => prefs.setLastSong(favoritesOwner(), id),
   favoriteKeys: () => settings.favoriteKeys,
   practice: (entry, p) => void openPractice(entry, p, false),
-  canPractice: () => !multiMode,
+  canPractice: () => !multiMode && !roomPick,
   filters: () => openFilters(),
   setlist: (entry, p) => openSetlist(entry, p),
   setlistCount: () => setlist.length,
@@ -3133,6 +3154,206 @@ function openBand(): void {
   pushScreen(bandMenu);
 }
 
+// Granie na żywo przez serwer (0.6.23): każdy przy swoim komputerze, bez modyfikatorów i bez przegranej; wynik zapisuje się jak zwykły.
+let roomRun: { code: string; rules: RulesetId; loaded: boolean; sent: number } | null = null;
+let roomStarting = false;
+/** Prowadzący wybiera utwór w zwykłej liście. */
+let roomPick = false;
+const roomScores = new Map<string, { score: number; combo: number }>();
+const roomBoard = new RoomBoard(ui.root);
+const roomMe = (): (typeof profiles.sessions)[number] | undefined => profiles.sessions[0];
+const roomScreen = new RoomScreen(ui.root, {
+  sfx,
+  me: () => roomMe()?.profile.nick ?? '',
+  create: () => (sfx('confirm'), void roomAct('create', { rules: prefs.rules(roomMe()?.profile.id ?? null) }).then(roomPart)),
+  join: (code) => (sfx('confirm'), void roomAct('join', { code }).then(roomPart)),
+  typeCode: () => {
+    sfx('confirm');
+    textPrompt.open(t('room.codeTitle'), '', (v) => {
+      popScreen();
+      void roomAct('join', { code: v.trim().toUpperCase() }).then(roomPart);
+    });
+    pushScreen(textPrompt);
+  },
+  back: () => {
+    sfx('back');
+    if (!roomScreen.room) return popScreen();
+    leaveRoom();
+    void loadRooms();
+  },
+  rows: (r) => {
+    const me = roomMe()!, id = me.profile.id, mine = r.players.find((p) => p.nick === me.profile.nick);
+    if (!mine) return [];
+    const host = r.host === mine.nick, busy = r.phase !== 'lobby';
+    const entry = library.entries.find((e) => e.id === r.song?.id);
+    const parts = entry?.parts ?? [];
+    const set = (p: Partial<Part> & { ready?: boolean }) => void roomAct('set', p);
+    const instruments = [...new Set(parts.map((p) => p.instrument))];
+    const levels = DIFFICULTIES.filter((d) => parts.some((p) => p.instrument === mine.instrument && p.difficulty === d));
+    const turn = <T,>(list: T[], cur: T, st: number): T => list[(Math.max(0, list.indexOf(cur)) + st + list.length) % list.length]!;
+    const choice = prefs.lastChoice(id), choices = prefs.choicesFor(id);
+    const control = (st: number) => {
+      const i = choices.findIndex((c) => choiceKey(c) === choiceKey(choice));
+      prefs.remember(id, choices[(Math.max(0, i) + st + choices.length) % choices.length]!);
+    };
+    const strum = () => ((choice.cp.gamepadMode = !choice.cp.gamepadMode), prefs.save(choice.owner));
+    const instrument = (st: number) => {
+      const inst = turn(instruments, mine.instrument, st);
+      const p = partNear(entry!, inst, mine.difficulty);
+      if (p) set({ instrument: p.instrument, difficulty: p.difficulty });
+    };
+    const level = (st: number) => set({ difficulty: turn(levels, mine.difficulty, st) });
+    const others = r.players.filter((p) => p !== mine);
+    const start: RoomRow = host
+      ? { label: t('room.start'), main: true, off: busy || !entry || !others.length || others.some((p) => !p.ready), run: () => (sfx('confirm'), void roomAct('start')) }
+      : { label: t(mine.ready ? 'room.unready' : 'room.imReady'), main: true, off: busy || !entry, run: () => (sfx('confirm'), set({ ready: !mine.ready })) };
+    return [
+      start,
+      {
+        label: t('room.song'),
+        value: r.song ? `${r.song.title}${entry ? '' : ` · ${t('room.missing')}`}` : t(host ? 'room.choose' : 'room.hostPicks'),
+        off: !host || busy,
+        run: () => {
+          sfx('confirm');
+          roomPick = true;
+          multiMode = false;
+          pushScreen(songSelect);
+        },
+      },
+      { label: t('rules.row'), value: t(`rules.${r.rules}`), off: !host || busy, run: () => void roomAct('rules', { rules: r.rules === 'classic' ? 'simple' : 'classic' }), step: () => void roomAct('rules', { rules: r.rules === 'classic' ? 'simple' : 'classic' }) },
+      { label: t('room.part'), value: t(`inst.${mine.instrument}`), off: busy || instruments.length < 2, run: () => instrument(1), step: instrument },
+      { label: t('room.level'), value: t(`diff.${mine.difficulty}`), off: busy || levels.length < 2, run: () => level(1), step: level },
+      { label: t('ps.controls'), value: prefs.label(choice, id), run: () => control(1), step: control },
+      { label: t('ps.mode'), value: t(choice.cp.gamepadMode ? 'cp.mode.pad' : 'cp.mode.strum'), run: strum, step: strum },
+      { label: t('room.leave'), run: () => (sfx('back'), leaveRoom(), void loadRooms()) },
+    ];
+  },
+});
+
+/** Prośba do serwera; odmowa pokazuje powód na ekranie pokoju. */
+async function roomAct(action: string, more: Record<string, unknown> = {}): Promise<boolean> {
+  const me = roomMe();
+  if (!me) return false;
+  try {
+    const r = await profiles.room(me.profile.id, { ...more, action, client: LIVE_CLIENT });
+    if (r.room !== undefined) onRoom(r.room);
+    return true;
+  } catch (e) {
+    if (action === 'score') return false;
+    const code = (e as Error).message;
+    roomScreen.note = t(code === 'full' ? 'room.errFull' : code === 'busy' ? 'room.errBusy' : code === 'none' ? 'room.errNone' : 'room.err');
+    if (code === 'none' && roomScreen.room) roomScreen.set(null);
+    if (roomScreen.isOpen) roomScreen.render();
+    return false;
+  }
+}
+/** Po wejściu do pokoju: partia i poziom, na których ostatnio grał ten gracz. */
+function roomPart(ok: boolean): void {
+  const p = prefs.lastPart(roomMe()?.profile.id ?? null);
+  if (ok && p) void roomAct('set', { instrument: p.instrument, difficulty: p.difficulty });
+}
+async function loadRooms(): Promise<void> {
+  const me = roomMe();
+  if (!me || roomScreen.room) return;
+  roomScreen.list = await profiles.rooms(me.profile.id).catch(() => []);
+  if (roomScreen.isOpen) roomScreen.render();
+}
+function openRooms(): void {
+  roomScreen.note = '';
+  roomScreen.list = null;
+  pushScreen(roomScreen);
+  void loadRooms();
+}
+// Lista pokoi odświeża się sama, dopóki jest na ekranie.
+window.setInterval(() => top() === roomScreen && !roomScreen.room && void loadRooms(), 3000);
+function leaveRoom(): void {
+  roomRun = null;
+  roomPick = false;
+  roomBoard.stop();
+  if (!roomScreen.room) return;
+  roomScreen.set(null);
+  void roomAct('leave');
+}
+/** Powrót do pokoju po utworze. */
+function openRoom(): void {
+  roomRun = null;
+  roomBoard.stop();
+  player.pause();
+  mode = 'menu';
+  mainMenu.reset();
+  setStack([mainMenu, roomScreen]);
+}
+function pickRoomSong(entry: LibraryEntry, p: Part): void {
+  sfx('confirm');
+  popScreen();
+  prefs.setLastPart(roomMe()?.profile.id ?? null, p);
+  void roomAct('song', { song: { id: entry.id, title: entry.title, artist: entry.artist } }).then((ok) => ok && void roomAct('set', { instrument: p.instrument, difficulty: p.difficulty }));
+}
+/** Ostatni stan pokoju; odpowiedź na własną prośbę i to samo zdarzenie z kanału mogą przyjść w dowolnej kolejności. */
+function onRoom(room: Room | null): void {
+  const before = roomScreen.room;
+  if (!room && roomRun) return;
+  roomScreen.note = '';
+  roomScreen.set(room);
+  if (!room) return;
+  const me = roomMe();
+  const mine = room.players.find((p) => p.nick === me?.profile.nick);
+  // Nowy utwór może nie mieć wybranej partii: bierzemy najbliższą.
+  if (mine && room.song && room.phase === 'lobby') {
+    const e = library.entries.find((x) => x.id === room.song!.id);
+    const near = e && partNear(e, mine.instrument, mine.difficulty);
+    if (near && (near.instrument !== mine.instrument || near.difficulty !== mine.difficulty)) void roomAct('set', { instrument: near.instrument, difficulty: near.difficulty });
+  }
+  if (room.last && before?.phase === 'playing' && room.phase === 'lobby' && top() === results) {
+    const at = room.last.players.findIndex((p) => p.nick === me?.profile.nick);
+    if (at >= 0) menuNote(t('room.final', { n: at + 1, total: room.last.players.length }));
+  }
+  if (room.phase === 'loading' && before?.phase !== 'loading' && mine && !mine.loaded && !mine.done && !roomRun) startRoomSong(room, mine);
+}
+function startRoomSong(room: Room, mine: RoomPlayer): void {
+  const me = roomMe()!, entry = library.entries.find((e) => e.id === room.song?.id), p = entry && partNear(entry, mine.instrument, mine.difficulty);
+  if (!entry || !p) return void roomAct('done', { failed: true });
+  const choice = prefs.lastChoice(me.profile.id);
+  disposeMp();
+  roomPick = false;
+  playerId = me.profile.id;
+  activeGhost = null;
+  songChoice = { player: soloPlayer(), key: choiceKey(choice) };
+  roomRun = { code: room.code, rules: room.rules, loaded: false, sent: 0 };
+  roomScores.clear();
+  roomBoard.start(room.players.map((x) => x.nick), me.profile.nick);
+  applySettings();
+  roomStarting = true;
+  playSong(entry, p);
+  roomStarting = false;
+}
+/** Utwór jest gotowy: mówimy o tym serwerowi i czekamy na resztę. */
+function roomGo(): boolean {
+  if (!roomRun) return true;
+  if (!roomRun.loaded) {
+    roomRun.loaded = true;
+    void roomAct('loaded');
+    hud.toast(t('room.waitAll'), 40000);
+  }
+  if (roomScreen.room?.phase === 'loading') return false;
+  hud.toast(t('room.go'), 1500);
+  return true;
+}
+function roomFrame(now: number): void {
+  if (!roomRun || (mode !== 'play' && mode !== 'paused')) {
+    if (!roomBoard.el.hidden) roomBoard.stop();
+    return;
+  }
+  const me = roomMe()?.profile.nick;
+  if (now - roomRun.sent > 1000 && player.playing && !resultShown) {
+    roomRun.sent = now;
+    void roomAct('score', { score: judge.stats.score, combo: judge.stats.combo, stars: starsFor(judge.starScore, baseScore, judge.rules) });
+  }
+  roomBoard.update(now, (roomScreen.room?.players ?? []).map((p) => {
+    const s = p.nick === me ? { score: Math.floor(judge.stats.score), combo: judge.stats.combo } : (p.done ?? roomScores.get(p.nick));
+    return { nick: p.nick, score: s?.score ?? 0, combo: s && 'combo' in s ? s.combo : 0, out: !!p.done };
+  }));
+}
 /** Obejrzane w tej sesji: odpowiedź serwera sprzed oznaczenia nie otwiera historyjki drugi raz. */
 const storySeen = new Set<string>();
 
@@ -4529,6 +4750,7 @@ function hexHue(c: string): number {
 const profilesReady = profiles.init().then(applyProfile);
 /** Dymki na żywo z serwera (autor 2026-12-10): tylko gdy serwer ma profile. */
 const live = new LiveFeed(ui.root, () => settings.liveNotices);
+live.onRoom = (e) => (e.type === 'room' ? onRoom(e.room) : void roomScores.set(e.nick, { score: e.score, combo: e.combo }));
 const karaoke = new Karaoke(hud.element);
 let karaokeChart: Chart | null = null;
 void profilesReady.then(() => profiles.available && live.start());
@@ -4557,11 +4779,13 @@ const results = new ResultsScreen(
     sfx('confirm');
     // Setlista: DALEJ = następny utwór od razu albo podsumowanie po ostatnim.
     if (setRun) return nextSetSong();
+    if (roomRun) return openRoom();
     if (campRun) return openCampaignAfterSong();
     openSongSelectFromMenu();
   },
   () => {
     sfx('confirm');
+    if (roomRun) return openRoom();
     stopSetCountdown();
     restartSong();
     announceRetry();
@@ -5576,7 +5800,7 @@ function frame(now: number): void {
         }
         // Karta kończy jeszcze zlecenia z wgrywania sceny, a kurtyna nie może się podnieść w środku tej pracy (0.6.10).
         evenFrames = now - last <= Limiter.budget(refresh.interval, settings.frameLimit) * 1.3 ? evenFrames + 1 : 0;
-        if (evenFrames >= 12 || now - calmed > 1200) {
+        if ((evenFrames >= 12 || now - calmed > 1200) && roomGo()) {
           waitingForStage = undefined;
           songRun++;
           player.play();
@@ -5690,6 +5914,7 @@ function frame(now: number): void {
     hud.setGhost(judge.stats.score - gs, ghostName(ghost), ghostLean(judge.stats.score - gs, gs));
   } else if (testSong) hud.setGhost(Math.round(Math.sin(songTime * 2) * 900), 'TEST', Math.sin(songTime * 2));
   else hud.setGhost(null, '', 0);
+  roomFrame(now);
   const forced = testSong && testScript.stars(songTime);
   const starCount = forced ? forced.count : starsFor(judge.starScore, baseScore, judge.rules), starTop = forced ? forced.top : rankFor(judge.accuracy()) === 'S';
   hud.setStars(starCount, starTop);
@@ -5926,6 +6151,10 @@ requestAnimationFrame(frame);
   openLobby,
   openHighScores,
   openShow,
+  openRooms,
+  get room() {
+    return roomScreen.room;
+  },
   openBand,
   openSchool,
   startLesson,

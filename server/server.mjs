@@ -1,6 +1,7 @@
 // Ultra Hero: serwer gry. Ten sam kod chodzi w Dockerze (serwer domowy) i w aplikacji Electron (lokalnie).
 // Podaje zbudowaną grę (dist/) i utwory z folderu na dysku. Tylko moduły wbudowane Node, bez zależności.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { Rooms } from './rooms.mjs';
 import { ACHIEVEMENTS } from './progress.mjs';
 import { SHOP_KINDS, shopItem } from './shop.mjs';
 import { Singers, singerRole } from './singers.mjs';
@@ -547,6 +548,15 @@ class LiveHub {
     }, 25e3);
     this.timer.unref?.();
   }
+  /** Do jednej karty gry (pokoje na żywo). */
+  sendTo(client, event) {
+    const data = `data: ${JSON.stringify(event)}\n\n`;
+    for (const x of this.clients) if (x.client === client) x.res.write(data);
+  }
+  online(client) {
+    for (const x of this.clients) if (x.client === client) return true;
+    return false;
+  }
   send(event, from) {
     const data = `data: ${JSON.stringify(event)}\n\n`;
     for (const x of this.clients) if (!from || x.client !== from) x.res.write(data);
@@ -633,6 +643,7 @@ export function startServer(opts) {
   const log = store ? new ActivityLog(store.db) : null;
   const guard = new LoginGuard();
   const live = new LiveHub();
+  const rooms = new Rooms((client, event) => live.sendTo(client, event), (client) => live.online(client));
   const adminTokens = new Map(); // token → wygasa (ms)
   /** off = brak panelu, env = hasło ze zmiennej, setup = trzeba ustawić (local), ready = ustawione (local). */
   const adminState = () => (!store ? 'off' : mode === 'home' ? (adminPassword ? 'env' : 'off') : store.admin ? 'ready' : 'setup');
@@ -686,8 +697,24 @@ export function startServer(opts) {
       return sendJson(res, 200, { ok: true });
     }
     if (path === '/api/live' && method === 'GET') {
-      live.open(req, res, clientId(new URL(req.url, 'http://x').searchParams.get('c')));
+      const client = clientId(new URL(req.url, 'http://x').searchParams.get('c'));
+      live.open(req, res, client);
+      if (client) rooms.opened(client);
       return true;
+    }
+    // Pokoje do grania na żywo (0.6.23): tylko zalogowani gracze.
+    if (path === '/api/rooms' && method === 'GET') {
+      if (!store.session(bearer(req))) return sendJson(res, 401, { error: 'session' });
+      return sendJson(res, 200, { rooms: rooms.list() });
+    }
+    if (path === '/api/room' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const b = await readJson(req);
+      const client = clientId(b?.client);
+      if (!client) return sendJson(res, 400, { error: 'client' });
+      const out = rooms.act(p, client, b);
+      return sendJson(res, out.error ? 409 : 200, out);
     }
     if (path === '/api/live/play' && method === 'POST') {
       const p = store.session(bearer(req));

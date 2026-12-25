@@ -12,6 +12,11 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.23
+
+- **Play online:** a room for 2–4 people, each at their own computer. The host picks the song, everyone picks their own part and level, the song starts for all at once and the scores show live next to the track.
+- **Interface styles** in the shop: Minimal, Tape deck, Concert poster and 80s arcade. Everything stays in its place, also with several players.
+
 ## 0.6.22
 
 - **Crossroads in the campaign:** after a stage you choose the road: the festival has harder songs and pays ×1.25, the quiet club keeps to the plan.
@@ -1495,6 +1500,11 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.23
+
+- **Granie przez serwer:** pokój dla 2–4 osób, każda przy swoim komputerze. Prowadzący wybiera utwór, każdy swoją partię i poziom, utwór rusza u wszystkich razem, a wyniki widać na bieżąco obok toru.
+- **Style interfejsu** w sklepie: Minimalny, Magnetofon, Plakat koncertowy i Salon gier z lat 80. Wszystko zostaje na swoim miejscu, także przy kilku graczach.
 
 ## 0.6.22
 

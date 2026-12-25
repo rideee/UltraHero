@@ -3,6 +3,7 @@
  * i combo. Leży w osobnej warstwie na cały ekran (tory na ultrawide wychodzą poza 16:9) i jedzie za swoim torem.
  * Wewnątrz współrzędne w pikselach sztuki, jak w HUD solo.
  */
+import { setHudStyle } from '../hudStyles';
 import type { Grade, JudgeStats } from '../game/judge';
 import type { Viewport } from '../render/viewport';
 import type { LaneSlot } from '../render/laneLayout';
@@ -42,6 +43,12 @@ export class LaneHud {
   private gradeEl: HTMLDivElement;
   private comboEl: HTMLDivElement;
   private shown = { score: -1, ultraOn: false, stars: -1, meter: -1, ready: false, readyText: '' };
+
+  /** Styl interfejsu ze sklepu, z profilu gracza na tym torze. */
+  setStyle(id?: string): void {
+    setHudStyle(this.el, id);
+    setHudStyle(this.info, id);
+  }
 
   constructor(layer: LaneLayer) {
     this.el = document.createElement('div');

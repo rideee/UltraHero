@@ -4,6 +4,7 @@
 import { symbol, trophy, note } from './ui/symbol';
 import { t } from './i18n';
 import { esc, nickHtml } from './ui/screens';
+import type { Room } from './ui/roomScreen';
 
 /** Id tej karty przeglądarki: serwer nie odsyła nam naszych własnych zdarzeń. */
 export const LIVE_CLIENT = Array.from({ length: 16 }, () => Math.floor(Math.random() * 36).toString(36)).join('');
@@ -49,12 +50,17 @@ export class LiveFeed {
     host.append(feed);
   }
 
+  /** Zdarzenia pokoju do grania na żywo (0.6.23). */
+  onRoom: ((e: { type: 'room'; room: Room | null } | { type: 'roomScore'; nick: string; score: number; combo: number; stars: number }) => void) | null = null;
+
   start(): void {
     if (this.source || typeof EventSource === 'undefined') return;
     this.source = new EventSource(`/api/live?c=${LIVE_CLIENT}`);
     this.source.onmessage = (e) => {
       try {
-        this.show(JSON.parse(e.data) as LiveEvent);
+        const ev = JSON.parse(e.data);
+        if (ev.type === 'room' || ev.type === 'roomScore') this.onRoom?.(ev);
+        else this.show(ev as LiveEvent);
       } catch {
         /* nieznane zdarzenie */
       }

@@ -16,6 +16,7 @@ describe('sklep', () => {
   it('każda rzecz ma cenę, nazwę w obu językach i wygląd', () => {
     const css = readFileSync('src/nicks.css', 'utf8');
     const page = readFileSync('src/looks.css', 'utf8');
+    const hud = readFileSync('src/hudStyles.css', 'utf8');
     const looks = { track: TRACK_LOOKS, ultra: ULTRA_LOOKS, sparks: SPARK_LOOKS };
     expect(new Set(SHOP_ITEMS.map((x) => x.id)).size).toBe(SHOP_ITEMS.length);
     for (const x of SHOP_ITEMS) {
@@ -27,6 +28,7 @@ describe('sklep', () => {
         expect(t(`shop.${x.id}`)).toBeTruthy();
       }
       if (x.kind === 'nick') expect(css).toContain(`.nk-${x.id}`);
+      else if (x.kind === 'hud') expect(hud).toContain(`.hs-${x.id} `);
       else if (x.kind === 'badge') expect(BADGES).toHaveProperty(x.id);
       else if (x.kind === 'frame' || x.kind === 'banner') expect(page).toContain(`.${x.kind === 'frame' ? 'fr' : 'bn'}-${x.id} `.trimEnd());
       else if (x.kind !== 'title') expect(looks[x.kind]).toHaveProperty(x.id);

@@ -7513,3 +7513,35 @@ body.mp .hud-goals { display: none; }
 .st-fork { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .band-c { display: inline-block; width: 34px; height: 12px; border-radius: 3px; }
 .bandmenu .band-logo { width: 18px; height: 18px; }
+
+/* Granie przez serwer (0.6.23). */
+.rm-frame { font-family: 'Exo 2', sans-serif; }
+.rm-players { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 4px 0 7px; }
+.rm-p { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 9px; align-items: center; height: 24px; padding: 0 9px; border: .7px solid #365a78; border-radius: 5px; background: #0e2036cc; font-size: 9px; color: #a9c3da; }
+.rm-p.me { border-color: var(--ice); }
+.rm-p b { font-size: 11px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-p i { font-style: normal; color: #ffcf6b; }
+.rm-p i.ready, .rm-p i.host, .rm-p i.done { color: #6ff0a8; }
+.rm-wait { grid-column: 1 / -1; padding: 6px 4px; font-size: 10px; color: #a9c3da; text-align: center; }
+.rm-rows { display: grid; gap: 3px; max-width: 460px; margin: 0 auto; }
+.rm-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 19px; padding: 0 10px; border: .7px solid #2c4966; border-radius: 4px; background: #13253ccc; font-size: 10px; color: #dcecf7; }
+.rm-row b { font-weight: 700; color: #a6ecff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-row.main { justify-content: center; font-weight: 700; color: var(--ice); }
+.rm-row.off { opacity: .5; }
+.rm-row.sel { border-color: var(--ice); background: var(--focus); opacity: 1; }
+.rm-row.sel.off { opacity: .7; }
+.rm-note { margin-top: 5px; text-align: center; font-size: 10px; color: #ffcf6b; }
+.rm-last { max-width: 460px; margin: 7px auto 0; font-size: 9.5px; color: #a9c3da; }
+.rm-last > b { display: block; margin-bottom: 3px; color: var(--ice); }
+.rm-last > div { display: grid; grid-template-columns: 16px minmax(0, 1fr) 54px auto 34px 62px; gap: 8px; align-items: center; height: 16px; }
+.rm-last em { font-style: normal; color: #ffcf6b; }
+.rm-last strong { text-align: right; color: #fff; }
+.room-board { position: absolute; left: 8px; top: 92px; width: 150px; font-family: 'Exo 2', sans-serif; }
+.room-board > div { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 30px 58px; gap: 5px; align-items: center; height: 20px; padding: 0 7px; box-sizing: border-box; background: rgba(6, 14, 30, .82); border-left: 2px solid #365a78; font-size: 9.5px; color: #dcecf7; transition: transform .25s; }
+.room-board > .me { border-left-color: var(--ice); background: rgba(18, 48, 72, .9); }
+.room-board b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-board i { font-style: normal; text-align: right; color: #ffcf6b; }
+.room-board strong { text-align: right; }
+.game-paused .room-board { opacity: .4; }
+.rooms .rm-frame { position: absolute; left: 60px; right: 60px; top: 18px; bottom: 30px; padding: 12px 18px; box-sizing: border-box; overflow: hidden; }
+.room-board { left: auto; right: 6px; top: 62px; width: 142px; }

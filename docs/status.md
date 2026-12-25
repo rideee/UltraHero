@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.23 — w repo, nie wydana
+
+Pokoje na żywo i style interfejsu. Sprawdzone w dwóch przeglądarkach na jednym komputerze (start z różnicą 12 ms); przez internet i na padach nie.
+
 ## Gra 0.6.22 — w repo, nie wydana
 
 Kampania: rozstaje, zespół, bus, trasy z zasadą, filtr puli. Sprawdzone testami serwera i w przeglądarce na utworach próbnych; całej trasy nie rozegrano.

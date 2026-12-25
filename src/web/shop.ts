@@ -1,6 +1,7 @@
 // Sklep na /stats (0.4.71, prośba autora): oglądać może każdy, kupuje i zakłada zalogowany gracz (token strony).
 // Katalog, nazwy i podgląd te same co w grze.
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { hudDemo } from '../hudStyles';
 import { isRandom, poolOf, RANDOM, RANDOM_FAV, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
 import { withBadge } from '../nickBadges';
@@ -18,7 +19,7 @@ export const openShopKind = (k: ShopKind): void => {
   sel = mine?.shop.worn[k] ?? null;
 };
 /** Te rodzaje nie mają podglądu toru. */
-const FLAT: ShopKind[] = ['nick', 'badge', 'title', 'frame', 'banner'];
+const FLAT: ShopKind[] = ['nick', 'badge', 'hud', 'title', 'frame', 'banner'];
 /** Oglądana rzecz; null = zwykły wygląd. */
 let sel: string | null = null;
 /** Rzecz czekająca na drugie kliknięcie (potwierdzenie zakupu). */
@@ -92,7 +93,7 @@ export function shopHtml(): string {
     <div class="shop-kinds">${SHOP_KINDS.map((k) => `<button class="btn${k === kind ? ' primary' : ''}" data-kind="${k}">${esc(tGame(`shop.k.${k}`))}</button>`).join('')}</div>
     ${note ? `<p class="me-note">${esc(note)}</p>` : ''}
     <div class="shop-w"><div class="shop-grid">${cards}</div>
-      <div class="shop-prev" id="shop-prev">${kind === 'banner' || kind === 'frame' ? `<div class="shop-page bn-in">${bannerHtml(shown.banner)}${framed(avatarHtml(nick, me.look?.avatar, 'big'), shown.frame)}</div>` : ''}${flat ? `<div class="big">${paintNick(esc(nick), shown.nick, shown.badge)}</div>${shown.title ? `<p class="pl-title">${esc(name(shown.title))}</p>` : ''}` : ''}<p class="hint">${esc(tGame(`shop.d.${kind}`))}</p></div></div></section>`;
+      <div class="shop-prev" id="shop-prev">${kind === 'banner' || kind === 'frame' ? `<div class="shop-page bn-in">${bannerHtml(shown.banner)}${framed(avatarHtml(nick, me.look?.avatar, 'big'), shown.frame)}</div>` : ''}${kind === 'hud' ? hudDemo(shown.hud) : flat ? `<div class="big">${paintNick(esc(nick), shown.nick, shown.badge)}</div>${shown.title ? `<p class="pl-title">${esc(name(shown.title))}</p>` : ''}` : ''}<p class="hint">${esc(tGame(`shop.d.${kind}`))}</p></div></div></section>`;
 }
 
 /** Po narysowaniu strony: podgląd toru na canvasie. */
