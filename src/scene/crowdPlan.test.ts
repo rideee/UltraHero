@@ -40,10 +40,10 @@ describe('people in the hall', () => {
   });
 
   it('lose detail with the distance, and everywhere when the graphics card is too slow', () => {
-    expect([3, 12, 25].map((far) => shapeAt(far, 1, false))).toEqual([0, 1, 2]);
-    expect([3, 6, 12].map((far) => shapeAt(far, .5, false))).toEqual([0, 1, 2]);
+    expect([3, 8, 25].map((far) => shapeAt(far, 1, false))).toEqual([0, 1, 2]);
+    expect([2, 4, 12].map((far) => shapeAt(far, .5, false))).toEqual([0, 1, 2]);
     expect(shapeAt(1, 0, false)).toBe(2);
-    expect(shapeAt(20, 1, true)).toBe(0);
+    expect([8, 20].map((far) => shapeAt(far, 1, true))).toEqual([0, 1]);
     const run = (fps: number, seconds: number) => { const g = new DetailGuard(); for (let i = 0; i < fps * seconds; i++) g.frame(1 / fps); return g.value; };
     expect(run(60, 60)).toBe(1);
     expect(run(50, 60)).toBe(1);

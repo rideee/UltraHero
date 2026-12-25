@@ -24,7 +24,7 @@ export class FpsCounter {
    * `gap`: czas od poprzedniej klatki (ms); `gpu`: średni czas karty albo null; `scale`: ostrość sceny.
    * `run`: numer startu utworu albo null poza grą; średnia i minimum są z tego utworu i zostają na wynikach (0.5.73).
    */
-  tick(on: boolean, gap: number, gpu: number | null, scale: number, run: number | null): void {
+  tick(on: boolean, gap: number, gpu: number | null, scale: number, run: number | null, lost = 0): void {
     if (run !== null) this.tally.frame(gap, run);
     if (this.el.hidden === on) this.el.hidden = !on;
     this.frames++;
@@ -35,7 +35,7 @@ export class FpsCounter {
       this.big.textContent = `${Math.round((this.frames * 1000) / this.since)} FPS`;
       const { average, lowest } = this.tally;
       this.small.textContent = [
-        ...(average === null || lowest === null ? [] : [t('fps.average', { n: Math.round(average) }), t('fps.lowest', { n: Math.round(lowest) })]),
+        ...(average === null || lowest === null ? [] : [t('fps.average', { n: Math.round(average) }), t('fps.lowest', { n: Math.round(lowest) }), t('fps.lost', { n: lost })]),
         t('fps.longest', { ms: this.longest.toFixed(1) }),
         ...(gpu === null ? [] : [t('fps.card', { ms: gpu.toFixed(1) })]),
         t('fps.stage', { p: Math.round(scale * 100) }),

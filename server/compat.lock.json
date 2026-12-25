@@ -64,6 +64,7 @@
     "POST /api/admin/songs/upload",
     "POST /api/campaigns",
     "POST /api/coop",
+    "POST /api/frames",
     "POST /api/library/problems",
     "POST /api/live/play",
     "POST /api/live/stop",

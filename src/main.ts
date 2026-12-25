@@ -103,6 +103,8 @@ import { LobbyScreen, type LobbyCampaign, type LobbyMemory, type LobbyPlayer, ty
 import { MpResultsScreen, type MpResultRow } from './ui/mpResults';
 import { ControlsScreen, SettingsScreen } from './ui/settingsScreen';
 import { BenchmarkScreen } from './ui/benchmarkScreen';
+import { FrameLog, saveFrames, type FrameReport } from './render/frameLog';
+import { testEntry, testScript } from './game/testSong';
 import { MenuAudio, type Sfx } from './audio/menuAudio';
 import { currentDevice, fullscreenKey, language, padIsGuitar, setDevice, setGuitarPad, setLanguage, t, type Device, type Key } from './i18n';
 import { stripIcons } from './ui/buttonIcons';
@@ -439,6 +441,7 @@ function newJudge(c: Chart, m: Mods = {}, rules: RulesetId = 'simple', rate = 1)
 
 /** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
 function wantedTempo(): number {
+  if (testSong) return 1;
   return mp ? (mp.memory.tempo ?? 1) : campRun ? tempoOf(gigMods(campRun.gig?.kind)) : tempoOf(prefs.mods(soloOwner()));
 }
 
@@ -907,6 +910,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
 
 /** Wyniki po ostatniej nucie: zapis najlepszych (bez autoplay i metronomu) i ekran wyników. */
 function showResults(): void {
+  if (testSong) return endTestSong(true);
   if (mp) return showMpResults();
   resultShown = true;
   const st = judge.stats;
@@ -1064,7 +1068,7 @@ function updateWhammyAudio(): void {
   let amount = 0;
   let stem: string | null = null;
   if (mode === 'play' && player.playing) {
-    const lanes = mp ? mp.lanes.map((L) => ({ j: L.judge, w: input.whammyOf(L.slot), p: L.part })) : [{ j: judge, w: input.whammy, p: part }];
+    const lanes = mp ? mp.lanes.map((L) => ({ j: L.judge, w: input.whammyOf(L.slot), p: L.part })) : [{ j: judge, w: whammyNow(), p: part }];
     for (const l of lanes) {
       if (!l.j.sustaining || l.w <= amount) continue;
       amount = l.w;
@@ -1074,6 +1078,7 @@ function updateWhammyAudio(): void {
   }
   const key = amount < 0.03 ? 0 : Math.round(amount * 40) / 40;
   if (key === whammySent) return;
+  if (!whammySent || !key) frameLog.note('whammy', performance.now());
   whammySent = key;
   player.setWhammy(stem, key);
 }
@@ -1208,7 +1213,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
       // Sygnał pudła (autor 2026-12-16): czerwony błysk linii trafień, dźwięk, wibracja pada gracza.
       hw.flashMiss(songTime);
       if (!autoplay) {
-        if (prefs.missSound(lane ? lane.owner : soloOwner())) menuAudio.playMiss();
+        if (!testSong && prefs.missSound(lane ? lane.owner : soloOwner())) menuAudio.playMiss();
         const prof = lane ? lane.controls : controls();
         if (prof?.rumble !== false) input.rumble(lane?.slot ?? 0);
       }
@@ -1236,6 +1241,7 @@ function handleJudgeEvents(events: JudgeEvent[], lane?: Lane): void {
     }
   }
   if (events.length) h.setStats(j.stats);
+  for (const e of events) if (e.kind === 'miss' || e.kind === 'phrase' || e.kind === 'solo') frameLog.note(e.kind, performance.now());
 }
 
 // --- Ekrany i tryby -----------------------------------------------------------
@@ -1370,6 +1376,7 @@ function enterPlay(): void {
 
 function enterPause(): void {
   if (mode !== 'play') return;
+  if (testSong) return endTestSong(false);
   mode = 'paused';
   player.pause();
   pauseMenu.items = practice ? [...PAUSE_ITEMS.slice(0, 2), PRACTICE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
@@ -1549,6 +1556,7 @@ const settingsScreen = new SettingsScreen(ui.root, settings, {
   sfx,
 }, prefs);
 const benchmarkScreen = new BenchmarkScreen(ui.root, {
+  song: () => startTestSong(),
   close: () => {
     underground?.hold();
     // Scena stoi w ostatnim sprawdzanym poziomie: następny koncert ustawi ją i wgra od nowa.
@@ -4593,6 +4601,8 @@ let wasPlaying = false;
 function trackPlaying(): void {
   const on = mode === 'play' || mode === 'paused';
   if (wasPlaying && !on) {
+    // Raport klatek utworu; próbny zapisuje się sam, a kalibracja i podgląd nic nie mówią.
+    if (!testSong && currentEntry.origin !== 'metronome') reportFrames('song');
     if (flow.tooHeavy() && settings.quality === 'auto' && settings.tested && settings.tested !== 'low') {
       const level = lower(settings.tested);
       setLevel(level);
@@ -4700,10 +4710,89 @@ const rehearsal = document.createElement('div');
 rehearsal.className = 'rehearsal';
 let rehearsed = 0;
 let readyAt = 0;
+/** Kiedy zaczęło się czekanie na równe klatki tuż przed startem i ile ich już było z rzędu. */
+let calmed = 0;
+let evenFrames = 0;
 /** Numer startu utworu: średnia i minimum licznika klatek są z jednego utworu. */
 let songRun = 0;
 /** Sprzątanie pamięci na żądanie; jest tylko w aplikacji (`--expose-gc`). */
 const collect = (window as unknown as { gc?: () => void }).gc;
+
+/** Zapis zgubionych klatek (0.6.10): w grze same liczby, raport po utworze. */
+const frameLog = new FrameLog();
+const frameState = { shot: '', ultra: false, stars: '', mult: 1, section: '', vocal: '' };
+/** Pamięć zajęta przez grę: nagły spadek to sprzątanie. Dokładna tylko w aplikacji. */
+const heapNow = (): number => (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0;
+let cardName: string | undefined;
+function card(): string {
+  if (cardName === undefined) {
+    const gl = pixels.gl.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    cardName = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 120);
+  }
+  return cardName;
+}
+/** Po utworze: raport do pamięci przeglądarki i, gdy ktoś jest zalogowany, na serwer. */
+function reportFrames(kind: 'song' | 'test'): FrameReport | null {
+  const v = pixels.viewport, bg = gameBackground();
+  const r = frameLog.finish({
+    version: __APP_VERSION__, kind, title: currentEntry.title, artist: currentEntry.artist, app: !!desktopBridge(),
+    limit: settings.frameLimit < refresh.hz ? settings.frameLimit : 0, hz: refresh.hz, screen: `${Math.round(v.renderW * v.scale)}×${Math.round(v.renderH * v.scale)}`,
+    quality: settings.quality === 'auto' ? `auto/${settings.tested || '-'}` : settings.quality,
+    scene: bg === 'underground' ? `${bg} ${settings.crowd}${settings.dancers ? ' dancers' : ''}${settings.backShots ? ' back' : ''} ${settings.stageLights} msaa${settings.smoothing}` : bg, card: card(),
+  });
+  if (!r) return null;
+  saveFrames(r);
+  const who = (playerId && profiles.session(playerId)) || profiles.sessions[0];
+  if (who) void profiles.sendFrames(who.token, r).catch(() => undefined);
+  return r;
+}
+
+/** Utwór próbny testu wydajności: gra się sam, a to, co się w nim dzieje, układa `testScript`. */
+let testSong: { ultras: number; bubble: boolean } | null = null;
+const whammyNow = () => (testSong ? testScript.whammy(songTime) : input.whammy);
+function startTestSong(): void {
+  underground?.hold();
+  primed = false;
+  testSong = { ultras: 0, bubble: false };
+  songChoice = null;
+  campRun = null;
+  setStack([]);
+  mode = 'play';
+  player.pause();
+  hud.setBanner('');
+  void loadEntry(testEntry(audio.ctx));
+}
+function endTestSong(done: boolean): void {
+  if (!testSong) return;
+  const report = done ? reportFrames('test') : null;
+  testSong = null;
+  autoplay = false;
+  resultShown = true;
+  player.pause();
+  underground?.hold();
+  mode = 'menu';
+  if (report) benchmarkScreen.finish(report);
+  setStack(report ? [mainMenu, settingsScreen, benchmarkScreen] : [mainMenu, settingsScreen]);
+  void loadEntry(metronomeOf());
+}
+/** Przed każdą klatką próby: autoplay, Ultra, dymek i ujęcie według scenariusza. */
+function runTestSong(): void {
+  if (!testSong || !player.playing) return;
+  autoplay = !testScript.misses(songTime);
+  autoplayUsed = true;
+  underground?.hold(testScript.shot(songTime, settings.backShots));
+  const n = testScript.ultra(songTime);
+  if (n > testSong.ultras) {
+    testSong.ultras = n;
+    judge.ultraMeter = 1;
+    handleJudgeEvents(judge.activateUltra());
+  }
+  if (!testSong.bubble && songTime > 12) {
+    testSong.bubble = true;
+    frameLog.note('bubble', performance.now());
+    live.show({ type: 'play', nicks: ['Ultra Hero'], title: 'Test', artist: '', mode: 'solo' });
+  }
+}
 
 let benchLevel = '';
 let benchSeen = 0;
@@ -4745,6 +4834,7 @@ function playWhenReady() {
   waitingForStage = player;
   coldTracks = true;
   rehearsed = 0;
+  calmed = 0;
 }
 
 /** Prawy brzeg (ostatniego) toru przy dole ekranu, w pikselach strony; null, gdy toru nie widać. */
@@ -4754,6 +4844,10 @@ function trackEdge(): number | null {
   return (v.offsetX + last.bottomRight() * v.renderW * v.scale) / (window.devicePixelRatio || 1);
 }
 
+/** Gotowe napisy, żeby zapis klatek nie tworzył nowych w trakcie utworu. */
+const starNames = Array.from({ length: 12 }, (_, i) => `${i >> 1}${i % 2 ? '+' : ''}`);
+const indexNames: string[] = [];
+const sectionNames = (i: number) => (indexNames[i + 1] ??= String(i));
 let lastRefresh = start;
 let screenShown = '';
 function frame(now: number): void {
@@ -4772,8 +4866,10 @@ function frame(now: number): void {
   sceneScale.set(settings.sceneDetail);
   sceneScale.frame(now - last, Limiter.budget(refresh.interval, settings.frameLimit), pixels.gpuTime(), mode === 'play' && player.playing);
   pixels.sceneScale = sceneScale.value;
-  if (mode === 'play' && player.playing && settings.quality === 'auto' && gameBackground() === 'underground') flow.frame(now - last, settings.frameLimit);
-  fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value, mode === 'play' && player.playing ? songRun : null);
+  if (mode === 'play' && player.playing && settings.quality === 'auto' && !testSong && gameBackground() === 'underground') flow.frame(now - last, settings.frameLimit);
+  const frameStart = performance.now(), inSong = mode === 'play' && player.playing;
+  if (inSong) frameLog.frame(songRun, now, songTime, now - last, Limiter.budget(refresh.interval, settings.frameLimit), frameStart - now, pixels.lastGpu, heapNow(), sceneScale.value);
+  fpsCounter.tick(settings.showFps, now - last, sceneScale.gpu, sceneScale.value, inSong ? songRun : null, frameLog.lost);
   fpsCounter.place(settings.fpsPlace, trackEdge);
   if (waitingForStage) {
     if (mode !== 'play' || waitingForStage !== player) (waitingForStage = undefined), rehearsal.remove();
@@ -4787,6 +4883,7 @@ function frame(now: number): void {
         if (!rehearsed++) {
           const root = ui.root.cloneNode(false) as HTMLElement;
           hud.rehearse(root);
+          live.rehearse(root);
           rehearsal.replaceChildren(root);
           document.body.append(rehearsal);
         }
@@ -4796,10 +4893,18 @@ function frame(now: number): void {
         rehearsal.replaceChildren();
         rehearsal.remove();
         // Resztki po wczytywaniu: bez tego silnik sprząta je w pierwszych sekundach utworu (do 30 ms).
-        collect?.();
-        waitingForStage = undefined;
-        songRun++;
-        player.play();
+        if (!calmed) {
+          collect?.();
+          calmed = now;
+          evenFrames = 0;
+        }
+        // Karta kończy jeszcze zlecenia z wgrywania sceny, a kurtyna nie może się podnieść w środku tej pracy (0.6.10).
+        evenFrames = now - last <= Limiter.budget(refresh.interval, settings.frameLimit) * 1.3 ? evenFrames + 1 : 0;
+        if (evenFrames >= 12 || now - calmed > 1200) {
+          waitingForStage = undefined;
+          songRun++;
+          player.play();
+        }
       }
     }
   }
@@ -4834,9 +4939,10 @@ function frame(now: number): void {
   }
   songTime = player.clock.frame(dt);
   for (const e of input.drain()) onAction(e);
+  runTestSong();
   updateTeamUltra();
 
-  if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
+  if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !testSong && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
     playTimer.tick(dt, playStart, (id) => !!mp?.lanes.some((L) => L.playerId === id && L.meter.failed && mp!.memory.fail));
   if (mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - calibLag();
@@ -4846,7 +4952,7 @@ function frame(now: number): void {
         handleJudgeEvents(L.judge.frame(lt, input.heldOf(L.slot), input.whammyOf(L.slot), autoplay), L);
       }
     }
-    else handleJudgeEvents(judge.frame(judgeTime, input.held, input.whammy, autoplay));
+    else handleJudgeEvents(judge.frame(judgeTime, input.held, whammyNow(), autoplay));
     const finished = mp ? mp.lanes.every((L) => L.judge.finished) : judge.finished;
     const hasNotes = mp ? mp.lanes.some((L) => L.chart.notes.length > 0) : chart.notes.length > 0;
     if (practice) {
@@ -4881,7 +4987,7 @@ function frame(now: number): void {
   if (mode === 'calibrate' && player.playing && player.duration > 0 && songTime > player.duration) player.restart();
 
   highway.held = input.held;
-  highway.whammy = input.whammy;
+  highway.whammy = whammyNow();
   updateWhammyAudio();
   highway.baseMultiplier = baseMultiplier(judge.stats.combo);
   highway.ultraActive = judge.ultraActive;
@@ -4896,8 +5002,11 @@ function frame(now: number): void {
   if (ghost) {
     const gs = ghostScoreAt(ghost.timeline, songTime);
     hud.setGhost(judge.stats.score - gs, ghostName(ghost), ghostLean(judge.stats.score - gs, gs));
-  } else hud.setGhost(null, '', 0);
-  hud.setStars(starsFor(judge.starScore, baseScore, judge.rules), rankFor(judge.accuracy()) === 'S');
+  } else if (testSong) hud.setGhost(Math.round(Math.sin(songTime * 2) * 900), 'TEST', Math.sin(songTime * 2));
+  else hud.setGhost(null, '', 0);
+  const forced = testSong && testScript.stars(songTime);
+  const starCount = forced ? forced.count : starsFor(judge.starScore, baseScore, judge.rules), starTop = forced ? forced.top : rankFor(judge.accuracy()) === 'S';
+  hud.setStars(starCount, starTop);
   hud.setProgress(practice ? songTime - practice.from : songTime, practice ? practice.to - practice.from : player.duration);
   hud.setUltra(judge.ultraMeter, judge.ultraMeter >= ULTRA_MIN_TO_ACTIVATE, judge.ultraActive);
   if (!mp) {
@@ -4941,10 +5050,11 @@ function frame(now: number): void {
       // Inna liczba lamp to inne programy karty, więc scena idzie na nią jeszcze raz.
       if (underground.configure(settings)) primed = false;
       // Pauza: cały zespół czeka (autor 2026-12-23).
-      const waiting=mode==='paused' || (mode==='play' && (!playing || !musicStarted(player,songTime)));
+      const waiting=mode==='paused' || (mode==='play' && (!playing || (!testSong && !musicStarted(player,songTime))));
       const concert=mode==='play' && playing && !mp && !waiting;
       const vocal=playing && !waiting && underground.hasVocals
-        ? vocalNow(songTime) : 'dance';
+        ? testSong ? testScript.vocal(songTime) : vocalNow(songTime) : 'dance';
+      frameState.vocal = vocal;
       underground.update((now-start)/1000,st,pixels.viewport.renderW,pixels.viewport.renderH,{
         playing:concert,seconds:songTime,waiting,
         farewell:!practice && failedAt===null && (mode==='results' ||
@@ -5037,6 +5147,15 @@ function frame(now: number): void {
       }
       : backdrop === 'house' ? renderHouse : undefined,
   );
+  if (inSong) {
+    frameState.shot = backdrop === 'underground' ? underground?.shot ?? '' : backdrop;
+    frameState.ultra = judge.ultraActive;
+    frameState.stars = starNames[starCount * 2 + +starTop]!;
+    frameState.mult = judge.multiplier;
+    frameState.section = sectionNames(sectionIdx);
+    frameLog.state(frameState, now);
+    frameLog.worked(performance.now() - frameStart);
+  }
   debug.tick(now, performance.now() - cpuStart);
   requestAnimationFrame(frame);
 }
@@ -5128,4 +5247,12 @@ requestAnimationFrame(frame);
     return chart;
   },
   debug,
+  /** Raport klatek i test wydajności do pomiarów z konsoli (0.6.10). */
+  frameLog,
+  benchmarkScreen,
+  startTestSong,
+  openBench: () => (setStack([mainMenu, settingsScreen]), pushScreen(benchmarkScreen)),
+  get testSong() {
+    return testSong;
+  },
 };

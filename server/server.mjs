@@ -720,6 +720,16 @@ export function startServer(opts) {
         log.add({ type: 'playEnd', nick: p.nick, what: s.kind === 'practice' ? 'practice' : s.outcome, title: s.title, artist: s.artist, count: s.sec });
       return sendJson(res, 200, closed && s.outcome !== 'finished' ? { progress: store.progress(p.id) } : { ok: true });
     }
+    // Zgubione klatki po utworze (0.6.10): do szukania przyczyn spadków płynności. Tylko liczby z gry, 200 ostatnich raportów.
+    if (path === '/api/frames' && method === 'POST') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const r = (await readJson(req))?.report;
+      const text = r && typeof r === 'object' && r.v === 1 && (r.kind === 'song' || r.kind === 'test') && Array.isArray(r.list) && r.list.length <= 60 ? JSON.stringify(r) : '';
+      if (!text || text.length > 32_000) return sendJson(res, 400, { error: 'frames' });
+      store.saveFrames(p.id, text);
+      return sendJson(res, 200, { ok: true });
+    }
     // Problemy w bibliotece utworów (autor 2026-12-10): gra skanuje pliki serwera i zgłasza te, których nie da się
     // grać; nowe trafiają do dziennika administratora. Tylko zalogowany profil i tylko pliki, które są w folderze.
     if (path === '/api/library/problems' && method === 'POST') {

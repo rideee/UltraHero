@@ -43,6 +43,8 @@ export interface LibraryEntry {
   /** Wczytana paczka i zdekodowane ścieżki (zwalniane przy zmianie utworu, poza wbudowanymi). */
   pkg?: SongPackage;
   stems?: Stem[];
+  /** Gotowy chart utworu próbnego (test wydajności). */
+  chart?: Chart;
 }
 
 export function metronomeEntry(): LibraryEntry {
@@ -116,6 +118,7 @@ export function withGeneratedParts(parts: Part[]): Part[] {
 }
 
 export function chartFor(entry: LibraryEntry, part: Part): Chart {
+  if (entry.chart) return entry.chart;
   if (!entry.pkg) return metronomeChart();
   const { meta } = entry.pkg;
   const chart = part.generated ? withReducedTrack(entry.pkg.chart, part.instrument, part.difficulty) : entry.pkg.chart;

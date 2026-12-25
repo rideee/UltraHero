@@ -188,6 +188,13 @@ export class PixelRenderer {
 
   /** Czas karty (ms) na jedną z ostatnich klatek; null, gdy nie ma nowego pomiaru albo przeglądarka go nie daje. */
   gpuTime(): number | null {
+    this.lastGpu = this.readClock();
+    return this.lastGpu;
+  }
+  /** Ostatnio odebrany pomiar (kilka klatek wstecz) albo null, gdy w tej klatce nic nie przyszło. */
+  lastGpu: number | null = null;
+
+  private readClock(): number | null {
     if (!this.clock) return null;
     const gl = this.gl.getContext() as WebGL2RenderingContext;
     const { ext, running } = this.clock;

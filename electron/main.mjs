@@ -125,6 +125,8 @@ app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('js-flags', '--expose-gc');
 // Okno bez fokusa oddawało pamięć w trakcie utworu (10 ms przerwy).
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
+// Zapis zgubionych klatek (0.6.10) rozpoznaje sprzątanie pamięci po spadku jej zajętości; bez tego liczba jest zaokrąglona.
+app.commandLine.appendSwitch('enable-precise-memory-info');
 
 if (!app.requestSingleInstanceLock()) app.quit();
 

@@ -25,6 +25,18 @@ Inne porównania w tych samych warunkach:
 
 To pomiar na mocnej karcie. Na zintegrowanej proporcje mogą być inne, dlatego krok 1 zaczyna się od zebrania liczb z laptopa.
 
+## Po pomiarach zgubionych klatek (2026-12-25, 0.6.10)
+
+Od tej wersji gra sama zapisuje spóźnione klatki, a test wydajności gra utwór próbny ze wszystkim, co może się pojawić. Aplikacja, 5120×1440, limit 120, jakość wysoka:
+
+| Utwór | Przed | Po |
+|---|---|---|
+| Próbny, 42 s | 13 zgubionych, najgorsze pół sekundy 102–112 kl./s | 0 zgubionych, 120 kl./s |
+| Raining Blood, ekspert, 219 s | 72 zgubione, 110 kl./s | 6 zgubionych, 114 kl./s |
+| My Happy Ending, ekspert, 253 s | nie mierzono | 5 zgubionych, 116 kl./s |
+
+Przyczyny: obrazki zegara i czasu wysyłane na kartę co sekundę oraz publiczność zza zespołu z trójkątami mniejszymi niż piksel. Zostały pojedyncze klatki, które zatrzymuje coś poza grą. Punkty 3–6 są mniej pilne.
+
 ## Propozycja, od najlepszego stosunku zysku do pracy
 
 ### 1. Jedno ustawienie JAKOŚĆ i próba przy pierwszym uruchomieniu (zrobione, 0.5.72)

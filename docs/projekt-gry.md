@@ -329,3 +329,8 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - Sterowanie, z którym zaczęto utwór, obowiązuje do końca, także gdy pauzę obsłuży się innym sprzętem.
 - Najlepsze wyniki pokazują domyślnie wszystkie tabele. Aplikacja pamięta miejsce okna.
 - W sklepie można oznaczać ulubione i losować wygląd tylko z nich.
+
+### Zapis klatek i pełny test wydajności (autor 2026-12-25, 0.6.10)
+
+- Gra zapisuje spóźnione klatki każdego utworu, żeby spadki dało się sprawdzić po fakcie.
+- Test wydajności gra utwór próbny ze zmianami ujęć, Ultra, gwiazdkami i wszystkim, co może się pojawić w trakcie grania.

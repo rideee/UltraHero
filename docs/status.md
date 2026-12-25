@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.10 — w repo, nie wydana
+
+Zapis zgubionych klatek (`src/render/frameLog.ts`, na serwerze `POST /api/frames`, tabela `frame_logs`), utwór próbny w teście wydajności (`src/game/testSong.ts`) i mniej przycięć. Zmierzone w aplikacji na pełnym ekranie 5120×1440, 240 Hz, limit 120, RTX 4070, jakość wysoka, autoplay: „Raining Blood” na ekspercie 72 → 6 zgubionych klatek na ok. 26 tys., „My Happy Ending” 5 na ok. 30 tys., utwór próbny 13 → 0. Niesprawdzone: prawdziwa gitara, słabsza karta, Mac.
+
 ## Gra 0.6.9 — w repo, nie wydana
 
 0.6.9 (2026-12-25): zaliczone utwory trasy nie są podmieniane po usunięciu pliku (sprawdzone typami i testami, bez próby w grze). Długie nuty z 0.6.8 sprawdzone symulowaną gitarą na ekspercie: „Lonely Day” 627/627 i „Decode” 667/667 trafień w prawdziwej grze, a wszystkie trzymane akordy obu utworów w silniku przy 240 kl./s (118 puszczeń jednego progu, 91 złych progów).

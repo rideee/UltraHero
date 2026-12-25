@@ -1,35 +1,31 @@
-import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
+import { CanvasTexture, Mesh, PlaneGeometry, ShaderMaterial, SRGBColorSpace, Vector4 } from 'three';
 
 // Segments of a digit: top, upper right, lower right, bottom, lower left, upper left, middle.
 const DIGITS = [0x3f, 0x06, 0x5b, 0x4f, 0x66, 0x6d, 0x7d, 0x07, 0x7f, 0x6f];
+const W = 512;
+/** Pictures in a row: ten digits, the colon dark and lit. */
+const CELLS = 12;
 
-/** Display of the clock on the wall of the stage: the time of day, the colon blinks every second. */
+/**
+ * Display of the clock on the wall of the stage: the time of day, the colon blinks every second.
+ * All digits are drawn once (0.6.10): a new picture every second stopped the card in the middle of a song.
+ */
 export class WallClock {
   readonly mesh: Mesh;
-  private readonly g: CanvasRenderingContext2D;
-  private readonly texture: CanvasTexture;
-  private shown = '';
+  private readonly material: ShaderMaterial;
+  private shown = -1;
 
   constructor(width: number, height: number) {
+    const h = Math.round(W * height / width);
+    const tall = h * .82, wide = tall * .68, gap = wide * .36, colon = wide * .5, top = (h - tall) / 2;
+    // Room for the glow on both sides of a digit.
+    const cell = Math.ceil(wide + 2 * 20), left = (cell - wide) / 2;
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = Math.round(512 * height / width);
-    this.g = canvas.getContext('2d')!;
-    this.texture = new CanvasTexture(canvas);
-    this.texture.colorSpace = SRGBColorSpace;
-    this.mesh = new Mesh(new PlaneGeometry(width, height), new MeshBasicMaterial({ map: this.texture }));
-  }
-
-  show(now = new Date()) {
-    const text = `${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-    const key = `${text}${now.getSeconds() % 2}`;
-    if (key === this.shown) return;
-    this.shown = key;
-    const { g } = this, { width: w, height: h } = g.canvas;
+    canvas.width = cell * CELLS;
+    canvas.height = h;
+    const g = canvas.getContext('2d')!;
     g.fillStyle = '#05070c';
-    g.fillRect(0, 0, w, h);
-    const tall = h * .82, wide = tall * .68, gap = wide * .36, colon = wide * .5;
-    const total = wide * 4 + gap * 4 + colon, top = (h - tall) / 2;
+    g.fillRect(0, 0, canvas.width, h);
     g.lineWidth = tall * .125;
     g.lineCap = 'round';
     const line = (on: boolean, x1: number, y1: number, x2: number, y2: number) => {
@@ -49,16 +45,49 @@ export class WallClock {
         else line(lit, x1, y1_ + cut, x2, y2_ - cut);
       });
     };
-    let x = (w - total) / 2;
-    for (let i = 0; i < 4; i++) {
-      digit(Number(text[i]), x);
-      x += wide + gap;
-      if (i === 1) {
-        const on = now.getSeconds() % 2 === 0;
-        for (const at of [.32, .68]) line(on, x + colon / 2 - gap / 2, top + tall * at, x + colon / 2 - gap / 2, top + tall * at + .1);
-        x += colon;
-      }
+    for (let i = 0; i < CELLS; i++) {
+      g.save();
+      g.beginPath();
+      g.rect(i * cell, 0, cell, h);
+      g.clip();
+      if (i < 10) digit(i, i * cell + left);
+      else for (const at of [.32, .68]) line(i === 11, (i + .5) * cell, top + tall * at, (i + .5) * cell, top + tall * at + .1);
+      g.restore();
     }
-    this.texture.needsUpdate = true;
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    const start = (W - (wide * 4 + gap * 4 + colon)) / 2;
+    const middles = [0, 1, 2, 3].map((i) => start + i * (wide + gap) + (i > 1 ? colon : 0) + wide / 2);
+    this.material = new ShaderMaterial({
+      uniforms: { cells: { value: texture }, digits: { value: new Vector4() }, middles: { value: new Vector4(...middles) }, lit: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `
+uniform sampler2D cells;
+uniform vec4 digits, middles;
+uniform float lit;
+varying vec2 vUv;
+vec3 one(float which, float middle, vec2 dx, vec2 dy) {
+  float x = (vUv.x * ${W}. - middle) / ${cell}. + .5;
+  return x > 0. && x < 1. ? textureGrad(cells, vec2((which + x) / ${CELLS}., vUv.y), dx, dy).rgb : vec3(0.);
+}
+void main() {
+  vec2 size = vec2(${(W / (cell * CELLS)).toFixed(6)}, 1.), dx = dFdx(vUv) * size, dy = dFdy(vUv) * size;
+  vec3 c = vec3(.0015, .0021, .0037);
+  for (int i = 0; i < 4; i++) c = max(c, one(digits[i], middles[i], dx, dy));
+  c = max(c, one(10. + lit, ${(start + 2 * (wide + gap) + colon / 2 - gap / 2).toFixed(2)}, dx, dy));
+  gl_FragColor = vec4(c, 1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    });
+    this.mesh = new Mesh(new PlaneGeometry(width, height), this.material);
+  }
+
+  show(now = new Date()) {
+    const h = now.getHours(), m = now.getMinutes(), lit = 1 - now.getSeconds() % 2, key = (h * 60 + m) * 2 + lit;
+    if (key === this.shown) return;
+    this.shown = key;
+    this.material.uniforms.digits.value.set(Math.floor(h / 10), h % 10, Math.floor(m / 10), m % 10);
+    this.material.uniforms.lit.value = lit;
   }
 }

@@ -1294,6 +1294,12 @@ describe('Czas gry (0.4.55)', () => {
       const other = (await (await send('POST', '/api/profiles', { nick: 'Obcy', password: 'haslo1' })).json()).token;
       const id = 'a'.repeat(32);
       const play = { id, kind: 'solo', outcome: 'playing', sec: 5, title: 'Song A', artist: 'X', instrument: 'guitar', difficulty: 'hard' };
+      // Raport zgubionych klatek (0.6.10): tylko zalogowany, tylko właściwy kształt.
+      const report = { v: 1, kind: 'song', list: [], avg: 120 };
+      expect((await send('POST', '/api/frames', { report })).status).toBe(401);
+      expect((await send('POST', '/api/frames', { report: { ...report, list: Array(61).fill({}) } }, tok)).status).toBe(400);
+      expect((await send('POST', '/api/frames', { report: { ...report, title: 'x'.repeat(40000) } }, tok)).status).toBe(400);
+      expect((await send('POST', '/api/frames', { report }, tok)).status).toBe(200);
       expect((await send('POST', '/api/playtime', play)).status).toBe(401);
       expect((await send('POST', '/api/playtime', { ...play, sec: 0 }, tok)).status).toBe(400);
       expect((await send('POST', '/api/playtime', { ...play, kind: 'inne' }, tok)).status).toBe(400);

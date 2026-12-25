@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS play_sessions (
   title TEXT NOT NULL, artist TEXT NOT NULL, instrument TEXT NOT NULL, difficulty TEXT NOT NULL,
   sec INTEGER NOT NULL, started INTEGER NOT NULL, updated INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS play_sessions_owner ON play_sessions(profile_id);
+CREATE TABLE IF NOT EXISTS frame_logs (id INTEGER PRIMARY KEY, profile_id TEXT NOT NULL, t INTEGER NOT NULL, report TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS profile_look (
   profile_id TEXT PRIMARY KEY REFERENCES profiles(id), avatar BLOB, avatar_type TEXT, avatar_v INTEGER NOT NULL DEFAULT 0,
   bio TEXT NOT NULL DEFAULT '', fav TEXT, updated INTEGER NOT NULL);
@@ -415,6 +416,7 @@ export class Store {
       this.db.prepare('DELETE FROM shop_worn WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM shop_favs WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM campaigns WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM frame_logs WHERE profile_id = ?').run(id);
       this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
   }
@@ -574,6 +576,14 @@ export class Store {
       const open = old.outcome === 'playing';
       this.db.prepare('UPDATE play_sessions SET sec = MAX(sec, ?), outcome = ?, updated = ? WHERE id = ?').run(s.sec, open ? s.outcome : old.outcome, now, s.id);
       return open && s.outcome !== 'playing';
+    });
+  }
+
+  /** Raport zgubionych klatek (0.6.10); zostaje 200 najnowszych. */
+  saveFrames(profileId, report) {
+    this.tx(() => {
+      this.db.prepare('INSERT INTO frame_logs (profile_id, t, report) VALUES (?, ?, ?)').run(profileId, Date.now(), report);
+      this.db.prepare('DELETE FROM frame_logs WHERE id <= (SELECT MAX(id) FROM frame_logs) - 200').run();
     });
   }
 

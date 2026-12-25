@@ -536,6 +536,7 @@ export class Underground {
 
   /** Holds one shot (the performance test); nothing gives the cuts back. */
   hold(shot?:Shot):void { this.director.only=shot; }
+  get shot():Shot { return this.director.now; }
 
   update(time:number,state:StageState,width:number,height:number,cue?:ConcertCue,view:T.Camera=this.camera) {
     const {camera,accent}=this;

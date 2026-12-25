@@ -42,6 +42,13 @@ export class LiveFeed {
     parent.appendChild(this.el);
   }
 
+  /** Dymek w próbie napisów przed utworem: pierwszy w trakcie grania zatrzymywał obraz na 30 ms (0.6.10). */
+  rehearse(host: HTMLElement): void {
+    const feed = this.el.cloneNode(false) as HTMLElement;
+    feed.innerHTML = `<div class="live-bubble" data-kind="play">${noteIcon}<div class="lv-text">Ultra Hero <span class="lv-mode">(1)</span><div class="lv-song">Ultra</div></div></div>`;
+    host.append(feed);
+  }
+
   start(): void {
     if (this.source || typeof EventSource === 'undefined') return;
     this.source = new EventSource(`/api/live?c=${LIVE_CLIENT}`);

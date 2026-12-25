@@ -458,6 +458,11 @@ export class ProfileClient {
     if (s) this.takeProgress(s, res.progress);
   }
 
+  /** Raport zgubionych klatek po utworze (0.6.10); starszy serwer go nie zna i nic się nie dzieje. */
+  async sendFrames(token: string, report: unknown): Promise<void> {
+    if (this.available) await this.call('POST', '/api/frames', { report }, token);
+  }
+
   /** Nowy postęp z odpowiedzi serwera (0.4.43): zapis w sesji i zgłoszenie zmian (dymki osiągnięć i awansu). */
   onProgress: (s: Session, before: Progress | undefined, after: Progress) => void = () => {};
   private takeProgress(s: Session, p: Progress | undefined): void {

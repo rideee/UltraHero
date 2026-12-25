@@ -49,9 +49,24 @@ function glow(g: CanvasRenderingContext2D, text: string, x: number, y: number, c
   g.fillText(text, x, y);
 }
 
+// Digits of the time left, side by side in one picture (0.6.10): a new picture every second stopped the card for 8 to 35 ms.
+const GLYPHS = '0123456789:', CELL = 132, MOST = 7;
+/** Where the letters of a time stand (middle of each, around `middle`) and which ones they are. */
+export function placeDigits(text: string, widths: readonly number[], middle: number): { glyph: number; x: number }[] {
+  const glyphs = [...text].map((c) => GLYPHS.indexOf(c)).filter((g) => g >= 0).slice(0, MOST);
+  let x = middle - glyphs.reduce((sum, g) => sum + widths[g]!, 0) / 2;
+  return glyphs.map((glyph) => {
+    const w = widths[glyph]!;
+    x += w;
+    return { glyph, x: x - w / 2 };
+  });
+}
+
 /** Bars from the bottom edge of the screen and the bar of the time that is left. Drawn by the graphics card. */
 const fragment = `
-uniform sampler2D words, time;
+uniform sampler2D words, digits;
+uniform float glyphs[${MOST}], spots[${MOST}];
+uniform int count;
 uniform vec3 tint;
 uniform float part, beat, level;
 varying vec2 vUv;
@@ -59,8 +74,14 @@ float rnd(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758
 void main() {
   vec2 px = vec2(vUv.x * ${W}., (1. - vUv.y) * ${H}.);
   vec3 c = texture2D(words, vUv).rgb;
-  vec2 t = (px - vec2(192., 6.)) / vec2(640., 160.);
-  if (t.x > 0. && t.x < 1. && t.y > 0. && t.y < 1.) c += texture2D(time, vec2(t.x, 1. - t.y)).rgb;
+  // Every digit is already on the card, the song only changes which one is shown where.
+  vec2 size = vec2(${CELL * GLYPHS.length}., 160.), dx = dFdx(px) / size, dy = dFdy(px) / size;
+  float y = (px.y - 6.) / 160.;
+  if (y > 0. && y < 1.) for (int i = 0; i < ${MOST}; i++) {
+    if (i >= count) break;
+    float x = (px.x - spots[i]) / ${CELL}. + .5;
+    if (x > 0. && x < 1.) c += textureGrad(digits, vec2((glyphs[i] + x) / ${GLYPHS.length}., 1. - y), dx, dy).rgb;
+  }
   if (part >= 0.) {
     float x = (px.x - 140.) / ${W - 280}.;
     float edge = smoothstep(8.5, 6.5, abs(px.y - 178.)) * step(0., x) * step(x, 1.);
@@ -89,10 +110,12 @@ void main() {
 /** LED screen behind the band: the time left, the title and the artist close together, bars that jump to the beat. */
 export class StageScreen {
   private readonly words = panel(W, H);
-  private readonly time = panel(640, 160);
+  private readonly digits = panel(CELL * GLYPHS.length, 160);
+  private widths: number[] = [];
   private readonly material = new ShaderMaterial({
     uniforms: {
-      words: { value: this.words.texture }, time: { value: this.time.texture },
+      words: { value: this.words.texture }, digits: { value: this.digits.texture },
+      glyphs: { value: Array<number>(MOST).fill(0) }, spots: { value: Array<number>(MOST).fill(0) }, count: { value: 0 },
       tint: { value: new Color(0x43deff) }, part: { value: -1 }, beat: { value: 0 }, level: { value: .5 },
     },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -105,7 +128,8 @@ export class StageScreen {
   constructor(width: number) {
     this.mesh = new Mesh(new PlaneGeometry(width, width / SCREEN_RATIO), this.material);
     // Drawn once more when the font of the game is ready.
-    void document.fonts?.load('700 90px "Exo 2"').then(() => { this.shown = this.clock = ''; });
+    this.drawDigits();
+    void document.fonts?.load('700 90px "Exo 2"').then(() => { this.shown = this.clock = ''; this.drawDigits(); });
   }
 
   show(song: StageSong | undefined, beat: number, level: number, tint: Color) {
@@ -122,17 +146,32 @@ export class StageScreen {
     this.showSong(song);
   }
 
+  private drawDigits() {
+    const { g, texture } = this.digits;
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, CELL * GLYPHS.length, 160);
+    g.font = '700 132px "Exo 2", sans-serif';
+    this.widths = [...GLYPHS].map((c) => g.measureText(c).width);
+    [...GLYPHS].forEach((c, i) => {
+      g.save();
+      g.beginPath();
+      g.rect(i * CELL, 0, CELL, 160);
+      g.clip();
+      glow(g, c, (i + .5) * CELL, 84, '#d9fbff', '#28c8ff');
+      g.restore();
+    });
+    texture.needsUpdate = true;
+  }
+
   private showTime(text: string) {
     if (text === this.clock) return;
     this.clock = text;
-    const { g, texture } = this.time;
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, 640, 160);
-    if (text !== '-') {
-      g.font = '700 132px "Exo 2", sans-serif';
-      glow(g, text, 320, 84, '#d9fbff', '#28c8ff');
-    }
-    texture.needsUpdate = true;
+    const u = this.material.uniforms, places = placeDigits(text, this.widths, 512);
+    u.count.value = places.length;
+    places.forEach(({ glyph, x }, i) => {
+      u.glyphs.value[i] = glyph;
+      u.spots.value[i] = x;
+    });
   }
 
   private showSong(song?: StageSong) {

@@ -3,6 +3,7 @@ import { LANGUAGES, t, type TKey } from '../i18n';
 import { BACKGROUNDS, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
 import { CROWD_SIZES, qualityOf, SMOOTHINGS, STAGE_LIGHTS, type Quality } from '../render/quality';
 import { limits, MIN_LIMIT, SCENE_DETAILS, stepLimit } from '../render/pace';
+import { frameText, savedFrames } from '../render/frameLog';
 import { NOTE_SPEEDS } from '../scene/highway';
 import { GAME_ACTIONS, keyLabel, padLabel, type GameAction, type InputManager } from '../input/input';
 import {
@@ -107,7 +108,7 @@ function keyList(codes: string[]): string {
 const TABS = ['game', 'picture'] as const;
 const PICTURE = new Set<TKey>([
   'set.fullscreen', 'set.background', 'set.quality', 'set.test', 'set.scene', 'set.crowd', 'set.dancers', 'set.backShots', 'set.stageLights',
-  'set.smoothing', 'set.models3D', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.videoBg',
+  'set.smoothing', 'set.models3D', 'set.detail', 'set.limit', 'set.fps', 'set.fpsPlace', 'set.frames', 'set.videoBg',
 ]);
 
 export class SettingsScreen extends Screen {
@@ -128,6 +129,8 @@ export class SettingsScreen extends Screen {
   /** Wpisywanie adresu serwera gry (aplikacja na komputer): komunikat pod polem albo null = zamknięte. */
   private serverEdit: { note: string; busy: boolean; draft?: string } | null = null;
 
+  /** Raporty klatek trafiły już do schowka. */
+  private framesCopied = false;
   /** Wpisywanie własnego limitu klatek. */
   private limitEdit = false;
   /** Limit na tym monitorze; równy jego odświeżaniu albo wyższy nic nie ogranicza. */
@@ -609,6 +612,25 @@ export class SettingsScreen extends Screen {
           apply: (i) => (s.fpsPlace = FPS_PLACES[i]!),
         }),
         reset: () => (s.fpsPlace = d.fpsPlace),
+      },
+      {
+        // Zapis zgubionych klatek (autor 2026-12-25, 0.6.10): raport z ostatniego utworu do wklejenia w rozmowie.
+        label: 'set.frames',
+        desc: 'set.desc.frames',
+        visible: () => savedFrames().length > 0,
+        value: () => btn(t(this.framesCopied ? 'frames.copied' : 'frames.copyShort')),
+        vars: () => {
+          const r = savedFrames()[0];
+          return { song: r?.title ?? '', lost: r?.lost ?? 0, longest: r?.longest ?? 0 };
+        },
+        open: () => {
+          actions.sfx('confirm');
+          void copyText(savedFrames().map(frameText).join('\n\n')).then((ok) => {
+            this.framesCopied = ok;
+            this.render();
+          });
+        },
+        reset: () => undefined,
       },
       {
         label: 'set.colorblind',
@@ -1588,7 +1610,7 @@ function padReport(): string {
 }
 
 /** Schowek; na stronie po http nie ma `clipboard`, wtedy przez pole tekstowe. */
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;

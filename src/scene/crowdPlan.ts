@@ -168,7 +168,8 @@ export const tired = (kind: Kind, state: Moment, waiting: boolean): boolean => k
 export const movesFor = (kind: Kind, state: Moment) => MOVES[kind][state];
 
 /** Shape of a person seen from `far` metres: 0 the full one, 1 lighter, 2 the lightest. `detail` is what the graphics card can take. */
-export const shapeAt = (far: number, detail: number, dancer: boolean) => dancer ? (detail < 1 ? 1 : 0) : far < 9 * detail ? 0 : far < 17 * detail ? 1 : 2;
+// 0.6.10: nearer than before (9 and 17 m). Triangles smaller than a pixel took half of the time of the card in the shots from behind the band.
+export const shapeAt = (far: number, detail: number, dancer: boolean) => dancer ? (detail < 1 || far > 12 ? 1 : 0) : far < 5.4 * detail ? 0 : far < 10.2 * detail ? 1 : 2;
 
 /** Takes detail away from the hall when pictures come slower than 45 a second for a few seconds in a row. */
 export class DetailGuard {

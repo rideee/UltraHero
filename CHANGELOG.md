@@ -12,6 +12,13 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.10
+
+- The game writes down every late frame of a song: when it came, how long it took, what most likely held it and what was happening then (camera, Ultra, stars, whammy). Settings, GRAPHICS, FRAME LOG copies the last ten songs. A logged-in player's report also goes to the game server (last 200, with the name of the graphics card and the screen size, no nick in the text).
+- The performance test now also plays a 40 second test song with your settings: every camera shot, Ultra, stars turning blue, solo, long notes, whammy, misses and karaoke. It shows the average, the worst half second, lost frames and their reason.
+- The frame counter (F3) shows how many frames the song has lost.
+- Fewer lost frames: the clock and the time left on the stage no longer send a new picture to the graphics card every second, the audience seen from behind the band uses lighter models from a little closer, the first notice of the evening is prepared before the song, and a song starts only when frames come evenly. In a very dense song at 5120×1440 and a limit of 120: 6 lost frames instead of 72.
+
 ## 0.6.9
 
 - Campaign: a song you have already passed stays on the tour with its stars and earnings when its file is removed from the library. Before, a random song took its place.
@@ -1411,6 +1418,13 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.10
+
+- Gra zapisuje każdą spóźnioną klatkę utworu: kiedy wypadła, ile trwała, co ją najpewniej zatrzymało i co się wtedy działo (kamera, Ultra, gwiazdki, whammy). Ustawienia, GRAFIKA, ZAPIS KLATEK kopiuje ostatnie dziesięć utworów. Raport zalogowanego gracza trafia też na serwer gry (200 ostatnich, z nazwą karty graficznej i rozmiarem ekranu, bez nicku w treści).
+- Test wydajności gra teraz także 40-sekundowy utwór próbny na Twoich ustawieniach: wszystkie ujęcia kamery, Ultra, niebieskie gwiazdki, solówka, długie nuty, whammy, pudła i karaoke. Pokazuje średnią, najgorsze pół sekundy, zgubione klatki i ich przyczynę.
+- Licznik klatek (F3) pokazuje, ile klatek zgubił utwór.
+- Mniej zgubionych klatek: zegar i czas do końca na scenie nie wysyłają już co sekundę nowego obrazka na kartę, publiczność w ujęciach zza zespołu ma lżejsze modele od nieco bliższej odległości, pierwszy dymek jest przygotowany przed utworem, a utwór rusza dopiero, gdy klatki idą równo. W bardzo gęstym utworze przy 5120×1440 i limicie 120: 6 zgubionych klatek zamiast 72.
 
 ## 0.6.9
 

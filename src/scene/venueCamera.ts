@@ -36,6 +36,8 @@ export class ConcertDirector {
 
   /** One shot kept for the performance test. */
   only?: Shot;
+  /** The shot of the last picture. */
+  now: Shot = 'wide';
 
   shot(cue:ConcertCue, beat:number):Shot {
     if (this.only) return this.only;
@@ -65,6 +67,7 @@ export class ConcertDirector {
   }
 
   frame(camera:T.PerspectiveCamera,time:number,beat:number,w:number,h:number,cue:ConcertCue,shot=this.shot(cue,beat)) {
+    this.now=shot;
     const solo=cue.playing && !!cue.solo;
     const band=this.guests.has('prs') || this.guests.has('bass');
     const mark=band && (shot==='lead'||shot==='rhythm'||shot==='singer'||shot==='singer2'||shot==='drums')?bandMarks[shot]:null;
