@@ -1,7 +1,7 @@
 import * as T from 'three';
 import type { StageSong } from './stageScreen';
 import type { VocalRole } from './vocalCue';
-import { verticalFovFor } from '../render/viewport';
+import { bendFor, bendProjection, bent, verticalFovFor } from '../render/viewport';
 
 // Shared marks keep the physical side, camera and solo animation in sync.
 export const bandMarks = {
@@ -38,6 +38,8 @@ export class ConcertDirector {
   only?: Shot;
   /** The shot of the last picture. */
   now: Shot = 'wide';
+  /** How the picture is bent on its way to a wide screen: strength, then scale and shift of the flat and of the wider projection. */
+  readonly lens = [0, 1, 0, 1, 0];
 
   shot(cue:ConcertCue, beat:number):Shot {
     if (this.only) return this.only;
@@ -74,6 +76,7 @@ export class ConcertDirector {
     const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' ? -1 : 1;
     const drift=Math.sin(time*.51);
     camera.aspect=w/h;
+    const bend=bendFor(w/h);
     camera.clearViewOffset();
     camera.fov=verticalFovFor(43,w,h);
     if(shot==='wide'){
@@ -83,8 +86,10 @@ export class ConcertDirector {
     }else if(shot==='back'){
       // Between the singers, low under the rear truss, moving slowly sideways.
       camera.fov=verticalFovFor(50,w,h);
-      camera.position.set(.75*drift,3.02+.1*Math.cos(time*.33),-3.95);
-      camera.lookAt(.2*drift,1.92,6);
+      // A wide screen sees more to the sides: a step away from the cymbals.
+      const aside=bend*.7;
+      camera.position.set((.75-aside*.4)*drift-aside,3.02+.1*Math.cos(time*.33),-3.95+aside*.6);
+      camera.lookAt(.2*drift-aside*.5,1.92,6);
     }else if(shot==='backSide'){
       // Over the shoulder of the guitarist or the bassist, another side every time.
       const turn=Math.floor(beat/12/this.sequence.length)%2 ? 1 : -1;
@@ -98,15 +103,24 @@ export class ConcertDirector {
         :shot==='rhythm'?3.48:shot==='drums'?-2.58:2.16);
       const y=shot==='drums' && band?bandMarks.drums.y+1.17:shot==='drums'?2.83:shot.startsWith('singer')?2.44:2.31;
       const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:.74);
-      const distance=shot==='drums' && band?3.12:shot==='drums'?2.36:
-        shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42;
+      // The musician stands beside the middle. On a wide screen the camera turns for a part of it: all of it by
+      // the optical shift would stretch the other side of the picture to twice its width.
+      const shift=band && shot==='lead'?.286:.318, kept=shift-bend*.2;
+      const half=Math.tan(T.MathUtils.degToRad(camera.fov/2))*camera.aspect, turned=Math.atan(bent(2*(shift-kept)*half,bend));
+      const distance=(shot==='drums' && band?3.12:shot==='drums'?2.36:
+        shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42)/(shot==='drums'?1:Math.cos(turned));
       const angle=(band && shot==='drums'?-.26:alternate?-.51:.38)+drift*.12;
       camera.position.set(x-side*angle*distance,y+(band && shot==='drums'?1.04:alternate?-.32:.41)+.13*drift,z+distance+.15*drift);
       camera.lookAt(x,y,z);
       // Keep the torso above the flared bottom half of the highway.
-      camera.setViewOffset(w,h,-side*w*(band && shot==='lead'?.286:.318),h*.067,w,h);
+      camera.rotateOnWorldAxis(camera.up,side*turned);
+      camera.setViewOffset(w,h,-side*w*kept,h*.067,w,h);
     }
     camera.updateProjectionMatrix();
+    const e=camera.projectionMatrix.elements,[scale,moved]=bendProjection(e[0],e[8],bend);
+    this.lens.splice(0,5,bend,e[0],e[8],scale,moved);
+    e[0]=scale; e[8]=moved;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     return solo ? side : 0;
   }
 }

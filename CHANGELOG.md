@@ -12,6 +12,12 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.11
+
+- The audience has new hands and arms: joints in the fingers and thumbs, wrists and elbows measured on every model, and new movements. Fists are fists, raised arms are nearly straight, claps meet above the head, and some people reach a hand towards the stage. No more stiff open palms beside the head.
+- Screens wider than 16:9 no longer stretch the stage at the edges. The concert is drawn wider and bent back on its way to the screen, and shots of one musician turn the camera, so the rest of the band is in the picture too. 16:9 looks as before.
+- The app gives the processes of the game priority over background programs while its window is in front.
+
 ## 0.6.10
 
 - The game writes down every late frame of a song: when it came, how long it took, what most likely held it and what was happening then (camera, Ultra, stars, whammy). Settings, GRAPHICS, FRAME LOG copies the last ten songs. A logged-in player's report also goes to the game server (last 200, with the name of the graphics card and the screen size, no nick in the text).
@@ -1418,6 +1424,12 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.11
+
+- Publiczność ma nowe dłonie i ręce: stawy w palcach i kciukach, nadgarstki i łokcie zmierzone na każdym modelu oraz nowe ruchy. Pięść jest pięścią, uniesione ręce są prawie proste, klaskanie spotyka się nad głową, a część osób wyciąga rękę do sceny. Koniec sztywnych, rozcapierzonych dłoni przy głowie.
+- Ekrany szersze niż 16:9 nie rozciągają już sceny na brzegach. Koncert rysuje się szerzej i jest zaginany po drodze na ekran, a w ujęciach na jednego muzyka kamera się obraca, więc widać też resztę zespołu. Na 16:9 nic się nie zmienia.
+- Aplikacja daje procesom gry pierwszeństwo przed programami w tle, gdy jej okno jest na wierzchu.
 
 ## 0.6.10
 

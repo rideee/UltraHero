@@ -302,6 +302,11 @@ const house = new THREE.Scene();
 const panorama = new THREE.TextureLoader().load(venueUrl);
 panorama.colorSpace = THREE.SRGBColorSpace;
 house.background = panorama;
+/** Koncert ze zwykłej kamery; na szerokim ekranie obraz jest po drodze zaginany, żeby nie rozciągał brzegów. */
+function renderConcert(gl: THREE.WebGLRenderer, stage: Underground) {
+  gl.render(stage.scene, stage.camera);
+  pixels.lens = stage.lens;
+}
 function renderHouse(gl: THREE.WebGLRenderer) {
   const {renderW, renderH} = pixels.viewport;
   const ratio = renderW/renderH / (32/9);
@@ -4683,7 +4688,7 @@ function tryQuality(): void {
     do {
       const seconds = (performance.now() - start) / 1000;
       stage.update(seconds, { ...look, beat: seconds * 2 }, renderW, renderH, { playing: false, seconds: 0, vocal: 'dance' });
-      pixels.render(undefined, drawHighways, () => gl.render(stage.scene, stage.camera));
+      pixels.render(undefined, drawHighways, () => renderConcert(gl, stage));
       // Bez odczytu karta tylko zbierałaby zlecenia, a czas mierzyłby samą kolejkę.
       gl.getContext().readPixels(0, 0, 1, 1, gl.getContext().RGBA, gl.getContext().UNSIGNED_BYTE, pixel);
       frames++;
@@ -4819,7 +4824,7 @@ function runBenchmark(now: number): void {
   for (let at = from; at - from < 12 && b.step?.shot === shot && b.step.level === level;) {
     const seconds = (now - start + at - from) / 1000;
     stage.update(seconds, { ...look, beat: seconds * 2 }, renderW, renderH, { playing: false, seconds: 0, vocal: 'dance' });
-    pixels.render(undefined, drawHighways, () => gl.render(stage.scene, stage.camera));
+    pixels.render(undefined, drawHighways, () => renderConcert(gl, stage));
     ctx.readPixels(0, 0, 1, 1, ctx.RGBA, ctx.UNSIGNED_BYTE, pixel);
     const end = performance.now();
     b.frame(end - at);
@@ -5138,7 +5143,7 @@ function frame(now: number): void {
     clubOn ? (gl) => gl.render(club.scene, club.camera)
       : backdrop === 'underground' ? (gl) => {
         if (!underground?.assetsReady) return renderHouse(gl);
-        gl.render(underground.scene,underground.camera);
+        renderConcert(gl, underground);
         if (!primed && stageDrawn && gemsReady) {
           underground.warm(gl, pixels.viewport.renderW, pixels.viewport.renderH);
           primed = true;

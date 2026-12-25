@@ -334,3 +334,8 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 
 - Gra zapisuje spóźnione klatki każdego utworu, żeby spadki dało się sprawdzić po fakcie.
 - Test wydajności gra utwór próbny ze zmianami ujęć, Ultra, gwiazdkami i wszystkim, co może się pojawić w trakcie grania.
+
+### Publiczność z bliska i szerokie ekrany (autor 2026-12-25, 0.6.11)
+
+- Publiczność nie może straszyć z bliska: dłonie mają stawy, pozy są naturalne. Oszczędności dla karty nie mogą być widoczne.
+- Ekrany szersze niż 16:9 nie rozciągają sceny na brzegach.

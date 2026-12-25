@@ -5,6 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain, screen, shell, Menu } from 'electr
 import { savedBounds } from './window.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { constants, setPriority } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer } from '../server/server.mjs';
@@ -168,6 +169,22 @@ app.whenReady().then(async () => {
     clearTimeout(placeTimer);
     rememberPlace();
   });
+
+  // Pierwszeństwo przed programami w tle, gdy gra jest na wierzchu (0.6.11): karta ma zapas, ale klatka, która
+  // choć raz czeka na procesor, nie zdąży na swoje odświeżenie monitora.
+  const goFirst = (on) => {
+    for (const { pid, type } of app.getAppMetrics()) {
+      if (type !== 'Browser' && type !== 'GPU' && type !== 'Tab') continue;
+      try {
+        setPriority(pid, on ? constants.priority.PRIORITY_ABOVE_NORMAL : constants.priority.PRIORITY_NORMAL);
+      } catch {
+        // Proces właśnie się skończył albo system nie pozwala: gra działa jak dotąd.
+      }
+    }
+  };
+  win.on('focus', () => goFirst(true));
+  win.on('blur', () => goFirst(false));
+  win.webContents.on('did-finish-load', () => goFirst(win.isFocused()));
 
   win.webContents.session.setDevicePermissionHandler((d) => d.deviceType === 'hid' && HID_GUITARS.has(`${hex4(d.device.vendorId)}:${hex4(d.device.productId)}`));
 

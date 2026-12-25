@@ -78,3 +78,21 @@ export function verticalFovFor(baseFovDeg: number, renderW: number, renderH: num
   const half = (baseFovDeg * Math.PI) / 360;
   return (360 / Math.PI) * Math.atan((Math.tan(half) * SAFE_ASPECT) / aspect);
 }
+
+/**
+ * Zagięcie sceny na szerokich ekranach (0.6.11, autor 2026-12-25: na brzegach 32:9 wszystko było rozciągnięte).
+ * Zwykła perspektywa rozciąga rzeczy z dala od osi w poziomie bardziej niż w pionie. Scena rysuje się więc szerzej,
+ * a przy przenoszeniu na ekran brzegi są ściskane. 0 = zwykły obraz, 1 = kształty bez zniekształceń. 16:9 zostaje bez zmian.
+ */
+export function bendFor(aspect: number): number {
+  return 0.85 * Math.min(1, Math.max(0, (aspect - SAFE_ASPECT) / 1.1));
+}
+
+/** Tangens kąta, pod którym widać miejsce `x` na płaskim obrazie, i odwrotnie. */
+export const bent = (x: number, k: number): number => (k > 1e-4 ? Math.sinh(k * x) / k : x);
+
+/** Skala i przesunięcie rzutu (elementy 0 i 8 macierzy), z którymi zagięty obraz wypełnia ekran od brzegu do brzegu. */
+export function bendProjection(scale: number, shift: number, k: number): [scale: number, shift: number] {
+  const left = bent((shift - 1) / scale, k), right = bent((shift + 1) / scale, k);
+  return [2 / (right - left), (right + left) / (right - left)];
+}

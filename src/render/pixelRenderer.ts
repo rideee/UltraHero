@@ -134,7 +134,7 @@ export class PixelRenderer {
     this.backTarget.texture.internalFormat = 'RGBA8';
     (this.backTarget as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
     this.backMaterial = new THREE.ShaderMaterial({
-      uniforms: { tSrc: { value: this.backTarget.texture }, part: { value: new THREE.Vector2(1, 1) }, edge: { value: new THREE.Vector2(1, 1) } },
+      uniforms: { tSrc: { value: this.backTarget.texture }, part: { value: new THREE.Vector2(1, 1) }, edge: { value: new THREE.Vector2(1, 1) }, bend: { value: 0 }, lens: { value: new THREE.Vector4(1, 0, 1, 0) } },
       vertexShader: /* glsl */ `
         varying vec2 vUv;
         void main() {
@@ -145,9 +145,14 @@ export class PixelRenderer {
         uniform sampler2D tSrc;
         uniform vec2 part;
         uniform vec2 edge;
+        uniform float bend;
+        uniform vec4 lens;
         varying vec2 vUv;
         void main() {
-          gl_FragColor = vec4(texture2D(tSrc, min(vUv * part, edge)).rgb, 1.0);
+          vec2 at = vUv;
+          // Szeroki ekran: brzegi sceny ściśnięte z powrotem do naturalnych kształtów (bendFor w viewport.ts).
+          if (bend > 0.0) at.x = (sinh(bend * (at.x * 2.0 - 1.0 + lens.y) / lens.x) / bend * lens.z - lens.w) * 0.5 + 0.5;
+          gl_FragColor = vec4(texture2D(tSrc, min(at * part, edge)).rgb, 1.0);
         }`,
       depthTest: false,
       depthWrite: false,
@@ -156,6 +161,12 @@ export class PixelRenderer {
     const ext = this.gl.getContext().getExtension('EXT_disjoint_timer_query_webgl2');
     this.clock = ext ? { ext, running: [] } : null;
     this.resize();
+  }
+
+  /** Zagięcie obrazu sceny (`ConcertDirector.lens`); bez wartości obraz jest płaski. */
+  set lens(l: readonly number[] | undefined) {
+    this.backMaterial.uniforms.bend.value = l?.[0] ?? 0;
+    if (l) this.backMaterial.uniforms.lens.value.set(l[1], l[2], l[3], l[4]);
   }
 
   /** Wygładzanie krawędzi sceny (0, 2 albo 4 próbki); tor i nuty zostają przy 4. */
@@ -252,6 +263,7 @@ export class PixelRenderer {
       gl.setRenderTarget(t);
       gl.setClearColor(0x000000, 1);
       gl.clear();
+      this.lens = undefined;
       drawBackdrop(gl);
     }
 

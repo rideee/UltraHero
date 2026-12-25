@@ -37,6 +37,10 @@ Od tej wersji gra sama zapisuje spóźnione klatki, a test wydajności gra utwó
 
 Przyczyny: obrazki zegara i czasu wysyłane na kartę co sekundę oraz publiczność zza zespołu z trójkątami mniejszymi niż piksel. Zostały pojedyncze klatki, które zatrzymuje coś poza grą. Punkty 3–6 są mniej pilne.
 
+### Po 0.6.11 (2026-12-25)
+
+Pierwszeństwo procesów gry przed programami w tle. „Raining Blood”: 0 zgubionych klatek. „My Happy Ending”: 13 i 5 w dwóch przebiegach, za każdym razem w innych miejscach. Dlaczego karta zajęta w połowie i tak gubi klatki: zajętość to średnia, a liczy się każda klatka z osobna. Przy 120 kl./s ma ona 8,3 ms na przejście przez grę, silnik okna, kartę i system. Gdy choć jedno z nich raz się zatrzyma, monitor pokazuje poprzedni obraz, a wolna moc karty nie pomaga.
+
 ## Propozycja, od najlepszego stosunku zysku do pracy
 
 ### 1. Jedno ustawienie JAKOŚĆ i próba przy pierwszym uruchomieniu (zrobione, 0.5.72)

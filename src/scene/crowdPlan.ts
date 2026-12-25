@@ -152,9 +152,9 @@ export function moment(waiting: boolean, mood: Mood, bpm: number): Moment {
 const MOVES: Record<Kind, Record<Moment, string[]>> = {
   fan: {
     still: ['wait', 'wait', 'talk'],
-    calm: ['sway', 'arms', 'sway', 'cheer', 'arms', 'clap'],
-    lively: ['cheer', 'sway', 'clap', 'bang', 'cheer', 'arms', 'jump'],
-    wild: ['jump', 'cheer', 'applaud', 'bang', 'jump'],
+    calm: ['sway', 'reach', 'sway', 'arms', 'clap', 'cheer'],
+    lively: ['cheer', 'sway', 'clap', 'bang', 'reach', 'cheer', 'arms', 'jump'],
+    wild: ['jump', 'cheer', 'applaud', 'reach', 'bang', 'jump'],
   },
   talker: { still: ['talk', 'wait'], calm: ['talk', 'wait', 'sway'], lively: ['talk', 'sway', 'wait', 'cheer'], wild: ['cheer', 'applaud', 'sway'] },
   dancer: {
