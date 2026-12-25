@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.9 — w repo, nie wydana
+
+0.6.9 (2026-12-25): zaliczone utwory trasy nie są podmieniane po usunięciu pliku (sprawdzone typami i testami, bez próby w grze). Długie nuty z 0.6.8 sprawdzone symulowaną gitarą na ekspercie: „Lonely Day” 627/627 i „Decode” 667/667 trafień w prawdziwej grze, a wszystkie trzymane akordy obu utworów w silniku przy 240 kl./s (118 puszczeń jednego progu, 91 złych progów).
+
 ## Gra 0.6.8 — w repo, nie wydana
 
 0.6.8 (2026-12-25): poprawki po testach autora na prawdziwej gitarze (PDP Jaguar, wszystkie punkty o gitarze dobre). Trzymanie akordów, whammy, stałe sterowanie w utworze, miejsce okna i serduszka mają testy albo próbę w Edge / Electronie. Porównanie z YARG: „Hit Me With Your Best Shot” to dwa różne charty (284 i 401 nut na średnim), na charcie z YARG nasz silnik daje najwyżej 117 109 pkt, autor miał tam 99 820. Odtwarzanie zapisanych naciśnięć (`replay`) bywa niedokładne o kilka nut (62 013 zapisane, 59 412 odtworzone): do poprawy, zanim posłuży do przeliczania wyników. Nie sprawdzono: whammy ze słuchu, dymku z prawdziwą gitarą.

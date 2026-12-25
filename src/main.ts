@@ -2514,7 +2514,8 @@ async function loadCampaign(id: string): Promise<CampaignState> {
   void tour;
   for (const [old, next] of swaps) {
     const song = next && pool.find((p) => p.id === next);
-    if (!song) continue;
+    // Zaliczony utwór usunięty z biblioteki zostaje na trasie z gwiazdkami i zarobkiem (0.6.9).
+    if (!song || c.songs.find((x) => x.id === old)?.passed) continue;
     c = await profiles.updateCampaign(who.profile.id, id, { swap: { old, song: { id: song.id, title: song.title, artist: song.artist } } }).catch(() => c);
   }
   return c;
