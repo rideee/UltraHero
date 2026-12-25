@@ -105,7 +105,8 @@ Gra jest rozwijana i testowana w przeglądarkach na silniku Chromium (Chrome, Ed
 4. Gra poprosi o założenie profilu. Panel administratora (w **Profile**) przy pierwszym wejściu poprosi o ustawienie hasła.
 
 - **Aktualizacje:** launcher pokazuje nowe wersje gry i samego siebie, a instaluje je jeden przycisk. Poprzednia wersja gry zostaje i można do niej wrócić w ustawieniach launchera.
-- W ustawieniach launchera są też ustawienia tego komputera: serwer gry, foldery z utworami, scena 3D albo statyczny obraz, pełny ekran, skróty na pulpicie i w menu Start.
+- **Kilka serwerów:** każdy adres dodany w ustawieniach launchera (od 1.3.0) ma własny przycisk na ekranie startowym i własne „Skąd brać grę”.
+- W ustawieniach launchera są też ustawienia tego komputera: serwery gry, foldery z utworami, scena 3D albo statyczny obraz, pełny ekran, skróty na pulpicie i w menu Start.
 - **Słaby komputer albo szybki monitor?** W **Ustawienia → GRAFIKA** jest jakość obrazu (automatyczna, wysoka, średnia, niska), każda część sceny osobno, ostrość sceny i limit klatek. **TEST WYDAJNOŚCI** pokazuje kilkanaście sekund koncertu, średnią i najniższą liczbę klatek, i podpowiada jakość. `F3` włącza licznik klatek. Launcher ma te same ustawienia, bez testu.
 - Starsze pliki `UltraHero-<wersja>-portable.exe` używają tego samego folderu danych, więc po przejściu na launcher profile i wyniki zostają.
 - **F11** włącza i wyłącza pełny ekran (także *Ustawienia → Pełny ekran*).

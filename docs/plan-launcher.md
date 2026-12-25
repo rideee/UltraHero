@@ -20,7 +20,9 @@ Przycisk GRAJ uruchamia ten sam program drugi raz, w trybie gry: silnik jest z l
 - **Logo** Ultra Hero i tło z gry.
 - **Wersja:** zainstalowana albo „gra nie jest jeszcze pobrana”, a obok dostępna nowa.
 - **Jeden główny przycisk:** POBIERZ, AKTUALIZUJ albo GRAJ. Przy pobieraniu pasek i ANULUJ. Gdy jest aktualizacja, dalej można grać w starą wersję.
-- **Dwa sposoby gry:** GRAJ Z SERWEREM (gdy adres jest ustawiony, z informacją, czy serwer odpowiada i czy wersje pasują) oraz GRAJ LOKALNIE (własne utwory i profile z tego komputera). Wybór dotyczy jednego uruchomienia i nie kasuje adresu serwera.
+- **Przyciski gry:** po jednym na każdy serwer z listy (nazwa, adres, czy odpowiada i czy wersje pasują) oraz GRAJ LOKALNIE (własne utwory i profile z tego komputera). Wyróżniony jest serwer użyty ostatnio.
+- **Serwery (od 1.3.0, autor 2026-12-25):** najwyżej 8, każdy z własną nazwą i własnym „Skąd brać grę”. Lista leży w `config.json` gry w `servers`. Gra zna jeden serwer (`server`, `play`), więc launcher wpisuje wybrany tuż przed startem i działa to też ze starszymi wersjami gry (`launcher/electron/servers.mjs`).
+- **Zakładki ustawień:** SERWERY, GRAFIKA (rzadziej używane opcje pod „Szczegóły sceny i nut”), UTWORY, LAUNCHER.
 - **USTAWIENIA** i **WYJDŹ**, a między nimi wersja, licencja, autor i odnośnik do repo.
 - **Pierwsze uruchomienie:** pytanie o skróty na pulpicie i w menu Start. To samo jest w ustawieniach.
 - **Wielkość:** okno i napisy rosną z ekranem (ok. 2/3 wysokości), a gracz może je przeciągnąć myszką.
@@ -61,7 +63,7 @@ Gra z launchera używa tego samego folderu danych co dzisiejszy .exe. Profile, w
 
 | Przy komputerze (launcher i gra) | Przy profilu (gra) |
 |---|---|
-| serwer gry, skąd brać grę | prędkość nut, tor, automatyczne Ultra |
+| lista serwerów, przy każdym „skąd brać grę” | prędkość nut, tor, automatyczne Ultra |
 | foldery z utworami (kilka naraz, z podfolderami) | sterowanie, kalibracja sprzętu |
 | pełny ekran | daltonizm, wyciszanie po pudle |
 | **scena:** według profilu, zawsze 3D albo statyczny obraz | tło wybrane przez gracza |

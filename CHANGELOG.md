@@ -4,6 +4,14 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## Launcher 1.3.0
+
+A new version of the launcher only, not released yet. The game is unchanged.
+
+- **Several game servers.** Each address has its own button on the start screen, its own name and its own choice of where the game loads from: this computer or the server. The server you already had joins the list by itself.
+- A server that is switched off now can be added too, and home addresses do not need `http://`.
+- **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
+
 ## 0.5.83
 
 - Multiplayer results: the word OUT no longer overlaps the accuracy column.
@@ -1364,6 +1372,14 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## Launcher 1.3.0
+
+Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
+
+- **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
+- Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
+- **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
 
 ## 0.5.83
 

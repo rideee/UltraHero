@@ -105,7 +105,8 @@ The game is developed and tested in Chromium-based browsers (Chrome, Edge, Opera
 4. The game asks you to create a profile. The administrator panel (under **Profiles**) asks you to set its password on first use.
 
 - **Updates:** the launcher shows new versions of the game and of itself, one button installs them. The previous version of the game stays, you can go back to it in the launcher's options.
-- The launcher's options also hold the settings of this computer: the game server, the song folders, the 3D stage or a still picture, full screen, shortcuts on the desktop and in the Start menu.
+- **Several servers:** each address added in the launcher's options (since 1.3.0) has its own button on the start screen and its own "Load the game" setting.
+- The launcher's options also hold the settings of this computer: the game servers, the song folders, the 3D stage or a still picture, full screen, shortcuts on the desktop and in the Start menu.
 - **Slow computer or a fast monitor?** **Options → GRAPHICS** has the picture quality (automatic, high, medium, low), every part of the stage, stage sharpness and a frame limit. **PERFORMANCE TEST** plays several seconds of a concert, shows the average and the lowest frame rate and suggests a quality. `F3` shows the frame counter. The launcher has the same options, without the test.
 - Older `UltraHero-<version>-portable.exe` files use the same data folder, so profiles and scores stay when you switch to the launcher.
 - **F11** toggles full screen (also in *Options → Full screen*).

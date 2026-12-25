@@ -22,7 +22,11 @@ button:disabled {opacity:.45; cursor:default; border-color:var(--rim)}
 .main:is(:hover,:focus-visible) {background:linear-gradient(103deg,#1c9ab8,#3873b3 58%,#6f4fc6)}
 .main small {display:block; font-size:14px; font-weight:400; letter-spacing:0; text-transform:none; color:#d5e8f6}
 .second {background:#192b41e6; border-color:var(--rim); box-shadow:none}
-.two {display:grid; grid-template-columns:1fr 1fr; gap:14px; width:min(720px,100%)}
+.starts {display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); gap:12px; width:min(calc(var(--cols)*350px),100%)}
+.starts .main {min-width:0; overflow:hidden; text-overflow:ellipsis}
+.many > .logo {height:142px}
+.many .main {font-size:18px; min-height:58px; padding:6px 12px}
+.many .main small {font-size:13.5px}
 .update {border-color:#ce8aff; background:#3a2766e0}
 .update:is(:hover,:focus-visible) {background:#50378c; border-color:#e6c4ff}
 .dot {display:inline-block; width:8px; height:8px; margin-right:6px; border-radius:50%; background:#8aa0b5}
@@ -41,8 +45,10 @@ footer {margin-top:auto; width:100%; display:flex; align-items:center; justify-c
 .about {text-align:center; line-height:1.45}
 .about .link {font-size:inherit}
 .options {width:100%; flex:1; min-height:0; overflow:auto; scrollbar-color:#4b87a8 transparent; scrollbar-width:thin; padding:14px 18px; border:1px solid var(--rim); border-radius:8px; background:linear-gradient(126deg,rgba(26,44,68,.93),rgba(8,15,29,.94) 75%)}
-.options h1 {font-size:20px; text-transform:uppercase; background:var(--shine); background-clip:text; color:transparent}
-.options header p,.row small {color:var(--mist); font-size:14px}
+.tabs {display:flex; gap:6px; width:100%; margin-bottom:-1px}
+.tabs button {padding:9px 22px; border-radius:6px 6px 0 0; color:var(--mist)}
+.tabs [aria-selected=true] {background:var(--focus) #14263d; border-color:var(--ice); color:white}
+.lead,.row small {color:var(--mist); font-size:14px}
 .ask {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 10px; margin-top:12px; padding:8px 14px; border:1px solid var(--rim); border-radius:6px; background:#0b1729d9}
 .ask small {flex-basis:100%; text-align:center; color:var(--mist); font-size:14px}
 .ask button {padding:5px 12px}
@@ -58,15 +64,25 @@ footer {margin-top:auto; width:100%; display:flex; align-items:center; justify-c
 .danger {border-color:#ff6b7d; background:#5c1f33e0}
 .row {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center; padding:9px 0; border-top:1px solid #88bbe126; margin-top:9px}
 .row + .row {margin-top:0}
+.options > .row:first-child {margin-top:0; border-top:0}
 .row small {display:block; max-width:420px; overflow-wrap:anywhere}
 .pick {display:flex}
 .pick button {border-radius:0; margin-left:-1px; font-weight:400; padding:7px 13px}
 .pick button:first-child {border-radius:4px 0 0 4px}
 .pick button:last-child {border-radius:0 4px 4px 0}
 .pick [aria-pressed=true] {background:var(--focus); border-color:var(--ice); color:white; font-weight:700; position:relative}
-.address {display:flex; gap:8px; align-items:center}
-.address input {width:300px; user-select:text}
-.address input:focus {outline:none; border-color:var(--ice)}
+.address {display:flex; gap:8px; align-items:center; margin-top:14px}
+.address b {flex:none}
+.address input {flex:1 1 0; min-width:0; user-select:text}
+.card {margin-top:10px; padding:10px 14px; border:1px solid var(--rim); border-radius:6px; background:#0b172999}
+.card .row {margin-top:8px; padding-bottom:0}
+.cardtop {display:grid; grid-template-columns:200px minmax(0,1fr) auto; gap:12px; align-items:center}
+.cardtop input {user-select:text}
+.cardtop span {color:var(--mist); font-size:14.5px; overflow-wrap:anywhere}
+.more {margin-top:12px; font-weight:400}
+.more::before {content:'▸'; margin-right:8px; color:var(--ice)}
+.more[aria-expanded=true]::before {content:'▾'}
+:is(.address,.cardtop) input:focus {outline:none; border-color:var(--ice)}
 .limit {display:flex; gap:8px; align-items:center}
 .limit input {width:84px; user-select:text}
 .limit :is(input,select):focus {outline:none; border-color:var(--ice)}

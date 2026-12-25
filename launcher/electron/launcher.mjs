@@ -12,6 +12,7 @@ import { findPack, install, installed, launcherPack, newer, packBeside, remove, 
 import { besideDir, dataArgs, dataDir, gamesDir, linkFile, ownDir, writable } from './places.mjs';
 import { SHOWN } from './play.mjs';
 import { clean, prepare, updateDir } from './selfupdate.mjs';
+import { addressesOf, choose, MAX_SERVERS, nameOf, serversOf, withServers } from './servers.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const version = app.isPackaged ? app.getVersion() : JSON.parse(readFileSync(join(here, '..', 'electron-builder.json'), 'utf8')).extraMetadata.version;
@@ -71,7 +72,8 @@ const state = {
   error: process.argv.includes('--update-failed') ? 'swap' : null,
   /** null, 'starting', 'running'. */
   game: null,
-  server: null,
+  /** Odpowiedzi serwerów z listy: adres → { ok, version, fits }; ok null = jeszcze pyta. */
+  servers: {},
   gamesDir: null,
   /** Skróty do tego launchera; `ask` = jeszcze nie pytał, czy je zrobić. */
   links: { desktop: false, menu: false, ask: false },
@@ -83,7 +85,7 @@ let stop = null;
 const push = () => win && !win.isDestroyed() && win.webContents.send('state', view());
 const view = () => {
   const config = readJson(gameFile, GAME);
-  return { ...state, config, hz: Math.round(screen.getPrimaryDisplay().displayFrequency) || 60, songs: foldersOf(config).map((dir) => ({ dir, missing: !existsSync(dir) })) };
+  return { ...state, config, servers: serversOf(config).map((s) => ({ ...s, ok: null, ...state.servers[s.url] })), hz: Math.round(screen.getPrimaryDisplay().displayFrequency) || 60, songs: foldersOf(config).map((dir) => ({ dir, missing: !existsSync(dir) })) };
 };
 
 const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'UltraHero-Launcher' };
@@ -155,15 +157,6 @@ function setLink(where, on) {
   readLinks();
 }
 
-const cleanServer = (raw) => {
-  try {
-    const text = String(raw ?? '').trim();
-    const u = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-    return /^https?:$/.test(u.protocol) ? u.origin : null;
-  } catch {
-    return null;
-  }
-};
 /** Czy serwer odpowiada i czy zainstalowana gra do niego pasuje. */
 async function askServer(origin) {
   try {
@@ -174,26 +167,33 @@ async function askServer(origin) {
     return { url: origin, ok: false };
   }
 }
-async function checkServer() {
-  const { server } = readJson(gameFile, GAME);
-  state.server = server ? { url: server, ok: null } : null;
+async function checkServers() {
+  const list = serversOf(readJson(gameFile, GAME));
+  state.servers = Object.fromEntries(list.map(({ url }) => [url, state.servers[url] ?? { ok: null }]));
   push();
-  if (!server) return;
-  const got = await askServer(server);
-  if (state.server?.url !== server) return;
-  const compat = state.games.find((g) => g.version === state.current)?.compat;
-  state.server = { url: server, ok: got.ok, version: got.version ?? null, fits: got.ok && compat ? mismatch(got.compat, compat) === null : null };
-  push();
+  await Promise.all(list.map(async ({ url }) => {
+    const got = await askServer(url);
+    if (!state.servers[url]) return;
+    const compat = state.games.find((g) => g.version === state.current)?.compat;
+    state.servers[url] = { ok: got.ok, version: got.version ?? null, fits: got.ok && compat ? mismatch(got.compat, compat) === null : null };
+    push();
+  }));
 }
 
-function start(local) {
+/** `url` = serwer z listy, null = gra lokalna. */
+function start(url) {
   if (state.game || state.progress !== null || !state.current) return;
   const pack = join(gamesDir(), `${state.current}.asar`);
   if (!existsSync(pack)) return void refresh().then(push);
+  if (url) {
+    const config = choose(readJson(gameFile, GAME), url);
+    if (!config) return push();
+    writeJson(gameFile, config);
+  }
   state.game = 'starting';
   state.error = null;
   push();
-  const args = [...(app.isPackaged ? [] : [join(here, 'main.mjs')]), '--game', pack, ...dataArgs, ...(local ? ['--local'] : []), ...extra()];
+  const args = [...(app.isPackaged ? [] : [join(here, 'main.mjs')]), '--game', pack, ...dataArgs, ...(url ? [] : ['--local']), ...extra()];
   const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'ignore'] });
   let shown = false;
   child.stdout.on('data', (d) => {
@@ -210,7 +210,7 @@ function start(local) {
     state.error = shown ? null : 'start';
     win.show();
     void refresh().then(push);
-    void checkServer();
+    void checkServers();
   };
   child.on('error', over);
   child.on('exit', over);
@@ -251,7 +251,7 @@ async function update() {
   }
   await refresh();
   push();
-  void checkServer();
+  void checkServers();
 }
 
 /** Nowy launcher podmienia ten i uruchamia się w tym samym folderze (selfupdate.mjs). */
@@ -270,7 +270,6 @@ async function updateLauncher() {
 /** Rozmiar, dla którego narysowano okno; reszta to powiększenie. */
 const WIDTH = 960, HEIGHT = 600;
 const SETTABLE = {
-  play: (v) => v === 'local' || v === 'server',
   scene: (v) => ['profile', '3d', 'still'].includes(v),
   fullscreen: (v) => typeof v === 'boolean',
 };
@@ -325,8 +324,8 @@ app.whenReady().then(() => {
   win.webContents.on('did-finish-load', fit);
 
   ipcMain.handle('state', () => view());
-  ipcMain.handle('check', () => Promise.all([check(), checkServer()]).then(() => {}));
-  ipcMain.handle('play', (_e, local) => start(!!local));
+  ipcMain.handle('check', () => Promise.all([check(), checkServers()]).then(() => {}));
+  ipcMain.handle('play', (_e, url) => start(typeof url === 'string' ? url : null));
   ipcMain.handle('update', () => update());
   ipcMain.handle('update-launcher', () => updateLauncher());
   ipcMain.handle('cancel', () => stop?.abort());
@@ -346,18 +345,35 @@ app.whenReady().then(() => {
     writeJson(gameFile, now);
     push();
   });
-  ipcMain.handle('server', async (_e, raw) => {
+  // Adres, który teraz nie odpowiada, też można zapisać: serwer testowy bywa wyłączony.
+  ipcMain.handle('add-server', async (_e, raw, name) => {
     if (state.game) return { ok: false, error: 'game' };
-    let server = null;
-    if (String(raw ?? '').trim()) {
-      server = cleanServer(raw);
-      if (!server) return { ok: false, error: 'bad-url' };
-      if (!(await askServer(server)).ok) return { ok: false, error: 'no-answer' };
+    const list = addressesOf(raw);
+    if (!list.length) return { ok: false, error: 'bad-url' };
+    let url = list[0], answers = false;
+    for (const origin of list) {
+      if (!(await askServer(origin)).ok) continue;
+      url = origin;
+      answers = true;
+      break;
     }
-    writeJson(gameFile, { ...readJson(gameFile, GAME), server });
-    await checkServer();
+    if (state.game) return { ok: false, error: 'game' };
+    const config = readJson(gameFile, GAME), servers = serversOf(config);
+    if (servers.some((s) => s.url === url)) return { ok: false, error: 'known' };
+    if (servers.length >= MAX_SERVERS) return { ok: false, error: 'full' };
+    writeJson(gameFile, withServers(config, [...servers, { url, name: nameOf(name), play: 'local' }]));
+    void checkServers();
+    return { ok: true, answers };
+  });
+  /** Nazwa albo „skąd brać grę” jednego serwera; null usuwa go z listy. */
+  ipcMain.handle('set-server', (_e, url, values) => {
+    if (state.game) return;
+    const config = readJson(gameFile, GAME), servers = serversOf(config);
+    if (!servers.some((s) => s.url === url)) return;
+    const change = (s) => ({ ...s, ...(typeof values?.name === 'string' ? { name: nameOf(values.name) } : {}), ...(['local', 'server'].includes(values?.play) ? { play: values.play } : {}) });
+    writeJson(gameFile, withServers(config, values === null ? servers.filter((s) => s.url !== url) : servers.map((s) => (s.url === url ? change(s) : s))));
+    if (values === null) delete state.servers[url];
     push();
-    return { ok: true };
   });
   /** Bez argumentu dodaje foldery z okna wyboru, z numerem usuwa jeden z listy. */
   ipcMain.handle('songs', async (_e, drop) => {
@@ -376,7 +392,7 @@ app.whenReady().then(() => {
     if (state.game || !state.games.some((g) => g.version === wanted)) return;
     own.version = wanted === state.games[0].version ? null : wanted;
     writeJson(ownFile, own);
-    void refresh().then(push).then(checkServer);
+    void refresh().then(push).then(checkServers);
   });
   ipcMain.handle('remove', async (_e, wanted) => {
     if (state.game || state.progress !== null || !state.games.some((g) => g.version === wanted)) return;
@@ -387,7 +403,7 @@ app.whenReady().then(() => {
     }
     await refresh();
     push();
-    void checkServer();
+    void checkServers();
   });
   ipcMain.handle('shortcut', (_e, where, on) => {
     if (process.platform !== 'win32' || !app.isPackaged) return;
@@ -410,7 +426,7 @@ app.whenReady().then(() => {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   void win.loadFile(join(here, '..', 'dist', 'index.html'));
-  void refresh().then(push).then(() => Promise.all([check(), checkServer()]));
+  void refresh().then(push).then(() => Promise.all([check(), checkServers()]));
   app.on('second-instance', () => {
     if (state.game === 'running') return;
     win.show();

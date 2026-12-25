@@ -13,27 +13,34 @@ interface Display extends Graphics { quality: Quality; tested: Level | ''; scene
 const DISPLAY: Display = { sceneDetail: 'auto', frameLimit: 0, showFps: false, fpsPlace: 'track', ...PRESETS.high, quality: 'auto', tested: '' };
 
 interface Config { fullscreen: boolean; server: string | null; play: 'server' | 'local'; scene: 'profile' | '3d' | 'still'; display?: Partial<Display> }
+interface Server { url: string; name: string; play: 'server' | 'local'; ok: boolean | null; version?: string | null; fits?: boolean | null }
 interface State {
   hz: number;
   version: string; language: Lang | null; games: { version: string; size: number }[]; gamesDir: string | null; links: { desktop: boolean; menu: boolean; ask: boolean }; current: string | null;
   offer: { version: string; size: number; page: string | null; beside: boolean } | null;
   blocked: string | null; launcher: { version: string; size: number | null } | null; checking: boolean; checkError: 'network' | 'limit' | null;
   progress: number | null; task: 'game' | 'launcher' | null; error: 'network' | 'damaged' | 'space' | 'start' | 'swap' | null; game: 'starting' | 'running' | null;
-  server: { url: string; ok: boolean | null; version?: string | null; fits?: boolean | null } | null; config: Config; songs: { dir: string; missing: boolean }[];
+  servers: Server[]; config: Config; songs: { dir: string; missing: boolean }[];
 }
 interface Bridge {
-  state(): Promise<State>; onState(cb: (s: State) => void): void; check(): Promise<void>; play(local: boolean): Promise<void>;
+  state(): Promise<State>; onState(cb: (s: State) => void): void; check(): Promise<void>; play(server: string | null): Promise<void>;
   update(): Promise<void>; updateLauncher(): Promise<void>; cancel(): Promise<void>; set(values: Record<string, string | boolean | number>): Promise<void>;
-  server(url: string): Promise<{ ok: boolean; error?: 'bad-url' | 'no-answer' | 'game' }>; songs(drop?: number): Promise<void>;
+  addServer(url: string, name: string): Promise<{ ok: boolean; answers?: boolean; error?: 'bad-url' | 'known' | 'full' | 'game' }>;
+  setServer(url: string, values: { name?: string; play?: string } | null): Promise<void>; songs(drop?: number): Promise<void>;
   version(v: string): Promise<void>; remove(v: string): Promise<void>; shortcut(where: string, on: boolean): Promise<void>; asked(): Promise<void>; language(l: Lang): Promise<void>; page(which: 'launcher' | 'offer' | 'repo'): Promise<void>; quit(): void;
 }
 const bridge = (window as unknown as { launcher: Bridge }).launcher;
 const root = document.querySelector<HTMLElement>('#app')!;
 let state = await bridge.state();
 let options = false;
-/** Pole adresu: tekst w trakcie pisania i odpowiedź po ZAPISZ. */
-let address: string | null = null;
-/** Skróty zaznaczone w pytaniu przy pierwszym uruchomieniu i wersja, której usunięcie trzeba potwierdzić. */
+const TABS = ['servers', 'picture', 'songs', 'program'] as const;
+type Tab = (typeof TABS)[number];
+let tab: Tab = 'servers';
+/** Rozwinięte szczegóły sceny w GRAFICE. */
+let more = false;
+/** Tekst w trakcie pisania: pole → treść (okno rysuje się od nowa przy każdej zmianie stanu). */
+let draft: Record<string, string> = {};
+/** Skróty zaznaczone w pytaniu przy pierwszym uruchomieniu i wersja albo serwer, których usunięcie trzeba potwierdzić. */
 const wanted = { desktop: true, menu: true };
 let sure: string | null = null;
 let note: { text: Key; bad: boolean } | null = null;
@@ -43,11 +50,19 @@ const t = (key: Key, values?: Record<string, string | number>) => translate(lang
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const button = (act: string, text: string, cls = '', off = false) => `<button data-act="${act}" class="${cls}"${off ? ' disabled' : ''}>${text}</button>`;
 
-function serverLine(): string {
-  const s = state.server;
-  if (!s) return '';
-  const now = s.ok === null ? t('srvWait') : !s.ok ? t('srvDown') : t(s.fits === false && state.config.play === 'local' ? 'srvOther' : 'srvFits', { v: s.version ?? '?' });
-  return `<i class="dot ${s.ok === null ? '' : s.ok ? 'ok' : 'bad'}"></i>${esc(new URL(s.url).host)} · ${esc(now)}`;
+const host = (s: Server) => new URL(s.url).host;
+function serverLine(s: Server): string {
+  const now = s.ok === null ? t('srvWait') : !s.ok ? t('srvDown') : t(s.fits === false && s.play === 'local' ? 'srvOther' : 'srvFits', { v: s.version ?? '?' });
+  return `<i class="dot ${s.ok === null ? '' : s.ok ? 'ok' : 'bad'}"></i>${esc(host(s))} · ${esc(now)}`;
+}
+
+/** Przyciski startu: po jednym na serwer i granie lokalne. Wyróżniony jest serwer użyty ostatnio. */
+function starts(): string {
+  const { servers } = state;
+  if (!servers.length) return button('local', t('play'), 'main');
+  const last = state.config.server ?? servers[0].url, n = servers.length + 1;
+  const title = (s: Server) => esc(s.name || (servers.length === 1 ? t('playServer') : host(s)));
+  return `<div class="starts" style="--cols:${n === 3 || n > 4 ? 3 : 2}">${servers.map((s, i) => button(`play:${i}`, `${title(s)}<small>${serverLine(s)}</small>`, s.url === last ? 'main' : 'main second')).join('')}${button('local', `${t('playLocal')}<small>${t('playLocalSub')}</small>`, 'main second')}</div>`;
 }
 
 function news(): string {
@@ -73,10 +88,7 @@ function actions(): string {
   if (state.game) return `<div class="load"><span>${t('starting')}</span><progress></progress></div>`;
   if (!state.current) return `<div class="play">${button('update', t(state.offer?.beside ? 'install' : 'download'), 'main', !state.offer)}</div>`;
   const update = state.offer ? button('update', `${t('update')} · ${state.offer.version}`, 'update') : '';
-  const play = state.config.server
-    ? `<div class="two">${button('play', `${t('playServer')}<small>${serverLine()}</small>`, 'main')}${button('local', `${t('playLocal')}<small>${t('playLocalSub')}</small>`, 'main second')}</div>`
-    : button('local', t('play'), 'main');
-  return `<div class="play">${update}${play}</div>`;
+  return `<div class="play">${update}${starts()}</div>`;
 }
 
 const errors: Record<NonNullable<State['error']>, Key> = { network: 'errNetwork', damaged: 'errDamaged', space: 'errSpace', start: 'errStart', swap: 'errSwap' };
@@ -138,65 +150,95 @@ function picture(): string {
     ${row('lights', pick('set:stageLights', d.stageLights, [['all', t('lightsAll')], ['few', t('lightsFew')]]))}
     ${row('smooth', pick('set:smoothing', String(d.smoothing), [['4', '×4'], ['2', '×2'], ['0', t('off')]]), 'smoothSub')}`;
   return `${row('quality', pick('set:quality', d.quality, levels), 'qualitySub')}
-    ${row('scene', pick('set:scene', state.config.scene, [['profile', t('sceneProfile')], ['3d', t('scene3d')], ['still', t('sceneStill')]]), 'sceneSub')}${stage}
-    ${row('detail', pick('set:sceneDetail', d.sceneDetail, [['auto', t('auto')], ['full', t('sharp')], ['medium', t('medium')], ['low', t('low')]]), 'detailSub')}
-    ${row('notes3d', pick('set:models3D', String(d.models3D), [['true', '3D'], ['false', '2D']]), 'notes3dSub')}
+    ${row('scene', pick('set:scene', state.config.scene, [['profile', t('sceneProfile')], ['3d', t('scene3d')], ['still', t('sceneStill')]]), 'sceneSub')}
+    ${row('full', pick('set:fullscreen', String(state.config.fullscreen), onOff))}
     ${row('limitFps', `<div class="limit">${pick('set:frameLimit', String(limit), limits(state.hz).map((v) => [String(v), v ? String(v) : t('monitor', { hz: state.hz })]))}<input name="limit" type="number" min="${MIN_LIMIT}" max="1000" aria-label="${t('ownLimit')}" value="${limit || ''}" placeholder="FPS" /></div>`, 'limitSub')}
-    ${row('counter', `<div class="limit">${d.showFps ? `<select name="place" aria-label="${t('place')}">${PLACES.map(([v, key]) => `<option value="${v}"${v === d.fpsPlace ? ' selected' : ''}>${t(key)}</option>`).join('')}</select>` : ''}${pick('set:showFps', String(d.showFps), onOff)}</div>`, 'counterSub')}`;
+    ${row('counter', `<div class="limit">${d.showFps ? `<select name="place" aria-label="${t('place')}">${PLACES.map(([v, key]) => `<option value="${v}"${v === d.fpsPlace ? ' selected' : ''}>${t(key)}</option>`).join('')}</select>` : ''}${pick('set:showFps', String(d.showFps), onOff)}</div>`, 'counterSub')}
+    <button data-act="more" class="more" aria-expanded="${more}">${t('more')}</button>
+    ${more ? `${stage}
+    ${row('detail', pick('set:sceneDetail', d.sceneDetail, [['auto', t('auto')], ['full', t('sharp')], ['medium', t('medium')], ['low', t('low')]]), 'detailSub')}
+    ${row('notes3d', pick('set:models3D', String(d.models3D), [['true', '3D'], ['false', '2D']]), 'notes3dSub')}` : ''}`;
 }
 
-function settings(): string {
-  const c = state.config;
-  return `<section class="options"><header><h1>${t('computer')}</h1><p>${t('computerSub')}</p></header>
-    ${row('server', `<form class="address"><input name="server" aria-label="${t('server')}" placeholder="${t('serverHint')}" value="${esc(address ?? c.server ?? '')}" spellcheck="false" />${`<button>${t('save')}</button>`}${c.server ? button('unserver', t('remove')) : ''}</form>`)}
-    ${note ? `<p class="${note.bad ? 'error' : 'good'}" role="status">${t(note.text)}</p>` : ''}
-    ${c.server ? row('from', pick('set:play', c.play, [['local', t('fromLocal')], ['server', t('fromServer')]]), 'fromSub') : ''}
-    ${row('full', pick('set:fullscreen', String(c.fullscreen), [['true', t('on')], ['false', t('off')]]))}
-    ${picture()}
-    ${row('songs', `<div class="folders">${state.songs.map((s, i) => `<div><span title="${esc(s.dir)}">${esc(tail(s.dir))}${s.missing ? `<em>${t('songsMissing')}</em>` : ''}</span>${button(`unsongs:${i}`, t('remove'))}</div>`).join('')}${button('songs', t('songsAdd'))}</div>`, 'songsSub')}
-    ${state.games.length ? row('version', `<div class="versions">${state.games.map(version).join('')}</div>`, 'versionSub', { dir: esc(state.gamesDir ?? '') }) : ''}
+const text = (name: string, value: string, label: Key, hint = '') =>
+  `<input name="${esc(name)}" aria-label="${t(label)}" placeholder="${hint}" value="${esc(draft[name] ?? value)}" spellcheck="false" autocomplete="off" />`;
+
+function serverCard(s: Server, i: number): string {
+  const ask = sure === `server:${s.url}`;
+  return `<div class="card"><div class="cardtop">${text(`rename:${s.url}`, s.name, 'srvName', t('srvName'))}<span>${serverLine(s)}</span>${button(`unserver:${i}`, t(ask ? 'sure' : 'remove'), ask ? 'danger' : '')}</div>
+    ${row('from', pick(`from:${i}`, s.play, [['local', t('fromLocal')], ['server', t('fromServer')]]), s.play === 'local' ? 'fromLocalSub' : 'fromServerSub')}</div>`;
+}
+
+const serversTab = () => `<p class="lead">${t(state.servers.length ? 'serversSub' : 'serversNone')}</p>${state.servers.map(serverCard).join('')}
+    <form class="address"><b>${t('srvAdd')}</b>${text('address', '', 'server', t('serverHint'))}${text('name', '', 'srvName', t('srvNameHint'))}<button class="strong">${t('add')}</button></form>
+    ${note ? `<p class="${note.bad ? 'error' : 'good'}" role="status">${t(note.text)}</p>` : ''}`;
+
+const songsTab = () => row('songs', `<div class="folders">${state.songs.map((s, i) => `<div><span title="${esc(s.dir)}">${esc(tail(s.dir))}${s.missing ? `<em>${t('songsMissing')}</em>` : ''}</span>${button(`unsongs:${i}`, t('remove'))}</div>`).join('')}${button('songs', t('songsAdd'))}</div>`, 'songsSub');
+
+const programTab = () => `${state.games.length ? row('version', `<div class="versions">${state.games.map(version).join('')}</div>`, 'versionSub', { dir: esc(state.gamesDir ?? '') }) : ''}
     ${row('links', `<div class="links">${(['desktop', 'menu'] as const).map((w) => `<button data-act="shortcut:${w}" role="checkbox" aria-checked="${state.links[w]}" class="check"><i></i>${t(w)}</button>`).join('')}</div>`, 'linksSub')}
-    ${row('lang', pick('lang', lang(), [['pl', 'Polski'], ['en', 'English']]))}</section>
-    <footer>${button('home', t('back'), 'strong')}</footer>`;
+    ${row('lang', pick('lang', lang(), [['pl', 'Polski'], ['en', 'English']]))}`;
+
+const TAB_NAMES: Record<Tab, Key> = { servers: 'tabServers', picture: 'tabPicture', songs: 'tabSongs', program: 'tabProgram' };
+function settings(): string {
+  const body = { servers: serversTab, picture, songs: songsTab, program: programTab }[tab]();
+  return `<nav class="tabs" role="tablist">${TABS.map((id) => `<button data-act="tab:${id}" role="tab" aria-selected="${id === tab}">${t(TAB_NAMES[id])}</button>`).join('')}</nav>
+    <section class="options" role="tabpanel">${body}</section>
+    <footer>${button('home', t('back'), 'strong')}<span>${t('computerSub')}</span></footer>`;
 }
 
 function render(): void {
   // Rysowanie od nowa nie może zabrać fokusu z klawiatury ani tekstu z pola adresu.
   const active = document.activeElement as HTMLElement | null;
   const act = active?.dataset.act, name = active?.getAttribute('name');
-  const input = active instanceof HTMLInputElement && name === 'server' ? [active.selectionStart, active.selectionEnd] : null;
+  const input = active instanceof HTMLInputElement && active.type === 'text' ? [active.selectionStart, active.selectionEnd] : null;
   const top = root.querySelector('.options')?.scrollTop ?? 0;
   document.documentElement.lang = lang();
-  root.className = options ? 'is-options' : 'is-home';
+  root.className = options ? 'is-options' : `is-home${state.servers.length > 2 ? ' many' : ''}`;
   root.innerHTML = options ? settings() : home();
   const list = root.querySelector('.options');
   if (list) list.scrollTop = top;
-  const field = root.querySelector<HTMLInputElement>('input[name=server]');
-  if (input && field) {
+  const field = input && root.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+  if (field) {
     field.focus();
     field.setSelectionRange(input[0], input[1]);
   } else (act ? root.querySelector<HTMLElement>(`[data-act="${act}"]`) : name ? root.querySelector<HTMLElement>(`[name="${name}"]`) : null)?.focus();
 }
 
-async function saveServer(url: string): Promise<void> {
-  const r = await bridge.server(url);
-  note = r.ok ? { text: 'saved', bad: false } : { text: r.error === 'bad-url' ? 'badUrl' : r.error === 'game' ? 'busy' : 'noAnswer', bad: true };
-  if (r.ok) address = null;
+async function addServer(): Promise<void> {
+  const r = await bridge.addServer(draft.address ?? '', draft.name ?? '');
+  const why = { 'bad-url': 'badUrl', known: 'srvKnown', full: 'srvFull', game: 'busy' } as const;
+  note = r.ok ? { text: r.answers ? 'srvAdded' : 'srvAddedDown', bad: !r.answers } : { text: why[r.error ?? 'bad-url'], bad: true };
+  if (r.ok) delete draft.address, delete draft.name;
   render();
+}
+/** Wejście do ustawień, wyjście i zmiana zakładki zaczynają od czystych pól. */
+function show(on: boolean, next: Tab = tab): void {
+  options = on;
+  tab = next;
+  draft = {};
+  note = sure = null;
+  render();
+  const list = root.querySelector('.options');
+  if (list) list.scrollTop = 0;
 }
 
 root.addEventListener('input', (e) => {
   const el = e.target as HTMLInputElement;
-  if (el.name === 'server') address = el.value;
+  if (el.type === 'text') draft[el.name] = el.value;
 });
 root.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement | HTMLSelectElement;
+  if (el.name.startsWith('rename:')) {
+    delete draft[el.name];
+    void bridge.setServer(el.name.slice(7), { name: el.value });
+  }
   if (el.name === 'place') change('fpsPlace', el.value);
   if (el.name === 'limit') change('frameLimit', el.value ? Math.min(1000, Math.max(MIN_LIMIT, Math.round(Number(el.value)))) : 0);
 });
 root.addEventListener('submit', (e) => {
   e.preventDefault();
-  void saveServer(root.querySelector<HTMLInputElement>('input[name=server]')!.value);
+  void addServer();
 });
 root.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-act]');
@@ -204,8 +246,13 @@ root.addEventListener('click', (e) => {
   const [act, a = '', b = ''] = el.dataset.act!.split(':');
   const asked = sure;
   sure = null;
-  if (act === 'play') void bridge.play(false);
-  else if (act === 'local') void bridge.play(true);
+  if (act === 'play') void bridge.play(state.servers[Number(a)].url);
+  else if (act === 'local') void bridge.play(null);
+  else if (act === 'tab') show(true, a as Tab);
+  else if (act === 'more') {
+    more = !more;
+    render();
+  } else if (act === 'from') void bridge.setServer(state.servers[Number(a)].url, { play: b });
   else if (act === 'update') void bridge.update();
   else if (act === 'launcher') void bridge.updateLauncher();
   else if (act === 'cancel') void bridge.cancel();
@@ -230,20 +277,19 @@ root.addEventListener('click', (e) => {
   else if (act === 'lang') void bridge.language(a as Lang);
   else if (act === 'songs') void bridge.songs();
   else if (act === 'unsongs') void bridge.songs(Number(a));
-  else if (act === 'unserver') void saveServer('');
-  else if (act === 'quit') bridge.quit();
-  else if (act === 'options' || act === 'home') {
-    options = act === 'options';
-    address = note = null;
-    render();
+  else if (act === 'unserver') {
+    const { url } = state.servers[Number(a)];
+    if (asked === `server:${url}`) void bridge.setServer(url, null);
+    else {
+      sure = `server:${url}`;
+      render();
+    }
   }
+  else if (act === 'quit') bridge.quit();
+  else if (act === 'options' || act === 'home') show(act === 'options');
 });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && options) {
-    options = false;
-    address = note = null;
-    render();
-  }
+  if (e.key === 'Escape' && options) show(false);
 });
 bridge.onState((s) => {
   state = s;

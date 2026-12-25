@@ -2,7 +2,7 @@
 
 Stan na 2026-12-25, po 0.5.83. Nic z tego planu nie jest jeszcze zaczęte. Podstawa: cztery dokumenty z rozmowy o różnicach względem YARG, sprawdzone tutaj z naszym kodem, kodem [YARG.Core](https://github.com/YARC-Official/YARG.Core) i opisami gitar [PlasticBand](https://github.com/TheNathannator/PlasticBand).
 
-Cel: kto gra w Clone Hero albo YARG, podłącza swoją gitarę i od razu trafia tak samo jak tam.
+Cel: kto gra w Clone Hero albo YARG, podłącza swoją gitarę i od razu trafia tak samo jak tam. Wzorem dla nowych domyślnych zasad jest **Clone Hero** (autor 2026-12-25); YARG uzupełnia to, czego Clone Hero nie publikuje.
 
 ## Skąd wzięło się okno ±140 ms
 
@@ -75,9 +75,9 @@ Kod i tabele z PlasticBand-Unity są na licencji MIT: przy przenoszeniu dopisać
 
 ## Dwa zestawy zasad zamiast trzech
 
-Proponuję **Klasyczny** (domyślny) i **Swobodny** (dokładnie dzisiejsza gra). Różnice między YARG a Clone Hero są małe, a każdy zestaw to osobne tabele wyników, razy strum i modyfikatory. Trzeci, ścisły **YARG**, można dołożyć później jako same liczby.
+**Klasyczny** (domyślny, jak najbliżej Clone Hero) i **Uproszczony** (dokładnie dzisiejsza gra; nazwa autora 2026-12-25). Opis w grze: „Zasady z wersji sprzed 0.6: szersze okno trafień i mniej kar. Tu są też Twoje dawne wyniki”. Różnice między YARG a Clone Hero są małe, a każdy zestaw to osobne tabele wyników, razy strum i modyfikatory. Trzeci, ścisły **YARG**, można dołożyć później jako same liczby.
 
-| Zasada | Klasyczny | Swobodny |
+| Zasada | Klasyczny | Uproszczony |
 |---|---|---|
 | Okno | ±70 ms | ±140 ms |
 | Perfect / Good / OK | 22,5 / 45 / 70 ms | 45 / 90 / 140 ms |
@@ -94,9 +94,22 @@ Proponuję **Klasyczny** (domyślny) i **Swobodny** (dokładnie dzisiejsza gra).
 
 Wartości, których Clone Hero nie podaje, bierzemy z YARG. To przybliżenie, więc w nazwie nie ma „Clone Hero”. Punkty, mnożniki i progi gwiazdek zostają na razie wspólne.
 
+### Który zestaw YARG jest bliżej Clone Hero
+
+Żaden w całości, każdy w czym innym:
+
+| Zasada | Clone Hero | YARG Default | YARG Casual |
+|---|---|---|---|
+| Okno | ±70 ms | ±70 ms | ±70 ms |
+| Dociśnięcie progu po strumie | ok. 50 ms | **50 ms** | 60 ms |
+| Trzymany próg zalicza HOPO | tak | nie | **tak** |
+| Przypadkowe progi | limit dwóch na nutę | każdy zbędny blokuje HOPO | bez ograniczeń |
+
+Bierzemy więc czasy z Default, HOPO z trzymanego progu z Casual, a limit przypadkowych progów z samego Clone Hero. Niepewne zostają czas strumu po HOPO (Clone Hero go nie podaje) i dokładne brzmienie 50 ms: rozstrzyga je porównanie w 0.6.8.
+
 ## 0.6.4: zabezpieczenie i kalibracja
 
-- `src/game/ruleset.ts` z dzisiejszymi wartościami, `Judge` czyta je stamtąd. Nagrane przebiegi pilnują, żeby Swobodny dawał co do punktu ten sam wynik.
+- `src/game/ruleset.ts` z dzisiejszymi wartościami, `Judge` czyta je stamtąd. Nagrane przebiegi pilnują, żeby Uproszczony dawał co do punktu ten sam wynik.
 - Kalibracja mnożona przez tempo. To błąd w każdym zestawie, więc naprawa obejmuje oba.
 - Zapis naciśnięć z każdej gry. Pozwoli później oglądać powtórki i porównywać zasady na prawdziwej grze.
 
@@ -106,13 +119,16 @@ Każda z osobnym testem, jeszcze bez wyboru w grze. Okno w Klasycznym trzyma sta
 
 ## 0.6.6: osobne wyniki
 
-- Kolumna `ruleset` w `scores`, `setlist_runs` i `coop_scores`; pusta = Swobodny. Dawne wyniki zostają nietknięte.
-- Zestaw wchodzi do tabel, duchów, rekordów i /stats. `API` i `RULES` w górę: starsza aplikacja nie wyśle wyniku do złej tabeli.
+**Dawnych wyników nie przeliczamy.** Baza nie ma naciśnięć, tylko wynik, celność, combo i rozkład przesunięć trafień. Z rozkładu wiadomo, ile trafień wypadłoby poza ±70 ms, ale nie wiadomo, gdzie: nie da się więc odtworzyć combo, mnożnika, Ultra ani długich nut. Do tego gracz trafiałby inaczej, gdyby gra od razu pokazywała mu pudła. Rozkład ma tylko część wyników. W zapisanych grach w nowym oknie mieści się zwykle ok. 95% trafień na średnim i ok. 86% na trudnym, więc wyniki z obu zestawów nie są porównywalne.
+
+- Kolumna `ruleset` w `scores`, `setlist_runs` i `coop_scores`; pusta = Uproszczony. Dawne wyniki zostają nietknięte.
+- Zestaw wchodzi do tabel, duchów, rekordów i /stats. Nazwa zestawu stoi przy tabeli, a domyślnie otwiera się tabela zestawu, w którym gracz gra. Dawne wyniki są w tabelach „Uproszczony”, nowe tabele zaczynają się puste.
+- Baza na serwerze zmienia się sama przy pierwszym starcie nowej wersji, po kopii robionej przed wdrożeniem. Poziom gracza, osiągnięcia i rekordy w Uproszczonym nie znikają. `API` i `RULES` w górę: starsza aplikacja nie wyśle wyniku do złej tabeli.
 - Kampania: zdobyte gwiazdki, postęp i UC zostają. Dalsze występy liczą się według wybranego zestawu.
 
 ## 0.6.7: Klasyczny domyślny
 
-- Wybór w ustawieniach gracza, w „Kto gra?” i w lobby. Jednorazowa informacja, co się zmieniło i jak wrócić do Swobodnego.
+- Wybór w ustawieniach gracza, w „Kto gra?” i w lobby. Jednorazowa informacja, co się zmieniło i jak wrócić do Uproszczonego.
 - Propozycja kalibracji przed pierwszym utworem, bo przy ±70 ms zła kalibracja od razu daje pudła.
 - Sprawdzić, jak zmieniają się gwiazdki i zarobek na tych samych przebiegach, i w razie potrzeby poprawić progi.
 
@@ -130,7 +146,7 @@ Te same charty w trzech grach, gitara i klawiatura, także przy 150%. Potem stro
 
 # Ryzyka
 
-- **Gra wyda się dużo trudniejsza.** Okno jest o połowę węższe. Pomagają informacja, powrót do Swobodnego i kalibracja.
+- **Gra wyda się dużo trudniejsza.** Okno jest o połowę węższe. Pomagają informacja, powrót do Uproszczonego i kalibracja.
 - **Granie bez strumu na padzie.** Clone Hero i YARG są robione pod strum. Okno i długie nuty będą te same, reszta zasad strumu tu nie działa.
 - **Brak sprzętu.** Poza Jaguarem opieramy się na cudzych opisach.
 

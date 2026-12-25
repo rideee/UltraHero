@@ -301,6 +301,8 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 
 ## Decyzje autora z 2026-12-25
 
+- Launcher obsługuje kilka serwerów, każdy z własnym przyciskiem i własnym „skąd brać grę”. Ustawienia podzielone na zakładki.
+- Nowe domyślne zasady trafień mają być jak najbliżej Clone Hero. Dzisiejsze zostają jako „Uproszczony”, z opisem, że to zasady z poprzednich wersji.
 - Ocena trafień ma być zgodna z Clone Hero i YARG, żeby gracz tych gier od razu czuł się u nas jak w domu. Dawne okno ±140 ms nie było decyzją autora. Najpierw obsługa większej liczby gitar, potem silnik, wersje 0.6.x. Plan: `docs/plan-0.6.md`.
 - W bibliotece mogą być różne wersje tego samego utworu (covery, koncerty, remiksy).
 
