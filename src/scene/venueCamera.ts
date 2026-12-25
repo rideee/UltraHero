@@ -37,7 +37,7 @@ export class ConcertDirector {
   /** Shots from behind the band, an option of the picture on this computer. */
   backShots = true;
   /** Curvature of the monitor in millimetres (1000R), 0 = flat. */
-  curve = 1000;
+  curve = 0;
 
   constructor(private guests: ReadonlySet<string>, private random = Math.random) {
     // A cut has to show something else: a shot close to the usual one only looks as if the game had stuttered.
@@ -86,7 +86,9 @@ export class ConcertDirector {
     const side=mark?Math.sign(mark.x):shot==='lead' || shot==='drums' ? -1 : 1;
     const drift=Math.sin(time*.51);
     camera.aspect=w/h;
-    const bend=bendFor(w/h,this.curve);
+    // How much wider than 16:9 the picture is: there the camera steps aside or turns, on a flat monitor too.
+    const wide=.85*T.MathUtils.clamp((w/h-16/9)/1.1,0,1);
+    const bend=bendFor(w/h,this.curve,shot==='back'?50:shot==='backSide'?46:43);
     camera.clearViewOffset();
     camera.fov=verticalFovFor(43,w,h);
     if(shot==='wide'){
@@ -97,7 +99,7 @@ export class ConcertDirector {
       // Between the singers, low under the rear truss, moving slowly sideways.
       camera.fov=verticalFovFor(50,w,h);
       // A wide screen sees more to the sides: a step away from the cymbals.
-      const aside=bend*.7;
+      const aside=wide*.7;
       camera.position.set((.75-aside*.4)*drift-aside,3.02+.1*Math.cos(time*.33),-3.95+aside*.6);
       camera.lookAt(.2*drift-aside*.5,1.92,6);
     }else if(shot==='backSide'){
@@ -115,7 +117,7 @@ export class ConcertDirector {
       const z=mark?.z ?? (shot==='drums'?-2.16:shot==='singer'?.43:.74);
       // The musician stands beside the middle. On a wide screen the camera turns for a part of it: all of it by
       // the optical shift would stretch the other side of the picture to twice its width.
-      const shift=band && shot==='lead'?.286:.318, kept=shift-bend*.2;
+      const shift=band && shot==='lead'?.286:.318, kept=shift-wide*.2;
       const half=Math.tan(T.MathUtils.degToRad(camera.fov/2))*camera.aspect, turned=Math.atan(bent(2*(shift-kept)*half,bend));
       const distance=(shot==='drums' && band?3.12:shot==='drums'?2.36:
         shot==='rhythm'?(solo?3.47:3.68):solo?3.05:3.42)/(shot==='drums'?1:Math.cos(turned));

@@ -4933,7 +4933,7 @@ function frame(now: number): void {
     view.update(dt, renderW/renderH);
     // Wolna kamera też widzi scenę tak, jak ujęcia koncertu na tym monitorze.
     view.camera.updateProjectionMatrix();
-    const lens = bendLens(view.camera, bendFor(renderW / renderH, settings.curve));
+    const lens = bendLens(view.camera, bendFor(renderW / renderH, settings.curve, view.camera.fov));
     pixels.smoothing = settings.smoothing;
     if (stage.configure(settings)) primed = false;
     stage.update((now-start)/1000, { beat: freeBeat, energy: .7, ultra: false, ultraLook: ultraStageLook() }, renderW, renderH, undefined, view.camera);

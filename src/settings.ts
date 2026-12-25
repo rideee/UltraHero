@@ -94,7 +94,7 @@ export interface Settings extends Graphics {
   /** Płynność na tym komputerze (0.5.70): ostrość sceny, limit klatek (0 = jak monitor) i licznik klatek (F3). */
   sceneDetail: SceneDetail;
   frameLimit: number;
-  /** Krzywizna monitora w mm (1000R), 0 = płaski: do niej dopasowuje się scena na ekranie szerszym niż 16:9. */
+  /** Krzywizna monitora w mm (1000R) na ekranie szerszym niż 16:9. 0 = płaski, domyślnie u każdego: obraz bez zagięcia. */
   curve: number;
   showFps: boolean;
   fpsPlace: FpsPlace;
@@ -193,7 +193,7 @@ function defaults(): Settings {
     scene: 'profile',
     sceneDetail: 'auto',
     frameLimit: 0,
-    curve: 1000,
+    curve: 0,
     showFps: false,
     fpsPlace: 'track',
     defaultsV: 3,
@@ -237,7 +237,7 @@ export function applyDisplay(s: Settings, from: Partial<Display>): void {
   const d = { ...displayOf(s), ...from };
   s.sceneDetail = SCENE_DETAILS.includes(d.sceneDetail) ? d.sceneDetail : 'auto';
   s.frameLimit = d.frameLimit >= MIN_LIMIT && d.frameLimit <= 1000 ? Math.round(d.frameLimit) : 0;
-  s.curve = CURVES.includes(d.curve) ? d.curve : 1000;
+  s.curve = CURVES.includes(d.curve) ? d.curve : 0;
   s.showFps = d.showFps === true;
   s.fpsPlace = FPS_PLACES.includes(d.fpsPlace) ? d.fpsPlace : 'track';
   s.models3D = d.models3D !== false;

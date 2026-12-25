@@ -80,27 +80,24 @@ export function verticalFovFor(baseFovDeg: number, renderW: number, renderH: num
 }
 
 /**
- * Zagięcie sceny na szerokich ekranach (0.6.11, autor 2026-12-25: na brzegach 32:9 wszystko było rozciągnięte).
- * Zwykła perspektywa rozciąga rzeczy z dala od osi w poziomie bardziej niż w pionie. Scena rysuje się więc szerzej,
- * a przy przenoszeniu na ekran brzegi są ściskane. 0 = zwykły obraz, 1 = kształty bez zniekształceń. 16:9 zostaje bez zmian.
- * `radius` = krzywizna monitora w mm (1000R = 1000), 0 = płaski (autor 2026-12-25, 0.6.13).
+ * Zagięcie sceny na wygiętym, szerokim monitorze (0.6.11, od 0.6.14 tylko tyle, ile wynika z krzywizny monitora).
+ * Brzegi wygiętego ekranu odwracają się do gracza, więc płaski obraz widać na nich za szeroko. Obraz ściśnięty
+ * dokładnie o tyle widać z fotela tak, jak na płaskim ekranie. Mocniejsze zagięcie poprawia kształty na brzegach,
+ * ale w ruchu wszystko tam pływa (autor 2026-12-25). `radius` = krzywizna w mm (1000R = 1000), 0 = płaski: bez zagięcia.
  */
-const SCENE_FOV = 43;
-export function bendFor(aspect: number, radius = 0): number {
-  if (aspect <= SAFE_ASPECT) return 0;
-  // Wymiary w mm: szerokie monitory mają zwykle ok. 335 mm wysokości (49 cali 32:9, 34 cale 21:9).
-  const half = (335 * aspect) / 2, away = Math.max(600, half * 1.3), turn = radius ? half / radius : 0;
-  const across = radius ? radius * Math.sin(turn) : half, ahead = away - (radius ? radius * (1 - Math.cos(turn)) : 0);
-  // Brzeg płaskiego monitora widać pod kątem, więc rysunek musi być tam szerszy, żeby wyglądał naturalnie.
-  // Zakrzywiony monitor sam odwraca się do gracza i tego nie potrzebuje.
-  const wish = 1 / Math.cos(Math.atan2(across, ahead) - turn);
-  const x = Math.tan((SCENE_FOV * Math.PI) / 360) * aspect;
-  let low = 0, high = 1;
-  for (let i = 0; i < 24; i++) {
-    const k = (low + high) / 2;
-    if (Math.sqrt(1 + bent(x, k) ** 2) / Math.cosh(k * x) > wish) low = k; else high = k;
+export function bendFor(aspect: number, radius: number, fovDeg = 43): number {
+  if (!radius || aspect <= SAFE_ASPECT) return 0;
+  // Szerokie monitory mają zwykle ok. 335 mm wysokości (49 cali 32:9, 34 cale 21:9), a gracz siedzi trochę dalej niż połowa szerokości.
+  const half = (335 * aspect) / 2, away = Math.max(600, half * 1.3), turn = half / radius;
+  // Gdzie na płaskim ekranie, w odległości środka, gracz widziałby brzeg wygiętego.
+  const seen = (away * radius * Math.sin(turn)) / (away - radius * (1 - Math.cos(turn)));
+  const wish = Math.max(1, seen / half);
+  let low = 0, high = 3;
+  for (let i = 0; i < 30; i++) {
+    const a = (low + high) / 2;
+    if (bent(a, 1) / a < wish) low = a; else high = a;
   }
-  return high * Math.min(1, (aspect - SAFE_ASPECT) / 0.5);
+  return (low / (Math.tan((fovDeg * Math.PI) / 360) * aspect)) * Math.min(1, (aspect - SAFE_ASPECT) / 0.5);
 }
 
 /** Tangens kąta, pod którym widać miejsce `x` na płaskim obrazie, i odwrotnie. */

@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.14 — w repo, nie wydana
+
+Krzywizna monitora domyślnie PŁASKI (bez zagięcia), a dla wygiętych tylko tyle, ile wynika z geometrii (1000R na 49 calach: brzeg 1,21 raza dalej zamiast 1,39). Kamera ujęć ustępuje na bok na każdym szerokim ekranie, także płaskim. Sprawdzone na zrzutach w 32:9 (płaski i 1000R) i odczytem rzutu na 16:9. Wrażenie w ruchu na prawdziwym wygiętym monitorze ocenia tylko autor. Niesprawdzone: 21:9 z wygiętym ekranem, Mac.
+
 ## Gra 0.6.13 — w repo, nie wydana
 
 Gładkie ręce publiczności także dalej od kamery (cztery kształty modeli), bez modeli `tank` i `wavy`, krzywizna monitora w R zamiast procentów, zagięcie także w wolnej kamerze. Obejrzane piksel w piksel w 5120×1440 zza zespołu i z wolnej kamery. Zmierzone w aplikacji (limit 120, RTX 4070, jakość wysoka, autoplay): „Raining Blood” 3 zgubione klatki po 12,5 ms, utwór próbny 0, test bez limitu średnio 197 kl./s. Publiczność w ujęciu zza zespołu ok. 0,5 ms przy limicie. Niesprawdzone: prawdziwa gitara, słabsza karta, Mac, monitory o innej krzywiźnie.

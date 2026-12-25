@@ -86,18 +86,23 @@ describe('verticalFovFor', () => {
   });
 });
 
-describe('Zagięcie sceny na szerokich ekranach (0.6.11)', () => {
-  it('nie rusza 16:9 i węższych', () => {
-    expect(bendFor(16 / 9)).toBe(0);
-    expect(bendFor(4 / 3)).toBe(0);
+describe('Zagięcie sceny na wygiętym monitorze (0.6.14)', () => {
+  it('domyślnie i na 16:9 obraz jest zwykły, bez zagięcia', () => {
+    for (const aspect of [4 / 3, 16 / 10, 16 / 9, 21 / 9, 32 / 9]) expect(bendFor(aspect, 0)).toBe(0);
+    for (const radius of [800, 1000, 1800]) expect(bendFor(16 / 9, radius)).toBe(0);
     expect(bendProjection(1.4, 0.3, 0)).toEqual([expect.closeTo(1.4, 9), expect.closeTo(0.3, 9)]);
   });
-  it('dopasowuje się do krzywizny monitora: im mocniej wygięty, tym bliżej naturalnych kształtów', () => {
-    const k = [0, 3000, 1800, 1000].map((r) => bendFor(32 / 9, r));
+  it('mocniej wygięty monitor dostaje mocniejsze zagięcie', () => {
+    const k = [0, 3800, 1800, 1000, 800].map((r) => bendFor(32 / 9, r));
     expect(k).toEqual([...k].sort((a, b) => a - b));
-    expect(k[0]).toBeGreaterThan(0.4);
-    expect(k[3]).toBeGreaterThan(0.95);
-    expect(bendFor(21 / 9, 1000)).toBeGreaterThan(0.9);
+    expect(k[4]).toBeLessThan(1);
+  });
+  it('odejmuje dokładnie to, co na brzegu dodaje monitor 1000R, przy każdym kącie kamery', () => {
+    // 49 cali, gracz ok. 77 cm od środka: brzeg widać tak, jakby na płaskim ekranie leżał 1,21 raza dalej.
+    for (const fov of [43, 50]) {
+      const x = Math.tan((fov * Math.PI) / 360) * (32 / 9);
+      expect(bent(x, bendFor(32 / 9, 1000, fov)) / x).toBeCloseTo(1.21, 1);
+    }
   });
   it('brzegi ekranu pokazują brzegi szerszego obrazu, także przy przesuniętej osi', () => {
     const k = bendFor(32 / 9, 1000), scale = 1 / 1.4;
@@ -105,12 +110,5 @@ describe('Zagięcie sceny na szerokich ekranach (0.6.11)', () => {
       const [s, m] = bendProjection(scale, shift, k);
       for (const edge of [-1, 1]) expect(bent((edge + shift) / scale, k) * s - m).toBeCloseTo(edge, 9);
     }
-  });
-  it('na brzegu 32:9 kształty są prawie bez zniekształceń, wcześniej były 1,7 raza szersze', () => {
-    // Ile razy bardziej rozciąga w poziomie niż w pionie, na tangensie kąta `t` i przy nachyleniu dt/dx.
-    const wider = (t: number, slope: number) => Math.sqrt(1 + t * t) / slope;
-    const x = Math.tan((43 * Math.PI) / 360) * (32 / 9), k = bendFor(32 / 9, 1000);
-    expect(wider(x, 1)).toBeGreaterThan(1.7);
-    expect(wider(bent(x, k), Math.cosh(k * x))).toBeLessThan(1.2);
   });
 });
