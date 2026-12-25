@@ -94,6 +94,9 @@ export function hiddenBy(path, hidden) {
 // --- Metadane (tytuł, wykonawca, charter) z song.ini albo z nagłówka .sng; pamięć po czasie zmiany ---
 const metaCache = new Map();
 
+/** Tekst pliku utworu: UTF-8 albo UTF-16 ze znacznikiem (jak `src/formats/text.ts`). */
+const textOf = (b) => new TextDecoder(b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8').decode(b);
+
 function parseIni(text) {
   const out = {};
   for (const line of text.split(/\r?\n/)) {
@@ -257,7 +260,7 @@ export function chartFeatures(buf, isMid) {
     if (has(/PART VOCALS/)) parts.push('vocals');
     lyrics = has(/PART VOCALS/);
   } else {
-    const t = buf.toString('utf8');
+    const t = textOf(buf);
     const sec = (re) => re.test(t);
     if (sec(/\[(Expert|Hard|Medium|Easy)Single\]/i)) parts.push('guitar');
     if (sec(/\[(Expert|Hard|Medium|Easy)DoubleBass\]/i)) parts.push('bass');
@@ -303,7 +306,7 @@ export async function entryMeta(root, e) {
       }
     } else if (e.kind === 'folder') {
       const dir = join(root, e.path);
-      m = parseIni(await readFile(join(dir, 'song.ini'), 'utf8').catch(() => ''));
+      m = parseIni(await readFile(join(dir, 'song.ini')).then(textOf).catch(() => ''));
       const names = (await readdir(dir).catch(() => [])).map((n) => n.toLowerCase());
       const chartName = names.includes('notes.mid') ? 'notes.mid' : names.includes('notes.chart') ? 'notes.chart' : null;
       const chart = chartName ? await readFile(join(dir, chartName)).catch(() => null) : null;

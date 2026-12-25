@@ -78,7 +78,7 @@ export class MpResultsScreen extends Screen {
     this.el.innerHTML =
       `<div class="screen-title">${esc(d.title)}</div>` +
       headline +
-      `<div class="screen-panel mr-table${d.pay ? ' with-pay' : ''}"><div class="mr-row mr-head"><span>${d.mode === 'versus' ? esc(t('mpres.place')) : ''}</span>` +
+      `<div class="screen-panel mr-table${d.pay ? ' with-pay' : ''}${rows.some((r) => r.failed) ? ' with-out' : ''}"><div class="mr-row mr-head"><span>${d.mode === 'versus' ? esc(t('mpres.place')) : ''}</span>` +
       `<span>${esc(t('mpres.player'))}</span><span>${esc(t('mpres.part'))}</span><span>${esc(t('mpres.score'))}</span><span></span><span></span>` +
       `<span>${esc(t('mpres.acc'))}</span><span>${esc(t('mpres.combo'))}</span>${d.pay ? `<span>${esc(t('mpres.pay'))}</span>` : ''}</div>${body}</div>` +
       (d.autoplay ? `<div class="mr-note">AUTOPLAY</div>` : '') +

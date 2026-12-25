@@ -64,7 +64,7 @@ export interface SongSummary {
 }
 
 /** Podbić, gdy skan zaczyna wyciągać z chartu coś nowego (2: partia klawiszy, autor 2026-12-11; 3: trudność partii `rating`; 4: poprawiona długość). */
-export const SCAN_VERSION = 4;
+export const SCAN_VERSION = 5;
 
 export interface ScanResult {
   songs: SongSummary[];

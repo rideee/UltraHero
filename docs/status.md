@@ -1,5 +1,9 @@
 # Stan prac — 2026-12-23
 
+## Gra 0.5.83 — w repo, nie wydana
+
+0.5.83 (2026-12-25): kolumna rangi szersza, gdy ktoś odpadł; `decodeText` czyta UTF-16; `SCAN_VERSION` 5. Plan 0.6 (gitary, potem silnik trafień): `docs/plan-0.6.md`, czeka na decyzję autora. Tabela wyników obejrzana z danymi przykładowymi, nie po prawdziwym utworze.
+
 ## Gra 0.5.82 — w repo, nie wydana
 
 0.5.82 (2026-12-24): lista startowa wokalistów 491 wykonawców. Pomiar aplikacji z nowymi iskrami i torem przy 60 Hz i 1280×720: równe 60 kl./s, karta 37% przy domyślnych i 41% przy nowych. Nie zmierzono: 5120×1440 przy 240 Hz.

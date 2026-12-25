@@ -4,6 +4,7 @@ import { copyFile, cp, mkdir, open, readdir, readFile, rename, stat, writeFile }
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { parseSngHeader, SngNeedMoreError, unmaskSngFile, type SngHeader } from '../../src/formats/sng';
 import { parseSongIni, stripTags } from '../../src/formats/songIni';
+import { decodeText } from '../../src/formats/text';
 import { forgeChart, parseChartBytes, planChart, type ChartName, type Generated, type InstrumentPlan } from '../../src/forge/forge';
 import { replaceSngFile } from '../../src/forge/sngWrite';
 
@@ -35,7 +36,6 @@ export interface ForgeResult {
 }
 
 const CHARTS: ChartName[] = ['notes.mid', 'notes.chart'];
-const utf8 = new TextDecoder('utf-8');
 
 async function walk(dir: string, out: { folders: Map<string, string[]>; sngs: string[] }, depth = 0): Promise<void> {
   if (depth > 12) return;
@@ -122,7 +122,7 @@ export async function scanLibrary(root: string, progress: (done: number, total: 
     jobs.push(async () => {
       const c = chartIn(names);
       const iniName = names.find((n) => n.toLowerCase() === 'song.ini');
-      const meta = iniName ? parseSongIni(utf8.decode(await readFile(join(dir, iniName)))) : {};
+      const meta = iniName ? parseSongIni(decodeText(new Uint8Array(await readFile(join(dir, iniName))))) : {};
       const bytes = c ? new Uint8Array(await readFile(join(dir, c.real))) : null;
       return describe(relative(root, dir), 'folder', meta, c?.name ?? null, bytes);
     });

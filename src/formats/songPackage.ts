@@ -1,3 +1,4 @@
+import { decodeText } from './text';
 import { TempoMap } from './tempoMap';
 import { unzipSync } from 'fflate';
 import { parseChartFile } from './chartFile';
@@ -53,7 +54,6 @@ export class SongPackageError extends Error {}
 const AUDIO_EXT = ['ogg', 'opus', 'mp3', 'wav'];
 /** Ścieżki odtwarzane w trakcie gry (preview służy tylko do podglądu w menu). */
 const PLAYBACK_STEM = /^(song|guitar|bass|rhythm|keys|vocals(_\d)?|drums(_\d)?|crowd)$/;
-const utf8 = new TextDecoder('utf-8');
 
 function baseName(path: string): string {
   return path.split('/').pop()!.toLowerCase();
@@ -107,7 +107,7 @@ export function pickAlbumArt(names: Iterable<string>): string | undefined {
 export function parseChartFrom(source: string, files: Map<string, Uint8Array>): { chart: RawChart; chartFile: string; chartSong: Record<string, string> } {
   if (files.has('notes.mid')) return { chart: parseMidiChart(files.get('notes.mid')!), chartFile: 'notes.mid', chartSong: {} };
   if (files.has('notes.chart')) {
-    const parsed = parseChartFile(utf8.decode(files.get('notes.chart')!));
+    const parsed = parseChartFile(decodeText(files.get('notes.chart')!));
     return { chart: parsed.chart, chartFile: 'notes.chart', chartSong: parsed.song };
   }
   throw new SongPackageError(`${source}: brak notes.chart ani notes.mid.`);
@@ -150,7 +150,7 @@ export function songLengthOf(chart: RawChart, iniMs: number | undefined): number
 
 export function iniFrom(files: Map<string, Uint8Array>, sngMeta?: Record<string, string>): SongIni {
   const iniFile = files.get('song.ini');
-  return sngMeta ?? (iniFile ? parseSongIni(utf8.decode(iniFile)) : {});
+  return sngMeta ?? (iniFile ? parseSongIni(decodeText(iniFile)) : {});
 }
 
 /** Buduje paczkę z plików jednego utworu (klucze = nazwy plików, bez folderów). */

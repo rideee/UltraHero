@@ -299,6 +299,11 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - **Lista**: błędne na górze, kolumny: w pliku, z nagrania, z nut, różnica; podgląd „stara → nowa” i odznaczanie pojedynczych utworów przed zapisem.
 - **Zapis, formaty i testy** jak w zakładce TRUDNOŚĆ (kopia albo podmiana z `.bak`, ZIP pomijany z notką, testy tylko na kopiach).
 
+## Decyzje autora z 2026-12-25
+
+- Ocena trafień ma być zgodna z Clone Hero i YARG, żeby gracz tych gier od razu czuł się u nas jak w domu. Dawne okno ±140 ms nie było decyzją autora. Najpierw obsługa większej liczby gitar, potem silnik, wersje 0.6.x. Plan: `docs/plan-0.6.md`.
+- W bibliotece mogą być różne wersje tego samego utworu (covery, koncerty, remiksy).
+
 ## Decyzje autora z 2026-12-23 (0.5.76–0.5.81)
 
 - **Kampania ze znajomymi:** do czterech graczy. Liczy się wynik właściciela, każdy profil dostaje wypłatę za własny wynik i poziom.

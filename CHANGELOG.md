@@ -4,6 +4,11 @@
 
 Every finished change bumps the last number of the version (0.1.1, 0.1.2…). The version is shown in the main menu footer.
 
+## 0.5.83
+
+- Multiplayer results: the word OUT no longer overlaps the accuracy column.
+- Songs whose song.ini is saved as UTF-16 (some fan packs) now show their title and artist. The library is read again once after the update.
+
 ## 0.5.82
 
 - **The game knows more singers from the start.** The built-in list of who sings with which artist has grown from 164 to 491 artists, so the right singer comes on stage sooner and without asking the internet. Data: MusicBrainz (CC0).
@@ -1359,6 +1364,11 @@ The first playable release.
 ## Polski
 
 Po każdej skończonej zmianie podbijamy ostatnią cyfrę wersji (0.1.1, 0.1.2…). Numer wersji widać w stopce menu głównego.
+
+## 0.5.83
+
+- Wyniki gry wieloosobowej: napis ODPADŁ nie nachodzi już na celność.
+- Utwory z opisem zapisanym w UTF-16 (część paczek fanowskich) mają teraz tytuł i wykonawcę. Po aktualizacji biblioteka raz wczytuje się od nowa.
 
 ## 0.5.82
 
