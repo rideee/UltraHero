@@ -27,7 +27,7 @@ W kodzie YARG też stoi `0.14`, ale to **całe** okno, czyli ±70 ms. Nasze jest
 - **YARG Casual ma 60 ms na dociśnięcie progu po strumie, nie 50.** 50 ms ma YARG Default, tyle samo podaje autor CHOpt dla Clone Hero.
 - **Identyfikator PDP Jaguar jest już znany** (`0E6F:0170`), więc etap „odczytaj VID:PID” odpada.
 - **CRKD używa tego samego raportu co gitary Rock Band 4.** Dziś nasz filtr go odrzuca i zostaje kreator. Wystarczy dopisać `3651:4161` i `3958:4161`.
-- **Clone Hero 1.1** ma domyślnie ograniczenie „dwa ghosty na nutę”, które zrywa combo, ale nie blokuje następnej nuty.
+- **Clone Hero 1.1 i przypadkowe progi:** oficjalne źródła są sprzeczne (patrz tabela wartości).
 
 ## Czego w nich brakowało
 
@@ -77,35 +77,63 @@ Kod i tabele z PlasticBand-Unity są na licencji MIT: przy przenoszeniu dopisać
 
 **Klasyczny** (domyślny, jak najbliżej Clone Hero) i **Uproszczony** (dokładnie dzisiejsza gra; nazwa autora 2026-12-25). Opis w grze: „Zasady z wersji sprzed 0.6: szersze okno trafień i mniej kar. Tu są też Twoje dawne wyniki”. Różnice między YARG a Clone Hero są małe, a każdy zestaw to osobne tabele wyników, razy strum i modyfikatory. Trzeci, ścisły **YARG**, można dołożyć później jako same liczby.
 
-| Zasada | Klasyczny | Uproszczony |
-|---|---|---|
-| Okno | ±70 ms | ±140 ms |
-| Perfect / Good / OK | 22,5 / 45 / 70 ms | 45 / 90 / 140 ms |
-| Strum przed dociśnięciem progu | 50 ms | 60 ms |
-| Strum tuż przed oknem nuty | 30 ms zapasu | overstrum |
-| Strum po HOPO zagranym progiem | 80 ms | 100 ms |
-| Trzymany próg zalicza HOPO i tap | tak | nie |
-| Długie nuty zachodzące na inne | poprawnie | jak dziś |
-| Przeskakiwanie nut strumem | tylko przy combo 0 | zawsze |
-| Niższe progi przy akordach HOPO i tap | wolno trzymać | nie wolno |
-| Overstrum | zrywa długie nuty i frazę Ultra | tylko combo |
-| Puszczenie długiej nuty | 25 ms zapasu | 80 ms |
-| Ghosting | limit dwóch na nutę | bez limitu |
+### Wszystkie wartości (sprawdzone 2026-12-25)
 
-Wartości, których Clone Hero nie podaje, bierzemy z YARG. To przybliżenie, więc w nazwie nie ma „Clone Hero”. Punkty, mnożniki i progi gwiazdek zostają na razie wspólne.
+„?” = Clone Hero tego nie podaje. „ok.” = z drugiej ręki (autor CHOpt). Kolumna „Uproszczony” to dzisiejsza gra.
 
-### Który zestaw YARG jest bliżej Clone Hero
+**Trafianie**
 
-Żaden w całości, każdy w czym innym:
+| Zasada | Clone Hero | YARG Default | YARG Casual | Uproszczony | **Klasyczny** |
+|---|---|---|---|---|---|
+| Okno trafienia | ±70 ms | ±70 ms | ±70 ms | ±140 ms | **±70 ms** |
+| Perfect / Good / OK | brak ocen | brak ocen | brak ocen | 45 / 90 / 140 ms | **22,5 / 45 / 70 ms** |
+| Okno przy innym tempie | ? | stałe | stałe | zmienia się z tempem | **stałe** |
+| Czas na próg po strumie | ok. 50 ms | 50 ms | 60 ms | 60 ms | **50 ms** |
+| To samo, gdy w oknie nie ma nuty | ? | 25 ms | 30 ms | 0 ms | **25 ms** |
+| Strum po HOPO zagranym progiem | ? | 80 ms | 80 ms | 100 ms | **80 ms** |
+| Trzymany wcześniej próg zalicza HOPO i tap | tak | nie | tak | nie | **tak** |
+| HOPO bez combo | trzeba strumu | trzeba strumu | trzeba strumu | trzeba strumu | **trzeba strumu** |
+| Tap bez combo | sam próg | sam próg | sam próg | sam próg | **sam próg** |
+| Strum przeskakuje nuty | tylko bez combo | tylko bez combo | tylko bez combo | zawsze | **tylko bez combo** |
+| Niższe progi przy akordach HOPO i tap | wolno trzymać | wolno trzymać | wolno trzymać | nie wolno | **wolno trzymać** |
+| Przypadkowe progi | sprzeczne źródła | blokują HOPO i tap | bez kary | bez kary | **bez kary** |
 
-| Zasada | Clone Hero | YARG Default | YARG Casual |
-|---|---|---|---|
-| Okno | ±70 ms | ±70 ms | ±70 ms |
-| Dociśnięcie progu po strumie | ok. 50 ms | **50 ms** | 60 ms |
-| Trzymany próg zalicza HOPO | tak | nie | **tak** |
-| Przypadkowe progi | limit dwóch na nutę | każdy zbędny blokuje HOPO | bez ograniczeń |
+**Długie nuty i overstrum**
 
-Bierzemy więc czasy z Default, HOPO z trzymanego progu z Casual, a limit przypadkowych progów z samego Clone Hero. Niepewne zostają czas strumu po HOPO (Clone Hero go nie podaje) i dokładne brzmienie 50 ms: rozstrzyga je porównanie w 0.6.8.
+| Zasada | Clone Hero | YARG Default | YARG Casual | Uproszczony | **Klasyczny** |
+|---|---|---|---|---|---|
+| Granie innych nut przy trzymanej | tak | tak | tak | z błędami | **tak** |
+| Puszczenie długiej nuty | zapas jest, ile: ? | 25 ms | 25 ms | 80 ms | **25 ms** |
+| Overstrum zeruje combo | tak | tak | tak | tak | **tak** |
+| Overstrum psuje frazę Ultra | tak | tak | tak | nie | **tak** |
+| Overstrum zrywa długą nutę | ? | tak | tak | nie | **tak** |
+| Overstrum przed pierwszą nutą i w długiej przerwie | ? | bez kary | bez kary | zeruje combo | **bez kary** |
+
+**Punkty, Ultra i gwiazdki**
+
+| Zasada | Clone Hero | YARG Default | YARG Casual | Uproszczony | **Klasyczny** |
+|---|---|---|---|---|---|
+| Punkty za nutę | 50 | 50 | 50 | 50 | **50** |
+| Długa nuta, na bit | 25 | 25 | 25 | 25 | **25** |
+| Długi akord, na bit | 25 za cały akord | 25 za cały akord | 25 za cały akord | 25 za każdą nutę | **25 za cały akord** |
+| Mnożnik | co 10 nut do ×4 | co 10 nut do ×4, bas ×6 | co 10 nut do ×4, bas ×6 | co 10 nut do ×4 | **co 10 nut do ×4** |
+| Bonus za solówkę | 100 za nutę | do 100 za nutę, od 60% trafień | do 100 za nutę, od 60% trafień | 100 za nutę | **100 za nutę** |
+| Premia za czyste granie | 0–2 za nutę | brak | brak | brak | **brak** |
+| Ultra: fraza / włączenie | 1/4 / od 1/2 | 1/4 / od 1/2 | 1/4 / od 1/2 | 1/4 / od 1/2 | **1/4 / od 1/2** |
+| Ultra: pełny pasek | 8 taktów | 8 taktów | 8 taktów | 32 bity | **8 taktów** |
+| Whammy ładuje pełny pasek | ok. 30 bitów | 30 bitów | 30 bitów | 32 bity | **30 bitów** |
+| Solówka liczy się do gwiazdek | nie | tak, z własnym progiem | tak, z własnym progiem | tak | **nie** |
+| 1★ / 2★ | ? | ok. 0,24 / 0,48 | ok. 0,24 / 0,48 | 0,21 / 0,46 | **0,21 / 0,46** |
+| 3★ / 4★ / 5★ | 1,0 / 2,0 / 2,8 | ok. 0,8 / 1,9 / 3,1 | ok. 0,8 / 1,9 / 3,1 | 0,77 / 2,2 / 3,5 | **1,0 / 2,0 / 2,8** |
+
+Progi gwiazdek to średni mnożnik: wynik podzielony przez wynik bez mnożnika. YARG liczy je od wyniku z mnożnikiem (0,06 / 0,12 / 0,2 / 0,47 / 0,78), więc tutaj są przeliczone dla długiego utworu. Zestawy YARG nie różnią się punktacją.
+
+Decyzje w kolumnie Klasyczny, które warto znać:
+
+- **Przypadkowe progi bez kary.** Lista zmian Clone Hero 1.1 mówi o domyślnym limicie dwóch przypadkowych progów, który zrywa combo, a oficjalny opis tej samej wersji, że nigdy go nie zrywają. Rozstrzygnie próba w grze (0.6.8). Wcześniej plan zakładał limit.
+- **Gwiazdki jak w Clone Hero.** Pięć gwiazdek przychodzi łatwiej niż dziś (2,8 zamiast 3,5), za to okno jest o połowę węższe. Zarobek w kampanii sprawdzamy w 0.6.7.
+- **Bez premii za czyste granie i bez basu ×6**, żeby punktacja została prosta.
+- **Granie bez strumu:** Clone Hero 1.1 zalicza nuty przy wciśnięciu i przy puszczeniu przycisku. U nas tylko przy wciśnięciu i na razie tak zostaje; tabela dotyczy gry ze strumem.
 
 ## 0.6.4: zabezpieczenie i kalibracja
 
@@ -142,7 +170,7 @@ Te same charty w trzech grach, gitara i klawiatura, także przy 150%. Potem stro
 2. Modyfikatory: wszystko HOPO, wszystko tap; płynne tempo, także poniżej 100%.
 3. Trill, tremolo i Big Rock Ending: parsery, ocena i tor. YARG ma je domyślnie włączone, więc bez nich część utworów liczy się inaczej.
 4. Powtórki z zapisanych naciśnięć.
-5. Mnożnik basu ×6 jak w YARG i gwiazdki bez bonusu za solówkę: razem, bo zmieniają punktację.
+5. Mnożnik basu ×6 jak w YARG.
 
 # Ryzyka
 
@@ -150,4 +178,4 @@ Te same charty w trzech grach, gitara i klawiatura, także przy 150%. Potem stro
 - **Granie bez strumu na padzie.** Clone Hero i YARG są robione pod strum. Okno i długie nuty będą te same, reszta zasad strumu tu nie działa.
 - **Brak sprzętu.** Poza Jaguarem opieramy się na cudzych opisach.
 
-Źródła: [YARG.Core](https://github.com/YARC-Official/YARG.Core), [PlasticBand](https://github.com/TheNathannator/PlasticBand), [CHOpt](https://genericmadscientist.github.io/posts/how-chopt-works/), opisy wydań i słownik na stronach Clone Hero.
+Źródła: podręcznik i słownik na wiki Clone Hero, opis wydania i lista zmian 1.1, [YARG.Core](https://github.com/YARC-Official/YARG.Core), [PlasticBand](https://github.com/TheNathannator/PlasticBand), [CHOpt](https://genericmadscientist.github.io/posts/how-chopt-works/), opisy wydań i słownik na stronach Clone Hero.

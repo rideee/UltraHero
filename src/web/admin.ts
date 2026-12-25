@@ -700,6 +700,27 @@ function libraryTab(): string {
       )}</p>
       <p><label><input type="checkbox" data-player="songs" ${players.songs ? 'checked' : ''}> ${tr('Dodawanie własnych utworów', 'Adding own songs')}</label></p>
       <p><label><input type="checkbox" data-player="rescan" ${players.rescan ? 'checked' : ''}> ${tr('Odświeżanie biblioteki serwera', 'Refreshing the server library')}</label></p></section>
+  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Kto śpiewa', 'Who sings')}</h2>
+    <button class="btn primary" data-act="singers-again" style="margin-left:auto" ${singers.on ? '' : 'disabled'}>${tr('Szukaj brakujących', 'Look up the missing')}</button>
+    <button class="btn" data-act="singers" ${singers.allowed ? '' : 'disabled'}>${singers.on ? tr('Wyłącz', 'Turn off') : tr('Włącz', 'Turn on')}</button></div>
+    <p class="hint">${tr(
+      'Serwer sprawdza w otwartej bazie MusicBrainz, czy u wykonawcy śpiewa kobieta, czy mężczyzna, i według tego wybiera postać na scenie. Wysyła tylko nazwę wykonawcy, a odpowiedź zapisuje u siebie.',
+      'The server checks in the open MusicBrainz database whether a woman or a man sings for an artist and picks the character on stage. It sends only the name of the artist and keeps the answer.',
+    )}</p>
+    <p>${singers.allowed ? (singers.on ? tr('Włączone', 'On') : tr('Wyłączone', 'Off')) : tr('Wyłączone w ustawieniach serwera (SINGER_LOOKUP=0)', 'Turned off in the server settings (SINGER_LOOKUP=0)')} · ${tr('wykonawcy w bibliotece z odpowiedzią', 'artists in the library with an answer')}: ${num(singers.matched)} ${tr('z', 'of')} ${num(singers.artists)}${singers.left ? ` · ${tr('czeka pytań', 'questions waiting')}: ${num(singers.left)}` : ''}</p></section>
+  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Problemy w bibliotece', 'Library problems')}</h2>
+    <button class="btn" data-act="clear-issues" style="margin-left:auto" ${issues.length ? '' : 'disabled'}>${tr('Wyczyść listę', 'Clear list')}</button></div>
+    <p class="hint">${tr(
+      'Pliki, których gra nie umie zagrać. Zgłasza je gra przy skanie biblioteki z zalogowanym profilem; po wyczyszczeniu złe pliki wrócą przy następnym skanie.',
+      'Files the game cannot play. The game reports them when it scans the library with a logged-in profile; after clearing, broken files come back on the next scan.',
+    )}</p>
+    ${
+      issues.length
+        ? `<div class="table-wrap"><table><tbody>${issues
+            .map((i) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b><div class="muted small">${esc(i.message)} · ${dateTime(i.first)}</div></td></tr>`)
+            .join('')}</tbody></table></div>`
+        : `<p class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</p>`
+    }</section>
     </div>
     <section class="card">
     <div class="toolbar">
@@ -751,7 +772,6 @@ function libraryTab(): string {
       'Ukryty utwór zostaje w folderze, ale gra go nie dostaje (zniknie po najbliższym skanie biblioteki). Usunięty trafia do kosza w folderze utworów i można go przywrócić.',
       'A hidden song stays in the folder, but the game does not get it (it disappears on the next library scan). A deleted song goes to a bin in the song folder and can be restored.',
     )}</p></section>
-  <div class="grid g2">
   <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Kosz', 'Bin')}</h2>
     <button class="btn danger" data-act="empty-trash" style="margin-left:auto" ${d.trash.length && d.writable ? '' : 'disabled'}>${tr('Opróżnij kosz', 'Empty the bin')}</button></div>
     ${
@@ -763,28 +783,7 @@ function libraryTab(): string {
             )
             .join('')}</tbody></table></div>`
         : `<p class="empty">${tr('Kosz jest pusty.', 'The bin is empty.')}</p>`
-    }</section>
-  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Problemy w bibliotece', 'Library problems')}</h2>
-    <button class="btn" data-act="clear-issues" style="margin-left:auto" ${issues.length ? '' : 'disabled'}>${tr('Wyczyść listę', 'Clear list')}</button></div>
-    <p class="hint">${tr(
-      'Pliki, których gra nie umie zagrać. Zgłasza je gra przy skanie biblioteki z zalogowanym profilem; po wyczyszczeniu złe pliki wrócą przy następnym skanie.',
-      'Files the game cannot play. The game reports them when it scans the library with a logged-in profile; after clearing, broken files come back on the next scan.',
-    )}</p>
-    ${
-      issues.length
-        ? `<div class="table-wrap"><table><tbody>${issues
-            .map((i) => `<tr><td class="wrap-cell"><b>${esc(i.path)}</b><div class="muted small">${esc(i.message)} · ${dateTime(i.first)}</div></td></tr>`)
-            .join('')}</tbody></table></div>`
-        : `<p class="empty">${tr('Brak problemów. Wszystkie pliki da się grać.', 'No problems. All files are playable.')}</p>`
-    }</section>
-  <section class="card"><div class="toolbar"><h2 style="margin:0">${tr('Kto śpiewa', 'Who sings')}</h2>
-    <button class="btn primary" data-act="singers-again" style="margin-left:auto" ${singers.on ? '' : 'disabled'}>${tr('Szukaj brakujących', 'Look up the missing')}</button>
-    <button class="btn" data-act="singers" ${singers.allowed ? '' : 'disabled'}>${singers.on ? tr('Wyłącz', 'Turn off') : tr('Włącz', 'Turn on')}</button></div>
-    <p class="hint">${tr(
-      'Serwer sprawdza w otwartej bazie MusicBrainz, czy u wykonawcy śpiewa kobieta, czy mężczyzna, i według tego wybiera postać na scenie. Wysyła tylko nazwę wykonawcy, a odpowiedź zapisuje u siebie.',
-      'The server checks in the open MusicBrainz database whether a woman or a man sings for an artist and picks the character on stage. It sends only the name of the artist and keeps the answer.',
-    )}</p>
-    <p>${singers.allowed ? (singers.on ? tr('Włączone', 'On') : tr('Wyłączone', 'Off')) : tr('Wyłączone w ustawieniach serwera (SINGER_LOOKUP=0)', 'Turned off in the server settings (SINGER_LOOKUP=0)')} · ${tr('wykonawcy w bibliotece z odpowiedzią', 'artists in the library with an answer')}: ${num(singers.matched)} ${tr('z', 'of')} ${num(singers.artists)}${singers.left ? ` · ${tr('czeka pytań', 'questions waiting')}: ${num(singers.left)}` : ''}</p></section></div>`;
+    }</section>`;
 }
 
 function backupTab(): string {

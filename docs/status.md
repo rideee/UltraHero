@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.5.84 — w repo, nie wydana
+
+0.5.84 (2026-12-25): kolejność kafli w /admin → Biblioteka, obejrzana na danych próbnych. Launcher 1.3.0 wydany (`launcher-v1.3.0`). W planie 0.6 pełna tabela wartości Clone Hero, YARG, YARG Casual i Ultra Hero, sprawdzona w kodzie YARG i podręczniku Clone Hero.
+
 ## Gra 0.5.83 — w repo, nie wydana
 
 0.5.83 (2026-12-25): kolumna rangi szersza, gdy ktoś odpadł; `decodeText` czyta UTF-16; `SCAN_VERSION` 5. Plan 0.6 (gitary, potem silnik trafień): `docs/plan-0.6.md`, czeka na decyzję autora. Tabela wyników obejrzana z danymi przykładowymi, nie po prawdziwym utworze.
