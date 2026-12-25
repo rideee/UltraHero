@@ -56,6 +56,8 @@ export function gigPay(
 ): number;
 export const QUICK_PAY: Record<Difficulty, number>;
 export const BLUE_ACCURACY: number;
+export const GOAL_PAY: Record<Difficulty, number>;
+export function goalPay(goals: number | undefined, difficulty: Difficulty, repeat?: boolean, rules?: RulesetId): number;
 export function quickPay(r: { stars: number; accuracy: number }, difficulty: Difficulty, repeat?: boolean, rules?: RulesetId): number;
 export function guestPay(
   r: { stars: number; accuracy?: number; crowd?: number },

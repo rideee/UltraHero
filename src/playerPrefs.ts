@@ -1,3 +1,4 @@
+import { cleanLessons, type LessonMarks } from './game/lessons';
 import { cleanGhostChoice, type GhostChoice } from './game/ghost';
 import { SONG_SORTS, type SongSort } from './library/songSort';
 /**
@@ -43,6 +44,10 @@ export interface PlayerPrefs {
   rules?: RulesetId;
   /** Gra powiedziała już o nowych zasadach. */
   rulesSeen?: boolean;
+  /** Cele utworu (0.6.21), domyślnie włączone. */
+  goals?: boolean;
+  /** Szkoła gitary: zaliczone tempa lekcji. */
+  lessons?: LessonMarks;
   /** Lustro: tor odwrócony; opcja gracza, wyniki w zwykłych tabelach (nie daje przewagi). */
   mirror?: boolean;
   /** Rywal w pojedynku z duchem (0.4.27): brak, mój rekord, rekord tabeli albo gracz (`nick:…`). */
@@ -146,6 +151,8 @@ export function normalizePrefs(saved: unknown): PlayerPrefs {
     rules: cleanRuleset(s.rules),
     ...(s.rulesSeen === true ? { rulesSeen: true } : {}),
     mirror: s.mirror === true,
+    ...(s.goals === false ? { goals: false } : {}),
+    lessons: cleanLessons(s.lessons),
     ghost: cleanGhostChoice(s.ghost),
     calibration,
     calibSets: normalizeCalibSets(s.calibSets),
@@ -359,6 +366,23 @@ export class PrefsManager {
   }
 
   /** Lustro (tor odwrócony). */
+  goals(owner: string | null): boolean {
+    return (this.prefs(owner)?.goals ?? this.settings.goals) !== false;
+  }
+  setGoals(owner: string | null, on: boolean): void {
+    const p = this.prefs(owner) ?? this.settings;
+    p.goals = on;
+    if (this.prefs(owner)) this.save(owner);
+    else this.saveLocal();
+  }
+  lessons(owner: string | null): LessonMarks {
+    return cleanLessons((this.prefs(owner) ?? this.settings).lessons);
+  }
+  setLessons(owner: string | null, l: LessonMarks): void {
+    (this.prefs(owner) ?? this.settings).lessons = l;
+    if (this.prefs(owner)) this.save(owner);
+    else this.saveLocal();
+  }
   mirror(owner: string | null): boolean {
     return this.prefs(owner)?.mirror ?? this.settings.mirror === true;
   }

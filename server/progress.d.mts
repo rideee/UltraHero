@@ -1,6 +1,8 @@
 // Typy do `progress.mjs` (gra importuje wspólny moduł z serwera).
 
 export interface ScoreFeats {
+  /** Wykonane cele utworu (1–3, od 0.6.21). */
+  goals?: number;
   /** Pełne combo (bez pudła i overstrumu). */
   fc?: boolean;
   /** Wszystkie frazy Ultra w utworze. */

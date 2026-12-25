@@ -436,6 +436,14 @@ export class SettingsScreen extends Screen {
         reset: () => prefs.setRules(this.owner, 'classic'),
       },
       {
+        label: 'set.goals',
+        desc: 'set.desc.goals',
+        player: true,
+        value: () => onOff(prefs.goals(this.owner)),
+        adjust: () => prefs.setGoals(this.owner, !prefs.goals(this.owner)),
+        reset: () => prefs.setGoals(this.owner, true),
+      },
+      {
         label: 'set.mirror',
         desc: 'set.desc.mirror',
         player: true,

@@ -106,6 +106,7 @@ export class HowToScreen extends Screen {
       this.section('overstrum', `<div class="ht-big ht-miss">MISS</div>`, { strum }, `how.overstrum.${mode}`),
       this.section('crowd', `<div class="ht-crowd"><span></span></div>`),
       this.section('mods', `<div class="ht-big ht-team">125%</div>`),
+      this.section('goals', `<div class="ht-big ht-solo">3/3</div>`),
       this.section('solo', `<div class="ht-big ht-solo">SOLO<small>87%</small></div>`),
       this.section('stars', `<div class="ht-stars">${starsHtml(4, 5)}<div class="ht-rank rank-S">S</div></div>`),
       this.section('pause', `<div class="ht-ultra-key ht-pause">${k('pause')}</div>`, { pause: k('pause') }),

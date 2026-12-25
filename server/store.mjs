@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { isRandom, poolOf, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
 import { CAMPAIGNS_DONE, progressOf, SHOP_N, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
-import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
+import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, goalPay, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
 // Bez limitu (autor 2026-12-10): każdy wynik zostaje na zawsze i jest widoczny w rankingach.
 export const KEEP_PER_PART = Infinity;
@@ -861,7 +861,7 @@ export class Store {
 // zmiana nazwy, zamiana utworu, usuwanie, konto Ultcoinów.
 
 /** Wpisy konta, które są zarobkiem (stawka zakładu wraca w wygranej); reszta (`reroll`, później sklep) to wydatki. */
-const EARNINGS = ['song', 'sponsor', 'rival', 'event', 'finale', 'stake', 'guest', 'quick'];
+const EARNINGS = ['song', 'sponsor', 'rival', 'event', 'finale', 'stake', 'guest', 'quick', 'goals'];
 
 function campaignRow(c) {
   return {
@@ -1029,6 +1029,41 @@ Object.assign(Store.prototype, {
   },
 
   /** Gość kampanii: płaci tylko to, co ponad jego dotychczasową wypłatę za ten utwór. null = tego utworu nie ma w trasie. */
+  /** Cele utworu (0.6.21): płacą zawsze, także w kampanii; zwolnione tempo i bardzo krótkie utwory nie. */
+  payGoals(pid, key, rec) {
+    if (!rec.feats?.goals || /(^|\+)t(\d\d)(\+|$)/.test(rec.mods ?? '')) return 0;
+    const [difficulty, , ...rest] = key.split('|').reverse();
+    const songId = rest.reverse().join('|');
+    const length = this.songLengthMs(songId);
+    if (length !== null && length < 60e3) return 0;
+    const now = Date.now();
+    const repeat = !!this.db.prepare("SELECT 1 FROM ultcoin_log WHERE profile_id = ? AND reason = 'goals' AND song_id = ? AND t >= ?").get(pid, songId, new Date(now).setHours(0, 0, 0, 0));
+    const paid = goalPay(rec.feats.goals, difficulty, repeat, rulesOf(rec.mods));
+    this.ultcoinLog(pid, null, paid, 'goals', songId, now);
+    return paid;
+  },
+
+  /** Słabe miejsca gracza (0.6.21): najgorsze sekcje z ostatniego grania każdej partii z `days` dni. */
+  weakSpots(pid, days = 60, limit = 40) {
+    const rows = this.db
+      .prepare('SELECT s.key, s.date, s.sections, p.title, p.artist, p.instrument, p.difficulty FROM scores s JOIN parts p ON p.key = s.key WHERE s.profile_id = ? AND s.date >= ? AND s.sections IS NOT NULL ORDER BY s.date DESC')
+      .all(pid, Date.now() - days * 864e5);
+    const seen = new Set();
+    const out = [];
+    const last = {};
+    for (const r of rows) {
+      if (seen.has(r.key)) continue;
+      seen.add(r.key);
+      const list = parseSections(r.sections) ?? [];
+      last[r.key] = list.map((x) => (x.total ? Math.round((x.hit / x.total) * 1000) / 1000 : null));
+      list.forEach((x, index) => {
+        if (x.total >= 10 && x.hit / x.total < 0.9) out.push({ key: r.key, title: r.title, artist: r.artist, instrument: r.instrument, difficulty: r.difficulty, index, name: x.name, hit: x.hit, total: x.total, date: Number(r.date) });
+      });
+    }
+    out.sort((a, b) => a.hit / a.total - b.hit / b.total || b.total - a.total);
+    return { spots: out.slice(0, limit), last };
+  },
+
   guestResult(pid, tour, songId, difficulty, rec, now) {
     const c = this.db.prepare('SELECT * FROM campaigns WHERE id = ?').get(tour.id);
     if (!c || c.profile_id === pid) return null;

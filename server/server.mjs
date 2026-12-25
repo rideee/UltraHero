@@ -216,6 +216,7 @@ export function cleanFeats(v) {
   for (const k of ['fc', 'ultra', 'solo', 'ghost']) if (v[k] === true) out[k] = true;
   if (Number.isFinite(v.crowd) && v.crowd >= 0 && v.crowd <= 1) out.crowd = Math.round(v.crowd * 1000) / 1000;
   if (Number.isFinite(v.sec) && v.sec > 0 && v.sec <= 7200) out.sec = Math.round(v.sec);
+  if ([1, 2, 3].includes(v.goals)) out.goals = v.goals;
   return Object.keys(out).length ? out : undefined;
 }
 const DEV = ['keyboard', 'gamepad', 'guitar'];
@@ -400,6 +401,9 @@ export function cleanPrefs(body) {
     out.lastPart = { instrument: body.lastPart.instrument.slice(0, 20), difficulty: body.lastPart.difficulty.slice(0, 20) };
   if (body.rules === 'classic' || body.rules === 'simple') out.rules = body.rules;
   if (body.rulesSeen === true) out.rulesSeen = true;
+  if (body.goals === false) out.goals = false;
+  // Szkoła gitary: zaliczone tempa lekcji (suma 1, 2, 4).
+  if (body.lessons && typeof body.lessons === 'object') out.lessons = Object.fromEntries(Object.entries(body.lessons).filter(([k, v]) => /^[a-z]{1,12}$/.test(k) && Number.isInteger(v) && v > 0 && v < 8).slice(0, 40));
   if (typeof body.colorblind === 'boolean') out.colorblind = body.colorblind;
   if (typeof body.autoUltra === 'boolean') out.autoUltra = body.autoUltra;
   if (typeof body.missMute === 'boolean') out.missMute = body.missMute;
@@ -892,8 +896,14 @@ export function startServer(opts) {
       if (!s) return sendJson(res, 400, { error: 'score' });
       const place = await store.addScore(p.id, s.key, s.info, s.rec);
       const paid = store.payScore(p.id, s.key, s.rec);
-      if (paid) store.awardCampaigns(p.id);
-      return sendJson(res, 200, { place, paid, ultcoins: store.ultcoins(p.id), progress: store.progress(p.id) });
+      const goals = store.payGoals(p.id, s.key, s.rec);
+      if (paid || goals) store.awardCampaigns(p.id);
+      return sendJson(res, 200, { place, paid, goals, ultcoins: store.ultcoins(p.id), progress: store.progress(p.id) });
+    }
+    // Słabe miejsca gracza: najgorsze sekcje i trafienia z ostatniego grania partii (do celów utworu).
+    if (path === '/api/weak' && method === 'GET') {
+      const p = store.session(bearer(req));
+      return p ? sendJson(res, 200, store.weakSpots(p.id)) : sendJson(res, 401, { error: 'session' });
     }
     if (path === '/api/scores/board' && method === 'GET') {
       const key = new URL(req.url, 'http://x').searchParams.get('key') ?? '';

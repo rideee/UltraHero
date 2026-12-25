@@ -480,6 +480,9 @@ export class MainMenu extends ListMenu {
 export interface ResultData {
   /** Pojedynek z duchem (0.4.27): rywal i jego wynik końcowy. */
   ghost?: { nick: string; score: number } | null;
+  /** Cele utworu (0.6.21) i zarobek z nich; `paid` podaje serwer po zapisie. */
+  goals?: { text: string; done: boolean }[];
+  goalsPaid?: number;
   /** Setlista (0.4.30): napis o następnym utworze i odliczaniu (zmienia go `ResultsScreen.setNote`). */
   setlist?: string | null;
   /** Grę da się obejrzeć jeszcze raz (0.6.18). */
@@ -520,7 +523,7 @@ export interface ResultData {
   calib?: { current: number; suggested: number; set: string } | null;
 }
 
-type ResView = 'stats' | 'sections' | 'analysis';
+type ResView = 'stats' | 'goals' | 'sections' | 'analysis';
 
 /** Analiza gry jako HTML (wyniki w grze); `calib` dodaje wiersz z propozycją kalibracji. */
 export function analysisHtml(a: Analysis, calib?: { current: number; suggested: number; set: string } | null, applied = false): string {
@@ -603,6 +606,7 @@ export class ResultsScreen extends Screen {
   private views(): ResView[] {
     const d = this.data;
     const out: ResView[] = ['stats'];
+    if (d?.goals?.length) out.push('goals');
     if (d?.sections?.length) out.push('sections');
     if (d?.analysis) out.push('analysis');
     return out;
@@ -620,6 +624,11 @@ export class ResultsScreen extends Screen {
     this.calibApplied = true;
     this.onCalibrate(c.suggested);
     this.render();
+  }
+
+  private goalsHtml(d: ResultData): string {
+    const rows = d.goals!.map((g) => `<div class="rs-goal${g.done ? ' done' : ''}"><i>${g.done ? '✔' : '✖'}</i>${esc(g.text)}</div>`).join('');
+    return `<div class="rs-goals">${rows}<p>${esc(d.goalsPaid ? t('goal.paid', { uc: formatScore(d.goalsPaid) }) : t('goal.note'))}</p></div>`;
   }
 
   /** Lista sekcji: procent trafień z paskiem, pudła, najsłabsza wyróżniona. */
@@ -737,11 +746,11 @@ export class ResultsScreen extends Screen {
     }
     const views = this.views();
     const hasSecs = views.length > 1;
-    const tabName: Record<ResView, string> = { stats: t('res.tabStats'), sections: t('res.tabSections'), analysis: t('res.tabAnalysis') };
+    const tabName: Record<ResView, string> = { stats: t('res.tabStats'), sections: t('res.tabSections'), analysis: t('res.tabAnalysis'), goals: `${t('res.tabGoals')} ${d.goals?.filter((g) => g.done).length ?? 0}/${d.goals?.length ?? 0}` };
     const tabs = hasSecs
       ? `<div class="res-tabs rs-tabs">${views.map((v) => `<button data-act="tab" data-arg="${v}" class="${this.view === v ? 'on' : ''}">${esc(tabName[v])}</button>`).join('')}</div>`
       : '';
-    const body = this.view === 'sections' ? this.sectionsHtml(d) : this.view === 'analysis' && d.analysis ? analysisHtml(d.analysis, d.calib, this.calibApplied) : this.statsHtml(d);
+    const body = this.view === 'goals' ? this.goalsHtml(d) : this.view === 'sections' ? this.sectionsHtml(d) : this.view === 'analysis' && d.analysis ? analysisHtml(d.analysis, d.calib, this.calibApplied) : this.statsHtml(d);
     this.el.innerHTML =
       `<div class="rs${d.setlist ? ' with-note' : ''}">` +
       `<div class="rs-banner"><div class="rs-banner-m"><span class="rs-title">${esc(d.title)}</span></div></div>` +

@@ -294,6 +294,12 @@ function writeStorage(key: string, value: string | null): void {
   }
 }
 
+/** Najgorsze sekcje gracza i trafienia w sekcjach z ostatniego grania każdej partii. */
+export interface WeakSpots {
+  spots: { key: string; title: string; artist: string; instrument: string; difficulty: string; index: number; name: string | null; hit: number; total: number; date: number }[];
+  last: Record<string, (number | null)[]>;
+}
+
 export class ProfileClient {
   available = false;
   admin: AdminState = 'off';
@@ -440,10 +446,19 @@ export class ProfileClient {
   async submit(profileId: string, key: string, info: Omit<SongScores, 'scores'>, rec: ScoreRecord): Promise<number> {
     const s = this.session(profileId);
     if (!s) return 0;
-    const r = await this.call<{ progress?: Progress; paid?: number; ultcoins?: number }>('POST', '/api/scores', { key, info, rec }, s.token);
-    if (r.paid) s.ultcoins = r.ultcoins;
+    const r = await this.call<{ progress?: Progress; paid?: number; goals?: number; ultcoins?: number }>('POST', '/api/scores', { key, info, rec }, s.token);
+    if (r.paid || r.goals) s.ultcoins = r.ultcoins;
+    this.goalsPaid = r.goals ?? 0;
     this.takeProgress(s, r.progress);
     return r.paid ?? 0;
+  }
+  /** Zarobek z celów ostatnio wysłanego wyniku (0.6.21). */
+  goalsPaid = 0;
+
+  /** Słabe miejsca gracza (0.6.21); starszy serwer ich nie zna. */
+  async weak(profileId: string): Promise<WeakSpots> {
+    const s = this.session(profileId);
+    return s && this.available ? this.call<WeakSpots>('GET', '/api/weak', undefined, s.token) : { spots: [], last: {} };
   }
 
   /** Czas gry (0.4.55): podejście z sekundami grania; `closing` = zamykanie karty (`sendBeacon`, bez odpowiedzi). */

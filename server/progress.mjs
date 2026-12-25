@@ -7,6 +7,8 @@ import { BLUE_ACCURACY } from './campaignRules.mjs';
 /** Mnożnik doświadczenia za poziom trudności partii (ostatni człon klucza wyniku `utwór|instrument|poziom`). */
 export const DIFF_XP = { expert: 1.25, hard: 1, medium: 0.75, easy: 0.5 };
 export const MAX_LEVEL = 99;
+/** Doświadczenie za każdy z trzech celów utworu (0.6.21). */
+export const GOAL_XP = 100;
 /** Szacowana długość utworu (s) dla wyników bez zapisanej długości i bez przebiegu (sprzed 0.4.27). */
 export const GUESS_SECONDS = 210;
 
@@ -19,7 +21,7 @@ export function xpForScore(s) {
   const diff = String(s.key ?? '').split('|').pop();
   const stars = Math.max(0, Math.min(5, s.stars ?? 0));
   const acc = Math.max(0, Math.min(1, s.accuracy ?? 0));
-  return Math.round(10 * (40 + 20 * stars) * (DIFF_XP[diff] ?? 1) * (0.5 + 0.5 * acc));
+  return Math.round(10 * (40 + 20 * stars) * (DIFF_XP[diff] ?? 1) * (0.5 + 0.5 * acc)) + GOAL_XP * Math.max(0, Math.min(3, s.feats?.goals ?? 0));
 }
 
 /**

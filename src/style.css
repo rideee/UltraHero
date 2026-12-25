@@ -7471,3 +7471,28 @@ body.calib-video .banner-title {
 .input-viewer .iv-strum.on { background: #fff; }
 .input-viewer .iv-whammy { background: #43deff; transform-origin: left; transform: scaleX(0); }
 .input-viewer .iv-ms { grid-column: 1 / -1; height: 1em; text-align: center; }
+
+/* Cele utworu (0.6.21): pod wynikiem, przed pierwszymi nutami i w pauzie. */
+.hud-goals {
+  position: absolute; left: 8px; top: 62px; width: 158px; padding: 5px 8px 6px; opacity: 0; transition: opacity 0.4s;
+  font: 9.6px/1.35 'Exo 2', sans-serif; color: #e6f3fb; background: rgba(8, 12, 30, 0.86); border: 1px solid rgba(67, 222, 255, 0.45); border-radius: 5px;
+}
+.hud-goals.show { opacity: 1; }
+body.mp .hud-goals { display: none; }
+.hud-goals b { display: block; color: #6ff0ff; letter-spacing: 1px; }
+.hud-goals span { display: block; padding-left: 9px; text-indent: -9px; }
+.hud-goals span::before { content: '★ '; color: #ffd23f; }
+.rs-goals { padding: 8px 4px; font: 11px/1.4 'Exo 2', sans-serif; }
+.rs-goal { margin-bottom: 6px; padding: 6px 9px; background: rgba(20, 34, 62, 0.7); border-left: 2px solid #56657f; border-radius: 3px; color: #b9c8d8; }
+.rs-goal i { margin-right: 7px; font-style: normal; color: #ff8a8a; }
+.rs-goal.done { border-color: #7dff9a; color: #fff; }
+.rs-goal.done i { color: #7dff9a; }
+.rs-goals p { margin: 8px 2px 0; font-size: 9.6px; color: #a9bfd2; }
+/* Szkoła gitary i słabe miejsca. */
+.schoolmenu .menu-box, .weakmenu .menu-box { width: 430px; }
+.schoolmenu .menu-group { max-height: 208px; overflow-y: auto; }
+.weakmenu .menu-group { max-height: 230px; overflow-y: auto; }
+.sch-t { display: inline-block; width: 32px; margin: 0 1px; font-style: normal; font-size: 9.6px; text-align: center; color: #7f93ab; border: 1px solid transparent; border-radius: 3px; }
+.sch-t.got { color: #ffd23f; }
+.sch-t.on { border-color: #43deff; }
+.schoolmenu .menu-sub, .weakmenu .menu-sub { max-width: 370px; min-height: 26px; margin-inline: auto; white-space: normal; text-align: center; }

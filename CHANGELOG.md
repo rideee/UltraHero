@@ -12,6 +12,12 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.21
+
+- **Song goals:** three small tasks before every song in solo play and the campaign, chosen from the notes and your earlier plays. Completed ones give UC and experience.
+- **Guitar school** (PLAY menu): eleven short lessons, from first notes to HOPOs, taps and Ultra phrases, each at three speeds.
+- **Your weak spots:** sections where you hit the fewest notes, one step away from practice.
+
 ## 0.6.20
 
 - **Unison phrases in co-op:** when the parts have an Ultra phrase in the same place and everyone hits it, each player gets another quarter of the Ultra meter.
@@ -1481,6 +1487,12 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.21
+
+- **Cele utworu:** trzy małe zadania przed każdym utworem w grze solo i w kampanii, dobrane do nut i wcześniejszych wyników. Wykonane dają UC i doświadczenie.
+- **Szkoła gitary** (menu GRAJ): jedenaście krótkich lekcji, od pierwszych nut po HOPO, tapy i frazy Ultra, każda w trzech tempach.
+- **Twoje słabe miejsca:** sekcje, w których trafiasz najmniej nut, a ćwiczenie jest o krok dalej.
 
 ## 0.6.20
 

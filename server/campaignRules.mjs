@@ -173,6 +173,13 @@ export const QUICK_PAY = { easy: 50, medium: 100, hard: 150, expert: 200 };
 /** Celność niebieskich gwiazdek (ranga S); razem z nimi musi być 5★. */
 export const BLUE_ACCURACY = 0.98;
 
+/** Za każdy z trzech celów utworu (0.6.21); drugi raz tego samego dnia za ten utwór połowa. */
+export const GOAL_PAY = { easy: 10, medium: 20, hard: 30, expert: 40 };
+export function goalPay(goals, difficulty, repeat = false, rules = 'simple') {
+  const all = Math.max(0, Math.min(3, goals || 0)) * round5((GOAL_PAY[difficulty] ?? 0) * (PAY_RULES[rules] ?? 1));
+  return repeat ? round5(all / 2) : all;
+}
+
 export function quickPay({ stars, accuracy }, difficulty, repeat = false, rules = 'simple') {
   if (!(stars >= 1)) return 0;
   const base = QUICK_PAY[difficulty] ?? 0;

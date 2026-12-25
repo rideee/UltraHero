@@ -63,6 +63,8 @@ import { evenGain, loudness } from './audio/loudness';
 import { stemVolume } from './audio/stemMix';
 import { InputViewer } from './ui/inputViewer';
 import { Unison, UNISON_GAIN } from './game/unison';
+import { goalDone, goalsFor, hashOf, type Goal } from './game/goals';
+import { LESSON_PASS, LESSON_TEMPOS, lessonEntry, LESSONS } from './game/lessons';
 import { moveItem, nextSetlistName, pickRandom, RANDOM_COUNTS, SETLIST_BREAKS, SETLIST_MAX, setlistKey, type SavedSetlistInfo, type SetlistItemInfo, type SetlistRef, type SetlistResult, type SetlistRun } from './game/setlist';
 import { SetlistBrowserScreen, TextPromptScreen, type SetlistTab } from './ui/setlistScreens';
 import { CampaignScreen } from './ui/campaignScreen';
@@ -75,7 +77,7 @@ import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, sta
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
 import { CAMPAIGN_NAMES } from './game/campaignContent';
 import { tourVenue } from './game/campaignStory';
-import type { CampaignGig, CampaignSongRef, CampaignSongState, CampaignStageEvent, CampaignState } from './profiles';
+import type { WeakSpots, CampaignGig, CampaignSongRef, CampaignSongState, CampaignStageEvent, CampaignState } from './profiles';
 import { INSTRUMENTS, type Difficulty, type Instrument } from './formats/model';
 import { SetlistSummaryScreen, type SetlistMpPlayer } from './ui/setlistSummary';
 import { progressDiff, progressOf, type Progress, type ScoreFeats } from '../server/progress.mjs';
@@ -374,7 +376,7 @@ let failOn = true;
 /** Czas utworu, w którym gracz (albo cały zespół) przegrał; null = gra trwa. */
 let failedAt: number | null = null;
 function canFail(): boolean {
-  if (practice || autoplay || autoplayUsed) return false;
+  if (practice || lesson || autoplay || autoplayUsed) return false;
   return mp ? mp.memory.fail !== false : failOn;
 }
 
@@ -472,7 +474,7 @@ function newJudge(c: Chart, m: Mods = {}, rules: RulesetId = 'simple', rate = 1)
 
 /** Tempo utworu (modyfikator): solo z profilu gracza, w grze wieloosobowej wybór w lobby dla całej gry. */
 function wantedTempo(): number {
-  if (testSong) return 1;
+  if (testSong || lesson) return 1;
   if (watching) return tempoOf(modsOfKey(watching.mods));
   return mp ? (mp.memory.tempo ?? 1) : campRun ? tempoOf(gigMods(campRun.gig?.kind)) : tempoOf(prefs.mods(soloOwner()));
 }
@@ -952,6 +954,7 @@ function loadEntry(entry: LibraryEntry, wanted?: Part): Promise<void> {
 /** Wyniki po ostatniej nucie: zapis najlepszych (bez autoplay i metronomu) i ekran wyników. */
 function showResults(): void {
   if (testSong) return endTestSong(true);
+  if (lesson) return endLesson();
   if (watching) return endWatch();
   if (mp) return showMpResults();
   resultShown = true;
@@ -976,6 +979,9 @@ function showResults(): void {
   let place = -1;
   const tl = timeline.finish(st.score);
   const ghost = ghostNow();
+  const goalsMet = autoplayUsed ? [] : goals.map((g) => goalDone(g, { maxCombo: st.maxCombo, accuracy: acc, stars, phrases: st.phrasesHit, perfect: st.perfect / Math.max(1, judge.groups.length), soloClean, sections: secStats }));
+  const goalCount = goalsMet.filter(Boolean).length;
+  const feats = { ...featsOf(judge, soloClean, !!ghost && st.score > ghost.score), ...(goalCount ? { goals: goalCount } : {}) };
   if (!autoplayUsed && currentEntry.origin !== 'metronome' && st.score > 0) {
     saveLocalGhost(key, {
       nick: player?.profile.nick ?? '',
@@ -993,7 +999,7 @@ function showResults(): void {
       table,
       key,
       { title: currentEntry.title, artist: currentEntry.artist, instrument: part.instrument, difficulty: part.difficulty },
-      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()), mods: modsOf(), feats: featsOf(judge, soloClean, !!ghost && st.score > ghost.score) },
+      { score: Math.floor(st.score), stars, rank, accuracy: acc, maxCombo: st.maxCombo, date: Date.now(), ...playStyleOf(0, controls()), mods: modsOf(), feats },
     );
     if (player) {
       // Sekcje idą tylko na serwer (szczegóły pokazuje /stats), lokalna tabela ich nie trzyma.
@@ -1004,7 +1010,14 @@ function showResults(): void {
       void playTimer
         .end('finished')
         .then(() => profiles.submit(pid, key, info, rec))
-        .then((uc) => showQuickPay(uc, { stars, accuracy: acc }, part))
+        .then((uc) => {
+          void loadWeak(pid);
+          if (profiles.goalsPaid && results.data === shown) {
+            shown.goalsPaid = profiles.goalsPaid;
+            results.render();
+          }
+          showQuickPay(uc, { stars, accuracy: acc }, part);
+        })
         .catch(() => hud.toast(t('pf.err.network'), 5000))
         .finally(() => loadBoard(key));
     } else {
@@ -1017,7 +1030,8 @@ function showResults(): void {
   songSelect.clearRecords();
   lastPlay = { entry: currentEntry, part, nick: player?.profile.nick ?? '', mods: modsOf(), score: Math.floor(st.score), date: Date.now(), inputs: autoplayUsed ? undefined : inputsOf(judge) };
   if (!profiles.available) saveLocalReplay(lastPlay);
-  results.data = {
+  const shown: ResultData = results.data = {
+    goals: autoplayUsed ? [] : goals.map((g, i) => ({ text: goalText(g), done: goalsMet[i]! })),
     watch: !!lastPlay.inputs && currentEntry.origin !== 'metronome',
     title: currentEntry.title,
     partText: partLabel(part),
@@ -1165,7 +1179,7 @@ function restartSong(): void {
   failOn = !watching && (campRun?.fail ?? prefs.failOn(soloOwner()));
   failedAt = null;
   suddenFail = false;
-  soloMods = watching ? modsOfKey(watching.mods) : campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
+  soloMods = lesson ? {} : watching ? modsOfKey(watching.mods) : campRun ? gigMods(campRun.gig?.kind) : activeMods(prefs.mods(soloOwner()), !controls().gamepadMode);
   silentMisses = 0;
   playerInputSeen = false;
   hud.setHint('');
@@ -1209,6 +1223,7 @@ function restartSong(): void {
       L.hud.setScore(0);
     }
   }
+  setGoals();
   unison = mp?.mode === 'coop' ? new Unison(mp.lanes.map((L) => L.chart.ultra ?? [])) : null;
   player.restart();
   hud.setStats(judge.stats);
@@ -1497,13 +1512,15 @@ function enterPause(): void {
   player.pause();
   lostPads = [];
   pauseRate = practice?.rate ?? 1;
+  goalsBox.classList.toggle('show', goals.length > 0);
   const own = !practice && !watching && !mp && !campRun && !setRun && rangeHere(chart, songTime);
-  pauseMenu.items = watching ? [PAUSE_ITEMS[0], PAUSE_ITEMS[1], SEEK_ITEM, WATCH_END_ITEM] : practice ? [...PAUSE_ITEMS.slice(0, 2), RATE_ITEM, PRACTICE_ITEM, WHOLE_ITEM, ...PAUSE_ITEMS.slice(2)] : own ? [...PAUSE_ITEMS.slice(0, 2), HERE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
+  pauseMenu.items = lesson ? [PAUSE_ITEMS[0], PAUSE_ITEMS[1], PAUSE_ITEMS[2], LESSON_ITEM] : watching ? [PAUSE_ITEMS[0], PAUSE_ITEMS[1], SEEK_ITEM, WATCH_END_ITEM] : practice ? [...PAUSE_ITEMS.slice(0, 2), RATE_ITEM, PRACTICE_ITEM, WHOLE_ITEM, ...PAUSE_ITEMS.slice(2)] : own ? [...PAUSE_ITEMS.slice(0, 2), HERE_ITEM, ...PAUSE_ITEMS.slice(2)] : [...PAUSE_ITEMS];
   pauseMenu.selected = 0;
   setStack([pauseMenu]);
 }
 
 function toMainMenu(): void {
+  lesson = null;
   songChoice = null;
   cancelSetRun();
   campRun = null;
@@ -1546,6 +1563,7 @@ function playDetail(entry: LibraryEntry, p: Part | null): { part?: string; diffi
 
 /** Gra utwór od początku (zapamiętuje go jako ostatnio grany). */
 function playSong(entry: LibraryEntry, wanted: Part): void {
+  lesson = null;
   if (!campRun && songChoice?.player !== soloPlayer()) songChoice = { player: soloPlayer(), key: choiceKey(prefs.lastChoice(soloPlayer())) };
   // Utwór spoza setlisty kończy setlistę (0.4.30).
   if (!setlistStarting) cancelSetRun();
@@ -1604,6 +1622,7 @@ mainMenu.menus = () => {
       ...(profiles.available ? [go('menu.campaign', () => openCampaigns())] : []),
       go('menu.multi', () => ((multiMode = true), pushScreen(songSelect))),
       go('menu.show', () => openShow()),
+      go('menu.school', () => openSchool()),
       go('menu.highScores', () => openHighScores()),
       back,
     ],
@@ -1636,6 +1655,7 @@ const HERE_ITEM: MenuItem = {
     startPractice(currentEntry, part, { ...r, rate: practiceRate }, rangeLabel(r));
   },
 };
+const LESSON_ITEM: MenuItem = { label: () => t('school.back'), run: () => (sfx('back'), openSchool()) };
 const WHOLE_ITEM: MenuItem = { label: () => t('pause.whole'), run: () => (sfx('confirm'), playSong(currentEntry, part)) };
 const PAUSE_ITEMS: MenuItem[] = [
   { label: () => t('pause.resume'), run: () => (practice ? resumePractice() : (sfx('confirm'), enterPlay())) },
@@ -2649,6 +2669,143 @@ const showScreen = new ShowScreen(ui.root, sfx);
 const showMenu = new ListMenu(ui.root, 'playerpick showmenu', () => t('show.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
 showMenu.subtitle = () => t(filterCount(songSelect.filter) ? 'show.subFilter' : 'show.sub');
 showMenu.hintKey = 'mods.hint';
+// --- Cele utworu, szkoła gitary i słabe miejsca (0.6.21, autor 2026-12-25) --------------
+let goals: Goal[] = [];
+const goalsBox = document.createElement('div');
+goalsBox.className = 'hud-goals';
+hud.element.append(goalsBox);
+const goalText = (g: Goal): string => t(`goal.${g.kind}` as TKey, { n: 'n' in g ? g.n : 0, p: 'p' in g ? g.p : 0, name: 'name' in g ? g.name : '' });
+/** Cele na to podejście: zależą od liczby zapisanych gier, więc po przegranej zostają te same. */
+function setGoals(): void {
+  goals = [];
+  goalsBox.classList.remove('show');
+  if (mp || practice || lesson || testSong || watching || mode === 'calibrate' || currentEntry.origin === 'metronome' || !prefs.goals(soloOwner())) return;
+  const session = playerId ? profiles.session(playerId) : profiles.sessions[0];
+  const key = scoreKey(currentEntry.id, part.instrument, part.difficulty);
+  const list = (session ? session.scores : scores)[key]?.scores ?? [];
+  const own = currentTable();
+  const mine = list.filter((r) => tableOf(r) === own);
+  const best = mine.length ? { accuracy: Math.max(...mine.map((r) => r.accuracy)), stars: Math.max(...mine.map((r) => r.stars)), maxCombo: Math.max(...mine.map((r) => r.maxCombo)) } : undefined;
+  const sections = practiceSections(chart, 0).map((s) => ({ name: s.name ? sectionName(s.name) : '', time: s.time, end: s.end }));
+  goals = goalsFor(chart, { groups: judge.groups.length, phrases: judge.phraseCount, best, sections, last: weak.last[key] }, hashOf(`${key}#${list.length}`));
+  goalsBox.innerHTML = `<b>${esc(t('goal.title'))}</b>${goals.map((g) => `<span>${esc(goalText(g))}</span>`).join('')}`;
+  goalsBox.classList.toggle('show', goals.length > 0);
+}
+/** Cele widać przed pierwszymi nutami i w pauzie. */
+function hideGoals(): void {
+  if (goalsBox.classList.contains('show') && songTime > GOALS_SECONDS && mode === 'play') goalsBox.classList.remove('show');
+}
+const GOALS_SECONDS = 5;
+
+let weak: WeakSpots = { spots: [], last: {} };
+async function loadWeak(id: string | null): Promise<void> {
+  try {
+    weak = id ? await profiles.weak(id) : { spots: [], last: {} };
+  } catch {
+    // Starszy serwer: cele dobierają sekcję losowo, a listy słabych miejsc nie ma.
+  }
+}
+
+let lesson: { index: number; tempo: number } | null = null;
+let lessonTempo = 0;
+const schoolMenu = new ListMenu(ui.root, 'playerpick schoolmenu', () => t('school.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+schoolMenu.hintKey = 'school.hint';
+schoolMenu.subtitle = () => {
+  const l = LESSONS[schoolMenu.selected];
+  if (!l) return t('school.weakSub');
+  return t(`school.${l.id}.d` as TKey) + (l.strum && prefs.lastChoice(soloPlayer()).cp.gamepadMode ? ` ${t('school.needStrum')}` : '');
+};
+schoolMenu.onAdjust = (st) => {
+  if (schoolMenu.selected >= LESSONS.length) return;
+  lessonTempo = (lessonTempo + st + LESSON_TEMPOS.length) % LESSON_TEMPOS.length;
+  sfx('move');
+  schoolMenu.render();
+};
+const lessonName = (i: number): string => `${i + 1}. ${t(`school.${LESSONS[i]!.id}` as TKey)}`;
+function openSchool(): void {
+  lesson = null;
+  player.pause();
+  mode = 'menu';
+  schoolMenu.items = [
+    ...LESSONS.map((l, i): MenuItem => ({
+      label: () => lessonName(i),
+      group: 'lessons',
+      value: () => '',
+      valueIcon: () => LESSON_TEMPOS.map((x, k) => `<i class="sch-t${(prefs.lessons(soloOwner())[l.id] ?? 0) & (1 << k) ? ' got' : ''}${k === lessonTempo && schoolMenu.selected === i ? ' on' : ''}">${Math.round(x * 100)}%</i>`).join(''),
+      run: () => startLesson(i, lessonTempo),
+    })),
+    ...(profiles.available && profiles.sessions.length ? [{ label: () => t('school.weak'), run: () => openWeak() }] : []),
+  ];
+  setStack([mainMenu, schoolMenu]);
+}
+function startLesson(index: number, tempo: number): void {
+  const l = LESSONS[index]!;
+  sfx('confirm');
+  cancelSetRun();
+  campRun = null;
+  watching = null;
+  disposeMp();
+  songChoice = { player: soloPlayer(), key: choiceKey(prefs.lastChoice(soloPlayer())) };
+  lesson = { index, tempo };
+  lessonTempo = tempo;
+  setStack([]);
+  mode = 'play';
+  deviceOfControls();
+  player.pause();
+  hud.setBanner('');
+  void loadEntry(lessonEntry(l, LESSON_TEMPOS[tempo]!, t(`school.${l.id}` as TKey), audio.ctx));
+}
+const lessonMenu = new ListMenu(ui.root, 'failmenu lessonmenu', () => t(lessonPassed ? 'school.passed' : 'school.notYet'), [], () => (sfx('back'), openSchool()), () => sfx('move'));
+let lessonPassed = false;
+let lessonResult = 0;
+lessonMenu.subtitle = () => (lesson ? `${lessonName(lesson.index)} · ${Math.round(LESSON_TEMPOS[lesson.tempo]! * 100)}% · ${t('school.result', { p: Math.floor(lessonResult * 100), need: LESSON_PASS * 100 })}` : '');
+function endLesson(): void {
+  const now = lesson!;
+  resultShown = true;
+  lessonResult = autoplayUsed ? 0 : judge.accuracy();
+  lessonPassed = lessonResult >= LESSON_PASS;
+  if (lessonPassed) {
+    const marks = prefs.lessons(soloOwner());
+    const id = LESSONS[now.index]!.id;
+    prefs.setLessons(soloOwner(), { ...marks, [id]: (marks[id] ?? 0) | (1 << now.tempo) });
+  }
+  // Po zaliczeniu najpierw szybsze tempo, potem następna lekcja.
+  const next = now.tempo + 1 < LESSON_TEMPOS.length ? { index: now.index, tempo: now.tempo + 1 } : now.index + 1 < LESSONS.length ? { index: now.index + 1, tempo: 0 } : null;
+  lessonMenu.items = [
+    ...(lessonPassed && next ? [{ label: () => (next.index === now.index ? t('school.faster', { p: Math.round(LESSON_TEMPOS[next.tempo]! * 100) }) : t('school.next')), run: () => startLesson(next.index, next.tempo) }] : []),
+    { label: () => t('school.again'), run: () => startLesson(now.index, now.tempo) },
+    ...(!lessonPassed && now.tempo ? [{ label: () => t('school.slower'), run: () => startLesson(now.index, now.tempo - 1) }] : []),
+    { label: () => t('school.back'), run: () => (sfx('back'), openSchool()) },
+  ];
+  lessonMenu.selected = 0;
+  mode = 'results';
+  setStack([lessonMenu]);
+  sfx(lessonPassed ? 'confirm' : 'back');
+}
+
+const weakMenu = new ListMenu(ui.root, 'playerpick weakmenu', () => t('school.weak'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
+weakMenu.hintKey = 'school.weakHint';
+weakMenu.subtitle = () => t(weakMenu.items.length ? 'school.weakSub' : 'school.weakNone');
+async function openWeak(): Promise<void> {
+  sfx('confirm');
+  await loadWeak(profiles.sessions[0]?.profile.id ?? null);
+  if (top() !== schoolMenu) return;
+  weakMenu.items = weak.spots.flatMap((w): MenuItem[] => {
+    const id = w.key.split('|').slice(0, -2).join('|');
+    const entry = library.entries.find((e) => e.id === id && !library.isHidden(e));
+    const p = entry?.parts.find((x) => x.instrument === w.instrument && x.difficulty === w.difficulty);
+    if (!entry || !p) return [];
+    return [{
+      label: () => `${w.title} · ${w.name ?? t('school.part', { n: w.index + 1 })}`,
+      group: 'weak',
+      value: () => `${Math.floor((w.hit / w.total) * 100)}% · ${partLabel(p)}`,
+      run: () => (sfx('confirm'), void openPractice(entry, p, false, w.index)),
+    }];
+  });
+  weakMenu.selected = 0;
+  pushScreen(weakMenu);
+}
+
 function openShow(): void {
   sfx('confirm');
   const rows = [() => (multiMode = !multiMode), (st: number) => (showCount = (showCount + st + SHOW_COUNTS.length) % SHOW_COUNTS.length)];
@@ -3689,7 +3846,7 @@ function practiceText(): string {
 }
 
 /** Ekran ćwiczeń: OD, DO, TEMPO, ĆWICZ. Z pauzy (`fromPause`) start bez „Kto gra?”. */
-async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolean): Promise<void> {
+async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolean, only?: number): Promise<void> {
   if (!entry.pkg && entry.origin !== 'metronome') {
     hud.toast(t('toast.loading', { title: entry.title }), 10000);
     try {
@@ -3712,7 +3869,7 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
   // Sekcje to skróty, a początek i koniec można przesunąć co sekundę (0.6.17).
   const last = full.notes[full.notes.length - 1]!;
   const end = Math.max((entry.lengthMs ?? 0) / 1000, last.time + (last.length ?? 0) + 1);
-  let own = practiceMemory?.key === key ? { from: practiceMemory.from, to: practiceMemory.to } : { from: sections[0].time, to: sections[sections.length - 1].end };
+  let own = only !== undefined && sections[only] ? { from: sections[only]!.time, to: sections[only]!.end } : practiceMemory?.key === key ? { from: practiceMemory.from, to: practiceMemory.to } : { from: sections[0].time, to: sections[sections.length - 1].end };
   let a = Math.max(0, sections.findIndex((s) => s.end > own.from + 0.01));
   let b = Math.max(a, sections.findIndex((s) => s.end >= own.to - 0.01));
   let r = Math.max(0, PRACTICE_RATES.findIndex((x) => Math.abs(x - practiceRate) < 1e-6));
@@ -3763,6 +3920,7 @@ async function openPractice(entry: LibraryEntry, wanted: Part, fromPause: boolea
 
 /** Ćwiczy fragment: wycina audio z rozbiegiem, rozciąga je do tempa (bez zmiany wysokości) i gra w pętli. */
 function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, label: string, note?: string): void {
+  lesson = null;
   disposeMp();
   setStack([]);
   menuAudio.stopPreview();
@@ -4113,6 +4271,7 @@ function saveTeam(lanes: Lane[], score: number, stars: number): void {
 
 /** Wyniki i menu według zalogowanego profilu. */
 function applyProfile(): void {
+  void loadWeak(profiles.sessions[0]?.profile.id ?? null);
   void profiles.refreshLooks(true).then(() => top() === mainMenu && mainMenu.render());
   scores = profiles.profile ? profiles.scores : loadScores();
   songSelect.scores = scores;
@@ -5157,6 +5316,7 @@ function reportFrames(kind: 'song' | 'test'): FrameReport | null {
 let testSong: { ultras: number; bubble: boolean } | null = null;
 const whammyNow = () => (watching?.play ? (watching.play.whammy ? 0.7 : 0) : testSong ? testScript.whammy(songTime) : input.whammy);
 function startTestSong(): void {
+  lesson = null;
   underground?.hold();
   primed = false;
   testSong = { ultras: 0, bubble: false };
@@ -5408,6 +5568,7 @@ function frame(now: number): void {
   highway.held = watching?.play ? watching.play.held : input.held;
   highway.whammy = whammyNow();
   highway.calm = settings.calmLights;
+  hideGoals();
   inputViewer.update(settings.showInputs && mode === 'play' && !mp, highway.held, highway.whammy, now, trackLeft());
   updateWhammyAudio();
   highway.baseMultiplier = baseMultiplier(judge.stats.combo);
@@ -5661,6 +5822,12 @@ requestAnimationFrame(frame);
   openLobby,
   openHighScores,
   openShow,
+  openSchool,
+  startLesson,
+  openWeak,
+  get goals() {
+    return goals;
+  },
   showScreen,
   openProfiles,
   profiles,
