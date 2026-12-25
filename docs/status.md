@@ -6,6 +6,8 @@
 
 ## Gra 0.6.24 — w repo, nie wydana
 
+Chart Forge 1.1.0 (2026-12-25, nie wydany): zakładki TRUDNOŚĆ i DŁUGOŚĆ, nowy wygląd. Skan ok. 2700 utworów tylko do odczytu, zapis sprawdzony na kopiach w obu trybach (nowy folder i podmiana: każdy z 40 zmienionych plików ma wierną kopię .bak). Launcher 1.3.2 (nie wydany) instaluje i uruchamia 0.6.24 w folderze próbnym.
+
 0.6.24 (2026-12-25): punkty 18–22 i 24 planu. Pomiary w aplikacji, 5120×1440, 240 Hz: rzadsza scena w obu kolejnościach 178/170 → 10/7 zgubionych klatek. Lampy: ta sama klatka z przodu 2,94 → 2,3 ms, zza zespołu 3,34 → 2,8 ms, największa różnica piksela 1/255. Wyostrzanie bez mierzalnego kosztu. Pamięć utworów sprawdzona w aplikacji z serwerem próbnym. Niesprawdzone: Mac, słabsza karta, cały utwór z rzadszą sceną.
 
 ## Gra 0.6.23 — w repo, nie wydana
