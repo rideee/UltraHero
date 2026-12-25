@@ -1,11 +1,11 @@
 // Sklep na /stats (0.4.71, prośba autora): oglądać może każdy, kupuje i zakłada zalogowany gracz (token strony).
 // Katalog, nazwy i podgląd te same co w grze.
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopKind, type ShopState } from '../../server/shop.mjs';
+import { isRandom, poolOf, RANDOM, RANDOM_FAV, RANDOM_KINDS, RANDOM_MIN, SHOP_ITEMS, SHOP_KINDS, type ShopKind, type ShopState } from '../../server/shop.mjs';
 import { setLanguage, t as tGame, type TKey } from '../i18n';
 import { withBadge } from '../nickBadges';
 import { bannerHtml, framed, paintNick, setNickLook } from '../nickLook';
-import { ucIcon } from '../ui/icons';
+import { favHeartIcon, favHeartOutline, ucIcon } from '../ui/icons';
 import { ShopPreview } from '../ui/shopPreview';
 import { api, esc, lang, num, tr } from './common';
 import { avatarHtml, loggedIn, me } from './myProfile';
@@ -55,14 +55,16 @@ export function shopHtml(): string {
   setLanguage(lang);
   const st = loggedIn() ? mine : null;
   const worn = st?.shop.worn ?? {};
-  const many = !!st && ownedOf(st.shop.owned, kind).length >= RANDOM_MIN;
-  const random = RANDOM_KINDS.includes(kind) ? [{ id: RANDOM, kind, price: 0 }] : [];
+  const random = RANDOM_KINDS.includes(kind) ? [RANDOM, RANDOM_FAV].map((id) => ({ id, kind, price: 0 })) : [];
   const nick = loggedIn() && me.nick ? me.nick : tr('Twój nick', 'Your nick');
   const cards = [null, ...random, ...SHOP_ITEMS.filter((x) => x.kind === kind)]
     .map((x) => {
       const id = x?.id ?? null;
       const on = !!st && (worn[kind] ?? null) === id;
-      const rnd = id === RANDOM;
+      const rnd = isRandom(id);
+      const many = rnd && !!st && poolOf(id!, st.shop, kind).length >= RANDOM_MIN;
+      const liked = !!id && !!st?.shop.fav?.includes(id);
+      const heart = st && id && !rnd ? `<button class="shop-heart${liked ? ' on' : ''}" data-shop="fav"${busy ? ' disabled' : ''} aria-pressed="${liked}" title="${tr('Ulubione', 'Favourite')}">${liked ? favHeartIcon() : favHeartOutline()}</button>` : '';
       const free = !x || (!rnd && x.price === 0);
       const own = free || (rnd ? many : !!st?.shop.owned.includes(x.id));
       const label = kind === 'nick' && x ? paintNick(esc(name(id)), x.id) : withBadge(esc(name(id)), id ?? undefined);
@@ -76,7 +78,7 @@ export function shopHtml(): string {
             ? `<button class="btn small" data-shop="wear"${dis}>${tr('Załóż', 'Use')}</button>`
             : `<button class="btn small${sure === id ? ' primary' : ''}" data-shop="buy"${dis || (poor ? ' disabled' : '')}>${poor ? tr('Za mało Ultcoinów', 'Not enough Ultcoins') : sure === id ? tr('Na pewno kupić?', 'Really buy?') : tr('Kup', 'Buy')}</button>`;
       const pic = kind === 'banner' ? `<div class="shop-bn bn-in">${bannerHtml(id, false)}</div>` : kind === 'frame' ? `<div class="shop-fr">${framed(avatarHtml(nick, me.look?.avatar), id ?? undefined, false)}</div>` : '';
-      return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}">${pic}<b>${label}</b><span>${free ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame(many ? 'shop.d.random' : 'shop.randomNeed'))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
+      return `<div class="shop-item${sel === id ? ' sel' : ''}${on ? ' worn' : ''}" data-item="${id ?? ''}">${heart}${pic}<b>${label}</b><span>${free ? tr('za darmo', 'free') : rnd ? `<span class="muted">${esc(tGame((many ? `shop.d.${id}` : `shop.${id}Need`) as TKey))}</span>` : own ? `<span class="muted">${tr('kupione', 'owned')}</span>` : uc(x.price)}</span>${act}</div>`;
     })
     .join('');
   const flat = FLAT.includes(kind);
@@ -97,7 +99,7 @@ export function shopHtml(): string {
 export function mountShop(root: HTMLElement): void {
   if (FLAT.includes(kind)) return;
   root.querySelector('#shop-prev')?.prepend(preview.canvas);
-  preview.show({ ...(loggedIn() ? mine?.shop.worn : {}), [kind]: sel ?? undefined }, kind === 'ultra', loggedIn() ? mine?.shop.owned : [], kind === 'sparks');
+  preview.show({ ...(loggedIn() ? mine?.shop.worn : {}), [kind]: sel ?? undefined }, kind === 'ultra', (loggedIn() ? mine?.shop : null) ?? undefined, kind === 'sparks');
 }
 
 export const stopShop = (): void => preview.stop();
@@ -139,6 +141,7 @@ export function bindShop(root: HTMLElement, render: () => void): void {
     if (!card || busy) return;
     const id = card.dataset.item || null;
     sel = id;
+    if (act === 'fav' && id) return void send('/api/shop/fav', 'PUT', { item: id, on: !mine?.shop.fav?.includes(id) });
     if (act === 'wear') return void send('/api/shop/wear', 'PUT', { kind, item: id });
     if (act === 'buy' && sure === id) return void send('/api/shop/buy', 'POST', { item: id });
     sure = act === 'buy' ? id : null;

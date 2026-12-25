@@ -16,6 +16,28 @@ function drawing(w: number, h: number) {
   map.minFilter = THREE.LinearFilter;
   return { map, ctx: c.getContext('2d', { willReadFrequently: true })! };
 }
+/**
+ * Soft border of the effect canvas: a glow wider than the canvas used to end in a hard line between the frets.
+ * One picture for all, multiplied over every frame.
+ */
+let border: HTMLCanvasElement | null = null;
+function soften(ctx: CanvasRenderingContext2D): void {
+  if (!border) {
+    border = document.createElement('canvas');
+    border.width = FX_W;
+    border.height = FX_H;
+    const g = border.getContext('2d', { willReadFrequently: true })!;
+    const img = g.createImageData(FX_W, FX_H);
+    const ease = (d: number, w: number) => { const k = Math.min(1, d / w); return k * k * (3 - 2 * k); };
+    for (let y = 0; y < FX_H; y++) for (let x = 0; x < FX_W; x++)
+      img.data[(y * FX_W + x) * 4 + 3] = 255 * ease(Math.min(x, FX_W - 1 - x), 44) * ease(y, 30) * ease(FX_H - 1 - y, 34);
+    g.putImageData(img, 0, 0);
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.globalAlpha = 1;
+  ctx.drawImage(border, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+}
 /** World width of one canvas pixel of the shop effects. */
 const FX_SCALE = .0042;
 
@@ -90,6 +112,7 @@ export class HitSparks extends Particles {
         ctx.translate(FX_X,FX_Y);
         drawHitFx(ctx, this.style.fx, f.age, f.color, f.seed);
         ctx.restore();
+        soften(ctx);
         map.needsUpdate = true;
         f.foot.material.uniforms.strength.value = .9*(1-f.age/FX_LIFE)**2;
         continue;
@@ -157,7 +180,10 @@ export class HitSparks extends Particles {
   /** Flames of all buttons, before the first hit. */
   prepare(xs: number[], colors: number[] = []): void {
     for (const x of xs) this.flameAt(x);
-    if (this.style.fx) warmHitFx(this.style.fx, colors);
+    if (this.style.fx) {
+      warmHitFx(this.style.fx, colors);
+      for (const f of this.flames.values()) if (!f.sprite.visible) soften(f.fx.ctx);
+    }
   }
 
   burst(x: number, laneColor: number, perfect: boolean, ultra?: THREE.Color, raised = true): void {

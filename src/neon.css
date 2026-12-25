@@ -484,3 +484,17 @@ body .lane-info.narrow .lh-stars {flex:none}
 body.mp .hud-progress {top:2px}
 body.mp .hud .hud-section {translate:0 8px}
 body .lobby .lb-head .nb {margin-top:-.3em;margin-bottom:-.3em}
+/* 0.6.8 (autor 2026-12-25): „Kto gra?”, modyfikatory i nowa kampania zwarte: opis obok wartości, wąska ramka. */
+body .screen.playerpick:not(.setlistmenu,.rulesmenu,.guitarmenu) .menu-box {width:300px;min-width:0;padding:7px 12px 9px}
+body .screen.playerpick:not(.setlistmenu,.rulesmenu,.guitarmenu) .menu-item.two {margin:2px 0;padding:2px 3px 2px 8px}
+body .screen.playerpick:not(.setlistmenu,.rulesmenu,.guitarmenu) .menu-item.two .mi-l {flex:0 0 100px;padding-right:6px}
+body .screen.playerpick:not(.setlistmenu,.rulesmenu,.guitarmenu) .menu-item.two .mi-v {flex:1 1 0;width:auto;min-width:0}
+body .screen.playerpick:not(.setlistmenu,.rulesmenu,.guitarmenu) .menu-box .menu-item:not(.two) {margin-top:5px}
+/* Lista tabel w najlepszych wynikach. */
+body .screen .hx-tbl {max-width:190px}
+.hx-tbl::after {content:' ▾'}
+.hx-tpick .lm-list {max-height:230px;overflow-y:auto;scrollbar-width:thin}
+/* Serduszka w sklepie. */
+.cmp-row.shop-row {grid-template-columns:14px minmax(0,1fr) auto}
+.shop-fav {display:inline-flex;justify-content:center;color:#7f93b8}
+.shop-fav svg {width:10px;height:10px}

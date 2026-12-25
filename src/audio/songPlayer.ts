@@ -5,7 +5,7 @@ import { SongClock } from './songClock';
 export const LEAD_IN = 2;
 /** Zapas na zaplanowanie startu dźwięku, żeby nie spóźnić się względem `currentTime`. */
 const SCHEDULE_AHEAD = 0.05;
-/** Whammy: stałe opóźnienie ścieżek (s), zakres wygięcia dźwignią i głębokość vibrato. */
+/** Whammy bez wątku dźwięku: stałe opóźnienie ścieżek (s), zakres wygięcia dźwignią i głębokość vibrato. */
 const BEND_BASE = 0.002;
 const BEND_RANGE = 0.007;
 const BEND_VIBRATO = 0.0007;
@@ -25,7 +25,9 @@ export class SongPlayer {
   readonly duration: number;
   private sources: AudioBufferSourceNode[] = [];
   private gains = new Map<string, GainNode>();
-  /** Whammy (autor 2026-12-16): opóźnienie ścieżki zmieniane dźwignią = wygięcie dźwięku przy każdym ruchu. */
+  /** Whammy (0.6.8): obniżanie tonu na każdej ścieżce (`whammyBend.js`). */
+  private benders = new Map<string, AudioWorkletNode>();
+  /** Zapasowe whammy: opóźnienie ścieżki zmieniane dźwignią = wygięcie dźwięku przy każdym ruchu. */
   private bends = new Map<string, { delay: DelayNode; depth: GainNode }>();
   private lfo: OscillatorNode;
   private output: GainNode;
@@ -56,6 +58,13 @@ export class SongPlayer {
     this.lfo.start();
     for (const s of stems) {
       const g = ctx.createGain();
+      if (engine.bendReady) {
+        const bend = new AudioWorkletNode(ctx, 'whammy-bend');
+        g.connect(bend).connect(this.output);
+        this.gains.set(s.name, g);
+        this.benders.set(s.name, bend);
+        continue;
+      }
       const delay = ctx.createDelay(0.05);
       delay.delayTime.value = BEND_BASE;
       const depth = ctx.createGain();
@@ -85,10 +94,11 @@ export class SongPlayer {
    */
   setWhammy(stem: string | null, amount: number): void {
     const now = this.engine.ctx.currentTime;
+    for (const [name, b] of this.benders) b.parameters.get('amount')!.value = stem === null ? amount * 0.5 : name === stem ? amount : 0;
     for (const [name, b] of this.bends) {
       const a = stem === null || name === stem ? Math.max(0, Math.min(1, amount)) : 0;
       const k = stem === null ? 0.5 : 1;
-      b.delay.delayTime.setTargetAtTime(BEND_BASE + BEND_RANGE * k * a, now, 0.045);
+      b.delay.delayTime.setTargetAtTime(BEND_BASE + BEND_RANGE * k * a, now, 0.12);
       b.depth.gain.setTargetAtTime(BEND_VIBRATO * k * a, now, 0.08);
     }
   }
@@ -139,6 +149,10 @@ export class SongPlayer {
     this.stopSources();
     this.lfo.stop();
     this.lfo.disconnect();
+    for (const b of this.benders.values()) {
+      b.port.postMessage('end');
+      b.disconnect();
+    }
     this.output.disconnect();
   }
 

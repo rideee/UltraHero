@@ -9,7 +9,7 @@ import { randomBytes, randomUUID, scrypt, timingSafeEqual, createHash } from 'no
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { ownedOf, RANDOM, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
+import { isRandom, poolOf, RANDOM_KINDS, RANDOM_MIN, shopItem } from './shop.mjs';
 import { CAMPAIGNS_DONE, progressOf, SHOP_N, SPENT_K, TOUR_ULTCOINS, ULTCOINS_K } from './progress.mjs';
 import { CHARITY_FAME, REROLL_COST, betStake, eventKind, gigPay, gigStage, guestPay, harderLevel, payImprovement, quickPay, rivalPay, sponsorAdvance, sponsorMult, stageGrade, stagePassed, stageStars } from './campaignRules.mjs';
 
@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS campaign_awards (
   profile_id TEXT NOT NULL, id TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, id));
 CREATE TABLE IF NOT EXISTS shop_items (
   profile_id TEXT NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (profile_id, item));
+CREATE TABLE IF NOT EXISTS shop_favs (profile_id TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (profile_id, item));
 CREATE TABLE IF NOT EXISTS shop_worn (
   profile_id TEXT NOT NULL, kind TEXT NOT NULL, item TEXT NOT NULL, PRIMARY KEY (profile_id, kind));
 CREATE TABLE IF NOT EXISTS play_sessions (
@@ -412,6 +413,7 @@ export class Store {
       this.db.prepare('DELETE FROM profile_look WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM shop_items WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM shop_worn WHERE profile_id = ?').run(id);
+      this.db.prepare('DELETE FROM shop_favs WHERE profile_id = ?').run(id);
       this.db.prepare('DELETE FROM campaigns WHERE profile_id = ?').run(id);
       this.db.prepare("UPDATE profiles SET deleted = ?, nick_key = 'deleted:' || id, salt = '', hash = '' WHERE id = ?").run(Date.now(), id);
     });
@@ -1309,6 +1311,7 @@ Object.assign(Store.prototype, {
     return {
       owned: this.db.prepare('SELECT item FROM shop_items WHERE profile_id = ? ORDER BY t, item').all(pid).map((r) => r.item).filter(id => shopItem(id)?.price > 0),
       worn,
+      fav: this.db.prepare('SELECT item FROM shop_favs WHERE profile_id = ? ORDER BY item').all(pid).map((r) => r.item),
     };
   },
 
@@ -1328,14 +1331,21 @@ Object.assign(Store.prototype, {
     });
   },
 
+  /** Serduszko przy rzeczy (także niekupionej). */
+  favItem(pid, id, on) {
+    if (!shopItem(id)) return false;
+    this.db.prepare(on ? 'INSERT OR IGNORE INTO shop_favs (profile_id, item) VALUES (?, ?)' : 'DELETE FROM shop_favs WHERE profile_id = ? AND item = ?').run(pid, id);
+    return true;
+  },
+
   /** Zakłada kupioną rzecz albo (`id` null) wraca do zwykłego wyglądu. */
   wearItem(pid, kind, id) {
     if (id === null) {
       this.db.prepare('DELETE FROM shop_worn WHERE profile_id = ? AND kind = ?').run(pid, kind);
       return true;
     }
-    if (id === RANDOM) {
-      if (!RANDOM_KINDS.includes(kind) || ownedOf(this.shop(pid).owned, kind).length < RANDOM_MIN) return false;
+    if (isRandom(id)) {
+      if (!RANDOM_KINDS.includes(kind) || poolOf(id, this.shop(pid), kind).length < RANDOM_MIN) return false;
     } else {
       const item = shopItem(id);
       if (!item || item.kind !== kind) return false;

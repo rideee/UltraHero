@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { beatsForConstantTempo, type ChartNote } from './chart';
-import { Judge, type JudgeEvent, type JudgeOptions } from './judge';
+import { Judge, TailState, type JudgeEvent, type JudgeOptions } from './judge';
 import { InputLog, readLog, replay } from './inputLog';
 import { plainMods, RULES, rulesetOf, withRuleset } from './ruleset';
 import { starsFor } from './scoring';
@@ -201,6 +201,46 @@ describe('Klasyczny (docs/plan-0.6.md)', () => {
     expect(strum(14)).toEqual(['hit']);
     expect(strum(20)).toEqual([]);
     expect(j.stats.combo).toBe(2);
+  });
+
+  it('długi akord: puszczenie jednego progu gasi tylko tę nutę, zły wyższy próg zrywa wszystko (0.6.8)', () => {
+    const chord = () => {
+      const j = classic([{ time: 1, lane: 0, length: 2 }, { time: 1, lane: 1, length: 2 }]);
+      j.strum(1, G | R);
+      j.frame(1.5, G | R);
+      return j;
+    };
+    const full = chord();
+    full.frame(3, G | R);
+    for (const one of [G, R]) {
+      const j = chord();
+      expect(kinds(j.frame(2, one))).toEqual([]);
+      expect([...j.tailState]).toEqual(one === G ? [TailState.Holding, TailState.Dropped] : [TailState.Dropped, TailState.Holding]);
+      // Puszczona nuta nie wraca, a trzymana płaci do końca tyle co cały akord.
+      j.frame(3, G | R);
+      expect(j.stats.score).toBeCloseTo(full.stats.score, 5);
+    }
+    const none = chord();
+    expect(kinds(none.frame(2, 0))).toEqual(['sustainDrop']);
+    const extra = chord();
+    expect(kinds(extra.frame(2, G | R | Y))).toEqual(['sustainDrop']);
+  });
+
+  it('długi akord z różnymi długościami i nuty grane w trakcie: reszta trwa (0.6.8)', () => {
+    const j = classic([{ time: 1, lane: 0, length: 3 }, { time: 1, lane: 1, length: 1 }, { time: 2.5, lane: 2 }]);
+    j.strum(1, G | R);
+    j.frame(1.2, G | R);
+    expect(kinds(j.frame(1.5, G))).toEqual(['sustainDrop']);
+    expect(j.sustaining).toBe(true);
+    expect(kinds(j.strum(2.5, G | Y))).toEqual(['hit']);
+    expect(kinds(j.frame(2.7, G | Y))).toEqual([]);
+    expect(j.sustaining).toBe(true);
+  });
+
+  it('jeden próg z akordu dwóch nut nie zalicza niczego (jak w YARG)', () => {
+    const j = classic([{ time: 1, lane: 0, length: 2 }, { time: 1, lane: 1, length: 2 }]);
+    expect(kinds(j.strum(1, G))).toEqual([]);
+    expect(kinds(j.frame(1.2, G))).toContain('miss');
   });
 
   it('długi akord płaci jak jedna nuta, a nuty różnej długości osobno', () => {

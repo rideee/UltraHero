@@ -2,7 +2,7 @@
  * Wygląd toru ze sklepu (0.4.70): kolory i wzór deski, kolor Ultra, kształt i kolory iskier. Tych samych danych
  * używa tor (`highway.ts`) i podgląd w sklepie (`shopPreview.ts`). Bez założonej rzeczy = dotychczasowy wygląd.
  */
-import { ownedOf, RANDOM, RANDOM_KINDS, type ShopState } from '../../server/shop.mjs';
+import { isRandom, ownedOf, poolOf, RANDOM_KINDS, type ShopState } from '../../server/shop.mjs';
 import { ornament, type Ornament } from './ornament';
 import { mineralTile } from './mineralTile';
 import type { HitFx } from './hitFx';
@@ -135,12 +135,18 @@ export const SPARK_LOOKS: Record<string, SparkLook> = {
   sparksPhoenix: { fx: 'phoenix', shape: 'dot', size: 1.25, colors: [0xfff0a0, 0xffb52e, 0xff5a1f] },
 };
 
-/** Zamienia `RANDOM` na wylosowaną kupioną rzecz, inną niż ostatnio (`last`). */
-export function rollWorn(worn: Worn, owned: string[], last: Worn = {}): Worn {
+/** Rzeczy do losowania; gdy ulubionych już nie ma (zdjęte serduszka), wszystkie kupione. */
+const drawFrom = (id: string, shop: Pick<ShopState, 'owned' | 'fav'>, k: (typeof RANDOM_KINDS)[number]): string[] => {
+  const pool = poolOf(id, shop, k);
+  return pool.length ? pool : ownedOf(shop.owned, k);
+};
+
+/** Zamienia losowy wygląd na wylosowaną kupioną rzecz, inną niż ostatnio (`last`). */
+export function rollWorn(worn: Worn, shop: Pick<ShopState, 'owned' | 'fav'>, last: Worn = {}): Worn {
   const out = { ...worn };
   for (const k of RANDOM_KINDS) {
-    if (out[k] !== RANDOM) continue;
-    const all = ownedOf(owned, k);
+    if (!isRandom(out[k])) continue;
+    const all = drawFrom(out[k]!, shop, k);
     const rest = all.filter((id) => id !== last[k]);
     const from = rest.length ? rest : all;
     out[k] = from[Math.floor(Math.random() * from.length)];
@@ -149,11 +155,11 @@ export function rollWorn(worn: Worn, owned: string[], last: Worn = {}): Worn {
 }
 
 /** Podgląd „losowego” w sklepie: kupione po kolei, co 1,5 s następna. */
-export function cycleWorn(worn: Worn, owned: string[], ms: number): Worn {
+export function cycleWorn(worn: Worn, shop: Pick<ShopState, 'owned' | 'fav'>, ms: number): Worn {
   const out = { ...worn };
   for (const k of RANDOM_KINDS) {
-    if (out[k] !== RANDOM) continue;
-    const all = ownedOf(owned, k);
+    if (!isRandom(out[k])) continue;
+    const all = drawFrom(out[k]!, shop, k);
     out[k] = all[Math.floor(ms / 1500) % all.length];
   }
   return out;

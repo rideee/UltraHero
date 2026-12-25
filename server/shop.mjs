@@ -8,6 +8,9 @@ export const SHOP_KINDS = ['nick', 'badge', 'track', 'ultra', 'sparks', 'title',
 export const PAGE_KINDS = ['title', 'frame', 'banner'];
 /** Zamiast rzeczy można założyć `RANDOM`: gra losuje z kupionych na każdy utwór (autor 2026-12-18), od dwóch kupionych. */
 export const RANDOM = 'random';
+/** To samo, ale tylko z kupionych oznaczonych serduszkiem (autor 2026-12-25). */
+export const RANDOM_FAV = 'randomFav';
+export const isRandom = (id) => id === RANDOM || id === RANDOM_FAV;
 export const RANDOM_KINDS = ['track', 'ultra', 'sparks'];
 export const RANDOM_MIN = 2;
 
@@ -223,3 +226,8 @@ const BY_ID = new Map(SHOP_ITEMS.map((x) => [x.id, x]));
 export const shopItem = (id) => BY_ID.get(id) ?? null;
 /** Ile rzeczy danego rodzaju jest wśród kupionych. */
 export const ownedOf = (owned, kind) => owned.filter((id) => shopItem(id)?.kind === kind);
+/** Z czego losuje `id`: wszystkie kupione tego rodzaju albo tylko ulubione. */
+export const poolOf = (id, shop, kind) => {
+  const all = ownedOf(shop.owned, kind);
+  return id === RANDOM_FAV ? all.filter((x) => (shop.fav ?? []).includes(x)) : all;
+};

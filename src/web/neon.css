@@ -164,3 +164,6 @@ body .chart .bar {stroke:currentColor;stroke-width:.7;stroke-opacity:.55;fill-op
 @media (max-width:720px){
   .pl-id {padding:0 14px;gap:18px;flex-wrap:wrap}.pl-id .pl-main {padding-top:0;flex-basis:100%}
 }
+.shop-item {position:relative}
+.shop-item .shop-heart {position:absolute;top:8px;right:8px;padding:4px;border:0;background:none;color:#8fa6c8;cursor:pointer;line-height:0}
+.shop-item .shop-heart svg {width:20px;height:20px}

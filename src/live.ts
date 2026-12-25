@@ -13,7 +13,9 @@ export type LiveEvent =
   | { type: 'play'; nicks: string[]; title: string; artist: string; mode: 'solo' | 'versus' | 'coop' }
   /** Własne (0.4.43): zdobyte osiągnięcie i awans na poziom; pokazywane zawsze, także przy wyłączonych powiadomieniach. */
   | { type: 'achievement'; nick: string; id: string }
-  | { type: 'level'; nick: string; level: number };
+  | { type: 'level'; nick: string; level: number }
+  /** Podłączony pad albo gitara (0.6.8). */
+  | { type: 'pad'; name: string; guitar: boolean };
 
 const SHOW_MS = 5500;
 const MAX_PENDING_SOCIAL = 3;
@@ -22,6 +24,7 @@ const personIcon = symbol('lv-icon','<circle cx="12" cy="7" r="5"/><path d="M3 2
 const cupIcon = symbol('lv-icon',trophy);
 const upIcon = symbol('lv-icon','<path d="m3 13 9-9 9 9M3 21l9-9 9 9"/>');
 const noteIcon = symbol('lv-icon',note);
+const padIcon = symbol('lv-icon','<path d="M9 3v6M15 3v6M6 9h12v3a6 6 0 0 1-12 0zM12 18v4"/>');
 
 /** Miejsce na nicki w gotowym zdaniu: nick ma własny HTML (kolor ze sklepu), reszta idzie przez `esc`. */
 const MARK = '\u0001';
@@ -90,7 +93,7 @@ export class LiveFeed {
   private social: LiveEvent[] = [];
 
   show(ev: LiveEvent): void {
-    const own = ev.type === 'achievement' || ev.type === 'level';
+    const own = ev.type === 'achievement' || ev.type === 'level' || ev.type === 'pad';
     if (!own && !this.enabled()) return;
     if (this.el.firstElementChild) {
       if (own) this.waiting.push(ev);
@@ -107,6 +110,8 @@ export class LiveFeed {
       b.innerHTML = `${cupIcon}<div class="lv-text">${ev.nick ? `${nickHtml(ev.nick)}: ` : ''}${esc(t('ach.got'))}<div class="lv-song">${esc(t(`ach.${ev.id}` as never))}</div></div>`;
     } else if (ev.type === 'level') {
       b.innerHTML = `${upIcon}<div class="lv-text">${esc(t(ev.nick ? 'ach.levelUp' : 'ach.levelUpMe', { nick: ev.nick, level: ev.level }))}</div>`;
+    } else if (ev.type === 'pad') {
+      b.innerHTML = `${padIcon}<div class="lv-text">${esc(t(ev.guitar ? 'pad.newGuitar' : 'pad.new', { name: ev.name }))}</div>`;
     } else if (ev.type === 'login') {
       b.innerHTML = `${personIcon}<div class="lv-text">${withNicks(t(ev.created ? 'live.created' : 'live.login', { nick: MARK }), [ev.nick])}</div>`;
     } else if (ev.type === 'play') {

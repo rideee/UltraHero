@@ -788,6 +788,12 @@ export function startServer(opts) {
       const p = store.session(bearer(req));
       return p ? sendJson(res, 200, { shop: store.shop(p.id), ultcoins: store.ultcoins(p.id) }) : sendJson(res, 401, { error: 'session' });
     }
+    if (path === '/api/shop/fav' && method === 'PUT') {
+      const p = store.session(bearer(req));
+      if (!p) return sendJson(res, 401, { error: 'session' });
+      const { item, on } = await readJson(req);
+      return store.favItem(p.id, String(item), on === true) ? sendJson(res, 200, { shop: store.shop(p.id), ultcoins: store.ultcoins(p.id) }) : sendJson(res, 400, { error: 'item' });
+    }
     if ((path === '/api/shop/buy' && method === 'POST') || (path === '/api/shop/wear' && method === 'PUT')) {
       const p = store.session(bearer(req));
       if (!p) return sendJson(res, 401, { error: 'session' });

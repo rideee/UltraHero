@@ -1,4 +1,5 @@
 /** Podgląd toru w sklepie (0.4.70): mały tor rysowany na canvasie z nutami, trafieniami i przełączaniem Ultra. */
+import type { ShopState } from '../../server/shop.mjs';
 import { cssHex, cycleWorn, drawSpark, sparkLook, trackLook, trackTile, ultraAt, ultraBeam, ultraLook, ultraNext, type Worn } from '../game/shopLook';
 import { BLAZE_LIFE, drawBlaze } from '../game/blaze';
 import { drawHitFx, FX_LIFE } from '../game/hitFx';
@@ -31,7 +32,7 @@ export class ShopPreview {
   private time = 0;
   private sparks: Spark[] = [];
   private worn: Worn = {};
-  private owned: string[] = [];
+  private shop: Pick<ShopState, 'owned' | 'fav'> = { owned: [] };
   private ultraOnly = false;
   private showFlameColors = false;
 
@@ -42,10 +43,10 @@ export class ShopPreview {
   }
 
   /** `ultra` = zawsze pokazuj tryb Ultra (zakładka Ultra). */
-  show(worn: Worn, ultra: boolean, owned: string[] = [], showFlameColors = false): void {
+  show(worn: Worn, ultra: boolean, shop: Pick<ShopState, 'owned' | 'fav'> = { owned: [] }, showFlameColors = false): void {
     this.showFlameColors = showFlameColors;
     this.worn = worn;
-    this.owned = owned;
+    this.shop = shop;
     this.ultraOnly = ultra;
     if (!this.raf) {
       this.last = performance.now();
@@ -71,7 +72,7 @@ export class ShopPreview {
   private draw(now: number, dt: number, from: number): void {
     const g = this.canvas.getContext('2d')!;
     const { width: W, height: H } = this.canvas;
-    const worn = cycleWorn(this.worn, this.owned, now);
+    const worn = cycleWorn(this.worn, this.shop, now);
     const tr = trackLook(worn);
     const ul = ultraLook(worn);
     const sp = sparkLook(worn);

@@ -49,7 +49,7 @@ import { claimMissHint } from './game/firstMiss';
 import { addScore, addTeamScore, bestScore, loadScores, loadTeams, saveScores, saveTeams, scoreKey, tableOf } from './game/highScores';
 import { guitarOf, idsOf, isGuitarId, looksLikeGuitar } from './input/knownGuitars';
 import { hidRaw, startHidGuitars } from './input/hidGuitars';
-import { MAX_CONTROL_PROFILES, newControlProfile } from './input/controlProfiles';
+import { controlName, guitarProfileName, MAX_CONTROL_PROFILES, newControlProfile } from './input/controlProfiles';
 import { deviceOf, emptyUse, profileDevice, type PlayDevice } from './game/playStyle';
 import { CALIBRATION_TAPS, calibrationMs } from './game/calibration';
 import { activeControls, applyDisplay, backgroundHere, displayOf, isClub, loadSettings, saveSettings as store, useLevel, type Settings } from './settings';
@@ -63,7 +63,7 @@ import { CampaignScreen } from './ui/campaignScreen';
 import { playerCardHtml, playerChip, type PlayerCard } from './ui/playerCard';
 import { ShopScreen } from './ui/shopScreen';
 import { cssHex, rollWorn, type UltraLook, type Worn } from './game/shopLook';
-import { RANDOM, RANDOM_KINDS } from '../server/shop.mjs';
+import { isRandom, RANDOM_KINDS } from '../server/shop.mjs';
 import { CampaignStoryScreen } from './ui/campaignStoryScreen';
 import { buildTour, MIN_SONGS, newSeed, pickUnused, repairTour, STAGE_STARS, stageStars, rerollChoices, tourShape, CHARITY_FAME, eventKind, harderLevel, quickPay, BLUE_ACCURACY, type TourCandidate } from './game/campaign';
 import { gigMods, pickEventSong, pickFinaleSong } from './game/campaignGigs';
@@ -192,7 +192,17 @@ const soloOwner = () => prefs.owner(soloPlayer());
 const favoritesOwner = () => prefs.owner(profiles.sessions[0]?.profile.id ?? null);
 /** Profil sterowania używany teraz (wybierany przed grą w okienku „Kto gra?”; 0.2.14: z profilu gracza). */
 let campRun: CampRun | null = null;
-const controls = () => campRun?.choice.cp ?? prefs.lastChoice(soloPlayer()).cp;
+/**
+ * Sterowanie wybrane w „Kto gra?” obowiązuje przez cały utwór i wszystkie powtórki (autor 2026-12-25): pauza obsłużona
+ * klawiaturą, zmiana w menu ani odświeżenie profilu z serwera nie zamienia gitary na klawiaturę.
+ */
+let songChoice: { player: string | null; key: string } | null = null;
+const controls = () => {
+  if (campRun) return campRun.choice.cp;
+  const who = soloPlayer();
+  const kept = songChoice?.player === who ? prefs.choicesFor(who).find((c) => choiceKey(c) === songChoice!.key) : undefined;
+  return (kept ?? prefs.lastChoice(who)).cp;
+};
 // Wyciszenie (F8) działa do przeładowania strony; głośność na stałe jest w ustawieniach.
 settings.muted = false;
 setLanguage(settings.language);
@@ -679,9 +689,9 @@ function wornBy(owner: string | null): Worn {
   const last = rolled.get(owner) ?? {};
   const out = { ...shop.worn };
   for (const k of RANDOM_KINDS) {
-    if (out[k] !== RANDOM) continue;
+    if (!isRandom(out[k])) continue;
     // Nowe losowanie tylko, gdy `restartSong` je zażądał albo rzecz nie była jeszcze losowana.
-    out[k] = last[k] ?? rollWorn(shop.worn, shop.owned, lastRolled.get(owner))[k];
+    out[k] = last[k] ?? rollWorn(shop.worn, shop, lastRolled.get(owner))[k];
     rolled.set(owner, { ...rolled.get(owner), [k]: out[k] });
   }
   return out;
@@ -1339,10 +1349,20 @@ function popScreen(): void {
   syncMenuMusic();
 }
 
+/** W utworze podpowiedzi przycisków są dla sprzętu z profilu sterowania, a nie dla tego, czym gracz wyszedł z pauzy. */
+function deviceOfControls(): void {
+  if (mp) return;
+  const cp = controls();
+  const device = profileDevice(cp, onlyGuitarPad());
+  if (device === 'guitar') setGuitarPad(true);
+  setDevice(device === 'keyboard' ? 'keyboard' : 'gamepad');
+}
+
 function enterPlay(): void {
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  deviceOfControls();
   hideMenuNote();
   hud.setBanner('');
   void loading.then(() => { if (mode === 'play') playWhenReady(); });
@@ -1358,6 +1378,7 @@ function enterPause(): void {
 }
 
 function toMainMenu(): void {
+  songChoice = null;
   cancelSetRun();
   campRun = null;
   disposeMp();
@@ -1399,6 +1420,7 @@ function playDetail(entry: LibraryEntry, p: Part | null): { part?: string; diffi
 
 /** Gra utwór od początku (zapamiętuje go jako ostatnio grany). */
 function playSong(entry: LibraryEntry, wanted: Part): void {
+  if (!campRun && songChoice?.player !== soloPlayer()) songChoice = { player: soloPlayer(), key: choiceKey(prefs.lastChoice(soloPlayer())) };
   // Utwór spoza setlisty kończy setlistę (0.4.30).
   if (!setlistStarting) cancelSetRun();
   if (!campStarting) campRun = null;
@@ -1409,6 +1431,7 @@ function playSong(entry: LibraryEntry, wanted: Part): void {
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  deviceOfControls();
   hideMenuNote();
   player.pause();
   hud.setBanner('');
@@ -1668,6 +1691,7 @@ function choosePlayerAndPlay(entry: LibraryEntry, wanted: Part, start: () => voi
     disposeMp();
     playerId = who();
     prefs.remember(playerId, choice);
+    songChoice = { player: soloPlayer(), key: choiceKey(choice) };
     if (playerId && playerId !== favoritesOwner()) prefs.setLastPart(playerId, wanted);
     const g = gPicked();
     activeGhost = g ? { key: gKey, ghost: g } : null;
@@ -2888,16 +2912,39 @@ let guitarFound = '';
 const guitarMenu = new ListMenu(ui.root, 'playerpick guitarmenu', () => t('gtr.title'), [], () => (sfx('back'), popScreen()), () => sfx('move'));
 guitarMenu.subtitle = () => guitarFound;
 let guitarCheckAt = 0;
+/** Sprzęt widziany przy poprzednim sprawdzeniu; null = jeszcze nie sprawdzano. */
+let padsSeen: Set<string> | null = null;
+/** Dymek „… została podłączona”: tylko w menu, w trakcie utworu nowy sprzęt zapamiętujemy po cichu. */
+function watchPads(): void {
+  const now = new Map([...allGamepads()].filter((g): g is Gamepad => !!g && g.connected).map((g) => [`${g.index}|${g.id}`, g.id]));
+  if (padsSeen && mode === 'menu') for (const [key, id] of now) if (!padsSeen.has(key)) {
+    const model = guitarOf(id);
+    const name = model?.name ?? (id.replace(/\s*\(.*$/, '').trim() || t('pad.unknown'));
+    live.show({ type: 'pad', guitar: !!model || isGuitarId(id), name });
+  }
+  padsSeen = new Set(now.keys());
+}
 function checkGuitar(now: number): void {
-  if (now < guitarCheckAt || top() !== mainMenu || mode !== 'menu') return;
+  if (now < guitarCheckAt) return;
   guitarCheckAt = now + 1000;
+  watchPads();
+  if (top() !== mainMenu || mode !== 'menu') return;
   if (checkRules()) return;
   const gp = allGamepads().find((g) => g && g.connected && (guitarOf(g.id) || looksLikeGuitar(g)));
   if (!gp) return;
   const model = guitarOf(gp.id);
   const key = model?.key || idsOf(gp.id) || model?.name || gp.id.slice(0, 80);
   const owner = prefs.owner(soloPlayer());
-  if (settings.guitarsAsked.includes(key) || prefs.controlsOf(owner).some((p) => profileDevice(p) === 'guitar')) return;
+  const mine = prefs.controlsOf(owner);
+  const named = guitarProfileName(model);
+  // Gotowy profil z wersji 0.6.7 nazywał się po prostu „Gitara”: dostaje nazwę podłączonej gitary.
+  const plain = mine.filter((p) => p.template === 'guitar' && !p.name);
+  if (named && plain.length === 1 && !mine.some((p) => p.name === named)) {
+    plain[0]!.name = named;
+    prefs.save(owner);
+    applySettings();
+  }
+  if (settings.guitarsAsked.includes(key) || mine.some((p) => p.name === named || (!named && profileDevice(p) === 'guitar'))) return;
   settings.guitarsAsked.push(key);
   saveSettings(settings);
   guitarFound = model?.name ?? t('gtr.looks');
@@ -2909,12 +2956,13 @@ function checkGuitar(now: number): void {
         const list = prefs.controlsOf(owner);
         if (list.length >= MAX_CONTROL_PROFILES) return menuNote(t('gtr.full', { n: list.length }), 5000);
         const cp = newControlProfile('guitar');
+        cp.name = named;
         list.push(cp);
         prefs.save(owner);
         prefs.remember(soloPlayer(), { owner, cp });
         applySettings();
         sfx('confirm');
-        menuNote(t('gtr.added'), 5000);
+        menuNote(t('gtr.added', { name: named ?? t('cp.default.guitar') }), 5000);
       },
     },
     { label: () => t('gtr.no'), run: () => (sfx('back'), popScreen()) },
@@ -3337,6 +3385,7 @@ function startPractice(entry: LibraryEntry, wanted: Part, range: PracticeRange, 
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  deviceOfControls();
   hideMenuNote();
   hud.setBanner('');
   player.pause();
@@ -3462,6 +3511,7 @@ function startMp(entry: LibraryEntry, memory: LobbyMemory, setPart?: Part): void
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
+  deviceOfControls();
   hideMenuNote();
   player.pause();
   hud.setBanner('');
@@ -3712,6 +3762,8 @@ const shopScreen = new ShopScreen(ui.root, {
     await profiles.wearItem(profiles.sessions[0]!.profile.id, kind, item);
     applyPlayerPrefs();
   },
+  favorite: (item, on) => profiles.favoriteItem(profiles.sessions[0]!.profile.id, item, on),
+  favoriteKeys: () => settings.favoriteKeys,
   sfx,
   close: () => (sfx('back'), popScreen()),
 });
@@ -4415,7 +4467,7 @@ debug.extra = () => [
   `prędkość nut ${highway.speed}× (widać ${highway.lookahead.toFixed(2)} s)`,
   `audio ${audio.ctx.sampleRate} Hz, wyjście ${(audio.outputLatency * 1000).toFixed(0)} ms, kalibracja ${calibrationOf()} ms`,
   `pad: ${input.padName() ?? 'brak'}${allGamepads().map((g) => g && guitarOf(g.id)).filter(Boolean).map((m) => ` · ${m!.name} ${m!.key}`).join('')}`,
-  `sterowanie: ${prefs.label(prefs.lastChoice(soloPlayer()), soloPlayer())} · ${controls().gamepadMode ? 'gamepad mode' : 'strum'}`,
+  `sterowanie: ${controlName(controls(), prefs.choicesFor(soloPlayer()).map((c) => c.cp))} · ${controls().gamepadMode ? 'gamepad mode' : 'strum'}`,
   lastInputLine(),
   `ocena: ${lastJudged || '—'}`,
   `strum pada w grze: ${input.strumCodes().map(padLabel).join(' ') || 'brak'}`,

@@ -29,6 +29,8 @@ export interface Ruleset {
   release: number;
   /** Długi akord płaci jak jedna nuta (nuty różnej długości osobno). */
   chordTailOnce: boolean;
+  /** Długi akord trwa, dopóki gracz trzyma choć jeden jego próg (jak w Clone Hero); puszczona nuta gaśnie sama. */
+  partialChords: boolean;
   /** Overstrum psuje frazę Ultra i zrywa trzymane nuty. */
   overstrumBreaks: boolean;
   /** Overstrum przed pierwszą nutą, w przerwie od tylu sekund i po ostatniej nie karze; 0 = karze zawsze. */
@@ -58,6 +60,7 @@ export const RULES: Record<RulesetId, Ruleset> = {
     extendedSustains: true,
     release: 0.025,
     chordTailOnce: true,
+    partialChords: true,
     overstrumBreaks: true,
     restGap: 9,
     ultraBars: 8,
@@ -79,6 +82,7 @@ export const RULES: Record<RulesetId, Ruleset> = {
     extendedSustains: false,
     release: 0.08,
     chordTailOnce: false,
+    partialChords: false,
     overstrumBreaks: false,
     restGap: 0,
     ultraBars: 0,

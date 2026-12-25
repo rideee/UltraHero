@@ -3,9 +3,9 @@
   "apiMin": 1,
   "rules": 2,
   "ruleFiles": {
-    "src/game/ruleset.ts": "544e8f422cf53e7b",
+    "src/game/ruleset.ts": "6b6b99c634363505",
     "src/game/scoring.ts": "d7ed39be63edb922",
-    "src/game/judge.ts": "5bbc210cb21075ea",
+    "src/game/judge.ts": "e37b216bf5d8d584",
     "src/game/modifiers.ts": "42f70f0c85b20cd1",
     "src/game/difficulty.ts": "995bce9f2eaf5dfc",
     "server/campaignRules.mjs": "93c503399138a342"
@@ -82,6 +82,7 @@
     "PUT /api/prefs",
     "PUT /api/profile/avatar",
     "PUT /api/profile/look",
+    "PUT /api/shop/fav",
     "PUT /api/shop/wear"
   ]
 }

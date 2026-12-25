@@ -982,6 +982,12 @@ describe('Kampania (0.4.52)', () => {
       expect((await send('PUT', '/api/shop/wear', { ...classic, kind: 'track' }, tok)).status).toBe(400);
       expect((await send('PUT', '/api/shop/wear', { ...classic, item: 'sparksFire' }, tok)).status).toBe(400);
       expect((await send('PUT', '/api/shop/wear', { ...classic, item: null }, tok)).shop.worn).toEqual({});
+      // Serduszka (0.6.8): także przy niekupionych; losowy z ulubionych wymaga dwóch kupionych.
+      expect((await send('PUT', '/api/shop/fav', { item: 'sparksSnow', on: true }, tok)).shop.fav).toEqual(['sparksSnow']);
+      expect((await send('PUT', '/api/shop/fav', { item: 'nieMa', on: true }, tok)).status).toBe(400);
+      expect((await send('PUT', '/api/shop/wear', { kind: 'sparks', item: 'randomFav' }, tok)).status).toBe(400);
+      expect((await send('PUT', '/api/shop/fav', { item: 'sparksSnow', on: false }, tok)).shop.fav).toEqual([]);
+      expect((await send('PUT', '/api/shop/fav', { item: 'sparksSnow', on: true })).status).toBe(401);
       const db = new DatabaseSync(join(root, 'data', 'ultrahero.db'));
       const pid = db.prepare('SELECT id FROM profiles').get().id;
       db.prepare('INSERT INTO ultcoin_log (profile_id, amount, reason, t) VALUES (?, ?, ?, ?)').run(pid, 100000, 'song', 1);

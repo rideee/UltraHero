@@ -38,12 +38,19 @@ describe('sklep', () => {
     const worn = { track: 'random', ultra: 'ultraGold', nick: 'nickRed' };
     let last = {};
     for (let i = 0; i < 50; i++) {
-      const now = rollWorn(worn, owned, last);
+      const now = rollWorn(worn, { owned }, last);
       expect(owned).toContain(now.track);
       expect(now.track).not.toBe(last.track);
       expect(now).toMatchObject({ ultra: 'ultraGold', nick: 'nickRed' });
       last = now;
     }
-    expect(rollWorn(worn, []).track).toBeUndefined();
+    expect(rollWorn(worn, { owned: [] }).track).toBeUndefined();
+  });
+
+  it('losowy z ulubionych: tylko kupione z serduszkiem, a bez serduszek wszystkie kupione (0.6.8)', () => {
+    const owned = ['trackLava', 'trackNeon', 'trackIce'];
+    const seen = (fav) => new Set(Array.from({ length: 60 }, () => rollWorn({ track: 'randomFav' }, { owned, fav }).track));
+    expect(seen(['trackLava', 'trackIce', 'ultraGold', 'trackSpace'])).toEqual(new Set(['trackLava', 'trackIce']));
+    expect(seen([])).toEqual(new Set(owned));
   });
 });

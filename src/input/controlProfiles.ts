@@ -124,6 +124,12 @@ function migrateDefaults(p: ControlProfile): ControlProfile {
   return { ...p, defaults: DEFAULTS_VERSION };
 }
 
+/** Najdłuższa nazwa profilu sterowania. */
+export const NAME_MAX = 40;
+/** Nazwa profilu dla rozpoznanej gitary, np. „Gitara PDP Jaguar” (autor 2026-12-25); null = model nieznany. */
+export const guitarProfileName = (model: { name: string } | null | undefined): string | null =>
+  model ? `${t('cp.default.guitar')} ${model.name}`.slice(0, NAME_MAX).trim() : null;
+
 export function newControlProfile(template: ControlTemplate, id = `cp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`): ControlProfile {
   return { id, template, name: null, gamepadMode: template !== 'guitar', bindings: templateBindings(template), defaults: DEFAULTS_VERSION };
 }
@@ -166,7 +172,7 @@ export function normalizeControlProfiles(saved: unknown): ControlProfile[] {
         migrateDefaults({
           id: p.id,
           template,
-          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 24) : null,
+          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, NAME_MAX) : null,
           gamepadMode: p.gamepadMode !== false,
           ...(p.rumble === false ? { rumble: false } : {}),
           ...(TILTS.includes(p.tilt as number) ? { tilt: p.tilt } : {}),

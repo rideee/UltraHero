@@ -1,7 +1,8 @@
 // Ultra Hero: aplikacja na komputer (Electron). Uruchamia ten sam serwer co Docker (tryb local)
 // na 127.0.0.1 i pokazuje grę we własnym oknie. Folder z utworami gracz wybiera w grze.
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { app, BrowserWindow, dialog, ipcMain, shell, Menu } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, screen, shell, Menu } from 'electron';
+import { savedBounds } from './window.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -133,9 +134,10 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   const server = await start(PORTS, { mode: 'local', songsDir: songFolders, dataDir: join(app.getPath('userData'), 'data'), singerLookup: true });
   const relay = await start(RELAY_PORTS, { mode: 'home', songsDir: () => null, relayTo: serverNow });
+  // Okno tam, gdzie gracz je zostawił (0.6.8), o ile ten monitor jest podłączony.
+  const place = savedBounds(config.window, screen.getAllDisplays().map((d) => d.workArea));
   const win = new BrowserWindow({
-    width: 1280,
-    height: 720,
+    ...(place ?? { width: 1280, height: 720 }),
     minWidth: 640,
     minHeight: 360,
     backgroundColor: '#0a0818',
@@ -145,6 +147,24 @@ app.whenReady().then(async () => {
     fullscreen: !!config.fullscreen,
     // Bez dławienia w tle (autor 2026-12-16): po powrocie do okna gra nie „budzi się” dziwnie.
     webPreferences: { preload: join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  // Drugi raz po utworzeniu: przy monitorach o różnym skalowaniu rozmiar z konstruktora bywa przeliczony źle.
+  if (place && !config.fullscreen) win.setBounds(place);
+  if (config.window?.maximized && !config.fullscreen) win.maximize();
+  let placeTimer = null;
+  const rememberPlace = () => {
+    if (win.isDestroyed() || win.isMinimized()) return;
+    // Pełny ekran nie zmienia zapisanego miejsca zwykłego okna.
+    config.window = { ...win.getNormalBounds(), maximized: win.isFullScreen() ? !!config.window?.maximized : win.isMaximized() };
+    saveConfig();
+  };
+  for (const ev of ['resize', 'move', 'maximize', 'unmaximize']) win.on(ev, () => {
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(rememberPlace, 400);
+  });
+  win.on('close', () => {
+    clearTimeout(placeTimer);
+    rememberPlace();
   });
 
   win.webContents.session.setDevicePermissionHandler((d) => d.deviceType === 'hid' && HID_GUITARS.has(`${hex4(d.device.vendorId)}:${hex4(d.device.productId)}`));

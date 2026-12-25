@@ -476,6 +476,9 @@ export class ProfileClient {
   async wearItem(profileId: string, kind: ShopKind, item: string | null): Promise<void> {
     await this.shopCall(profileId, 'PUT', '/api/shop/wear', { kind, item });
   }
+  async favoriteItem(profileId: string, item: string, on: boolean): Promise<void> {
+    await this.shopCall(profileId, 'PUT', '/api/shop/fav', { item, on });
+  }
   async refreshShop(profileId: string): Promise<void> {
     await this.shopCall(profileId, 'GET', '/api/shop');
   }

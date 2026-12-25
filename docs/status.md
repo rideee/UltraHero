@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.8 — w repo, nie wydana
+
+0.6.8 (2026-12-25): poprawki po testach autora na prawdziwej gitarze (PDP Jaguar, wszystkie punkty o gitarze dobre). Trzymanie akordów, whammy, stałe sterowanie w utworze, miejsce okna i serduszka mają testy albo próbę w Edge / Electronie. Porównanie z YARG: „Hit Me With Your Best Shot” to dwa różne charty (284 i 401 nut na średnim), na charcie z YARG nasz silnik daje najwyżej 117 109 pkt, autor miał tam 99 820. Odtwarzanie zapisanych naciśnięć (`replay`) bywa niedokładne o kilka nut (62 013 zapisane, 59 412 odtworzone): do poprawy, zanim posłuży do przeliczania wyników. Nie sprawdzono: whammy ze słuchu, dymku z prawdziwą gitarą.
+
 ## Gra 0.6.7 — w repo, nie wydana
 
 0.6.7 (2026-12-25): etapy 0.6.0–0.6.7 z `docs/plan-0.6.md` w jednym commicie. Testy: Uproszczone daje te same wyniki co silnik 0.5.84 na 7 nagranych przebiegach, każda zasada Klasycznego ma test, serwer i zarobek też. W Edge bez okna: udawana gitara PS3 (propozycja profilu, 16 trafień z rzędu), utwór na klawiaturze do końca z zapisem wyniku i naciśnięć, stara i nowa kampania na właściwych zasadach, okna wyboru. Nie sprawdzono: żadnej prawdziwej gitary, porównania z Clone Hero i YARG (0.6.8), gry kilku graczy do końca, kampanii od początku do końca.

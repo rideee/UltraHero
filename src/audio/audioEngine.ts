@@ -1,4 +1,5 @@
 import type { AudioTimeSource } from './songClock';
+import bendUrl from './whammyBend.js?url&no-inline';
 
 /**
  * Jedyny AudioContext gry. Przeglądarki pozwalają włączyć dźwięk dopiero po geście gracza
@@ -7,11 +8,14 @@ import type { AudioTimeSource } from './songClock';
 export class AudioEngine implements AudioTimeSource {
   readonly ctx: AudioContext;
   readonly master: GainNode;
+  /** Whammy w wątku dźwięku; bez niego (strona po http, stara przeglądarka) zostaje prostszy efekt. */
+  bendReady = false;
 
   constructor() {
     this.ctx = new AudioContext({ latencyHint: 'interactive' });
     this.master = this.ctx.createGain();
     this.master.connect(this.ctx.destination);
+    void this.ctx.audioWorklet?.addModule(bendUrl).then(() => (this.bendReady = true), () => undefined);
   }
 
   /** Głośność całego dźwięku gry 0…1, wyciszenie ma pierwszeństwo (płynnie, bez trzasku). */

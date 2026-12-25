@@ -178,6 +178,14 @@ Każda z osobnym testem, jeszcze bez wyboru w grze. Okno w Klasycznym trzyma sta
 
 ## 0.6.8: porównanie z Clone Hero i YARG
 
+Wyniki prób autora (2026-12-25, wersja 0.6.7, PDP Jaguar):
+
+- Przypadkowe progi bez nuty nie zrywają combo w Clone Hero, więc zostają bez kary.
+- W Clone Hero dodatkowy zły próg zrywa trzymaną długą nutę. U nas i w YARG tak samo.
+- Puszczenie jednej nuty długiego akordu nie może zrywać drugiej: od 0.6.8 (`partialChords`).
+- Jeden próg z akordu dwóch nut nie zalicza niczego, tak samo w YARG.
+- Celność podobna do Clone Hero. Do sprawdzenia zostają liczba gwiazdek i tempo 150%.
+
 Te same charty w trzech grach, gitara i klawiatura, także przy 150%. Potem strojenie liczb i wydanie.
 
 # Część C: później

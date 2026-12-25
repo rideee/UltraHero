@@ -12,6 +12,18 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.8
+
+- Held chords work like in Clone Hero: letting go of one fret ends only that note, the rest keeps going and scoring. A wrong higher fret still ends all of them.
+- Whammy is a real pitch bend of up to a semitone in the audio thread, without crackling.
+- The controls picked in "Who is playing?" stay for the whole song, whatever is used to leave the pause menu.
+- A bubble in the menus tells which guitar or pad was connected, and guitar profiles are named after the model.
+- The app remembers the size and place of its window.
+- High scores open with all tables, and the table is picked from a list.
+- Shop: hearts on items and "Random from favourites" for tracks, Ultra colours and sparks, in the game and on /stats.
+- Glows of shop sparks fade out softly instead of ending in a line between the frets.
+- Narrower "Who is playing?" window and a smaller cursor.
+
 ## 0.6.7
 
 - **New hit rules, close to Clone Hero (Classic, the default for everyone):** ±70 ms window that stays the same at any song speed, a held fret hits HOPOs and taps, other notes can be played while holding a long note, an extra strum spoils the Ultra phrase and breaks a held note, but costs nothing before the first note and in long breaks. New star thresholds; solos no longer count towards stars.
@@ -1395,6 +1407,18 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.8
+
+- Trzymane akordy działają jak w Clone Hero: puszczenie jednego progu kończy tylko tę nutę, a reszta trwa i dalej daje punkty. Zły wyższy próg nadal zrywa wszystko.
+- Whammy naprawdę obniża ton, najwyżej o półton, i nie trzeszczy.
+- Sterowanie wybrane w „Kto gra?” zostaje na cały utwór, niezależnie od tego, czym wychodzi się z pauzy.
+- Dymek w menu mówi, jaka gitara lub pad zostały podłączone, a profile gitar mają nazwę modelu.
+- Aplikacja pamięta rozmiar i miejsce okna.
+- Najlepsze wyniki otwierają się ze wszystkimi tabelami, a tabelę wybiera się z listy.
+- Sklep: serduszka przy rzeczach i „Losowy z ulubionych” dla torów, Ultra i iskier, w grze i na /stats.
+- Poświata iskier ze sklepu gaśnie łagodnie, bez twardej linii między progami.
+- Węższe okno „Kto gra?” i mniejszy kursor.
 
 ## 0.6.7
 

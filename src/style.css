@@ -5,7 +5,7 @@ body {
   overflow: hidden;
   background: #000;
   /* Kursor SVG, punkt kliknięcia na czubku strzałki. */
-  cursor: url('../assets/ui/arrow.svg') 3 3, auto;
+  cursor: url('../assets/ui/arrow.svg') 2 2, auto;
 }
 /* W grze kursor znika; wraca na chwilę przy ruchu myszą. */
 body.hide-cursor,
@@ -27,7 +27,7 @@ input[type='range']::-moz-range-thumb {
 /* Suwak głośności siedzi w HUD (pointer-events: none), więc kursor podajemy wprost. */
 .hud-volume,
 .hud-volume * {
-  cursor: url('../assets/ui/arrow.svg') 3 3, auto !important;
+  cursor: url('../assets/ui/arrow.svg') 2 2, auto !important;
 }
 
 .rotate-hint {

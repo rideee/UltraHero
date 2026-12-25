@@ -467,6 +467,14 @@ export class Judge {
     for (let i = this.sustains.length - 1; i >= 0; i--) {
       const s = this.sustains[i];
       const g = s.group;
+      if (!auto && this.rules.partialChords && s.notes.length > 1 && t < s.end - this.times.release) {
+        // Puszczona nuta akordu gaśnie, reszta trwa dalej (gdy puszczone są wszystkie, zrywa je kod niżej).
+        const kept = s.notes.filter((n) => this.notes[n].lane === OPEN_LANE || held & (1 << this.notes[n].lane));
+        if (kept.length && kept.length < s.notes.length) {
+          this.setTail(s.notes.filter((n) => !kept.includes(n)), TailState.Dropped);
+          s.notes = kept;
+        }
+      }
       // Progi nut, których ogon jeszcze trwa (nuty akordu mogą mieć różne długości albo nie mieć ogona).
       let tails = 0;
       for (const n of s.notes) {

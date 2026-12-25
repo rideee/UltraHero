@@ -322,3 +322,10 @@ Kolejna opcja poprawiania plików w Chart Forge: prawdziwy czas trwania utworu (
 - Nowe domyślne zasady **Klasyczne** są jak najbliżej Clone Hero; czego ono nie podaje, bierzemy z YARG Casual. Dostają je wszyscy gracze, a **Uproszczone** (gra sprzed 0.6) można wybrać z powrotem.
 - Kampania pyta o zasady na początku i trzyma się ich do końca. Dawne kampanie po staremu. Klasyczne mają się opłacać: kampania płaci w nich ×1,5.
 - W grze wieloosobowej jeden zestaw dla wszystkich. Dawnych wyników nie przeliczamy, mają osobne tabele.
+
+### Po testach na gitarze (autor 2026-12-25, 0.6.8)
+
+- Puszczenie jednej nuty trzymanego akordu nie zrywa drugiej. Zły wyższy próg zrywa, jak w Clone Hero.
+- Sterowanie, z którym zaczęto utwór, obowiązuje do końca, także gdy pauzę obsłuży się innym sprzętem.
+- Najlepsze wyniki pokazują domyślnie wszystkie tabele. Aplikacja pamięta miejsce okna.
+- W sklepie można oznaczać ulubione i losować wygląd tylko z nich.

@@ -860,12 +860,13 @@ export class HighScoresScreen extends Screen {
   onTab: () => void = () => {};
   /**
    * Wybrana tabela (autor 2026-12-17, 0.4.22: tryb bez strumu / ze strumem i każdy zestaw modyfikatorów osobno);
-   * `any` = wszystkie. Przy otwarciu tabela gracza (`defaultTable`), Tab / Ⓧ przełącza.
+   * `any` = wszystkie, tak otwiera się ekran (autor 2026-12-25); klik, Tab / Ⓧ otwiera listę tabel.
    */
   tableSel = 'any';
   defaultTable: () => string = () => 'any';
-  /** Tabele z danymi w bieżącej zakładce (do przełączania). */
+  /** Tabele z danymi w bieżącej zakładce i zaznaczona na otwartej liście (null = zamknięta). */
   private tableIds: string[] = [];
+  private tablePick: number | null = null;
 
   private recent: RecentScore[] = [];
   private recentPage = -1;
@@ -904,7 +905,11 @@ export class HighScoresScreen extends Screen {
         if (!el.closest('.hx-detail-box')) this.closeDetail();
         return;
       }
-      if (el.closest('[data-tbl]')) return this.cycleTable(1);
+      if (this.tablePick !== null) {
+        const item = el.closest<HTMLElement>('[data-pick]');
+        return item ? this.setTable(Number(item.dataset.pick)) : this.closeTables();
+      }
+      if (el.closest('[data-tbl]')) return this.openTables();
       const tab = el.closest<HTMLElement>('[data-tab]')?.dataset.tab as HsTab | undefined;
       if (tab && tab !== this.tab) return this.setTab(tab);
       const row = el.closest<HTMLElement>('[data-i]');
@@ -923,7 +928,7 @@ export class HighScoresScreen extends Screen {
       `<div class="hx-frame"><div class="hx-title">${esc(t('hs.title'))}</div>` +
       `<div class="hx-bar"><div class="hx-tabs"></div><span class="hx-tbl" data-tbl></span><label class="hx-searchbox"><span class="hx-lupa">⌕</span>` +
       `<input class="hx-search" type="search" spellcheck="false" autocomplete="off"></label></div>` +
-      `<div class="hx-list"></div></div><div class="hx-detail" hidden></div><div class="screen-hint"><span></span></div>`;
+      `<div class="hx-list"></div></div><div class="hx-tpick"></div><div class="hx-detail" hidden></div><div class="screen-hint"><span></span></div>`;
     this.search = this.el.querySelector('.hx-search')!;
     this.search.placeholder = t('hs.search');
     this.search.value = this.query;
@@ -954,8 +959,10 @@ export class HighScoresScreen extends Screen {
     this.recentLoading = false;
     this.recentFails = 0;
     this.sel = 0;
-    this.tableSel = this.defaultTable();
+    this.tableSel = 'any';
     this.recentTable = 'any';
+    this.tablePick = null;
+    if (this.builtLang) this.drawTables();
   }
 
   /** Tabela wybrana w bieżącej zakładce. */
@@ -963,11 +970,33 @@ export class HighScoresScreen extends Screen {
     return this.tab === 'recent' ? this.recentTable : this.tableSel;
   }
 
-  /** Następna tabela (Tab / Ⓧ albo klik w okienko tabeli). */
-  private cycleTable(dir: number): void {
-    const list = [...this.tableIds, 'any'];
-    const i = Math.max(0, list.indexOf(this.shownTable));
-    const next = list[(i + dir + list.length) % list.length]!;
+  private get tableList(): string[] {
+    return ['any', ...this.tableIds];
+  }
+
+  private openTables(): void {
+    this.tablePick = Math.max(0, this.tableList.indexOf(this.shownTable));
+    this.drawTables();
+  }
+
+  private closeTables(): void {
+    this.tablePick = null;
+    this.drawTables();
+  }
+
+  private drawTables(): void {
+    const el = this.el.querySelector<HTMLElement>('.hx-tpick')!;
+    const now = this.shownTable;
+    el.innerHTML = this.tablePick === null ? '' :
+      `<div class="ss-sortbox lm-pick"><div class="ss-sorttitle">${esc(t('tbl.label'))}</div><div class="lm-list">` +
+      this.tableList.map((id, i) => `<div class="ss-sortitem${i === this.tablePick ? ' on' : ''}${id === now ? ' cur' : ''}" data-pick="${i}"><span class="ss-sortmark"></span>${esc(id === 'any' ? t('tbl.any') : tableLabel(id, tAny))}</div>`).join('') +
+      `</div><div class="ss-sorthint">${esc(t('mp.pickHint'))}</div></div>`;
+    el.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private setTable(i: number): void {
+    const next = this.tableList[i] ?? 'any';
+    this.closeTables();
     if (this.tab === 'recent') this.recentTable = next;
     else this.tableSel = next;
     this.sel = 0;
@@ -976,6 +1005,7 @@ export class HighScoresScreen extends Screen {
 
   key(e: KeyboardEvent): boolean {
     if (this.detail) return false;
+    if (this.tablePick !== null) return e.key.length === 1;
     // Pisanie trafia do szukania; Backspace przy pustym polu cofa (jak w wyborze utworu).
     if ((e.code === 'Backspace' && this.search.value) || (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)) {
       if (document.activeElement !== this.search) this.search.focus({ preventScroll: true });
@@ -1307,13 +1337,22 @@ export class HighScoresScreen extends Screen {
       else if (n === 'back' || n === 'confirm') this.closeDetail();
       return;
     }
+    if (this.tablePick !== null) {
+      const step = n === 'up' ? -1 : n === 'down' ? 1 : n === 'pageUp' ? -6 : n === 'pageDown' ? 6 : 0;
+      if (step) {
+        this.tablePick = Math.max(0, Math.min(this.tableList.length - 1, this.tablePick + step));
+        this.drawTables();
+      } else if (n === 'confirm') this.setTable(this.tablePick);
+      else if (n === 'back' || n === 'alt') this.closeTables();
+      return;
+    }
     if (n === 'confirm') return this.openDetail();
     if (n === 'left' || n === 'right') {
       const tabs = this.tabs();
       const i = tabs.indexOf(this.tab);
       return this.setTab(tabs[(i + (n === 'right' ? 1 : tabs.length - 1)) % tabs.length]);
     }
-    if (n === 'alt' && this.tab !== 'coop') return this.cycleTable(1);
+    if (n === 'alt' && this.tab !== 'coop') return this.openTables();
     if (n === 'up' || n === 'down') return this.select(this.sel + (n === 'up' ? -1 : 1));
     if (n === 'pageUp' || n === 'pageDown') return this.select(this.sel + (n === 'pageUp' ? -8 : 8));
     if (n === 'back') this.onBack();

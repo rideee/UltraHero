@@ -10,7 +10,9 @@ import {
   defaultControlProfiles,
   fretSummary,
   MAX_CONTROL_PROFILES,
+  guitarProfileName,
   MIN_CONTROL_PROFILES,
+  NAME_MAX,
   newControlProfile,
   templateBindings,
   TILTS,
@@ -20,7 +22,7 @@ import {
 import { esc, Screen, type Nav } from './screens';
 import { allGamepads, desktopRaw } from '../input/desktopPads';
 import { hidAvailable, hidRaw, requestHidGuitar } from '../input/hidGuitars';
-import { isGuitarId } from '../input/knownGuitars';
+import { guitarOf, isGuitarId } from '../input/knownGuitars';
 import { profileDevice } from '../game/playStyle';
 import { applyWizard, detectInput, isAtRest, restOf, WIZARD_STEPS, type PadRest } from '../input/guitarWizard';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, setFullscreen } from '../fullscreen';
@@ -1226,7 +1228,7 @@ export class ControlsScreen extends Screen {
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Escape') {
       e.preventDefault();
       if (e.code !== 'Escape' && this.editing && field) {
-        this.editing.name = field.value.trim().slice(0, 24) || null;
+        this.editing.name = field.value.trim().slice(0, NAME_MAX) || null;
         this.changed();
         this.actions.sfx('confirm');
       } else this.actions.sfx('back');
@@ -1426,7 +1428,10 @@ export class ControlsScreen extends Screen {
         if (this.selected === this.list.length) {
           // Nowy profil: kopia zaznaczonego wcześniej układu klawiatury nie ma sensu, więc czysty układ pierwszego wzoru.
           // Przy podłączonej gitarze nowy profil jest od razu gotowym profilem gitary.
-          this.list.push(newControlProfile(allGamepads().some((g) => g && isGuitarId(g.id)) ? 'guitar' : 'custom'));
+          const guitar = allGamepads().find((g) => g && isGuitarId(g.id));
+          const cp = newControlProfile(guitar ? 'guitar' : 'custom');
+          if (guitar) cp.name = guitarProfileName(guitarOf(guitar.id));
+          this.list.push(cp);
           this.changed();
         }
         this.listSelected = this.selected;
