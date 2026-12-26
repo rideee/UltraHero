@@ -117,7 +117,7 @@ const tabOf = (label: TKey): (typeof TABS)[number] => (PICTURE.has(label) ? 'pic
 /** Aplikacja ma numer z portalu Discorda; pytana raz, bo odpowiedź czeka na jej główny proces. */
 const discordHere = desktopBridge()?.discordAvailable?.() === true;
 
-const rateText = (v: number): string => (v > 0 ? t('set.half.max', { n: v }) : t(v ? 'set.half.all' : 'set.half.auto'));
+const rateText = (v: number): string => (v > 0 ? t('set.half.max', { n: v }) : t(v === -2 ? 'set.half.two' : v ? 'set.half.all' : 'set.half.auto'));
 
 export class SettingsScreen extends Screen {
   private tab: (typeof TABS)[number] = 'game';

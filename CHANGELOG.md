@@ -12,6 +12,11 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.26
+
+- **CONCERT FRAMES has a new choice, EVERY OTHER FRAME:** the crowd, the band and the lights are drawn in every other frame on any screen, also at 60 and 120 Hz. The notes keep every frame.
+- **Automatic on fast screens:** back to drawing the whole concert in every other frame, which is less work for the graphics card than the strips from 0.6.25.
+
 ## 0.6.25
 
 - **Guitar switched off = pause:** in the app the game now also checks the list of devices in Windows, so a wireless Xbox One guitar that was switched off stops the song.
@@ -1518,6 +1523,11 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.26
+
+- **KLATKI KONCERTU mają nowy wybór CO DRUGA KLATKA:** publiczność, zespół i światła rysują się w co drugiej klatce na każdym monitorze, także 60 i 120 Hz. Nuty mają zawsze wszystkie klatki.
+- **Automatycznie na szybkich monitorach:** wraca rysowanie całego koncertu w co drugiej klatce, bo karta ma wtedy mniej pracy niż przy pasach z 0.6.25.
 
 ## 0.6.25
 

@@ -30,7 +30,7 @@ import { cast } from './scene/performer';
 import venueUrl from '../assets/ui/venue.webp';
 import * as THREE from 'three';
 import { PixelRenderer } from './render/pixelRenderer';
-import { Limiter, Refresh, SceneScale } from './render/pace';
+import { Limiter, Refresh, SceneScale, scenePace } from './render/pace';
 import { chooseLevel, lower, PRESETS, SongFlow, type Level } from './render/quality';
 import { FpsCounter } from './ui/fpsCounter';
 import { SafeAreaOverlay } from './render/safeAreaOverlay';
@@ -6011,14 +6011,14 @@ function frame(now: number): void {
   // Gracz może też sam ustawić najwyższą liczbę klatek koncertu (0.6.25).
   const budget = Limiter.budget(refresh.interval, settings.frameLimit);
   const thrifty = inSong && backdrop === 'underground' && stageDrawn && primed && !waitingForStage;
-  const every = settings.sceneRate > 0 ? 1000 / settings.sceneRate : !settings.sceneRate && budget < 6.3 ? budget * 2 : 0;
+  const { every, parts: strips } = scenePace(budget, settings.sceneRate);
   // Zaczęty obraz kończy się pas po pasie, a scena stoi, dopóki nie jest gotowy.
   const { slice } = pixels, going = thrifty && slice !== null && slice.part < slice.of - 1;
   if (going) slice.part++;
   keptScene = thrifty && !going && now - sceneAt < every - budget / 2;
   if (!going && !keptScene) {
     sceneAt = now;
-    const parts = thrifty ? Math.min(4, Math.max(1, Math.round(every / budget))) : 1;
+    const parts = thrifty ? strips : 1;
     pixels.slice = parts > 1 ? { part: 0, of: parts } : null;
   }
   pixels.keepScene = keptScene;

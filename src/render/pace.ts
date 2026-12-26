@@ -128,6 +128,19 @@ export class Limiter {
   }
 }
 
+/** Krótsza klatka niż tyle (ms) to co najmniej ok. 160 klatek na sekundę. */
+const FAST = 6.3;
+/**
+ * Jak często i w ilu pasach rysować koncert (`SCENE_RATES`: 0 = gra dobiera, -1 = tyle, co nuty, -2 = co druga klatka).
+ * `every` = najmniej ms między obrazami, 0 = w każdej klatce. Co druga klatka idzie w całości, gdy klatki są krótkie
+ * (pomiar 2026-12-26, 240 Hz: 99 W zamiast 116 W w dwóch pasach); przy dłuższych cały obraz naraz gubił klatki, więc pasy.
+ */
+export function scenePace(budget: number, rate: number): { every: number; parts: number } {
+  const every = rate > 0 ? 1000 / rate : rate === -2 || (!rate && budget < FAST) ? budget * 2 : 0;
+  const n = Math.min(4, Math.max(1, Math.round(every / budget)));
+  return { every, parts: n === 2 && budget < FAST ? 1 : n };
+}
+
 /**
  * Ostrość sceny 0,5–1. Rządzą zgubione klatki, bo to je widać; zegar karty bywa zawyżony (liczy też czekanie
  * na polecenia), więc tylko podpowiada: czy zgubiła je karta i czy jest zapas na powrót.

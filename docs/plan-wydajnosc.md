@@ -2,7 +2,7 @@
 
 Stan (2026-12-23, 0.5.72): **punkty 1 i 2 zrobione**, punkty 3–5 czekają na liczby z laptopa i decyzję autora. Poziom wybiera sama gra, a gracz może go zmienić. Zrobione wcześniej: automatyczna ostrość sceny, limit klatek i oszczędniejsza publiczność (0.5.70), dowolny limit, płaski mnożnik i te same ustawienia w launcherze (0.5.71).
 
-0.6.25: gracz sam ustawia najwyższą liczbę klatek koncertu (KLATKI KONCERTU), a scena rysuje się pasami w kolejnych klatkach. Pomiary w `docs/status.md`.
+0.6.25: gracz sam ustawia najwyższą liczbę klatek koncertu (KLATKI KONCERTU), a scena rysuje się pasami w kolejnych klatkach. Pomiary w `docs/status.md`. 0.6.26: CO DRUGA KLATKA do wyboru na każdym monitorze, a automatycznie na szybkich znów w całości.
 
 ## Co ile kosztuje
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Limiter, limits, MIN_SCALE, Refresh, SceneScale, stepLimit } from './pace';
+import { Limiter, limits, MIN_SCALE, Refresh, SceneScale, scenePace, stepLimit } from './pace';
 
 /** A card that needs `cost` ms: the picture waits for the next refresh when it is late. */
 const run = (s: SceneScale, seconds: number, hz: number, cost: (scale: number) => number, clock = true) => {
@@ -96,5 +96,26 @@ describe('stage sharpness', () => {
     expect(run(s, 2, 60, () => 60)).toBe(0.75);
     s.set('full');
     expect(run(s, 2, 60, () => 60)).toBe(1);
+  });
+});
+
+describe('scenePace', () => {
+  const hz = (n: number) => 1000 / n;
+  it('automatic: every other frame, drawn whole, only on fast screens', () => {
+    expect(scenePace(hz(240), 0)).toEqual({ every: hz(240) * 2, parts: 1 });
+    expect(scenePace(hz(120), 0)).toEqual({ every: 0, parts: 1 });
+    expect(scenePace(hz(60), 0)).toEqual({ every: 0, parts: 1 });
+  });
+  it('every other frame works on any screen, in strips when frames are long', () => {
+    expect(scenePace(hz(240), -2).parts).toBe(1);
+    expect(scenePace(hz(120), -2)).toEqual({ every: hz(120) * 2, parts: 2 });
+    expect(scenePace(hz(60), -2)).toEqual({ every: hz(60) * 2, parts: 2 });
+  });
+  it('chosen limits and "same as notes"', () => {
+    expect(scenePace(hz(240), -1)).toEqual({ every: 0, parts: 1 });
+    expect(scenePace(hz(240), 120).parts).toBe(1);
+    expect(scenePace(hz(240), 60).parts).toBe(4);
+    expect(scenePace(hz(120), 60).parts).toBe(2);
+    expect(scenePace(hz(60), 60).parts).toBe(1);
   });
 });

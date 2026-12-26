@@ -249,9 +249,9 @@ export const CURVES = [0, 3800, 3000, 2300, 1800, 1500, 1000, 800];
 
 /**
  * Najwięcej klatek koncertu (sala, zespół, publiczność) na sekundę; nuty mają zawsze wszystkie.
- * 0 = gra dobiera sama, -1 = tyle, co nuty.
+ * 0 = gra dobiera sama, -1 = tyle, co nuty, -2 = co druga klatka na każdym monitorze.
  */
-export const SCENE_RATES = [0, -1, 120, 60, 40, 30, 20];
+export const SCENE_RATES = [0, -1, -2, 120, 60, 40, 30, 20];
 
 /** Obraz na tym komputerze (0.5.71): w aplikacji leży w jej pliku, bo te same ustawienia zmienia launcher. */
 export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'curve' | 'sceneRate'>;
