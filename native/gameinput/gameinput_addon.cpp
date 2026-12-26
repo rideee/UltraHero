@@ -12,6 +12,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <GameInput.h>
+#include <cfgmgr32.h>
 #include <cstdio>
 #include <mutex>
 #include <string>
@@ -68,6 +69,9 @@ struct Device {
   std::string name;
   uint16_t vid, pid;
   uint32_t kinds;
+  // Czy Windows miał to urządzenie na liście podłączonych (tylko wtedy jego brak coś znaczy).
+  bool listed = false;
+  bool gone = false;
 };
 
 static IGameInput *gi = nullptr;
@@ -97,6 +101,11 @@ static void CALLBACK onDevice(GameInputCallbackToken, void *, IGameInputDevice *
     if (!(current & GameInputDeviceConnected)) {
       devices[i].dev->Release();
       devices.erase(devices.begin() + i);
+    } else if (devices[i].dev != device) {
+      // Ta sama gitara po ponownym włączeniu: liczy się nowy obiekt.
+      device->AddRef();
+      devices[i].dev->Release();
+      devices[i].dev = device;
     }
     return;
   }
@@ -105,6 +114,40 @@ static void CALLBACK onDevice(GameInputCallbackToken, void *, IGameInputDevice *
   if (info->displayName && info->displayName->data) d.name = info->displayName->data;
   device->AddRef();
   devices.push_back(d);
+}
+
+// Wyłączona gitara bezprzewodowa (autor 2026-12-26): GameInput potrafi dalej podawać jej ostatni stan, a Windows
+// usuwa ją z listy podłączonych urządzeń od razu. Dlatego co pół sekundy sprawdzamy też tę listę.
+static std::string presentIds() {
+  std::string all;
+  for (const char *bus : {"USB", "HID"}) {
+    const ULONG flags = CM_GETIDLIST_FILTER_ENUMERATOR | CM_GETIDLIST_FILTER_PRESENT;
+    ULONG n = 0;
+    if (CM_Get_Device_ID_List_SizeA(&n, bus, flags) != CR_SUCCESS || n < 2) continue;
+    std::vector<char> b(n);
+    if (CM_Get_Device_ID_ListA(bus, b.data(), n, flags) != CR_SUCCESS) return "";
+    for (char &c : b) c = c ? static_cast<char>(toupper(static_cast<unsigned char>(c))) : '\n';
+    all.append(b.data(), b.size());
+  }
+  return all;
+}
+
+static void checkPresent() {
+  static ULONGLONG next = 0;
+  const ULONGLONG now = GetTickCount64();
+  if (now < next) return;
+  next = now + 500;
+  // Pusta lista to nieudany odczyt, a nie komputer bez urządzeń.
+  const std::string all = devices.empty() ? "" : presentIds();
+  if (all.empty()) return;
+  for (Device &d : devices) {
+    if (!d.vid) continue;
+    char key[24];
+    snprintf(key, sizeof key, "VID_%04X&PID_%04X", d.vid, d.pid);
+    const bool here = all.find(key) != std::string::npos;
+    d.listed = d.listed || here;
+    d.gone = d.listed && !here;
+  }
 }
 
 static bool init() {
@@ -136,9 +179,11 @@ static napi_value poll(napi_env env, napi_callback_info) {
     return out;
   }
   std::lock_guard<std::mutex> g(lock);
-  p_napi_create_array_with_length(env, devices.size(), &out);
+  checkPresent();
+  p_napi_create_array_with_length(env, 0, &out);
   uint32_t n = 0;
   for (const Device &d : devices) {
+    if (d.gone || !(d.dev->GetDeviceStatus() & GameInputDeviceConnected)) continue;
     napi_value o;
     p_napi_create_object(env, &o);
     set(env, o, "id", str(env, d.id));

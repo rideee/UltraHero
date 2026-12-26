@@ -1,4 +1,5 @@
-/* Style interfejsu ze sklepu (0.6.23): te same elementy w tych samych miejscach, inny krój i ramki. Bez masek i animacji. */
+/* Style interfejsu ze sklepu (0.6.23, od nowa w 0.6.25): te same elementy w tych samych miejscach, inny krój i ramki.
+   Bez masek i animacji. Styl to zestaw zmiennych, a układ reguł jest wspólny (klasa hs-on). */
 .hs-demo { position: relative; width: 100%; height: 116px; margin: 0 0 8px; overflow: hidden; border-radius: 5px; background: linear-gradient(#0b1530, #181238 55%, #060a18); font-family: 'Exo 2', sans-serif; color: #fff; text-align: left; }
 .hs-hud { position: absolute; inset: 0; }
 .hs-demo .hud-score { position: absolute; left: 8px; top: 8px; }
@@ -11,56 +12,60 @@
 .hs-demo .hud-judgement { opacity: 1; animation: none; position: absolute; inset: auto 0 8px; text-align: center; font-size: 13px; font-weight: 700; color: #ffe066; }
 .hs-demo .hud-ultra { position: absolute; left: 50%; bottom: 32px; width: 120px; margin-left: -60px; height: 7px; box-sizing: border-box; border: 1px solid #7484ad; border-radius: 3px; background: #0c101c; }
 .hs-demo .hud-ultra-fill { width: 70%; height: 100%; background: linear-gradient(90deg, #5864ef, #6bf4ff); }
+.hs-demo .hud-section { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); padding: 2px 8px; font-size: 9px; white-space: nowrap; border: .65px solid #76eaff77; border-radius: 4px; background: #0b1a30; }
 
-/* Salon gier z lat 80. */
-body :is(.hud, .hs-hud).hs-hudArcade :is(.hud-score-value, .hud-stars, .hud-progress, .hud-combo, .hud-judgement, .hud-section, .hud-solo, .hud-countdown, .hud-ultra-ready),
-body .lane-info.hs-hudArcade :is(.lh-value, .lh-name), body .lane-hud.hs-hudArcade > div { font-family: 'Jersey 10', 'Exo 2', sans-serif; font-weight: 400; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-score-value, body .lane-info.hs-hudArcade .lh-value { padding: 0 7px; font-size: 23px; line-height: .95; letter-spacing: 1.5px; color: #ffe94a; text-shadow: 1.2px 1.2px 0 #d3127e; background: #06030f; border: 1.4px solid #ff3fa4; border-radius: 0; box-shadow: 0 0 0 1.2px #06030f, 0 0 0 2.2px #28e0ff; }
-body .lane-info.hs-hudArcade .lh-value { font-size: 19px; }
-body .lane-info.hs-hudArcade .lh-score { background: none; border: 0; box-shadow: none; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-combo { padding-top: 3px; font-size: 14px; color: #28e0ff; text-shadow: 1px 1px 0 #06030f; }
-body :is(.hud, .hs-hud).hs-hudArcade :is(.hud-progress-bar, .hud-progress-bar i) { border-radius: 0; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-progress { font-size: 10.5px; color: #ff8fcb; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-progress-bar { box-shadow: 0 0 0 1px #ff3fa4; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-progress-bar i { background: #28e0ff; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-judgement { letter-spacing: 1.5px; font-size: 17px; text-shadow: 1.2px 1.2px 0 #d3127e; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-ultra, body .lane-hud.hs-hudArcade .lh-ultra { border-color: #ff3fa4; border-radius: 0; background: #06030f; }
-body :is(.hud, .hs-hud).hs-hudArcade .hud-section { border: 1.2px solid #28e0ff; border-radius: 0; background: #06030fe0; box-shadow: none; }
-
-/* Magnetofon: szczotkowany metal, licznik taśmy i bursztynowe światło. */
-body :is(.hud, .hs-hud).hs-hudTape .hud-score-value, body .lane-info.hs-hudTape .lh-value { padding: 2px 7px; font-size: 17px; line-height: 1.05; letter-spacing: 3px; color: #ffc46b; text-shadow: 0 0 4px #ff8a00aa; background: linear-gradient(#1b140d, #070503 48%, #14100a 52%, #0a0704); border: 2.4px solid #b9b3a6; border-top-color: #e6e0d2; border-bottom-color: #77705f; border-radius: 3px; box-shadow: inset 0 1px 3px #000, 0 1px 4px #000a; }
-body .lane-info.hs-hudTape .lh-value { font-size: 14px; letter-spacing: 2px; }
-body .lane-info.hs-hudTape .lh-score { background: none; border: 0; box-shadow: none; }
-body :is(.hud, .hs-hud).hs-hudTape .hud-combo { padding-top: 3px; color: #f0e6d2; }
-body :is(.hud, .hs-hud).hs-hudTape .hud-progress { color: #f0e6d2; }
-body :is(.hud, .hs-hud).hs-hudTape .hud-progress-bar { background: #1b140d; box-shadow: 0 0 0 1px #b9b3a6; border-radius: 1px; }
-body :is(.hud, .hs-hud).hs-hudTape .hud-progress-bar i { background: linear-gradient(90deg, #a4541a, #ffb347); }
-body :is(.hud, .hs-hud).hs-hudTape .hud-judgement { font-weight: 700; text-shadow: 0 1px 3px #000; }
-body :is(.hud, .hs-hud).hs-hudTape .hud-ultra, body .lane-hud.hs-hudTape .lh-ultra { border: 1.4px solid #b9b3a6; border-top-color: #e6e0d2; border-bottom-color: #77705f; border-radius: 2px; }
-body :is(.hud, .hs-hud).hs-hudTape .hud-section { color: #2a2118; background: linear-gradient(#efe6d0, #d9cdb0); border: 1px solid #8d8168; border-top: 3px solid #c4552d; border-radius: 2px; }
+/* Wspólny układ. */
+body :is(.hud, .hs-hud).hs-on :is(.hud-score-value, .hud-combo, .hud-judgement, .hud-section, .hud-solo, .hud-countdown, .hud-resume, .hud-ultra-ready), body .lane-info.hs-on .lh-value { font-family: var(--f, 'Exo 2'), 'Exo 2', sans-serif; font-weight: var(--fw, 700); font-variant-numeric: tabular-nums; }
+body :is(.hud, .hs-hud).hs-on .hud-score-value, body .lane-info.hs-on .lh-value { padding: var(--pad, 2px 8px); font-size: var(--sz, 18px); line-height: 1.05; letter-spacing: var(--ls, .5px); color: var(--ink); text-shadow: var(--ts, none); background: var(--pan); border: var(--bd, 0); border-radius: var(--rad, 3px); box-shadow: var(--sh, none); transform: var(--tilt, none); }
+body .lane-info.hs-on .lh-value { padding: var(--lpad, 1px 5px); font-size: var(--lsz, 13px); }
+body .lane-info.hs-on .lh-score { background: none; border: 0; box-shadow: none; }
+body .lane-info.hs-on { background: var(--lane, linear-gradient(#071226b8, #07122670)); }
+body :is(.hud, .hs-hud).hs-on .hud-score .hud-combo { padding-top: 3px; font-size: var(--csz, 10px); letter-spacing: .5px; color: var(--sub); text-shadow: var(--subts, 0 1px 3px #000); }
+body :is(.hud, .hs-hud).hs-on .hud-progress { color: var(--sub); }
+body :is(.hud, .hs-hud).hs-on .hud-progress-bar { height: var(--barh, 4px); border: 0; border-radius: var(--barr, 2px); background: var(--barbg, #0a0a12); box-shadow: 0 0 0 .8px var(--barbd, #fff6); }
+body :is(.hud, .hs-hud).hs-on .hud-progress-bar i { border-radius: var(--barr, 2px); background: var(--bar); box-shadow: none; }
+body :is(.hud, .hs-hud).hs-on .hud-judgement { font-size: var(--jsz, 13px); letter-spacing: var(--jls, .8px); text-shadow: var(--jts, 0 1px 3px #000); }
+body :is(.hud, .hs-hud).hs-on .hud-section, body .hud.hs-on .hud-track-info > div { color: var(--sink, var(--ink)); text-shadow: var(--sts, none); background: var(--span, var(--pan)); border: var(--sbd, var(--bd, 0)); border-radius: var(--rad, 3px); box-shadow: var(--ssh, var(--sh, none)); }
+body .hud.hs-on .hud-solo :is(span, small) { color: inherit; opacity: .85; }
+body :is(.hud, .hs-hud).hs-on .hud-ultra:not(.ready, .active), body .lane-hud.hs-on .lh-ultra:not(.ready, .active) { border-color: var(--ubd, #fff8); box-shadow: var(--ush, 0 1px 3px #000a); }
+body :is(.hud, .hs-hud).hs-on .hud-ultra, body .lane-hud.hs-on .lh-ultra { border-radius: var(--urad, 3px); }
 
 /* Minimalny: same cyfry i cienkie kreski. */
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-score-value, body .lane-info.hs-hudMinimal .lh-value, body .lane-info.hs-hudMinimal .lh-score { padding: 0; background: none; border: 0; box-shadow: none; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-score-value { font-size: 21px; font-weight: 400; letter-spacing: 0; color: #fff; text-shadow: 0 1px 3px #000; }
-body .lane-info.hs-hudMinimal .lh-value { font-size: 16px; letter-spacing: 0; text-shadow: 0 1px 3px #000; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-combo { font-size: 10px; color: #cfdbe6; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-counters { opacity: 0; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-progress { color: #cfdbe6; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-progress-bar { height: 1.4px; background: #ffffff40; box-shadow: none; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-progress-bar i { background: #fff; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-judgement { font-size: 11px; font-weight: 400; text-shadow: 0 1px 3px #000; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-ultra, body .lane-hud.hs-hudMinimal .lh-ultra { border-color: transparent; background: #0007; box-shadow: none; }
-body :is(.hud, .hs-hud).hs-hudMinimal .hud-section { background: none; border: 0; box-shadow: none; text-shadow: 0 1px 4px #000; }
+body .hs-hudMinimal { --fw:400; --pan:none; --pad:0; --lpad:0; --sz:22px; --lsz:16px; --ls:0; --ink:#fff; --ts:0 0 2px #000c, 0 1px 4px #000; --sub:#dbe6ef; --csz:10px; --barh:1.4px; --barbg:#ffffff38; --barbd:transparent; --bar:#fff; --jsz:11px; --jls:2px; --jts:0 0 2px #000, 0 1px 4px #000; --span:none; --sbd:0; --ssh:none; --sts:0 0 2px #000, 0 1px 4px #000; --ubd:#ffffff2e; --ush:none; --lane:none; }
+body .hud.hs-hudMinimal .hud-counters { opacity: 0; }
 
-/* Plakat koncertowy: papier, tusz i czerwona farba. */
-body :is(.hud, .hs-hud).hs-hudPoster :is(.hud-score-value, .hud-combo, .hud-judgement, .hud-section, .hud-solo, .hud-countdown, .hud-ultra-ready), body .lane-info.hs-hudPoster .lh-value { font-family: 'New Rocker', 'Exo 2', sans-serif; font-weight: 400; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-score-value, body .lane-info.hs-hudPoster .lh-value { padding: 2px 9px; font-size: 18px; line-height: 1.05; letter-spacing: 1px; color: #1a1210; text-shadow: none; background: linear-gradient(100deg, #f3e6c8, #e2cfa4 60%, #efe0bd); border: 0; border-bottom: 3px solid #c4261d; border-radius: 1px; box-shadow: 1.5px 2px 0 #0009; transform: rotate(-1.6deg); }
-body .lane-info.hs-hudPoster .lh-value { font-size: 14px; padding: 1px 6px; }
-body .lane-info.hs-hudPoster .lh-score { background: none; border: 0; box-shadow: none; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-combo { padding-top: 4px; font-size: 13px; color: #f3e6c8; text-shadow: 1px 1px 0 #7c130d; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-progress { color: #f3e6c8; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-progress-bar { height: 4px; border-radius: 0; background: #1a1210; box-shadow: 0 0 0 1px #f3e6c8; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-progress-bar i { background: #c4261d; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-judgement { font-size: 16px; text-shadow: 1.4px 1.4px 0 #1a1210; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-ultra, body .lane-hud.hs-hudPoster .lh-ultra { border-color: #f3e6c8; border-radius: 0; background: #1a1210; }
-body :is(.hud, .hs-hud).hs-hudPoster .hud-section { color: #1a1210; background: #efe0bd; border: 0; border-bottom: 2px solid #c4261d; border-radius: 1px; box-shadow: 1.5px 2px 0 #0009; }
+/* Magnetofon: szczotkowany metal, okienko licznika i bursztynowe światło. */
+body .hs-hudTape { --pad:3px 9px 2px; --ls:3.5px; --sz:17px; --lsz:12.5px; --ink:#ffcf7d; --ts:0 0 5px #ff8a00c0; --pan:linear-gradient(#ffffff1c, #fff0 34%), linear-gradient(#1f150b, #080502 47%, #130c05 53%, #0a0602); --bd:2.4px solid; --rad:4px; --sh:inset 0 1.5px 4px #000, 0 0 0 .8px #2c2820, 0 1.5px 4px #000a; --sub:#f6ead0; --barh:5px; --barr:1px; --barbg:#150d06; --barbd:#c9c2b2; --bar:repeating-linear-gradient(90deg, #ffb347 0 3px, #a85a12 3px 4px); --sink:#2b2118; --span:linear-gradient(#f3ead6, #d8ccb0); --sbd:.8px solid #8d8168; --ssh:inset 0 2.4px 0 #c4552d, 0 1.5px 3px #0008; --ubd:#c9c2b2; --urad:2px; }
+body :is(.hud, .hs-hud).hs-hudTape .hud-score-value, body .lane-info.hs-hudTape .lh-value { border-color: #f1ecdf #b4ad9d #7d7564 #d2cbbb; }
+
+/* Plakat koncertowy: naddarty papier, tusz i czerwona farba. */
+body .hs-hudPoster { --f:'New Rocker'; --fw:400; --pad:2px 11px 3px; --sz:19px; --lsz:14px; --ls:1px; --ink:#1c1210; --pan:linear-gradient(#c4261d, #c4261d) 0 100% / 100% 2.6px no-repeat, radial-gradient(circle at 18% 30%, #0000 0 5px, #b48a4a26 6px 7px, #0000 8px), linear-gradient(100deg, #f6ebd0, #e4d1a8 58%, #f0e2bf); --rad:1px; --sh:1.6px 2.2px 0 #0009, inset 0 0 6px #a8803a55; --tilt:rotate(-1.8deg); --sub:#f6ead0; --csz:12.5px; --subts:1px 1px 0 #7c130d, 0 0 3px #000; --barbg:#1c1210; --barbd:#f3e6c8; --barr:0; --bar:#d42e22; --jsz:13px; --jts:1.3px 1.3px 0 #1a1210; --ubd:#f3e6c8; --urad:0; }
+
+/* Salon gier z lat 80.: gruby piksel, magenta i cyjan. */
+body .hs-hudArcade { --f:'Jersey 10'; --fw:400; --pad:0 8px 1px; --sz:25px; --lsz:19px; --ls:1.5px; --ink:#fff04a; --ts:1.3px 1.3px 0 #d3127e; --pan:repeating-linear-gradient(#0000 0 1.6px, #0005 1.6px 2.4px), linear-gradient(#1c0733, #07020f); --bd:1.4px solid #ff3fa4; --rad:0; --sh:0 0 0 1.2px #06030f, 0 0 0 2.4px #28e0ff, 0 0 9px #ff3fa455; --sub:#38e6ff; --csz:14px; --subts:1px 1px 0 #06030f, 0 0 4px #000; --barh:5px; --barr:0; --barbg:#06030f; --barbd:#ff3fa4; --bar:repeating-linear-gradient(90deg, #28e0ff 0 4px, #06030f 4px 5px); --jsz:15.5px; --jls:1.5px; --jts:1.3px 1.3px 0 #d3127e; --sink:#8ff2ff; --sts:1px 1px 0 #06030f; --sbd:1.2px solid #28e0ff; --ssh:0 0 0 1.2px #06030f; --ubd:#ff3fa4; --urad:0; }
+
+/* Neon: szklane rurki na ciemnej ścianie. */
+body .hs-hudNeon { --fw:400; --pad:2px 10px; --sz:19px; --ls:1.5px; --ink:#fff3fb; --ts:0 0 2px #ff7ad0, 0 0 7px #ff2fae, 0 0 14px #ff2fae; --pan:#0c0614c4; --bd:1.3px solid #ffd3ef; --rad:9px; --sh:0 0 5px #ff3fb4, 0 0 13px #ff2fae88, inset 0 0 6px #ff3fb488; --sub:#d8fbff; --subts:0 0 3px #46e8ff, 0 0 9px #19c8ff; --barbg:#0c0614; --barbd:#46e8ff; --barr:3px; --bar:linear-gradient(#fff, #6feeff); --jsz:14px; --jls:2px; --jts:0 0 3px currentColor, 0 0 9px currentColor, 0 1px 3px #000; --sink:#e6fdff; --sts:0 0 3px #46e8ff, 0 0 9px #19c8ff; --sbd:1.2px solid #c9f8ff; --ssh:0 0 5px #35dcff, 0 0 12px #19c8ff77; --ubd:#c9f8ff; --ush:0 0 5px #35dcff; --urad:4px; }
+
+/* Wzmacniacz lampowy: czarna skaja, złota listwa i ciepła lampka. */
+body .hs-hudAmp { --f:'Barlow Semi Condensed'; --pad:3px 10px; --sz:19px; --lsz:14px; --ls:1.6px; --ink:#ffe9b8; --ts:0 -.6px 0 #0009, 0 0 5px #ff9a2e88; --pan:radial-gradient(circle at 6px 50%, #ff5a2c 0 1.3px, #ff5a2c44 2px 3.4px, #0000 4px), radial-gradient(#ffffff12 .5px, #0000 .7px) 0 0 / 2.4px 2.4px, linear-gradient(#26221f, #0e0c0b); --bd:1.5px solid #d9ac55; --rad:4px; --sh:0 0 0 1.4px #0b0908, inset 0 0 5px #000, 0 2px 5px #000a; --sub:#ffd98a; --barh:5px; --barbg:#171310; --barbd:#d9ac55; --bar:linear-gradient(90deg, #7ed957 0 55%, #ffd23f 78%, #ff5a2c); --sink:#2a1c08; --span:linear-gradient(#ffe6a6, #cf9d44); --sbd:.8px solid #7c5a1c; --ssh:inset 0 .8px 0 #fff8, 0 1.5px 4px #000a; --ubd:#d9ac55; }
+body :is(.hud, .hs-hud).hs-hudAmp .hud-score-value, body .lane-info.hs-hudAmp .lh-value { padding-left: 15px; }
+
+/* Tablica wyników: świecące punkty pod przydymioną szybą. */
+body .hs-hudLed { --f:'VT323'; --fw:400; --pad:0 9px; --sz:25px; --lsz:18px; --ls:2px; --ink:#ff5b3d; --ts:0 0 2px #ff5b3d, 0 0 8px #ff2a10; --pan:radial-gradient(#ff3a1c26 .6px, #0000 .8px) 0 0 / 2.4px 2.4px, linear-gradient(120deg, #ffffff14, #0000 38%), #0b0505; --bd:1.8px solid #3b3f47; --rad:3px; --sh:0 0 0 .8px #0a0b0d, inset 0 0 6px #000, 0 2px 5px #000a; --sub:#ffc23d; --csz:14px; --subts:0 0 5px #ff9a00aa, 0 1px 2px #000; --barh:5px; --barr:1px; --barbg:#0b0505; --barbd:#3b3f47; --bar:repeating-linear-gradient(90deg, #ffb52e 0 2.2px, #3a2200 2.2px 3.2px); --jsz:15.5px; --jls:2px; --jts:0 0 5px currentColor, 0 1px 2px #000; --sink:#6dff7a; --sts:0 0 5px #1fd840; --ubd:#5a606b; --urad:2px; }
+
+/* Hologram: lekkie szkło, ścięte narożniki i linie skanowania. */
+body .hs-hudHolo { --fw:400; --pad:2px 14px 2px 9px; --lpad:1px 9px 1px 5px; --sz:19px; --ls:1px; --ink:#e9ffff; --ts:0 0 5px #3df0ffb0; --pan:linear-gradient(#5ff4ff, #5ff4ff) 0 0 / 1.6px 100% no-repeat, linear-gradient(#5ff4ff99, #5ff4ff99) 0 100% / 74% .8px no-repeat, repeating-linear-gradient(#0000 0 1.8px, #7ff6ff14 1.8px 2.6px), linear-gradient(-58deg, #0000 9px, #0c6f8f8c 9.4px, #0a2f5a8c); --rad:0; --sub:#8ff6ff; --subts:0 0 5px #19c8ff99, 0 1px 2px #000; --barh:2.4px; --barr:0; --barbg:#0a2f5a; --barbd:#5ff4ff66; --bar:linear-gradient(90deg, #1f9fd8, #c9ffff); --jls:3px; --jsz:12px; --jts:0 0 6px currentColor, 0 1px 2px #000; --ubd:#5ff4ff99; --ush:0 0 6px #19c8ff66; --urad:0; }
+
+/* Kuta stal: nity, rdza i rozżarzone litery. */
+body .hs-hudSteel { --f:'New Rocker'; --fw:400; --pad:3px 14px; --lpad:2px 9px; --sz:18px; --lsz:13.5px; --ls:1px; --ink:#ffdf9c; --ts:0 0 3px #ff7a1e, 0 0 9px #ff3a00, 0 1px 1px #000; --pan:radial-gradient(circle, #e9eef2 0 .7px, #4a5058 1px 1.7px, #0000 2px) 3px 50% / 8px 8px no-repeat, radial-gradient(circle, #e9eef2 0 .7px, #4a5058 1px 1.7px, #0000 2px) calc(100% - 3px) 50% / 8px 8px no-repeat, repeating-linear-gradient(93deg, #ffffff0d 0 .8px, #0000 .8px 2.6px), linear-gradient(#4d545d, #262a30 48%, #1a1d22 52%, #343941); --bd:1.4px solid #7d8791; --rad:2px; --sh:inset 0 .8px 0 #ffffff55, 0 0 0 1.2px #0c0e11, 0 2px 5px #000b; --sub:#e6ebf0; --csz:12px; --barh:5px; --barr:1px; --barbg:#14171b; --barbd:#7d8791; --bar:linear-gradient(90deg, #7c1a08, #ff5a14 70%, #ffd87a); --jsz:13px; --jts:0 0 5px #000, 0 1px 1px #000; --ubd:#7d8791; --urad:1px; }
+
+/* Katana: dżins, przeszycia i naszywki. */
+body .hs-hudDenim { --f:'Barlow Semi Condensed'; --pad:3px 9px; --sz:19px; --lsz:14px; --ls:1px; --ink:#fff6dc; --ts:0 1px 0 #14243f; --pan:repeating-linear-gradient(45deg, #ffffff0f 0 .7px, #0000 .7px 2px), repeating-linear-gradient(-45deg, #0000001c 0 .7px, #0000 .7px 2px), linear-gradient(#4a6da3, #2f4c7c); --bd:1px dashed #ffd27a; --rad:4px; --sh:0 0 0 2px #35548a, 0 0 0 2.8px #1d3155, 0 2.4px 5px #000a; --sub:#ffd98a; --subts:0 1px 0 #14243f, 0 0 3px #000; --barbg:#1d3155; --barbd:#ffd27a; --bar:repeating-linear-gradient(90deg, #ffe0a0 0 4px, #d8923a 4px 5px); --sink:#fff; --span:linear-gradient(#c92f3c, #96202b); --sbd:1px dashed #ffe9c8; --ssh:0 0 0 1.8px #a82632, 0 2px 4px #0009; --ubd:#ffd27a; }
+
+/* Komiks: gruby kontur, kropki i żółty dymek. */
+body .hs-hudComic { --fw:700; --pad:1px 10px 2px; --sz:19px; --ls:.3px; --ink:#15131c; --pan:radial-gradient(#ff8a1e 0 .8px, #0000 1px) 0 0 / 4px 4px, linear-gradient(100deg, #ffe53d, #ffd01f); --bd:1.8px solid #15131c; --rad:3px; --sh:2.2px 2.2px 0 #15131c; --tilt:skewX(-7deg); --sub:#fff; --csz:11.5px; --subts:-1px 0 #15131c, 1px 0 #15131c, 0 -1px #15131c, 0 1px #15131c, 1.6px 1.6px 0 #e0263a; --barh:5px; --barbg:#fff; --barbd:#15131c; --barr:1px; --bar:#e0263a; --jsz:12.5px; --jls:.5px; --jts:-1.2px 0 #15131c, 1.2px 0 #15131c, 0 -1.2px #15131c, 0 1.2px #15131c, 1.4px 1.4px 0 #15131c; --sink:#15131c; --span:#fff; --ubd:#15131c; --ush:0 0 0 1px #fff; --urad:3px; }
+
+/* Złota płyta: czarny lakier i wypukłe złoto. */
+body .hs-hudGold { --f:'Barlow Semi Condensed'; --pad:3px 11px; --sz:20px; --lsz:14.5px; --ls:1.4px; --ink:#ffe08a; --ts:0 -.7px 0 #7a4f0a, 0 .7px 0 #fff3c4, 0 0 7px #ffb52e66; --pan:repeating-radial-gradient(circle at 112% 50%, #ffffff0f 0 .7px, #0000 .7px 2.6px), linear-gradient(105deg, #0000 40%, #ffe9a018 48%, #0000 56%), linear-gradient(#1b1712, #060504); --bd:1.5px solid; --rad:14px; --sh:0 0 0 .8px #3a2608, inset 0 0 0 1.4px #0a0805, 0 0 10px #ffc23d3d, 0 2px 5px #000a; --sub:#ffe6a6; --barbg:#120d06; --barbd:#e0b04a; --barr:3px; --bar:linear-gradient(#fff4c8, #f0b83a 55%, #a86c12); --sink:#2b1b04; --span:linear-gradient(#fff0b8, #eab53e 52%, #c78b20 56%, #f3cd66); --sbd:.8px solid #7a4f0a; --ssh:0 2px 5px #000a; --ubd:#e0b04a; --urad:4px; }
+body :is(.hud, .hs-hud).hs-hudGold .hud-score-value, body .lane-info.hs-hudGold .lh-value { border-color: #fff0b0 #d89c2c #9a6614 #f0c350; }

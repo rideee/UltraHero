@@ -39,6 +39,17 @@ export class PixelRenderer {
   sceneScale = 1;
   /** Ta klatka pokazuje poprzedni obraz sceny (0.6.24): nuty odświeżają się dalej. */
   keepScene = false;
+  /**
+   * Scena na raty (0.6.25): kolejne pionowe pasy w kolejnych klatkach, a na ekranie zostaje poprzedni cały obraz.
+   * Bez tego rzadsza scena i tak co jakiś czas zabierała jednej klatce cały swój czas i nuty szarpały.
+   * null = cała naraz. Między pierwszą a ostatnią ratą scena musi stać w miejscu.
+   */
+  slice: { part: number; of: number } | null = null;
+  /** Pas bieżącej raty w pikselach sceny: x, szerokość, cała szerokość i wysokość. */
+  strip: readonly [number, number, number, number] | null = null;
+  private shown: THREE.WebGLRenderTarget | null = null;
+  private next: { w: number; h: number; lens?: readonly number[] } | null = null;
+  private lensNow: readonly number[] | undefined;
   /** Wyostrzanie sceny, gdy ma mniej pikseli niż ekran. */
   sharpen = true;
   private clock: { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number }; running: WebGLQuery[] } | null;
@@ -183,6 +194,7 @@ export class PixelRenderer {
 
   /** Zagięcie obrazu sceny (`ConcertDirector.lens`); bez wartości obraz jest płaski. */
   set lens(l: readonly number[] | undefined) {
+    this.lensNow = l;
     this.backMaterial.uniforms.bend.value = l?.[0] ?? 0;
     if (l) this.backMaterial.uniforms.lens.value.set(l[1], l[2], l[3], l[4]);
   }
@@ -202,6 +214,7 @@ export class PixelRenderer {
     if (w === this.canvasW && h === this.canvasH) return false;
     this.canvasW = w;
     this.canvasH = h;
+    this.slice = null;
     this.gl.setSize(w, h, false);
 
     this.viewport = computeViewport(w, h);
@@ -213,6 +226,25 @@ export class PixelRenderer {
     this.hiTarget.setSize(Math.round(renderW * this.hiScale), Math.round(renderH * this.hiScale));
     this.backTarget.setSize(Math.max(1, Math.round(this.viewport.displayW)), Math.max(1, Math.round(this.viewport.displayH)));
     return true;
+  }
+
+  /** Gotowy obraz sceny do osobnej tekstury, żeby w buforze mogły powstawać następne pasy. */
+  /** Tekstura na gotowy obraz powstaje pod kurtyną, a nie w pierwszej klatce utworu. */
+  prepareSlices(): void {
+    this.keepShown();
+  }
+
+  private keepShown(): void {
+    const { width, height, texture } = this.backTarget;
+    if (!this.shown || this.shown.width !== width || this.shown.height !== height) {
+      this.shown?.dispose();
+      this.shown = new THREE.WebGLRenderTarget(width, height, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false });
+      this.shown.texture.colorSpace = THREE.SRGBColorSpace;
+      this.shown.texture.internalFormat = 'RGBA8';
+      this.gl.initRenderTarget(this.shown);
+    }
+    this.gl.copyTextureToTexture(texture, this.shown.texture);
+    this.backMaterial.uniforms.tSrc.value = this.shown.texture;
   }
 
   /** Czas karty (ms) na jedną z ostatnich klatek; null, gdy nie ma nowego pomiaru albo przeglądarka go nie daje. */
@@ -271,20 +303,32 @@ export class PixelRenderer {
       draw(gl);
     }
     if (drawBackdrop && !this.keepScene) {
-      const t = this.backTarget;
-      const w = Math.max(1, Math.round(t.width * this.sceneScale)), h = Math.max(1, Math.round(t.height * this.sceneScale));
-      t.viewport.set(0, 0, w, h);
-      t.scissor.set(0, 0, w, h);
+      const t = this.backTarget, { slice } = this;
+      const src = this.backMaterial.uniforms.tSrc;
+      if (!slice || slice.part === 0) this.next = { w: Math.max(1, Math.round(t.width * this.sceneScale)), h: Math.max(1, Math.round(t.height * this.sceneScale)) };
+      const { w, h } = this.next!;
+      const x = slice ? Math.round((w * slice.part) / slice.of) : 0, wide = slice ? Math.round((w * (slice.part + 1)) / slice.of) - x : w;
+      if (slice && src.value === t.texture) this.keepShown();
+      t.viewport.set(x, 0, wide, h);
+      t.scissor.set(x, 0, wide, h);
       t.scissorTest = true;
-      this.backMaterial.uniforms.part.value.set(w / t.width, h / t.height);
-      this.backMaterial.uniforms.texel.value.set(1 / t.width, 1 / t.height);
-      this.backMaterial.uniforms.sharp.value = this.sharpen && this.sceneScale < 0.99 ? 0.6 : 0;
-      this.backMaterial.uniforms.edge.value.set((w - 0.5) / t.width, (h - 0.5) / t.height);
       gl.setRenderTarget(t);
       gl.setClearColor(0x000000, 1);
       gl.clear();
+      this.strip = slice ? [x, wide, w, h] : null;
+      const before = this.lensNow;
       this.lens = undefined;
       drawBackdrop(gl);
+      const done = !slice || slice.part === slice.of - 1;
+      if (!done) this.lens = before;
+      else {
+        if (slice) this.keepShown();
+        else src.value = t.texture;
+        this.backMaterial.uniforms.part.value.set(w / t.width, h / t.height);
+        this.backMaterial.uniforms.texel.value.set(1 / t.width, 1 / t.height);
+        this.backMaterial.uniforms.sharp.value = this.sharpen && w < t.width * 0.99 ? 0.6 : 0;
+        this.backMaterial.uniforms.edge.value.set((w - 0.5) / t.width, (h - 0.5) / t.height);
+      }
     }
 
     gl.setRenderTarget(null);

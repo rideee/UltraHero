@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.6.24 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.25 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -271,7 +271,7 @@ Every profile also works with a pad. Before each song (solo too) the **Who is pl
 
 On a gamepad the sticks move through menus like the D-pad. New control profiles start empty: you assign every key yourself.
 
-**Multiplayer** in the main menu opens the song list; after choosing a song the lobby opens:
+**Local multiplayer** in the PLAY menu opens the song list; after choosing a song the lobby opens:
 
 - Each player joins by pressing a fret or strum on their own device: a pad, or the keys of a keyboard profile. Keyboard 1 and Keyboard 2 (right side) count as two devices, so two people can share one keyboard.
 - Each player picks their profile (when logged in), control profile, mode, part and level. `Del` removes a player. `Tab` (pad: X) jumps to the next player (`Shift+Tab` back), `PgUp` to the game mode, `PgDn` to PLAY.

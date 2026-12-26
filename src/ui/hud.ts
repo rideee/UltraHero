@@ -35,6 +35,7 @@ export class Hud {
       <div class="hud-status"></div>
       <div class="hud-hint"></div>
       <div class="hud-section"></div>
+      <div class="hud-resume" style="display:none"></div>
       <div class="hud-track-info">
         <div class="hud-ultra-ready"></div>
         <div class="hud-solo"></div>
@@ -96,6 +97,7 @@ export class Hud {
     fill('.hud-ultra-ready', t('ultra.ready'));
     fill('.hud-solo', '<span>SOLO</span>87%<small>12 / 48</small>');
     fill('.hud-countdown', '3');
+    fill('.hud-resume', '321');
     fill('.hud-combo', '128 COMBO');
     fill('.hud-hint', 'Ultra');
     fill('.hud-ghost', '<span class="hud-ghost-t">👻 Ultra <b>+1234</b></span><i class="hud-ghost-bar"><em style="width:40%;left:50%"></em></i>');
@@ -267,6 +269,16 @@ export class Hud {
     this.lastCountdown = text;
     this.countdown.innerHTML = text;
     this.countdown.style.display = text ? '' : 'none';
+  }
+
+  private lastResume: number | null = null;
+  /** Odliczanie po pauzie (0.6.25): duża cyfra nad torem, także przy kilku graczach; `null` chowa. */
+  setResume(seconds: number | null): void {
+    if (seconds === this.lastResume) return;
+    this.lastResume = seconds;
+    const el = this.element.querySelector<HTMLDivElement>('.hud-resume')!;
+    el.textContent = seconds === null ? '' : String(seconds);
+    el.style.display = seconds === null ? 'none' : '';
   }
 
   showGrade(grade: Grade | 'overstrum', offsetMs?: number): void {

@@ -110,8 +110,8 @@ export interface Settings extends Graphics {
   frameLimit: number;
   /** Krzywizna monitora w mm (1000R) na ekranie szerszym niż 16:9. 0 = płaski, domyślnie u każdego: obraz bez zagięcia. */
   curve: number;
-  /** Scena co drugą klatkę, nuty w każdej (0.6.24). */
-  halfScene: boolean;
+  /** Najwięcej klatek koncertu na sekundę, nuty mają wszystkie (`SCENE_RATES`). */
+  sceneRate: number;
   showFps: boolean;
   fpsPlace: FpsPlace;
   /** 1 = zapis po 0.3.47 (Klub domyślny, tor domyślnie 0,8 dla wszystkich). */
@@ -215,7 +215,7 @@ function defaults(): Settings {
     sceneDetail: 'auto',
     frameLimit: 0,
     curve: 0,
-    halfScene: true,
+    sceneRate: 0,
     showFps: false,
     fpsPlace: 'track',
     defaultsV: 3,
@@ -247,11 +247,17 @@ export function defaultSettings(): Settings {
 /** Krzywizny monitorów w sklepach: im mniejsza liczba, tym mocniej wygięty. */
 export const CURVES = [0, 3800, 3000, 2300, 1800, 1500, 1000, 800];
 
+/**
+ * Najwięcej klatek koncertu (sala, zespół, publiczność) na sekundę; nuty mają zawsze wszystkie.
+ * 0 = gra dobiera sama, -1 = tyle, co nuty.
+ */
+export const SCENE_RATES = [0, -1, 120, 60, 40, 30, 20];
+
 /** Obraz na tym komputerze (0.5.71): w aplikacji leży w jej pliku, bo te same ustawienia zmienia launcher. */
-export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'curve' | 'halfScene'>;
+export type Display = Graphics & Pick<Settings, 'quality' | 'tested' | 'sceneDetail' | 'frameLimit' | 'showFps' | 'fpsPlace' | 'curve' | 'sceneRate'>;
 export const graphicsOf = ({ crowd, dancers, backShots, stageLights, smoothing, models3D }: Graphics): Graphics => ({ crowd, dancers, backShots, stageLights, smoothing, models3D });
 export const displayOf = (s: Settings): Display => ({
-  quality: s.quality, tested: s.tested, ...graphicsOf(s), sceneDetail: s.sceneDetail, frameLimit: s.frameLimit, showFps: s.showFps, fpsPlace: s.fpsPlace, curve: s.curve, halfScene: s.halfScene,
+  quality: s.quality, tested: s.tested, ...graphicsOf(s), sceneDetail: s.sceneDetail, frameLimit: s.frameLimit, showFps: s.showFps, fpsPlace: s.fpsPlace, curve: s.curve, sceneRate: s.sceneRate,
 });
 
 /** Przepisuje znane ustawienia; brakujące zostają, a złe wartości wracają do domyślnych. */
@@ -260,7 +266,9 @@ export function applyDisplay(s: Settings, from: Partial<Display>): void {
   s.sceneDetail = SCENE_DETAILS.includes(d.sceneDetail) ? d.sceneDetail : 'auto';
   s.frameLimit = d.frameLimit >= MIN_LIMIT && d.frameLimit <= 1000 ? Math.round(d.frameLimit) : 0;
   s.curve = CURVES.includes(d.curve) ? d.curve : 0;
-  s.halfScene = d.halfScene !== false;
+  // Do 0.6.24 był tu tylko wyłącznik „co drugą klatkę”.
+  const old = (from as { halfScene?: boolean }).halfScene === false ? -1 : s.sceneRate;
+  s.sceneRate = SCENE_RATES.includes(from.sceneRate ?? old) ? from.sceneRate ?? old : 0;
   s.showFps = d.showFps === true;
   s.fpsPlace = FPS_PLACES.includes(d.fpsPlace) ? d.fpsPlace : 'track';
   s.models3D = d.models3D !== false;

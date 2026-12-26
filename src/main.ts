@@ -326,8 +326,23 @@ house.background = panorama;
 /** Koncert ze zwykłej kamery; na szerokim ekranie obraz jest po drodze zaginany, żeby nie rozciągał brzegów. */
 /** Poprzednia klatka pokazała obraz sceny jeszcze raz (HALF SCENE, 0.6.24). */
 let keptScene = false;
+let sceneAt = 0;
+const wholeView = new THREE.Matrix4();
 function renderConcert(gl: THREE.WebGLRenderer, stage: Underground) {
-  gl.render(stage.scene, stage.camera);
+  const { camera } = stage, { strip } = pixels;
+  if (strip) {
+    // Sam pas obrazu: kamera ma już przesunięcie i zagięcie ujęcia, więc zwężamy gotową macierz.
+    const p = camera.projectionMatrix, e = p.elements, k = strip[2] / strip[1], mid = (2 * strip[0] + strip[1]) / strip[2] - 1;
+    wholeView.copy(p);
+    for (let i = 0; i < 16; i += 4) e[i] = k * (e[i]! - mid * e[i + 3]!);
+    camera.projectionMatrixInverse.copy(p).invert();
+    // Od drugiego pasa nic się nie ruszyło, więc położenia rzeczy zostają z pierwszego.
+    stage.scene.matrixWorldAutoUpdate = strip[0] === 0;
+    gl.render(stage.scene, camera);
+    stage.scene.matrixWorldAutoUpdate = true;
+    p.copy(wholeView);
+    camera.projectionMatrixInverse.copy(p).invert();
+  } else gl.render(stage.scene, camera);
   pixels.lens = stage.lens;
   stage.curve = settings.curve;
 }
@@ -831,7 +846,9 @@ function updateSections(): void {
 /** Odliczanie, gdy do następnych nut zostało dużo czasu (przerwa w partii gitary). */
 const COUNTDOWN_MIN_GAP = 6;
 function updateCountdown(): void {
-  if (mode !== 'play' || chart.notes.length === 0) return hud.setCountdown(null);
+  const back = mode === 'play' && rewinding();
+  hud.setResume(back ? Math.min(RESUME_BACK, Math.ceil((resumeAt! - songTime) / player.rate)) : null);
+  if (back || mode !== 'play' || chart.notes.length === 0) return hud.setCountdown(null);
   const t = songTime;
   const i = lowerBound(chart.notes, t);
   if (i >= chart.notes.length) return hud.setCountdown(null);
@@ -1170,6 +1187,8 @@ function updateWhammyAudio(): void {
 }
 
 function restartSong(): void {
+  resumeAt = null;
+  lostKnown.clear();
   // Losowy wygląd: inny na każde podejście (powtórki fragmentu w ćwiczeniach bez zmian).
   if (!(practice && playTimer.kind === 'practice') && rolled.size) {
     for (const [id, w] of rolled) lastRolled.set(id, w);
@@ -1440,6 +1459,7 @@ async function startMenuMusic(previous: LibraryEntry | null = null): Promise<voi
 
 function pushScreen(sc: Screen): void {
   top()?.hide();
+  if (mode === 'paused') pauseTouched = true;
   stack.push(sc);
   if (sc === songSelect) {
     songSelect.favorites = prefs.favorites(favoritesOwner());
@@ -1474,19 +1494,46 @@ function deviceOfControls(): void {
   setDevice(device === 'keyboard' ? 'keyboard' : 'gamepad');
 }
 
-function enterPlay(): void {
+/** `warm`: utwór już szedł i nic się nie zmieniło, więc rusza od razu, bez kurtyny. */
+function enterPlay(warm = false): void {
   setStack([]);
   menuAudio.stopPreview();
   mode = 'play';
   deviceOfControls();
   hideMenuNote();
   hud.setBanner('');
-  void loading.then(() => { if (mode === 'play') playWhenReady(); });
+  void loading.then(() => { if (mode !== 'play') return;
+    if (warm) player.play();
+    else playWhenReady();
+  });
 }
+
+/**
+ * Powrót z pauzy jak w innych grach (autor 2026-12-26): utwór cofa się o 3 sekundy i gra, a do chwili pauzy trwa odliczanie.
+ * Ten kawałek jest już oceniony, więc silnik czeka i nic się w nim nie liczy.
+ */
+const RESUME_BACK = 3;
+/** Uderzenie w pierwszą nutę po powrocie może być trochę przed czasem. */
+const RESUME_EARLY = 0.07;
+let resumeAt: number | null = null;
+const rewinding = (t = songTime): boolean => resumeAt !== null && t < resumeAt;
+function resumePlay(): void {
+  if (mode === 'paused' && !watching && !player.playing) {
+    const from = Math.max(songTime, resumeAt ?? songTime);
+    const back = Math.max(player.startAt, from - RESUME_BACK * player.rate);
+    resumeAt = from - back > 0.3 ? from : null;
+    if (resumeAt !== null) player.seek(back);
+  }
+  enterPlay(resumeAt !== null && !pauseTouched && (primed || gameBackground() !== 'underground'));
+}
+/** W pauzie był otwarty inny ekran (ustawienia mogły zmienić obraz), więc przed grą scena przygotowuje się od nowa. */
+let pauseTouched = false;
 
 /** Pady graczy, które zniknęły w trakcie utworu (0.6.17); puste = zwykła pauza. */
 let lostPads: { slot: number; id: string; index: number; back: boolean }[] = [];
 let lostCheckAt = 0;
+/** Gracze, którzy grają dalej mimo odłączonego pada: jedna pauza wystarczy, dopóki pad nie wróci. */
+const lostKnown = new Set<number>();
 const padName = (id: string) => guitarOf(id)?.name ?? (id.replace(/\s*\(.*$/, '').trim() || t('pad.unknown'));
 /** Odłączony pad albo gitara: pauza dla wszystkich i napis, czyje to urządzenie. */
 function checkLostPads(now: number): void {
@@ -1496,10 +1543,10 @@ function checkLostPads(now: number): void {
     if (!player.playing) return;
     const lost = Array.from({ length: input.slotCount }, (_, slot) => slot)
       .filter((slot) => !mp?.lanes[slot]?.meter.failed)
-      .flatMap((slot) => { const p = input.lostPad(slot); return p ? [{ slot, ...p, back: false }] : []; });
+      .flatMap((slot) => { const p = input.lostPad(slot); if (!p) lostKnown.delete(slot); return p && !lostKnown.has(slot) ? [{ slot, ...p, back: false }] : []; });
     if (!lost.length) return;
     enterPause();
-    lostPads = lost; for (const p of lost) input.dropPad(p.index);
+    lostPads = lost; for (const p of lost) (input.dropPad(p.index), lostKnown.add(p.slot));
     sfx('error');
     return pauseMenu.render();
   }
@@ -1528,6 +1575,7 @@ function enterPause(): void {
   if (mode !== 'play') return;
   if (testSong) return endTestSong(false);
   mode = 'paused';
+  pauseTouched = false;
   player.pause();
   lostPads = [];
   pauseRate = practice?.rate ?? 1;
@@ -1663,7 +1711,7 @@ mainMenu.menus = () => {
 let pauseRate = 1;
 function resumePractice(): void {
   sfx('confirm');
-  if (!practice || Math.abs(pauseRate - practice.rate) < 1e-6) return enterPlay();
+  if (!practice || Math.abs(pauseRate - practice.rate) < 1e-6) return resumePlay();
   practiceRate = pauseRate;
   startPractice(currentEntry, part, { from: practice.from, to: practice.to, rate: pauseRate }, practice.label);
 }
@@ -1686,7 +1734,7 @@ const LESSON_ITEM: MenuItem = { label: () => t('school.back'), run: () => (sfx('
 const WHOLE_ITEM: MenuItem = { label: () => t('pause.whole'), run: () => (sfx('confirm'), playSong(currentEntry, part)) };
 const ROOM_LEAVE_ITEM: MenuItem = { label: () => t('room.leave'), run: () => (sfx('back'), toMainMenu()) };
 const PAUSE_ITEMS: MenuItem[] = [
-  { label: () => t('pause.resume'), run: () => (practice ? resumePractice() : (sfx('confirm'), enterPlay())) },
+  { label: () => t('pause.resume'), run: () => (practice ? resumePractice() : (sfx('confirm'), resumePlay())) },
   { label: () => t('pause.restart'), run: () => (sfx('confirm'), restartSong(), practice || watching || announceRetry(), enterPlay()) },
   { label: () => t('pause.options'), run: () => (sfx('confirm'), pushScreen(settingsScreen)) },
   { label: () => t('pause.songSelect'), run: () => (sfx('confirm'), campRun ? openCampaignAfterSong() : pushScreen(songSelect)) },
@@ -1699,7 +1747,7 @@ const pauseMenu = new ListMenu(
   'pausemenu',
   () => t('pause.title'),
   [...PAUSE_ITEMS],
-  () => (sfx('back'), practice ? resumePractice() : enterPlay()),
+  () => (sfx('back'), practice ? resumePractice() : resumePlay()),
   () => sfx('move'),
 );
 pauseMenu.hintKey = 'pause.hint';
@@ -5053,7 +5101,7 @@ function onAction(e: InputEvent): void {
     if (e.action === 'pause' && sc === pauseMenu) {
       padPressUsed = e.time;
       sfx('confirm');
-      return practice ? resumePractice() : enterPlay();
+      return practice ? resumePractice() : resumePlay();
     }
     // Głosowanie: progi głosują, a z przycisków menu zostaje tylko wyjście.
     if (sc === showScreen && showScreen.voting) {
@@ -5115,6 +5163,7 @@ function onAction(e: InputEvent): void {
       if (e.pressed && e.action === 'ultra') return handleJudgeEvents(runOf(j).activateUltra(), L);
       if (autoplay) return;
       const t = songTimeOf(e) - calibLag(L);
+      if (rewinding(songTimeOf(e) + RESUME_EARLY)) return;
       // Diagnostyka F3: co ocena zrobiła z ostatnim uderzeniem (autor 2026-12-11).
       const judged = (what: string, events: JudgeEvent[]) => {
         if (!L) lastJudged = `${what} ${t.toFixed(3)} s, progi ${fretBits(e.held)} → ${events.map((x) => x.kind).join(', ') || 'nic'}`;
@@ -5792,6 +5841,7 @@ function frame(now: number): void {
       } else if (rehearsed < 8) {
         // Kilka klatek z napisami, żeby ich programy powstały teraz, a nie przy pierwszym refrenie.
         if (!rehearsed++) {
+          pixels.prepareSlices();
           const root = ui.root.cloneNode(false) as HTMLElement;
           hud.rehearse(root);
           live.rehearse(root);
@@ -5859,9 +5909,11 @@ function frame(now: number): void {
   runTestSong();
   updateTeamUltra();
 
-  if (mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !testSong && !watching && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
+  const again = rewinding();
+  if (resumeAt !== null && !again) resumeAt = null;
+  if (!again && mode === 'play' && player.playing && player.duration > 0 && !resultShown && !autoplay && !testSong && !watching && !(practice && now - lastKeyInput > PRACTICE_IDLE_MS))
     playTimer.tick(dt, playStart, (id) => !!mp?.lanes.some((L) => L.playerId === id && L.meter.failed && mp!.memory.fail));
-  if (mode === 'play' && player.playing && player.duration > 0) {
+  if (!again && mode === 'play' && player.playing && player.duration > 0) {
     const judgeTime = autoplay ? songTime : songTime - calibLag();
     if (mp) {
       for (const L of mp.lanes) {
@@ -5913,8 +5965,8 @@ function frame(now: number): void {
   highway.baseMultiplier = baseMultiplier(judge.stats.combo);
   highway.ultraActive = judge.ultraActive;
   hud.setScore(judge.stats.score);
-  if (mode === 'play' && !mp && !practice && !watching) timeline.sample(songTime, judge.stats.score);
-  if (campRun && !watching && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
+  if (!again && mode === 'play' && !mp && !practice && !watching) timeline.sample(songTime, judge.stats.score);
+  if (!again && campRun && !watching && mode === 'play' && player.playing && songTime > 0 && !resultShown) {
     if (mp) for (const L of mp.lanes) L.crowdSum = (L.crowdSum ?? 0) + L.meter.value * dt;
     else crowdSum += meter.value * dt;
     crowdTime += dt;
@@ -5956,9 +6008,21 @@ function frame(now: number): void {
   pixels.smoothing = settings.smoothing;
   // Scena co drugą klatkę, nuty w każdej (0.6.24): tylko w utworze i tylko, gdy klatek jest co najmniej ok. 160 na sekundę,
   // więc scena ma ich zawsze 80 i więcej. Pomiar w 5120×1440 przy 240 Hz: ok. 170 zgubionych klatek na 42 s → 7–10.
-  keptScene = settings.halfScene && inSong && backdrop === 'underground' && stageDrawn && !waitingForStage && Limiter.budget(refresh.interval, settings.frameLimit) < 6.3 && !keptScene;
+  // Gracz może też sam ustawić najwyższą liczbę klatek koncertu (0.6.25).
+  const budget = Limiter.budget(refresh.interval, settings.frameLimit);
+  const thrifty = inSong && backdrop === 'underground' && stageDrawn && primed && !waitingForStage;
+  const every = settings.sceneRate > 0 ? 1000 / settings.sceneRate : !settings.sceneRate && budget < 6.3 ? budget * 2 : 0;
+  // Zaczęty obraz kończy się pas po pasie, a scena stoi, dopóki nie jest gotowy.
+  const { slice } = pixels, going = thrifty && slice !== null && slice.part < slice.of - 1;
+  if (going) slice.part++;
+  keptScene = thrifty && !going && now - sceneAt < every - budget / 2;
+  if (!going && !keptScene) {
+    sceneAt = now;
+    const parts = thrifty ? Math.min(4, Math.max(1, Math.round(every / budget))) : 1;
+    pixels.slice = parts > 1 ? { part: 0, of: parts } : null;
+  }
   pixels.keepScene = keptScene;
-  if (!keptScene && (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop))) {
+  if (!keptScene && !going && (backdrop === 'stage' || backdrop === 'underground' || isClub(backdrop))) {
     // W grze scena chodzi w bitach utworu i reaguje na grę; w menu i pauzie na spokojnym 120 BPM.
     const playing = (mode === 'play' || mode === 'results') && player.playing;
     if (mode === 'play') energy += (0.45 - energy) * Math.min(1, dt * 0.04);
@@ -6077,6 +6141,7 @@ function frame(now: number): void {
   );
   // Inne ekrany (próba jakości, wolna kamera) rysują scenę zawsze.
   pixels.keepScene = false;
+  if (!inSong) pixels.slice = null;
   if (inSong) {
     frameState.shot = backdrop === 'underground' ? underground?.shot ?? '' : backdrop;
     frameState.ultra = judge.ultraActive;

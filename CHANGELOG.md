@@ -12,6 +12,15 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.25
+
+- **Guitar switched off = pause:** in the app the game now also checks the list of devices in Windows, so a wireless Xbox One guitar that was switched off stops the song.
+- **Back from a pause:** the song goes back 3 seconds and counts 3, 2, 1. That part is already scored, so nothing is judged twice.
+- **CONCERT FRAMES in the settings:** choose how often the crowd, the band and the lights are drawn (120, 60, 40, 30 or 20 at most); the notes keep every frame. The concert is drawn in strips over several frames, so no single frame has to carry all of it.
+- **Sparks from the shop drawn anew:** all of them now have a body of light like the default flames, with smaller shapes that no longer cover the notes.
+- **Interface styles:** the four from the shop are redrawn and there are eight new ones: LED scoreboard, Denim vest, Comic book, Tube amp, Hologram, Forged steel, Neon sign and Gold record.
+- **Clearer names in the PLAY menu:** LOCAL MULTIPLAYER and ONLINE MULTIPLAYER.
+
 ## 0.6.24
 
 - **Smoother on fast monitors:** from about 165 frames per second the stage refreshes every other frame and the notes in every frame. At 5120×1440 and 240 Hz about 170 late frames in the 42-second test song became 7–10. The new setting STAGE EVERY OTHER FRAME turns it off.
@@ -1509,6 +1518,15 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.25
+
+- **Wyłączona gitara = pauza:** w aplikacji gra sprawdza też listę urządzeń w Windows, więc wyłączenie bezprzewodowej gitary Xbox One zatrzymuje utwór.
+- **Powrót z pauzy:** utwór cofa się o 3 sekundy i odlicza 3, 2, 1. Ten kawałek jest już policzony, więc nic nie ocenia się drugi raz.
+- **KLATKI KONCERTU w ustawieniach:** wybierasz, jak często rysuje się publiczność, zespół i światła (najwyżej 120, 60, 40, 30 albo 20), a nuty mają zawsze wszystkie klatki. Koncert rysuje się pasami w kilku klatkach, więc żadna nie dźwiga całego obrazu.
+- **Iskry ze sklepu od nowa:** każde mają teraz ciało ze światła, jak domyślne płomienie, i mniejsze kształty, które nie zasłaniają nut.
+- **Style interfejsu:** cztery ze sklepu są narysowane od nowa, a doszło osiem: Tablica LED, Dżinsowa katana, Komiks, Wzmacniacz lampowy, Hologram, Kuta stal, Neon i Złota płyta.
+- **Jaśniejsze nazwy w menu GRAJ:** WIELU GRACZY LOKALNIE i WIELU GRACZY ONLINE.
 
 ## 0.6.24
 

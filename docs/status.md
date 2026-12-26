@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.25 — w repo, nie wydana
+
+0.6.25 (2026-12-26). Pomiary w aplikacji, 5120×1440, utwór próbny 42 s. Limit 120: koncert najwyżej 30 klatek bez pasów 235 zgubionych, z pasami 0, pobór karty 82 → 46 W. Procesor spowolniony 4 razy, limit 60: 24 → 9 zgubionych, ostrość sceny 0,85 → 1. Bez limitu (240 Hz), automatycznie: 26 → 12 przycięć, 156 → 116 W. Pauza po odłączeniu i cofnięcie toru sprawdzone na udawanej gitarze w przeglądarce, moduł GameInput tylko na podłączonych urządzeniach. Niesprawdzone: wyłączenie prawdziwej gitary, słabsza karta, style w całym utworze.
+
 ## Gra 0.6.24 — w repo, nie wydana
 
 Chart Forge 1.1.0 (2026-12-25, nie wydany): zakładki TRUDNOŚĆ i DŁUGOŚĆ, nowy wygląd. Skan ok. 2700 utworów tylko do odczytu, zapis sprawdzony na kopiach w obu trybach (nowy folder i podmiana: każdy z 40 zmienionych plików ma wierną kopię .bak). Launcher 1.3.2 (nie wydany) instaluje i uruchamia 0.6.24 w folderze próbnym.

@@ -261,7 +261,7 @@ app.whenReady().then(async () => {
   // Strona może być z serwera, więc do pliku trafiają tylko znane nazwy i proste wartości; resztę sprawdza gra.
   const DISPLAY = {
     quality: 'string', tested: 'string', crowd: 'string', dancers: 'boolean', backShots: 'boolean', stageLights: 'string', smoothing: 'number',
-    sceneDetail: 'string', frameLimit: 'number', showFps: 'boolean', fpsPlace: 'string', models3D: 'boolean', curve: 'number', halfScene: 'boolean',
+    sceneDetail: 'string', frameLimit: 'number', showFps: 'boolean', fpsPlace: 'string', models3D: 'boolean', curve: 'number', halfScene: 'boolean', sceneRate: 'number',
   };
   ipcMain.on('get-display', (e) => (e.returnValue = config.display ?? null));
   ipcMain.handle('set-display', (_e, display) => {

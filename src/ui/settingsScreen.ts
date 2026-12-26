@@ -1,7 +1,7 @@
 import { MIX_PARTS } from '../audio/stemMix';
 import { RULESETS } from '../game/ruleset';
 import { LANGUAGES, t, type TKey } from '../i18n';
-import { BACKGROUNDS, CURVES, FPS_PLACES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
+import { BACKGROUNDS, CURVES, FPS_PLACES, SCENE_RATES, SCENES_HERE, HIGHWAY_SCALES, TRACK_ANGLES, TRACK_LENGTHS, backgroundHere, defaultSettings, graphicsOf, highwayScaleLabel, useLevel, type Settings } from '../settings';
 import { CROWD_SIZES, qualityOf, SMOOTHINGS, STAGE_LIGHTS, type Quality } from '../render/quality';
 import { limits, MIN_LIMIT, SCENE_DETAILS, stepLimit } from '../render/pace';
 import { frameText, savedFrames } from '../render/frameLog';
@@ -116,6 +116,8 @@ const tabOf = (label: TKey): (typeof TABS)[number] => (PICTURE.has(label) ? 'pic
 
 /** Aplikacja ma numer z portalu Discorda; pytana raz, bo odpowiedź czeka na jej główny proces. */
 const discordHere = desktopBridge()?.discordAvailable?.() === true;
+
+const rateText = (v: number): string => (v > 0 ? t('set.half.max', { n: v }) : t(v ? 'set.half.all' : 'set.half.auto'));
 
 export class SettingsScreen extends Screen {
   private tab: (typeof TABS)[number] = 'game';
@@ -615,9 +617,12 @@ export class SettingsScreen extends Screen {
       {
         label: 'set.half',
         desc: 'set.desc.half',
-        value: () => onOff(s.halfScene),
-        adjust: () => (s.halfScene = !s.halfScene),
-        reset: () => (s.halfScene = d.halfScene),
+        visible: concert,
+        value: () => choice(SCENE_RATES, s.sceneRate, rateText),
+        adjust: (st) => (s.sceneRate = cycle(SCENE_RATES, s.sceneRate, st)),
+        clickList: true,
+        list: () => ({ labels: SCENE_RATES.map(rateText), cur: SCENE_RATES.indexOf(s.sceneRate), apply: (i) => (s.sceneRate = SCENE_RATES[i]!) }),
+        reset: () => (s.sceneRate = d.sceneRate),
       },
       {
         // ← → co 5 FPS, Enter: lista tego, co monitor pokaże równo, i dowolna liczba (autor 2026-12-23).

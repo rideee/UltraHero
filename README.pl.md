@@ -2,7 +2,7 @@
   <img src="assets/ui/neon.webp" alt="Ultra Hero" width="420">
 </p>
 <!-- version-footer -->
-<p align="center"><sub>v0.6.24 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
+<p align="center"><sub>v0.6.25 · Open Source (GPL-3.0) · created by Michał Kątnik · github.com/rideee/UltraHero</sub></p>
 <!-- /version-footer -->
 
 <p align="center">
@@ -271,7 +271,7 @@ Każdy profil działa też z padem. Przed każdym utworem (także solo) okienko 
 
 Na padzie gałki poruszają po menu tak jak krzyżak. Nowe profile sterowania są puste: wszystkie klawisze przypisujesz sam.
 
-**Wielu graczy** w menu głównym otwiera listę utworów; po wyborze utworu otwiera się lobby:
+**Wielu graczy lokalnie** w menu GRAJ otwiera listę utworów; po wyborze utworu otwiera się lobby:
 
 - Każdy gracz dołącza, naciskając próg lub strum na swoim urządzeniu: padzie albo klawiszach profilu klawiatury. Klawiatura 1 i Klawiatura 2 (prawa strona) liczą się jako dwa urządzenia, więc dwie osoby zagrają na jednej klawiaturze.
 - Każdy wybiera swój profil (gdy jest zalogowany), profil sterowania, tryb, partię i poziom. `Del` usuwa gracza. `Tab` (pad: X) przeskakuje do następnego gracza (`Shift+Tab` wstecz), `PgUp` do trybu gry, `PgDn` do GRAJ.

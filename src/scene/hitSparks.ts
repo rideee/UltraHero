@@ -39,7 +39,7 @@ function soften(ctx: CanvasRenderingContext2D): void {
   ctx.globalCompositeOperation = 'source-over';
 }
 /** World width of one canvas pixel of the shop effects. */
-const FX_SCALE = .0042;
+const FX_SCALE = .0035;
 
 function flame() {
   // Two canvases of one sprite: the flame (and the plain flash), and the larger shop effect.

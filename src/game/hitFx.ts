@@ -1,10 +1,10 @@
 /**
- * Efekty trafień ze sklepu (0.5.77), każdy rysowany tak jak domyślny ogień (`blaze.ts`): mała animacja na canvasie
+ * Efekty trafień ze sklepu (0.5.77, od nowa w 0.6.25: autor chciał ich na wzór płomieni i mniejszych, bo zasłaniały nuty).
+ * Każdy ma ciało ze świecących języków, jak domyślny ogień, a w nim drobne kształty. Każdy rysowany tak jak domyślny ogień (`blaze.ts`): mała animacja na canvasie
  * nad przyciskiem, wspólna dla gry (`hitSparks.ts`) i podglądu w sklepie. Kształty są cieniowane raz i trzymane
  * w pamięci, więc klatka to tylko kilkanaście `drawImage`.
  */
 import { drawSpark, type SparkShape } from './shopLook';
-import { drawBlaze } from './blaze';
 
 export type HitFx = 'stars' | 'notes' | 'pixels' | 'bubbles' | 'hearts' | 'picks' | 'snow' | 'inferno' | 'gems' | 'bolts'
   | 'skull' | 'confetti' | 'coins' | 'rainbow' | 'water' | 'petals' | 'firework' | 'plasma' | 'phoenix';
@@ -14,7 +14,7 @@ export const FX_H = 224;
 /** Środek przycisku na canvasie. */
 export const FX_X = 96;
 export const FX_Y = 176;
-export const FX_LIFE = 0.38;
+export const FX_LIFE = 0.36;
 
 type G = CanvasRenderingContext2D;
 const sprites = new Map<string, HTMLCanvasElement>();
@@ -141,22 +141,25 @@ const glow = (color: number): HTMLCanvasElement =>
     g.fillStyle = r;
     g.fillRect(0, 0, 96, 96);
   });
-const rays = (color: number): HTMLCanvasElement =>
-  cached(`rays${color}`, 160, (g) => {
-    g.translate(80, 80);
-    for (let i = 0; i < 14; i++) {
-      const len = i % 2 ? 46 : 76;
-      const f = g.createLinearGradient(0, 0, 0, -len);
-      f.addColorStop(0, '#fff');
-      f.addColorStop(0.4, shade(color, 0.35));
-      f.addColorStop(1, shade(color, 0).replace(')', ' / 0)'));
-      g.fillStyle = f;
-      g.beginPath();
-      g.moveTo(-3.4, 0);
-      g.lineTo(0, -len);
-      g.lineTo(3.4, 0);
-      g.fill();
-      g.rotate(Math.PI / 7);
+/** Mały błysk: krzyżyk światła, jak odblask na krysztale. */
+const glint = (color: number): HTMLCanvasElement =>
+  cached(`glint${color}`, 64, (g) => {
+    g.translate(32, 32);
+    for (const [len, wide] of [[30, 2.6], [17, 2]] as const) {
+      for (let i = 0; i < 4; i++) {
+        const f = g.createLinearGradient(0, 0, 0, -len);
+        f.addColorStop(0, '#fff');
+        f.addColorStop(0.35, shade(color, 0.5));
+        f.addColorStop(1, shade(color, 0).replace(')', ' / 0)'));
+        g.fillStyle = f;
+        g.beginPath();
+        g.moveTo(-wide, 0);
+        g.lineTo(0, -len);
+        g.lineTo(wide, 0);
+        g.fill();
+        g.rotate(Math.PI / 2);
+      }
+      g.rotate(Math.PI / 4);
     }
   });
 
@@ -165,6 +168,7 @@ const rnd = (seed: number, i: number, k: number): number => {
   const v = Math.sin(seed * 12.9898 + i * 78.233 + k * 37.719) * 43758.5453;
   return v - Math.floor(v);
 };
+const clear = (color: number, k = 0): string => shade(color, k).replace(')', ' / 0)');
 
 function put(g: G, img: HTMLCanvasElement, x: number, y: number, size: number, turn = 0, alpha = 1, flip = 1): void {
   if (alpha <= 0.01 || size < 0.5) return;
@@ -177,85 +181,147 @@ function put(g: G, img: HTMLCanvasElement, x: number, y: number, size: number, t
   g.restore();
 }
 
-interface Fountain {
+/** Jak szybko efekt się rozpala i gaśnie: tak samo jak płomień. */
+const power = (t: number): number => Math.min(1, 0.3 + 5 * t) * (1 - t) ** 0.55;
+const fade = (t: number, k = 2.6): number => Math.min(1, (1 - t) * k);
+
+interface Plume {
+  /** Kolory od przycisku w górę. */
+  ramp: number[];
+  n?: number;
+  /** Połowa szerokości przy przycisku, wysokość środkowego języka i jego grubość. */
+  wide?: number;
+  high?: number;
+  thick?: number;
+  sway?: number;
+  speed?: number;
+  alpha?: number;
+  /** Każdy język w swoim kolorze (tęcza). */
+  each?: boolean;
+}
+/** Języki światła z przycisku: to, co w płomieniach wygląda dobrze, w dowolnych kolorach. */
+function plume(g: G, t: number, seed: number, o: Plume): void {
+  const { ramp, n = 7, wide = 30, high = 112, thick = 11, sway = 10, speed = 15, alpha = 1 } = o;
+  const p = power(t), a = fade(t) * alpha, mid = (n - 1) / 2;
+  g.globalAlpha = a * 0.5;
+  g.drawImage(glow(ramp[Math.min(1, ramp.length - 1)]!), -46, -62, 92, 92);
+  const paint = (colors: number[], top: number): CanvasGradient => {
+    const f = g.createLinearGradient(0, 6, 0, -top);
+    f.addColorStop(0, 'rgba(255,255,255,0)');
+    f.addColorStop(0.13, 'rgba(255,255,255,.5)');
+    colors.forEach((c, i) => f.addColorStop(0.2 + (0.62 * i) / Math.max(1, colors.length - 1), shade(c, i ? 0 : 0.25)));
+    f.addColorStop(1, clear(colors[colors.length - 1]!));
+    return f;
+  };
+  const all = o.each ? null : paint(ramp, high * 1.12 * p);
+  for (let i = 0; i < n; i++) {
+    const side = mid ? (i - mid) / mid : 0;
+    const phase = i * 3.8 + t * speed + seed;
+    const h = high * (1 - 0.46 * Math.abs(side) + 0.2 * Math.cos(phase)) * p;
+    const r = thick * (1 - 0.35 * Math.abs(side)) * (1 - t * 0.35);
+    const x = side * wide;
+    g.fillStyle = all ?? paint([ramp[i % ramp.length]!], h * 1.1);
+    g.globalAlpha = a * (o.each ? 0.9 : 0.58 + 0.22 * Math.cos(phase));
+    g.beginPath();
+    for (const s of [-1, 1]) {
+      for (let j = 0; j <= 18; j++) {
+        const u = s < 0 ? j / 18 : 1 - j / 18;
+        const drift = Math.sin(phase - u * 7) * sway + Math.sin(phase * 1.7 - u * 15) * sway * 0.35;
+        g.lineTo(x * (1 + 0.25 * u) + drift * u + s * r * (1 - u) * (1 + 0.3 * Math.sin(phase - u * 13)), -u * h + 4 * (1 - side * side) * (1 - u));
+      }
+    }
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+interface Rise {
   n: number;
   size: number;
-  /** Rozrzut na boki i wysokość wyrzutu (px / życie efektu). */
+  /** Rozrzut na boki i wysokość (px pod koniec efektu). */
   wide: number;
   high: number;
-  fall: number;
+  fall?: number;
   spin?: number;
-  /** Obrót wokół własnej osi (monety, papierki): ile razy w czasie efektu. */
   tumble?: number;
-  trail?: number;
   float?: number;
+  trail?: number;
 }
-function fountain(g: G, t: number, seed: number, shape: Piece, colors: number[], o: Fountain): void {
+/** Drobiny niesione przez ciepłe powietrze nad przyciskiem; każda rusza w innej chwili. */
+function rise(g: G, t: number, seed: number, img: (i: number) => HTMLCanvasElement, tint: (i: number) => number, o: Rise): void {
   for (let i = 0; i < o.n; i++) {
-    const side = (i + 0.5) / o.n - 0.5 + (rnd(seed, i, 1) - 0.5) * 0.25;
-    const vx = side * 2 * o.wide;
-    const vy = -o.high * (0.62 + 0.5 * rnd(seed, i, 2)) * (1 - 0.35 * Math.abs(side));
-    const at = (q: number): [number, number] => [
-      vx * (1 - (1 - q) ** 1.6) + (o.float ? Math.sin(q * 9 + i * 2.1) * o.float * q : 0),
-      vy * (1 - (1 - q) ** 1.8) + o.fall * q * q,
+    const late = 0.16 * rnd(seed, i, 7), q = (t - late) / (1 - late);
+    if (q <= 0 || q >= 1) continue;
+    const side = ((i + 0.5) / o.n - 0.5) * 2 * (0.7 + 0.5 * rnd(seed, i, 1));
+    const top = o.high * (0.55 + 0.5 * rnd(seed, i, 2)) * (1 - 0.3 * Math.abs(side));
+    const at = (k: number): [number, number] => [
+      side * o.wide * (0.25 + 0.75 * (1 - (1 - k) ** 1.7)) + Math.sin(k * 8 + i * 2.1 + seed) * (o.float ?? 5) * k,
+      -10 - top * (1 - (1 - k) ** 1.9) + (o.fall ?? 0) * k * k,
     ];
-    const color = colors[Math.floor(rnd(seed, i, 3) * colors.length)]!;
-    const [x, y] = at(t);
-    const alpha = Math.min(1, (1 - t) * 2.6);
+    const [x, y] = at(q), a = Math.min(1, q * 8) * fade(q, 2.4);
     if (o.trail) {
-      const [a, b] = at(Math.max(0, t - 0.16));
-      const line = g.createLinearGradient(a, b, x, y);
-      line.addColorStop(0, shade(color, 0).replace(')', ' / 0)'));
-      line.addColorStop(1, shade(color, 0.45));
-      g.globalAlpha = alpha * 0.85;
-      g.strokeStyle = line;
-      g.lineWidth = o.trail * (1 - t * 0.6);
+      const [bx, by] = at(Math.max(0, q - 0.2)), c = tint(i), f = g.createLinearGradient(bx, by, x, y);
+      f.addColorStop(0, clear(c));
+      f.addColorStop(1, shade(c, 0.5));
+      g.globalAlpha = a * 0.8;
+      g.strokeStyle = f;
+      g.lineWidth = o.trail * (1 - 0.5 * q);
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(a, b);
+      g.moveTo(bx, by);
       g.lineTo(x, y);
       g.stroke();
       g.globalAlpha = 1;
     }
-    const size = o.size * (0.65 + 0.6 * rnd(seed, i, 4)) * Math.min(1, 0.35 + t * 5) * (1 - 0.45 * t * t);
-    const flip = o.tumble ? Math.cos((t * o.tumble + rnd(seed, i, 5)) * Math.PI * 2) : 1;
-    put(g, piece(shape, color), x, y, size, (rnd(seed, i, 6) - 0.5) * 1.4 + (o.spin ?? 0) * t * Math.sign(side), alpha, Math.abs(flip) < 0.12 ? 0.12 : flip);
+    const flip = o.tumble ? Math.cos((q * o.tumble + rnd(seed, i, 5)) * Math.PI * 2) : 1;
+    put(g, img(i), x, y, o.size * (0.75 + 0.5 * rnd(seed, i, 4)) * (1 - 0.35 * q * q), (rnd(seed, i, 6) - 0.5) * 1.2 + (o.spin ?? 0) * q * Math.sign(side), a, Math.abs(flip) < 0.15 ? 0.15 : flip);
+  }
+}
+const of = (shape: Piece, colors: number[]) => (i: number) => piece(shape, colors[i % colors.length]!);
+const from = (colors: number[]) => (i: number) => colors[i % colors.length]!;
+/** Iskierki bez kształtu, jak w ogniu. */
+const embers = (g: G, t: number, seed: number, colors: number[], n = 9, wide = 44, high = 128): void =>
+  rise(g, t, seed + 3, (i) => glow(colors[i % colors.length]!), from(colors), { n, size: 9, wide, high, float: 9, trail: 1.8 });
+function glints(g: G, t: number, seed: number, color: number, n: number, wide: number, high: number, size = 26): void {
+  for (let i = 0; i < n; i++) {
+    const q = (t * 1.5 + rnd(seed, i, 11)) % 1;
+    put(g, glint(color), (rnd(seed, i, 12) - 0.5) * 2 * wide, -16 - high * rnd(seed, i, 13), size * Math.sin(q * Math.PI), 0, fade(t, 1.8));
   }
 }
 
-/** Błysk w chwili trafienia: poświata i promienie. */
-function burst(g: G, t: number, color: number, seed: number, size = 1, beams = 1): void {
-  const k = 1 - t;
-  put(g, glow(color), 0, -6, (70 + 70 * Math.sqrt(t)) * size, 0, k ** 3 * 1.2);
-  if (beams) put(g, rays(color), 0, -6, (64 + 120 * Math.sqrt(t)) * size, seed + t * 0.5, k ** 3 * beams);
-}
-
-function lightning(g: G, t: number, seed: number, x: number, y: number, color: number, width: number): void {
-  const draw = (): void => {
-    g.beginPath();
-    g.moveTo(0, 0);
-    const n = 8;
-    for (let i = 1; i <= n; i++) {
-      const q = i / n;
-      const jag = i === n ? 0 : (rnd(seed, i, 7) - 0.5) * 30;
-      g.lineTo(x * q + jag, y * q + (rnd(seed, i, 8) - 0.5) * 9);
-      if (i === 4 || i === 6) {
-        const bx = x * q + jag;
-        g.lineTo(bx + (rnd(seed, i, 9) - 0.5) * 60, y * q - 14 - 16 * rnd(seed, i, 10));
-        g.moveTo(bx, y * q);
-      }
+/** Zygzak pioruna z odnogami: poświata, kolor i biały rdzeń. */
+function lightning(g: G, a: number, seed: number, x0: number, y0: number, x: number, y: number, color: number, width: number, jag = 18): void {
+  const line = new Path2D();
+  line.moveTo(x0, y0);
+  const n = 7, dx = x - x0, dy = y - y0, far = Math.hypot(dx, dy) || 1;
+  for (let i = 1; i <= n; i++) {
+    const q = i / n, off = i === n ? 0 : (rnd(seed, i, 7) - 0.5) * jag;
+    const px = x0 + dx * q - (dy / far) * off, py = y0 + dy * q + (dx / far) * off;
+    line.lineTo(px, py);
+    if (i === 3 || i === 5) {
+      const s = rnd(seed, i, 9) - 0.5;
+      line.lineTo(px + (dx / far) * 12 - (dy / far) * s * 38, py + (dy / far) * 12 + (dx / far) * s * 38);
+      line.moveTo(px, py);
     }
-    g.stroke();
-  };
-  g.lineJoin = 'round';
-  g.lineCap = 'round';
-  const a = Math.min(1, (1 - t) * 2);
-  for (const [w, ink, alpha] of [[width * 3.4, shade(color, 0), 0.22], [width * 1.6, shade(color, 0.25), 0.6], [width * 0.6, '#ffffff', 1]] as const) {
-    g.globalAlpha = a * alpha;
+  }
+  g.lineJoin = g.lineCap = 'round';
+  for (const [w, ink, k] of [[width * 4, shade(color, 0), 0.2], [width * 1.9, shade(color, 0.2), 0.6], [width * 0.75, '#ffffff', 1]] as const) {
+    g.globalAlpha = a * k;
     g.lineWidth = w;
     g.strokeStyle = ink;
-    draw();
+    g.stroke(line);
   }
+  g.globalAlpha = 1;
+}
+
+/** Pierścień rozchodzący się po przycisku. */
+function ripple(g: G, t: number, color: number, r: number, width = 3): void {
+  g.globalAlpha = (1 - t) ** 1.5;
+  g.strokeStyle = shade(color, 0.45);
+  g.lineWidth = width * (1 - t);
+  g.beginPath();
+  g.ellipse(0, 2, r * (0.5 + 0.7 * Math.sqrt(t)), r * (0.5 + 0.7 * Math.sqrt(t)) * 0.36, 0, 0, 7);
+  g.stroke();
   g.globalAlpha = 1;
 }
 
@@ -272,300 +338,323 @@ export function drawHitFx(g: G, fx: HitFx, age: number, lane: number, seed: numb
   g.save();
   switch (fx) {
     case 'stars':
-      burst(g, t, color, seed);
-      fountain(g, t, seed, 'star', [color, color, 0xffffff], { n: 9, size: 38, wide: 84, high: 146, fall: 46, spin: 4, trail: 7 });
+      plume(g, t, seed, { ramp: [0xffffff, color, color], n: 5, wide: 24, high: 96, sway: 7 });
+      rise(g, t, seed, of('star', [color, 0xfff0a8, 0xffffff]), from([color, 0xfff0a8]), { n: 7, size: 25, wide: 50, high: 124, spin: 3, trail: 3 });
+      glints(g, t, seed, color, 3, 40, 90);
       break;
     case 'rainbow':
-      burst(g, t, 0xffffff, seed, 1.05);
-      // Sześć barwnych smug rozchodzi się łukiem, a na końcu każdej leci gwiazda.
-      RAINBOW.forEach((c, i) => {
-        const a = -Math.PI / 2 + (i - 2.5) * 0.2;
-        const head = 136 * (1 - (1 - t) ** 2.2);
-        const tail = head * Math.min(1, t * 1.35);
-        const px = (r: number): number => Math.cos(a + r * 0.0006 * (i - 2.5)) * r;
-        const py = (r: number): number => Math.sin(a + r * 0.0006 * (i - 2.5)) * r;
-        const line = g.createLinearGradient(px(tail), py(tail), px(head), py(head));
-        line.addColorStop(0, shade(c, 0).replace(')', ' / 0)'));
-        line.addColorStop(1, shade(c, 0.2));
-        g.globalAlpha = Math.min(1, (1 - t) * 2.4);
-        g.strokeStyle = line;
-        g.lineWidth = 11 * (1 - t * 0.5);
-        g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(px(tail), py(tail));
-        g.lineTo(px(head), py(head));
-        g.stroke();
-        put(g, piece('star', c), px(head), py(head), 36, t * 5 + i, 1);
-      });
-      g.globalAlpha = 1;
+      plume(g, t, seed, { ramp: RAINBOW, n: 6, wide: 38, high: 122, thick: 12, sway: 8, each: true });
+      rise(g, t, seed, of('star', RAINBOW), from(RAINBOW), { n: 6, size: 23, wide: 52, high: 132, spin: 4, trail: 3.4 });
+      glints(g, t, seed, 0xffffff, 3, 44, 100, 24);
       break;
-    case 'notes': {
-      burst(g, t, color, seed, 0.9, 0.6);
-      // Drgająca struna, z której ulatują nuty.
-      g.globalAlpha = (1 - t) ** 1.4;
-      for (const [w, ink] of [[7, shade(color, 0)], [2.4, '#ffffff']] as const) {
-        g.strokeStyle = ink;
-        g.lineWidth = w;
+    case 'notes':
+      plume(g, t, seed, { ramp: [0xffffff, color, color], n: 5, wide: 22, high: 78, sway: 6 });
+      // Struny, które jeszcze drgają po uderzeniu.
+      for (let k = 0; k < 3; k++) {
+        g.globalAlpha = fade(t, 1.6) * (1 - k * 0.22);
+        g.strokeStyle = k ? shade(color, 0.35) : '#ffffff';
+        g.lineWidth = 1.8;
         g.beginPath();
-        for (let x = -84; x <= 84; x += 6) g.lineTo(x, -8 + Math.cos((x / 84) * Math.PI * 1.5) * Math.sin(t * 34) * 15 * (1 - t) * (1 - (x / 84) ** 2));
+        for (let x = -36; x <= 36; x += 3) g.lineTo(x, -4 - k * 8 + Math.cos((x / 36) * Math.PI * (1.5 + k)) * Math.sin(t * 40 + k * 1.9) * 7 * (1 - t) * (1 - (x / 36) ** 2));
         g.stroke();
       }
       g.globalAlpha = 1;
-      fountain(g, t, seed, 'note', [color, 0xffffff, step(0xffd45c)], { n: 6, size: 48, wide: 66, high: 150, fall: 0, float: 13, spin: 0.5 });
+      rise(g, t, seed, of('note', [color, 0xffffff, 0xffd878]), from([color]), { n: 5, size: 30, wide: 42, high: 134, float: 11, spin: 0.4 });
       break;
-    }
     case 'pixels': {
-      // Ogień z klocków: kolumny rosną i kruszą się od góry.
-      const B = 9;
-      const ramp = [0xffffff, 0xfff3a0, 0xffb52e, color, step(((color >> 1) & 0x7f7f7f))];
-      const power = Math.min(1, t * 5) * (1 - t) ** 0.7;
-      const frame = Math.floor(t * 14);
+      // Ogień z klocków: kolumny migoczą i kruszą się od góry.
+      const B = 6, p = power(t), frame = Math.floor(t * 12);
+      const ramp = [0xffffff, 0xfff3a0, 0xffb52e, color, step((color >> 1) & 0x7f7f7f)];
+      put(g, glow(color), 0, -22, 96, 0, 0.5 * fade(t));
       for (let c = -5; c <= 5; c++) {
-        const h = Math.round((15 - Math.abs(c) * 2.1) * power * (0.65 + 0.6 * rnd(seed + frame, c, 1)));
+        const h = Math.round((18 - Math.abs(c) * 2.7) * p * (0.62 + 0.6 * rnd(seed + frame, c, 1)));
         for (let r = 0; r < h; r++) {
-          const heat = (r + Math.abs(c) * 0.9) / 14 + rnd(seed + frame, c * 31 + r, 2) * 0.16;
-          if (r > h - 3 && rnd(seed + frame, c * 17 + r, 3) < 0.4) continue;
+          if (r > h - 4 && rnd(seed + frame, c * 17 + r, 3) < 0.38) continue;
+          const heat = (r + Math.abs(c) * 1.3) / 17 + rnd(seed + frame, c * 31 + r, 2) * 0.16;
           g.fillStyle = hex(ramp[Math.min(4, Math.floor(heat * 5))]!);
-          g.fillRect(c * B - B / 2, -r * B - B, B - 1, B - 1);
+          g.globalAlpha = 0.92 * fade(t, 3.4);
+          g.fillRect(c * B - B / 2, -r * B - B + 4, B - 0.8, B - 0.8);
         }
       }
-      for (let i = 0; i < 9; i++) {
-        const x = (rnd(seed, i, 4) - 0.5) * 170 * t;
-        const y = -150 * rnd(seed, i, 5) * (1 - (1 - t) ** 2) - 20 + 40 * t * t;
-        g.globalAlpha = 1 - t;
+      for (let i = 0; i < 8; i++) {
+        const q = 1 - (1 - t) ** 2;
+        g.globalAlpha = fade(t, 1.6);
         g.fillStyle = i % 2 ? hex(color) : '#fff3a0';
-        g.fillRect(Math.round(x / B) * B, Math.round(y / B) * B, B - 2, B - 2);
+        g.fillRect(Math.round(((rnd(seed, i, 4) - 0.5) * 100 * q) / B) * B, Math.round((-24 - 112 * rnd(seed, i, 5) * q) / B) * B, B - 1.5, B - 1.5);
       }
       break;
     }
-    case 'bubbles':
-      burst(g, t, color, seed, 0.8, 0);
-      fountain(g, t, seed, 'bubble', [color, 0xffffff, 0xc77dff, 0x7de8ff], { n: 10, size: 46, wide: 70, high: 150, fall: -6, float: 9 });
-      for (let i = 0; i < 3; i++) {
+    case 'bubbles': {
+      const film = [color, 0x9fe8ff, 0xe0c0ff];
+      plume(g, t, seed, { ramp: [0xeafcff, 0x8fe6ff, color], n: 5, wide: 26, high: 66, thick: 13, sway: 5, speed: 9, alpha: 0.7 });
+      rise(g, t, seed, of('bubble', film), from(film), { n: 10, size: 25, wide: 48, high: 138, float: 9 });
+      for (let i = 0; i < 4; i++) {
         // Bańki pękają drobnymi kropelkami.
-        const p = (t - 0.45 - i * 0.13) / 0.3;
+        const p = (t - 0.4 - i * 0.11) / 0.24;
         if (p <= 0 || p >= 1) continue;
-        g.fillStyle = `rgba(255,255,255,${(1 - p).toFixed(2)})`;
-        for (let k = 0; k < 7; k++) g.fillRect((i - 1) * 44 + Math.cos(k * 0.9) * 22 * p, -92 - i * 14 + Math.sin(k * 0.9) * 22 * p, 3, 3);
+        g.fillStyle = `rgba(235,252,255,${(1 - p).toFixed(2)})`;
+        for (let k = 0; k < 7; k++) {
+          g.beginPath();
+          g.arc((rnd(seed, i, 14) - 0.5) * 80 + Math.cos(k * 0.9) * 13 * p, -56 - 64 * rnd(seed, i, 15) + Math.sin(k * 0.9) * 13 * p, 1.5, 0, 7);
+          g.fill();
+        }
       }
       break;
+    }
     case 'hearts': {
-      burst(g, t, 0xff4a7a, seed, 0.9, 0);
-      const beat = 1 + 0.28 * Math.sin(Math.min(1, t * 2.2) * Math.PI);
-      put(g, piece('heart', 0xff3a62), 0, -34 - 30 * t, 88 * Math.min(1, 0.3 + t * 6) * beat * (1 - 0.3 * t), 0, (1 - t) * 1.9);
-      fountain(g, t, seed, 'heart', [0xff4a6a, 0xff7ab0, 0xffb0d0], { n: 7, size: 34, wide: 82, high: 140, fall: 0, float: 10 });
+      const pink = [0xff3f6e, 0xff86b4, 0xffc4da];
+      plume(g, t, seed, { ramp: [0xffe6ee, 0xff7aa8, 0xff2f66], n: 7, wide: 28, high: 104, sway: 11, speed: 12 });
+      rise(g, t, seed, of('heart', pink), from(pink), { n: 7, size: 25, wide: 48, high: 132, float: 10, spin: 0.5 });
       break;
     }
     case 'picks':
-      burst(g, t, color, seed);
-      fountain(g, t, seed, 'pick', [color, 0xf4ead2, 0x8a5a36], { n: 8, size: 46, wide: 84, high: 150, fall: 64, spin: 5, tumble: 1.6 });
+      plume(g, t, seed, { ramp: [0xfff4d8, color, 0xb8702a], n: 5, wide: 26, high: 92, sway: 8 });
+      rise(g, t, seed, of('pick', [color, 0xf6ecd6, 0xa8662e]), from([color, 0xffe0a8]), { n: 7, size: 27, wide: 52, high: 134, fall: 22, spin: 3, tumble: 1.3, trail: 2.4 });
       break;
     case 'snow':
-      for (let i = 0; i < 5; i++) put(g, glow(0xa8e0ff), (i - 2) * 30 * (0.5 + t), -14 - 12 * rnd(seed, i, 1), 60 + 60 * t, 0, (1 - t) * 0.5);
-      put(g, piece('snow', 0xc8f0ff), 0, -52 * (0.4 + 0.6 * t), 104 * Math.min(1, 0.3 + t * 4), t * 1.4 + seed, (1 - t) * 1.7);
-      fountain(g, t, seed, 'snow', [0xffffff, 0xc8f0ff, 0x9bd8ff], { n: 9, size: 30, wide: 86, high: 130, fall: 26, spin: 3, float: 9 });
+      // Mroźna mgła i lodowe igły wyrastające z przycisku.
+      plume(g, t, seed, { ramp: [0xffffff, 0xc4ecff, 0x7cc4ff], n: 7, wide: 32, high: 84, thick: 14, sway: 6, speed: 8, alpha: 0.72 });
+      spikes(g, t, seed, 7, 62, 34, [0xffffff, 0xbfeaff, 0x5fb4f4], 5);
+      rise(g, t, seed, of('snow', [0xffffff, 0xc8f0ff]), from([0xffffff]), { n: 8, size: 22, wide: 50, high: 122, float: 11, spin: 1.6 });
       break;
     case 'inferno':
-      g.save();
-      g.scale(1.22, 1.18);
-      g.translate(-64, -144);
-      drawBlaze(g, age * 0.67, undefined, seed);
-      g.restore();
-      fountain(g, t, seed, 'dot', [0xfff0a0, 0xffb52e, 0xff6a1f, 0xff3010], { n: 14, size: 12, wide: 66, high: 178, fall: 0, float: 12, trail: 4 });
+      // Dwa ognie jeden w drugim: ciemny z tyłu, jasny z przodu.
+      plume(g, t, seed + 5, { ramp: [0xffa03a, 0xff4a12, 0xb8120a], n: 9, wide: 40, high: 138, thick: 14, sway: 13 });
+      plume(g, t, seed, { ramp: [0xfff6c0, 0xffcf3a, 0xff6a14], n: 7, wide: 28, high: 104, thick: 11, sway: 10, speed: 18 });
+      embers(g, t, seed, [0xffe08a, 0xff8a2a], 12, 52, 150);
       break;
     case 'gems':
-      burst(g, t, 0x9be7ff, seed, 1.05);
-      fountain(g, t, seed, 'diamond', [0xd8fbff, 0x8fe8ff, 0xb8a8ff, 0xffb8ec], { n: 8, size: 44, wide: 82, high: 146, fall: 60, spin: 2, tumble: 1 });
-      for (let i = 0; i < 5; i++) {
-        const p = (t * 1.6 + rnd(seed, i, 2)) % 1;
-        put(g, rays(0xffffff), (rnd(seed, i, 3) - 0.5) * 130, -24 - 100 * rnd(seed, i, 4), 44 * Math.sin(p * Math.PI), 0, (1 - t) * 1.2);
-      }
+      plume(g, t, seed, { ramp: [0xffffff, 0xb8f0ff, 0x9a90ff], n: 5, wide: 24, high: 70, sway: 5, speed: 9, alpha: 0.75 });
+      spikes(g, t, seed, 5, 74, 30, [0xf2fdff, 0x9adfff, 0x7a6cf0], 9);
+      rise(g, t, seed, of('diamond', [0xd8fbff, 0x9fe4ff, 0xd0b8ff]), from([0xbfefff]), { n: 6, size: 23, wide: 50, high: 128, fall: 16, spin: 1.4, tumble: 0.8 });
+      glints(g, t, seed, 0xbfefff, 5, 44, 96, 30);
       break;
     case 'bolts': {
-      burst(g, t, 0x7ab8ff, seed, 1, 0.5);
-      const flicker = seed * 7 + Math.floor(t * 11);
-      for (let i = 0; i < 4; i++) lightning(g, t, flicker + i * 5.3, (i - 1.5) * 46, -(150 - Math.abs(i - 1.5) * 26), i % 2 ? 0x8fd0ff : 0xffe98a, 4);
+      put(g, glow(0x6aa8ff), 0, -18, 104, 0, 0.75 * fade(t));
+      const flicker = seed * 7 + Math.floor(t * 9), a = fade(t, 2);
+      for (let i = 0; i < 4; i++) {
+        const side = i - 1.5, high = (128 - Math.abs(side) * 24) * (0.75 + 0.3 * rnd(flicker, i, 3));
+        lightning(g, a * (0.55 + 0.45 * rnd(flicker, i, 4)), flicker + i * 5.3, side * 9, 0, side * 27, -high, i % 2 ? 0x7cc0ff : 0xffe27a, 2.5);
+      }
+      ripple(g, t, 0x9fd0ff, 46);
+      embers(g, t, seed, [0xbfe0ff, 0xfff0a8], 6, 48, 104);
       break;
     }
     case 'plasma': {
-      const r = 22 + 46 * Math.sqrt(t);
-      put(g, glow(color), 0, -40, r * 3.2, 0, (1 - t) * 1.5);
-      const flicker = seed * 5 + Math.floor(t * 13);
-      g.save();
-      g.translate(0, -40);
+      // Kula plazmy na przycisku: szklana powłoka i wyładowania ze środka.
+      const r = 17 + 21 * (1 - (1 - t) ** 2.4), y = -26, flicker = seed * 5 + Math.floor(t * 11), a = fade(t, 1.9);
+      put(g, glow(color), 0, y, r * 3.3, 0, 0.8 * a);
       for (let i = 0; i < 7; i++) {
-        const a = (i / 7) * Math.PI * 2 + seed;
-        lightning(g, t, flicker + i * 3.1, Math.cos(a) * r, Math.sin(a) * r, i % 2 ? color : 0xff7af0, 3.2);
+        const turn = (i / 7) * Math.PI * 2 + seed + (rnd(flicker, i, 2) - 0.5) * 0.7;
+        lightning(g, a, flicker + i * 3.1, 0, y, Math.cos(turn) * r, y + Math.sin(turn) * r, i % 2 ? color : 0xff8af4, 1.5, 9);
       }
-      g.globalAlpha = (1 - t) ** 1.3;
-      for (const [w, ink] of [[9, shade(color, 0)], [3, '#ffffff']] as const) {
-        g.strokeStyle = ink;
-        g.lineWidth = w * (1 - t * 0.6);
-        g.beginPath();
-        for (let i = 0; i <= 40; i++) {
-          const a = (i / 40) * Math.PI * 2;
-          const q = r + Math.sin(a * 7 + t * 30) * 4;
-          g.lineTo(Math.cos(a) * q, Math.sin(a) * q);
-        }
-        g.stroke();
-      }
-      g.restore();
+      const shell = g.createRadialGradient(0, y, r * 0.6, 0, y, r * 1.08);
+      shell.addColorStop(0, clear(color));
+      shell.addColorStop(0.82, shade(color, 0.35).replace(')', ' / .5)'));
+      shell.addColorStop(0.93, 'rgba(255,255,255,.95)');
+      shell.addColorStop(1, clear(color));
+      g.globalAlpha = a;
+      g.fillStyle = shell;
+      g.fillRect(-r * 1.2, y - r * 1.2, r * 2.4, r * 2.4);
+      g.globalAlpha = 1;
+      put(g, glow(0xffffff), 0, y, 24, 0, a);
+      embers(g, t, seed, [color, 0xff9af6], 7, 46, 104);
       break;
     }
     case 'skull': {
-      g.save();
-      g.scale(1.1, 1.12);
-      g.translate(-64, -144);
-      drawBlaze(g, age * 0.67, '#7dffb0', seed);
-      g.restore();
-      const rise = 1 - (1 - t) ** 2;
-      put(g, piece('skull', 0xe8f4e0), 0, -30 - 58 * rise, 92 * Math.min(1, 0.35 + t * 4) * (1 + t * 0.2), Math.sin(t * 9 + seed) * 0.1, (1 - t) * 2.2);
+      // Czaszka z zielonego ognia: wyłania się z płomienia i razem z nim gaśnie.
+      plume(g, t, seed, { ramp: [0xe8ffd0, 0x74f59a, 0x0f9a58], n: 9, wide: 34, high: 126, thick: 13, sway: 12 });
+      const q = Math.min(1, t * 3.2);
+      put(g, glow(0x3dff9a), 0, -42 - 24 * t, 78, 0, 0.6 * fade(t, 1.8));
+      put(g, piece('skull', 0xe6ffe0), 0, -40 - 26 * t, 34 + 14 * q, Math.sin(t * 8 + seed) * 0.08, q * fade(t, 1.8) * 0.95);
+      embers(g, t, seed, [0xb8ffcf, 0x3dff9a], 7, 44, 128);
       break;
     }
-    case 'confetti':
-      burst(g, t, 0xffffff, seed, 0.9, 0.7);
+    case 'confetti': {
+      const bright = [0xff4a6a, 0xffd23f, 0x3ddc5a, 0x3fa9ff, 0xc77dff, 0xffffff];
+      put(g, glow(0xfff0c8), 0, -10, 84, 0, (1 - t) ** 2);
       for (let i = 0; i < 4; i++) {
         // Serpentyny.
-        const c = [0xff4a6a, 0xffd23f, 0x3fa9ff, 0x3ddc5a][i]!;
-        const a = -Math.PI / 2 + (i - 1.5) * 0.46;
-        const reach = 150 * (1 - (1 - t) ** 2);
-        g.globalAlpha = Math.min(1, (1 - t) * 2.2);
-        g.strokeStyle = hex(c);
-        g.lineWidth = 5;
+        const turn = -Math.PI / 2 + (i - 1.5) * 0.36, reach = 118 * (1 - (1 - t) ** 2.2);
+        g.globalAlpha = fade(t, 2);
+        g.strokeStyle = hex(bright[i]!);
+        g.lineWidth = 2.6;
+        g.lineCap = 'round';
         g.beginPath();
-        for (let q = 0; q <= 1; q += 0.05) {
-          const r = reach * (0.35 + 0.65 * q);
-          const w = Math.sin(q * 15 + t * 12 + i) * 8;
-          g.lineTo(Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w + 30 * t * t);
+        for (let k = 0; k <= 1.001; k += 0.05) {
+          const r = reach * (0.3 + 0.7 * k), w = Math.sin(k * 14 + t * 11 + i) * 4.5;
+          g.lineTo(Math.cos(turn) * r - Math.sin(turn) * w, Math.sin(turn) * r + Math.cos(turn) * w + 16 * t * t);
         }
         g.stroke();
       }
       g.globalAlpha = 1;
-      fountain(g, t, seed, 'paper', [0xff4a6a, 0xffd23f, 0x3ddc5a, 0x3fa9ff, 0xc77dff, 0xffffff], { n: 18, size: 26, wide: 92, high: 160, fall: 62, spin: 5, tumble: 2.4, float: 7 });
-      break;
-    case 'coins':
-      burst(g, t, 0xffc93a, seed);
-      fountain(g, t, seed, 'coin', [0xffd23f, 0xffc02e, 0xffe06a], { n: 9, size: 42, wide: 80, high: 168, fall: 84, tumble: 2.2 });
-      for (let i = 0; i < 4; i++) put(g, rays(0xfff0b0), (rnd(seed, i, 3) - 0.5) * 120, -30 - 90 * rnd(seed, i, 4), 40 * Math.sin(((t * 1.5 + i * 0.27) % 1) * Math.PI), 0, 1 - t);
-      break;
-    case 'water': {
-      // Korona wody: ścianka, która wyrasta z przycisku, i krople na jej szczycie.
-      const h = 86 * Math.sin(Math.min(1, t * 1.25) * Math.PI);
-      const w = 34 + 32 * Math.sqrt(t);
-      g.globalAlpha = Math.min(1, (1 - t) * 2.2);
-      const wall = g.createLinearGradient(0, 8, 0, -h);
-      wall.addColorStop(0, 'rgba(70,170,255,.75)');
-      wall.addColorStop(0.7, 'rgba(150,225,255,.6)');
-      wall.addColorStop(1, 'rgba(255,255,255,.95)');
-      g.fillStyle = wall;
-      g.beginPath();
-      g.moveTo(-w * 0.72, 6);
-      for (let i = 0; i <= 8; i++) {
-        const q = i / 4 - 1;
-        g.quadraticCurveTo(w * (q - 0.125) * 1.1, -h * 0.34, w * q * 1.12, -h * (i % 2 ? 1 : 0.62) * (1 - 0.22 * q * q));
-      }
-      g.lineTo(w * 0.72, 6);
-      g.quadraticCurveTo(0, 26, -w * 0.72, 6);
-      g.fill();
-      g.strokeStyle = `rgba(220,248,255,${(1 - t).toFixed(2)})`;
-      for (const k of [1, 1.5]) {
-        g.lineWidth = 4 * (1 - t);
-        g.beginPath();
-        g.ellipse(0, 4, w * k, w * k * 0.3, 0, 0, 7);
-        g.stroke();
-      }
-      fountain(g, t, seed, 'drop', [0x6ac8ff, 0xb8ecff, 0xffffff], { n: 12, size: 25, wide: 88, high: 160, fall: 104 });
+      rise(g, t, seed, of('paper', bright), from(bright), { n: 18, size: 17, wide: 58, high: 144, fall: 34, spin: 4, tumble: 2, float: 7 });
       break;
     }
-    case 'petals':
-      burst(g, t, 0xff9ac8, seed, 0.95, 0.4);
-      fountain(g, t, seed, 'petal', [0xffb8d8, 0xff8ab8, 0xffe4f0], { n: 14, size: 34, wide: 90, high: 142, fall: 34, spin: 3, tumble: 0.9, float: 14 });
+    case 'coins':
+      plume(g, t, seed, { ramp: [0xfffbe0, 0xffd84a, 0xe08a12], n: 7, wide: 28, high: 88, sway: 7 });
+      rise(g, t, seed, of('coin', [0xffd23f, 0xffc02e, 0xffe06a]), from([0xffd86a]), { n: 7, size: 24, wide: 48, high: 148, fall: 40, tumble: 1.8 });
+      glints(g, t, seed, 0xffe9a0, 4, 42, 90);
       break;
-    case 'firework': {
-      // Raca wzlatuje i wybucha kulą iskier.
-      const up = Math.min(1, t / 0.24);
-      const cy = -92 * (1 - (1 - up) ** 2);
-      if (t < 0.24) {
-        g.strokeStyle = '#fff0c0';
-        g.lineWidth = 5;
+    case 'water': {
+      // Korona z kropli wokół przycisku, w środku słup wody.
+      ripple(g, t, 0x9fe0ff, 50, 4);
+      ripple(g, Math.min(0.99, t * 1.4), 0xffffff, 34, 3);
+      plume(g, t, seed, { ramp: [0xffffff, 0x9adcff, 0x2f8ff0], n: 5, wide: 13, high: 96, thick: 10, sway: 4, speed: 8, alpha: 0.9 });
+      const up = Math.sin(Math.min(1, t * 1.35) * Math.PI);
+      for (let i = 0; i < 9; i++) {
+        const side = (i - 4) / 4, x = side * (30 + 18 * t), h = (54 - 18 * Math.abs(side)) * up * (i % 2 ? 1 : 0.72);
+        const f = g.createLinearGradient(0, 4, 0, -h);
+        f.addColorStop(0, 'rgba(60,150,255,.25)');
+        f.addColorStop(1, 'rgba(225,247,255,.95)');
+        g.fillStyle = f;
+        g.globalAlpha = fade(t, 2.2);
+        const root = 10 * (1 - side * side);
+        g.beginPath();
+        g.moveTo(x * 0.62 - 7, root);
+        g.quadraticCurveTo(x * 0.85 - 3, -h * 0.4, x * 1.15, -h);
+        g.quadraticCurveTo(x * 0.85 + 4, -h * 0.4, x * 0.62 + 7, root);
+        g.fill();
+        put(g, piece('drop', 0xbfeaff), x * 1.2, -h - 5 - 9 * t, 11 * up, side * 0.5);
+      }
+      g.globalAlpha = 1;
+      rise(g, t, seed, of('drop', [0x8fd4ff, 0xd8f4ff]), from([0xbfeaff]), { n: 9, size: 14, wide: 54, high: 134, fall: 58, float: 2 });
+      break;
+    }
+    case 'petals': {
+      const pink = [0xffc4de, 0xff94c0, 0xfff0f6];
+      plume(g, t, seed, { ramp: [0xffffff, 0xffb4d4, 0xf070a8], n: 5, wide: 24, high: 76, sway: 8, speed: 9, alpha: 0.65 });
+      // Podmuch wiatru, który unosi płatki.
+      for (let k = 0; k < 2; k++) {
+        g.globalAlpha = fade(t, 1.6) * 0.75;
+        g.strokeStyle = k ? '#ffd8e8' : '#ffffff';
+        g.lineWidth = 2 * (1 - t * 0.6);
         g.lineCap = 'round';
         g.beginPath();
-        g.moveTo(0, cy * 0.45);
+        for (let i = 0; i <= 22; i++) {
+          const q = Math.min(1, t * 1.7) * (0.35 + (0.65 * i) / 22), turn = q * 9 + k * Math.PI + seed;
+          g.lineTo(Math.cos(turn) * (14 + 26 * q), -8 - 104 * q + Math.sin(turn) * 7);
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      rise(g, t, seed, of('petal', pink), from(pink), { n: 11, size: 21, wide: 52, high: 132, fall: 10, spin: 2.4, tumble: 0.9, float: 13 });
+      break;
+    }
+    case 'firework': {
+      // Raca wzlatuje i wybucha kulą cienkich iskier, które opadają i migoczą.
+      const up = Math.min(1, t / 0.2), cy = -74 * (1 - (1 - up) ** 2);
+      put(g, glow(color), 0, -6, 70, 0, (1 - t) ** 3);
+      if (t < 0.2) {
+        const f = g.createLinearGradient(0, cy * 0.2, 0, cy);
+        f.addColorStop(0, clear(0xffd890));
+        f.addColorStop(1, '#fffbe8');
+        g.strokeStyle = f;
+        g.lineWidth = 3;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(0, cy * 0.2);
         g.lineTo(0, cy);
         g.stroke();
-        put(g, glow(color), 0, cy, 56);
+        put(g, glow(color), 0, cy, 26);
         break;
       }
-      const q = (t - 0.24) / 0.76;
-      put(g, glow(color), 0, cy, 90 + 90 * q, 0, (1 - q) ** 2 * 1.2);
+      const q = (t - 0.2) / 0.8;
+      put(g, glow(color), 0, cy, 70 + 50 * q, 0, (1 - q) ** 2);
       g.lineCap = 'round';
-      for (let ring = 0; ring < 2; ring++)
-        for (let i = 0; i < 16; i++) {
-          const a = (i / 16) * Math.PI * 2 + ring * 0.2 + seed;
-          const r = (ring ? 50 : 84) * (1 - (1 - q) ** 2.4);
-          const b = r * (0.5 + 0.35 * q);
-          const c = ring ? 0xffe08a : color;
-          g.globalAlpha = (1 - q) ** 0.8;
-          g.strokeStyle = shade(c, 0.35);
-          g.lineWidth = 3.4 * (1 - q * 0.5);
-          g.beginPath();
-          g.moveTo(Math.cos(a) * b, cy + Math.sin(a) * b + 20 * q * q);
-          g.lineTo(Math.cos(a) * r, cy + Math.sin(a) * r + 26 * q * q);
-          g.stroke();
-          put(g, glow(c), Math.cos(a) * r, cy + Math.sin(a) * r + 26 * q * q, 17);
-        }
+      for (let i = 0; i < 34; i++) {
+        const outer = i < 20, turn = (i / (outer ? 20 : 14)) * Math.PI * 2 + seed, c = outer ? color : 0xffe08a;
+        const reach = (outer ? 54 : 31) * (0.86 + 0.26 * rnd(seed, i, 1));
+        const at = (k: number): [number, number] => {
+          const r = reach * (1 - (1 - k) ** 2.6);
+          return [Math.cos(turn) * r, cy + Math.sin(turn) * r + 24 * k * k];
+        };
+        const [x, y] = at(q), [bx, by] = at(Math.max(0, q - 0.22));
+        const f = g.createLinearGradient(bx, by, x, y);
+        f.addColorStop(0, clear(c));
+        f.addColorStop(1, shade(c, 0.4));
+        g.globalAlpha = fade(q, 1.7);
+        g.strokeStyle = f;
+        g.lineWidth = 2.2 * (1 - q * 0.5);
+        g.beginPath();
+        g.moveTo(bx, by);
+        g.lineTo(x, y);
+        g.stroke();
+        put(g, glow(c), x, y, 9, 0, 0.5 + 0.5 * Math.sin(q * 40 + i * 2));
+      }
+      g.globalAlpha = 1;
       break;
     }
     case 'phoenix': {
-      // Ognisty ptak: skrzydła rozkładają się z płomienia.
-      g.save();
-      g.scale(0.72, 0.86);
-      g.translate(-64, -144);
-      drawBlaze(g, age * 0.67, undefined, seed);
-      g.restore();
-      const open = 1 - (1 - Math.min(1, t * 2.2)) ** 2;
-      const lift = -40 - 42 * t;
-      const a = Math.min(1, (1 - t) * 2.4);
+      // Ognisty ptak: skrzydła to języki ognia rozchylone na boki.
+      const open = 1 - (1 - Math.min(1, t * 2.4)) ** 2, lift = -30 - 34 * t, a = fade(t, 2.2);
+      plume(g, t, seed, { ramp: [0xfff6c0, 0xffb52e, 0xff4a12], n: 5, wide: 17, high: 70, thick: 10, sway: 7 });
       for (const side of [-1, 1]) {
-        for (let i = 0; i < 8; i++) {
-          const q = i / 7;
-          const turn = (0.25 + q * 1.15 * open + Math.sin(t * 10) * 0.08);
-          const len = (92 - 34 * q) * (0.35 + 0.65 * open);
+        for (let i = 8; i >= 0; i--) {
+          const q = i / 8, turn = 0.12 + (0.3 + q * 1.05) * open + Math.sin(t * 13 + q * 2) * 0.09, len = (74 - 30 * q) * (0.3 + 0.7 * open);
           g.save();
-          g.translate(side * 5, lift + q * 13);
+          g.translate(side * 4, lift + q * 9);
           g.scale(side, 1);
           g.rotate(turn);
           const f = g.createLinearGradient(0, 0, 0, -len);
-          f.addColorStop(0, '#fffbe0');
-          f.addColorStop(0.4, '#ffc93a');
-          f.addColorStop(0.8, '#ff6a1f');
+          f.addColorStop(0, '#fff8d0');
+          f.addColorStop(0.35, '#ffc93a');
+          f.addColorStop(0.75, '#ff6418');
           f.addColorStop(1, 'rgba(255,40,16,0)');
-          g.globalAlpha = a;
+          g.globalAlpha = a * 0.86;
           g.fillStyle = f;
+          const bend = Math.sin(t * 16 + i) * 4;
           g.beginPath();
-          g.moveTo(-5, 0);
-          g.quadraticCurveTo(-15, -len * 0.6, 8, -len);
-          g.quadraticCurveTo(16, -len * 0.45, 5, 0);
+          g.moveTo(-3.4, 0);
+          g.bezierCurveTo(-9, -len * 0.45, -2 + bend, -len * 0.75, 7 + bend, -len);
+          g.bezierCurveTo(9, -len * 0.6, 7, -len * 0.3, 3.4, 0);
           g.fill();
           g.restore();
         }
       }
+      put(g, glow(0xffc040), 0, lift, 46, 0, a * 0.8);
       g.globalAlpha = a;
-      g.fillStyle = '#fff6d0';
+      g.fillStyle = '#fff8dc';
       g.beginPath();
-      g.moveTo(0, lift + 34);
-      g.bezierCurveTo(-13, lift + 10, -10, lift - 12, -5, lift - 24);
-      g.bezierCurveTo(-4, lift - 38, 8, lift - 38, 8, lift - 28);
-      g.lineTo(19, lift - 24);
-      g.lineTo(8, lift - 20);
-      g.bezierCurveTo(11, lift - 4, 12, lift + 12, 0, lift + 34);
+      g.moveTo(0, lift + 26);
+      g.bezierCurveTo(-8, lift + 8, -7, lift - 8, -3.5, lift - 17);
+      g.bezierCurveTo(-3, lift - 27, 6, lift - 27, 6, lift - 20);
+      g.lineTo(13, lift - 17);
+      g.lineTo(6, lift - 14);
+      g.bezierCurveTo(8, lift - 3, 8, lift + 8, 0, lift + 26);
       g.fill();
       g.globalAlpha = 1;
-      fountain(g, t, seed, 'dot', [0xfff0a0, 0xffb52e, 0xff5a1f], { n: 10, size: 11, wide: 84, high: 170, fall: 10, float: 10, trail: 4 });
+      embers(g, t, seed, [0xffe08a, 0xff8a2a], 10, 54, 134);
       break;
     }
   }
   g.restore();
+}
+
+/** Kryształy wyrastające wachlarzem z przycisku: jasna i ciemna ścianka. */
+function spikes(g: G, t: number, seed: number, n: number, high: number, wide: number, [light, mid, dark]: [number, number, number], thick: number): void {
+  const grow = 1 - (1 - Math.min(1, t * 4)) ** 3;
+  for (let i = 0; i < n; i++) {
+    const side = (i - (n - 1) / 2) / ((n - 1) / 2), len = high * (1 - 0.45 * Math.abs(side)) * (0.8 + 0.35 * rnd(seed, i, 21)) * grow;
+    g.save();
+    g.translate(side * wide * 0.7, 4);
+    g.rotate(side * 0.55);
+    g.globalAlpha = fade(t, 2) * 0.88;
+    for (const [s, a, b] of [[-1, light, mid], [1, mid, dark]] as const) {
+      const f = g.createLinearGradient(0, 0, 0, -len);
+      f.addColorStop(0, clear(b));
+      f.addColorStop(0.35, shade(b, 0));
+      f.addColorStop(1, shade(a, 0.2));
+      g.fillStyle = f;
+      g.beginPath();
+      g.moveTo(0, 2);
+      g.lineTo(s * thick, -len * 0.45);
+      g.lineTo(s * thick * 0.7, -len * 0.78);
+      g.lineTo(0, -len);
+      g.fill();
+    }
+    g.restore();
+  }
 }
 
 /** Kształty dla kolorów progów, zanim utwór się zacznie: cała animacja raz na boku. */

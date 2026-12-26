@@ -7545,3 +7545,6 @@ body.mp .hud-goals { display: none; }
 .game-paused .room-board { opacity: .4; }
 .rooms .rm-frame { position: absolute; left: 60px; right: 60px; top: 18px; bottom: 30px; padding: 12px 18px; box-sizing: border-box; overflow: hidden; }
 .room-board { left: auto; right: 6px; top: 62px; width: 142px; }
+
+/* Odliczanie po pauzie (0.6.25). */
+.hud-resume { position: absolute; top: calc(27% + var(--ui-extra, 0px)); left: 0; right: 0; text-align: center; font: 700 58px/1 'Exo 2', sans-serif; color: #fff; text-shadow: 0 0 10px #39d8ff, 0 2px 4px #000; pointer-events: none; }
