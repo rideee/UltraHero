@@ -6,7 +6,7 @@
 
 ## Gra 0.6.27 — w repo, nie wydana
 
-0.6.27 (2026-12-26). Wznowienie sprawdzone przez Start i zielony próg udawanej gitary, Esc i Enter: za każdym razem 3, 2, 1. Niesprawdzone: prawdziwa gitara, odliczanie w grze wieloosobowej na ekranie.
+0.6.27 (2026-12-26). Wznowienie sprawdzone przez Start i zielony próg udawanej gitary, Esc i Enter: za każdym razem 3, 2, 1. Niesprawdzone: prawdziwa gitara, odliczanie w grze wieloosobowej na ekranie. Wydane na GitHubie razem z launcherem 1.3.2 i Chart Forge 1.1.0. Launcher 1.3.1 pobrał grę z GitHuba i sam przeszedł na 1.3.2 (8 s).
 
 ## Gra 0.6.26 — w repo, nie wydana
 
