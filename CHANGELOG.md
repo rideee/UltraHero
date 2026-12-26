@@ -12,6 +12,11 @@ A new version of the launcher only, not released yet. The game is unchanged.
 - A server that is switched off now can be added too, and home addresses do not need `http://`.
 - **Tidier options.** Four tabs: SERVERS, GRAPHICS, SONGS and LAUNCHER. Stage and note details are folded under one button.
 
+## 0.6.27
+
+- **The 3, 2, 1 countdown after a pause** now also shows when the song is resumed from a guitar or a gamepad. Before, the song only went back.
+- **About screen** describes online play, the guitar school, replays, song filters and the new Chart Forge.
+
 ## 0.6.26
 
 - **CONCERT FRAMES has a new choice, EVERY OTHER FRAME:** the crowd, the band and the lights are drawn in every other frame on any screen, also at 60 and 120 Hz. The notes keep every frame.
@@ -1523,6 +1528,11 @@ Nowa wersja samego launchera, jeszcze niewydana. Gra bez zmian.
 - **Kilka serwerów gry.** Każdy adres ma własny przycisk na ekranie startowym, własną nazwę i własne ustawienie, skąd brać grę: z tego komputera albo z serwera. Dotychczasowy serwer sam trafia na listę.
 - Można dodać też serwer, który teraz jest wyłączony, a przy adresach domowych nie trzeba wpisywać `http://`.
 - **Porządek w ustawieniach.** Cztery zakładki: SERWERY, GRAFIKA, UTWORY i LAUNCHER. Szczegóły sceny i nut są zwinięte pod jednym przyciskiem.
+
+## 0.6.27
+
+- **Odliczanie 3, 2, 1 po pauzie** widać teraz także po wznowieniu z gitary lub pada. Wcześniej utwór tylko się cofał.
+- **Ekran INFORMACJE** opisuje granie przez serwer, szkołę gitary, powtórki, filtry utworów i nowe Chart Forge.
 
 ## 0.6.26
 

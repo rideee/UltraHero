@@ -1522,7 +1522,8 @@ function resumePlay(): void {
     const from = Math.max(songTime, resumeAt ?? songTime);
     const back = Math.max(player.startAt, from - RESUME_BACK * player.rate);
     resumeAt = from - back > 0.3 ? from : null;
-    if (resumeAt !== null) player.seek(back);
+    // Przycisk pada przychodzi w środku klatki: `songTime` sprzed cofnięcia od razu kończył odliczanie (0.6.27).
+    if (resumeAt !== null) player.seek((songTime = back));
   }
   enterPlay(resumeAt !== null && !pauseTouched && (primed || gameBackground() !== 'underground'));
 }

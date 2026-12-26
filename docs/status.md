@@ -4,6 +4,10 @@
 
 1.3.0 (2026-12-25): lista serwerów i zakładki ustawień. Sprawdzony na danych próbnych z dwoma serwerami, z grą 0.5.73 i 0.5.83: start z każdego serwera, zmiana „skąd brać grę” w grze, wyłączony serwer, osiem serwerów, usuwanie. Nie sprawdzono: prawdziwych danych autora i adresu z HTTPS. Plan 0.6 uzupełniony o porównanie z Clone Hero, nazwę Uproszczony i dawne wyniki.
 
+## Gra 0.6.27 — w repo, nie wydana
+
+0.6.27 (2026-12-26). Wznowienie sprawdzone przez Start i zielony próg udawanej gitary, Esc i Enter: za każdym razem 3, 2, 1. Niesprawdzone: prawdziwa gitara, odliczanie w grze wieloosobowej na ekranie.
+
 ## Gra 0.6.26 — w repo, nie wydana
 
 0.6.26 (2026-12-26). Aplikacja, 5120×1440, utwór próbny 42 s. 240 Hz bez limitu, automatycznie: co druga klatka w całości 98–100 W (6, 45 i 18 zgubionych), w dwóch pasach 115–118 W (35 i 41). Limit 120, tyle co nuty → co druga klatka: 82 → 54 W, 2 → 0 zgubionych. Limit 60: 45 → 39 W, 0 → 1. Limit 60 i procesor spowolniony 4 razy: 16 → 8 zgubionych, ostrość sceny 0,85 → 1. Sprawdzanie listy urządzeń (gitara) 1,2–1,5 ms dwa razy na sekundę, w głównym procesie aplikacji. Niesprawdzone: prawdziwy monitor 60 i 120 Hz, słabszy komputer.
